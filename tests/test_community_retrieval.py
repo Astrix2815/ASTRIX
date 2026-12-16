@@ -138,12 +138,12 @@ class RepositoryRetrievalTests(unittest.TestCase):
         self.assertLessEqual(second_stats["token_size"], 4096)
 
     def test_multilingual_normalization_views_are_cached_and_reused(self):
-        from museum.community_retrieval import _normalization_views
+        from museum.community_retrieval import _tokens
         clear_retrieval_cache()
         query = "Astral Geode giá bao nhiêu?"
-        first = _normalization_views(query, "vi")
+        first = _tokens(query, "vi")
         first_stats = retrieval_cache_stats()
-        second = _normalization_views(query, "vi")
+        second = _tokens(query, "vi")
         second_stats = retrieval_cache_stats()
         self.assertEqual(first, second)
         self.assertGreaterEqual(second_stats["normalization_hits"], 1)

@@ -42,16 +42,16 @@ class AstralCipherTests(unittest.TestCase):
             with self.subTest(channel=channel):
                 self.assertFalse(config.is_allowed_gameplay_channel(channel))
 
-    def test_generated_challenges_have_four_unique_choices_and_a_valid_answer(self):
+    def test_generated_challenges_have_five_unique_choices_and_a_valid_answer(self):
         for _ in range(500):
             prompt, answer, options, explanation = activities._make_cipher_challenge("en")
             self.assertTrue(prompt)
             self.assertTrue(explanation)
-            self.assertEqual(len(options), 4)
-            self.assertEqual(len(set(options)), 4)
+            self.assertEqual(len(options), 5)
+            self.assertEqual(len(set(options)), 5)
             self.assertIn(answer, options)
 
-    def test_all_four_cipher_mechanics_generate_valid_challenges(self):
+    def test_all_four_cipher_mechanics_generate_five_valid_challenges(self):
         modes = ("equation", "sequence", "binary", "caesar")
         original_choice = random.choice
         for mode in modes:
@@ -65,8 +65,8 @@ class AstralCipherTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 self.assertTrue(prompt)
                 self.assertTrue(explanation)
-                self.assertEqual(len(options), 4)
-                self.assertEqual(len(set(options)), 4)
+                self.assertEqual(len(options), 5)
+                self.assertEqual(len(set(options)), 5)
                 self.assertIn(answer, options)
 
     def test_cipher_copy_is_localized_for_every_supported_locale(self):

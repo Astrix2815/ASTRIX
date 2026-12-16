@@ -144,10 +144,22 @@ def earned_special_roles(player: Mapping) -> set[str]:
     stats = stats if isinstance(stats, Mapping) else {}
     total_wins = sum(_int(v.get("wins", 0)) for v in stats.values() if isinstance(v, Mapping))
     season = player.get("astral_activity_season")
+    archived = player.get("astral_activity_seasons")
+    season_records = [
+        value for value in (archived.values() if isinstance(archived, Mapping) else ())
+        if isinstance(value, Mapping)
+    ]
+    if isinstance(season, Mapping):
+        season_records.append(season)
     roles = set()
     if total_wins >= 50 or "arcade_50_wins" in achievements:
         roles.add("Arcade Champion")
-    if isinstance(season, Mapping) and _int(season.get("points", 0)) >= 2000:
+    # Seasonal Champion is a permanent earned honor, not a role that disappears
+    # when the current four-week season rolls over or old claim history is pruned.
+    if (
+        player.get("astral_activity_season_champion") is True
+        or any(_int(value.get("points", 0)) >= 2000 for value in season_records)
+    ):
         roles.add("Seasonal Champion")
     if _int(player.get("museum_lv", 1)) >= 100 and _int(player.get("dig_lv", 1)) >= 50:
         roles.add("Museum Curator")
@@ -155,30 +167,35 @@ def earned_special_roles(player: Mapping) -> set[str]:
 
 
 
+EXPLORER_ROLE_NAMES = ("ASTRIX • Explorer", "ASTRIX • Lv.10 — Explorer")
 LEGACY_EXPLORER_ROLE_ID = 1582443916698063035
 
 
 def progression_sync_target_ids(
     member_role_ids: Mapping,
-    managed_role_ids=(),
-    saved_player_ids=(),
+    explorer_role_ids=(),
 ) -> list[str]:
-    """Select saved players and holders of any managed/legacy progression role.
+    """Select only members who currently hold an Explorer role.
 
-    The old implementation only selected holders of one legacy Explorer role,
-    so users with newer ranks (or stale lower ranks) were silently skipped.
+    This narrow cohort is intentional for the owner-operated migration command:
+    saved players and holders of other ranks must never be swept into this pass.
     """
-    managed = {int(role_id) for role_id in managed_role_ids if str(role_id).isdigit()}
-    managed.add(LEGACY_EXPLORER_ROLE_ID)
-    saved = {str(uid) for uid in saved_player_ids if not str(uid).startswith("_")}
-    targets = set()
+    explorer_ids = {
+        int(role_id) for role_id in explorer_role_ids
+        if str(role_id).isdigit()
+    }
+    explorer_ids.add(LEGACY_EXPLORER_ROLE_ID)
+    targets = []
     for uid, role_ids in member_role_ids.items():
         key = str(uid)
         if key.startswith("_"):
             continue
-        held = {int(role_id) for role_id in (role_ids or ()) if str(role_id).isdigit()}
-        if held & managed or key in saved:
-            targets.add(key)
+        held = {
+            int(role_id) for role_id in (role_ids or ())
+            if str(role_id).isdigit()
+        }
+        if held & explorer_ids:
+            targets.append(key)
     return sorted(targets)
 
 
