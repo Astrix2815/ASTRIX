@@ -6,6 +6,7 @@ from discord.ext import commands
 from museum.abilities import format_character_display_name
 from museum.views import SectionedTeamView
 from museum.phone_mode import PhoneTextPager
+from museum.config import is_allowed_gameplay_channel
 
 CHARACTER_ALIASES: dict[str, str] = {
     "sw999": "Silver Wolf Lv.999",
@@ -41,6 +42,12 @@ def _norm_slug(text: str) -> str:
 
 
 class ExtraMuseumCommands(commands.Cog):
+
+  async def cog_check(self, ctx: commands.Context) -> bool:
+    if is_allowed_gameplay_channel(ctx.channel):
+      return True
+    await ctx.send("🎮 Gameplay commands are only available in the designated ASTRIX game categories.")
+    return False
 
   def __init__(self, bot: commands.Bot):
     self.bot = bot
