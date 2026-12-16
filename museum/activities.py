@@ -16,7 +16,10 @@ from museum.arcade_progression import (
     season_for_week, weekly_ap_remaining,
 )
 from museum.i18n import localize_view, normalize_language, ui_text
-from museum.player_progression import MAIN_ROLE_LADDER, evaluate_player_roles, progression_sync_target_ids
+from museum.player_progression import (
+    MAIN_ROLE_LADDER, evaluate_player_roles, explorer_role_target_ids,
+    progression_sync_target_ids,
+)
 
 DAILY_CAP = 100
 REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
@@ -35,18 +38,25 @@ def _difficulty_reward(key, difficulty):
 
 
 def _difficulty_options(answer, options, difficulty, language="en"):
-    """Change answer-choice pressure while preserving exactly one correct answer."""
+    """Scale choice pressure without adding an obviously false placeholder."""
     answer = str(answer)
     choices = list(dict.fromkeys(str(item) for item in options if str(item) != answer))
     count = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
-    distractors = choices[:count - 1]
-    decoy = ui_text(language, "No matching signal")
-    while len(distractors) < count - 1:
-        candidate = decoy if decoy != answer and decoy not in distractors else f"{decoy} {len(distractors) + 1}"
-        distractors.append(candidate)
-    result = [answer, *distractors]
+    # Some encounters have a deliberately bounded answer space (four sectors).
+    # Keep all choices valid rather than padding a harder tier with a fake answer.
+    result = [answer, *choices[:count - 1]]
     random.shuffle(result)
     return result
+
+
+async def _defer_ephemeral_interaction(interaction):
+    """Acknowledge a potentially expensive private UI transition before rendering."""
+    response = getattr(interaction, "response", None)
+    is_done = getattr(response, "is_done", None)
+    if callable(is_done) and not is_done():
+        await response.defer(ephemeral=True, thinking=True)
+
+
 LABELS = {
     "memory": "Constellation Memory",
     "cipher": "Astral Cipher",
@@ -216,27 +226,27 @@ def _activity_footer(language, practice=False):
     return f"✦ ASTRAL ARCADE  ·  {mode.upper()}  ·  {ui_text(language, status)}"
 
 
-def _memory_options(answer, mode, symbols):
-    """Build four unique choices for each recall mechanic."""
+def _memory_options(answer, mode, symbols, count=4):
+    """Build a bounded set of unique, plausible recall choices."""
     answer = str(answer)
-    choices = {answer}
+    count = max(2, min(5, int(count)))
     if mode in {"sequence", "reverse", "path"}:
         target = answer.split(" → ")
-        while len(choices) < 4:
-            candidate = target.copy()
-            index = random.randrange(len(candidate))
-            alternatives = [item for item in symbols if item != candidate[index]]
-            candidate[index] = random.choice(alternatives)
-            choices.add(" → ".join(candidate))
+        pool = set()
+        for index, current in enumerate(target):
+            for alternative in symbols:
+                if str(alternative) == current:
+                    continue
+                candidate = target.copy()
+                candidate[index] = str(alternative)
+                pool.add(" → ".join(candidate))
+        pool.discard(answer)
     elif mode in {"position", "shift", "grid", "match"}:
-        pool = [str(item) for item in symbols if str(item) != answer]
-        while len(choices) < 4:
-            choices.add(random.choice(pool))
+        pool = {str(item) for item in symbols if str(item) != answer}
     else:
-        pool = [str(n) for n in range(1, 7) if str(n) != answer]
-        while len(choices) < 4:
-            choices.add(random.choice(pool))
-    result = list(choices)
+        pool = {str(number) for number in range(1, 7) if str(number) != answer}
+    distractors = random.sample(sorted(pool), min(count - 1, len(pool)))
+    result = [answer, *distractors]
     random.shuffle(result)
     return result
 
@@ -247,6 +257,7 @@ def _make_cipher_challenge(language, difficulty=None):
     mode = random.choice(("equation", "sequence", "binary", "caesar"))
     tiers = {"easy": "I", "medium": "II", "hard": "III"}
     tier = tiers.get(str(difficulty or "").lower(), random.choice(("I", "II", "III")))
+    choice_count = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty or "").lower(), 4)
 
     if mode == "equation":
         upper = {"I": 12, "II": 18, "III": 26}[tier]
@@ -307,7 +318,7 @@ def _make_cipher_challenge(language, difficulty=None):
                 candidate = "".join(candidate)
                 if candidate not in options:
                     options.append(candidate)
-                if len(options) == 4:
+                if len(options) == choice_count:
                     break
             if len(options) == 4:
                 break
@@ -315,11 +326,11 @@ def _make_cipher_challenge(language, difficulty=None):
     unique = list(dict.fromkeys(str(value) for value in options))
     if str(answer) not in unique:
         unique.insert(0, str(answer))
-    while len(unique) < 4:
-        candidate = str(int(answer) + len(unique) + 2) if mode != "caesar" else f"{answer}X{len(unique)}"
+    while len(unique) < choice_count:
+        candidate = str(int(answer) + len(unique) + 2) if mode != "caesar" else f"{answer[:-1]}{chr(65 + len(unique))}"
         if candidate not in unique:
             unique.append(candidate)
-    options = unique[:4]
+    options = unique[:choice_count]
     random.shuffle(options)
     return prompt, str(answer), options, explanation
 
@@ -573,7 +584,8 @@ def _make_memory_challenge(language, difficulty="medium"):
         # question ambiguous because several answers were technically correct.
         cell_count = grid_sizes * grid_sizes
         answer = str(random.randint(1, cell_count))
-        grid = ["🟪" if cell == int(answer) else "⬛" for cell in range(1, cell_count + 1)]
+        # Shape contrast makes the target identifiable without relying on color.
+        grid = ["◆" if cell == int(answer) else "·" for cell in range(1, cell_count + 1)]
         rows = [" ".join(grid[i:i + grid_sizes]) for i in range(0, cell_count, grid_sizes)]
         reveal = _tr(language, "Memorize the highlighted square in this {size}×{size} grid:\n{grid}",
                      size=grid_sizes, grid="\n".join(rows))
@@ -662,7 +674,8 @@ def _make_memory_challenge(language, difficulty="medium"):
         explanation = _tr(language, "The route was {answer}.", answer=answer)
         option_mode, option_symbols = "path", directions
 
-    options = _memory_options(answer, option_mode, option_symbols)
+    option_count = {"easy": 3, "medium": 4, "hard": 5}.get(difficulty, 4)
+    options = _memory_options(answer, option_mode, option_symbols, option_count)
     return reveal, question, answer, options, explanation
 
 
@@ -1000,7 +1013,9 @@ class ActivityGameView(discord.ui.View):
                 item.disabled = True
             correct = choice == self.answer
             if self.reward_eligible:
-                score = self.reward if correct else max(5, self.reward // 4)
+                # A wrong answer consumes the scored attempt but earns no AP.
+                # Astral Raid has its own three-turn scoring contract and is untouched.
+                score = self.reward if correct else 0
                 result = await self.cog.record_result(interaction.user.id, self.key, score, correct)
             else:
                 result = (
@@ -1672,7 +1687,7 @@ class AstralActivities(commands.Cog):
 
     @commands.hybrid_command(name="progression_sync", aliases=["progression-sync"], description="Audit and reconcile progression roles in this server", hidden=True)
     async def progression_sync_cmd(self, ctx):
-        """Owner-only full audit; prepare roles once, then reconcile saved members."""
+        """Reconcile only members who currently hold an Explorer progression role."""
         if not await _is_progression_owner(ctx):
             guild = getattr(ctx, "guild", None)
             author = getattr(ctx, "author", None)
@@ -1760,23 +1775,17 @@ class AstralActivities(commands.Cog):
             uid: [role.id for role in member.roles]
             for uid, member in members.items()
         }
-        # Reconcile every saved player and every holder of any ASTRIX-managed
-        # role, not merely members holding one obsolete Explorer role.
-        managed_role_ids = {
-            role.id for role in ctx.guild.roles
-            if role.name in {
-                *(name for _, name, _ in self._PROGRESSION_ROLE_TIERS),
-                *self._LEGACY_MAIN_ROLE_NAMES,
-                *(f"ASTRIX • {name}" for name in (
-                    *self._COLLECTION_ROLE_NAMES, *self._ACHIEVEMENT_ROLE_NAMES,
-                    *self._ACTIVITY_ROLE_NAMES, *self._SPECIAL_ROLE_NAMES,
-                )),
-            }
+        # The manual recovery command is deliberately Explorer-only. It does
+        # not sweep saved players or people holding unrelated ASTRIX roles.
+        explorer_role_names = {
+            "ASTRIX • Explorer",
+            "ASTRIX • Lv.10 — Explorer",
         }
-        target_ids = progression_sync_target_ids(
-            member_role_ids, managed_role_ids,
-            (uid for uid, player in data.items() if isinstance(player, dict)),
-        )
+        explorer_role_ids = {
+            role.id for role in ctx.guild.roles if role.name in explorer_role_names
+        }
+        explorer_role_ids.add(1582443916698063035)
+        target_ids = explorer_role_target_ids(member_role_ids, explorer_role_ids)
         targets = [
             (uid, members[uid], data.get(uid) if isinstance(data.get(uid), dict) else {})
             for uid in target_ids if uid in members
@@ -1825,7 +1834,7 @@ class AstralActivities(commands.Cog):
         failure_text = ", ".join(f"{key}: {value}" for key, value in sorted(failures.items())) or "none"
         summary = (
             "**ASTRIX Player Progression repair complete.**\n"
-            f"Players/managed-role holders checked: **{checked}**\n"
+            f"Explorer-role holders checked: **{checked}**\n"
             f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
             f"Failures: **{failed}** ({failure_text})"
         )
@@ -1985,6 +1994,8 @@ class AstralActivities(commands.Cog):
     async def open_hub(self, interaction, edit=False):
         if not await self._interaction_allowed(interaction):
             return
+        if not edit:
+            await _defer_ephemeral_interaction(interaction)
         language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
@@ -2021,17 +2032,18 @@ class AstralActivities(commands.Cog):
                     embed=embed, view=view, attachments=[visual],
                 )
             else:
-                await interaction.response.send_message(
+                await interaction.followup.send(
                     embed=embed, view=view, ephemeral=True, file=visual,
                 )
         elif edit:
             await interaction.response.edit_message(embed=embed, view=view, attachments=[])
         else:
-            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+            await interaction.followup.send(embed=embed, view=view, ephemeral=True)
 
     async def open_intro(self, interaction, key):
         if not await self._interaction_allowed(interaction):
             return
+        await _defer_ephemeral_interaction(interaction)
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
@@ -2062,7 +2074,7 @@ class AstralActivities(commands.Cog):
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
             kwargs["file"] = visual
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=embed, view=ActivityIntroView(self, interaction.user.id, language, key),
             ephemeral=True, **kwargs,
         )
@@ -2070,6 +2082,7 @@ class AstralActivities(commands.Cog):
     async def open_difficulty(self, interaction, key):
         if not await self._interaction_allowed(interaction):
             return
+        await _defer_ephemeral_interaction(interaction)
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
@@ -2102,7 +2115,7 @@ class AstralActivities(commands.Cog):
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
             kwargs["file"] = visual
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=embed, view=ActivityDifficultyView(self, interaction.user.id, language, key, reward_eligible),
             ephemeral=True, **kwargs,
         )
@@ -2111,6 +2124,14 @@ class AstralActivities(commands.Cog):
         # Defense in depth: every entry point must enforce the category allowlist.
         if not await self._interaction_allowed(interaction):
             return
+        if key not in LABELS:
+            return await interaction.response.send_message(
+                ui_text(await self._language(interaction.user.id), "This activity is not available."),
+                ephemeral=True,
+            )
+        # Keep the existing solo Raid response flow intact.
+        if key != "raid":
+            await _defer_ephemeral_interaction(interaction)
         game = self._game()
         if game is None:
             return await interaction.response.send_message(
@@ -2151,13 +2172,13 @@ class AstralActivities(commands.Cog):
                 phone_mode=phone_mode,
             )
             if visual is not None:
-                await interaction.response.send_message(embed=embed, view=view, ephemeral=True, file=visual)
+                view.message = await interaction.followup.send(
+                    embed=embed, view=view, ephemeral=True, file=visual, wait=True,
+                )
             else:
-                await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
-            try:
-                view.message = await interaction.original_response()
-            except (discord.NotFound, discord.HTTPException):
-                pass
+                view.message = await interaction.followup.send(
+                    embed=embed, view=view, ephemeral=True, wait=True,
+                )
             return
         elif key == "cipher":
             prompt, answer, options, explanation = _make_cipher_challenge(language, difficulty)
@@ -2206,13 +2227,13 @@ class AstralActivities(commands.Cog):
             difficulty=difficulty, phone_mode=phone_mode,
         )
         if visual is not None:
-            await interaction.response.send_message(embed=embed, view=view, ephemeral=True, file=visual)
+            view.message = await interaction.followup.send(
+                embed=embed, view=view, ephemeral=True, file=visual, wait=True,
+            )
         else:
-            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
-        try:
-            view.message = await interaction.original_response()
-        except (discord.NotFound, discord.HTTPException):
-            pass
+            view.message = await interaction.followup.send(
+                embed=embed, view=view, ephemeral=True, wait=True,
+            )
 
     async def _sync_roles_for_user(self, uid):
         game = self._game()
