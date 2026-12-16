@@ -948,6 +948,14 @@ class SaveStorage:
                 if old_value == new_value:
                   continue
                 remote_value = remote.get(field, missing)
+                # Player normalization treats an absent fragments field as an
+                # empty collection. Older Neon rows may predate that default,
+                # so compare them semantically as {} instead of rejecting a
+                # safe fragment delta because one snapshot omitted the field.
+                if field == "fragments":
+                  old_value = {} if old_value is missing else old_value
+                  new_value = {} if new_value is missing else new_value
+                  remote_value = {} if remote_value is missing else remote_value
                 if remote_value != old_value and remote_value != new_value:
                   mergeable, merged_value = self._merge_concurrent_player_field(
                       field, old_value, new_value, remote_value
