@@ -83,7 +83,7 @@ class ArcadeProgressionTests(unittest.TestCase):
 
     def test_fragment_exchange_targets_entry_and_can_complete_it(self):
         player = {
-            "astral_activity_spendable_ap": 40,
+            "astral_activity_spendable_ap": 50,
             "fragments": {"Kafka": 2},
             "completed": [],
         }
@@ -95,7 +95,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertTrue(result["completed"])
         self.assertIn("Kafka", player["completed"])
         self.assertNotIn("Kafka", player["fragments"])
-        self.assertEqual(player["astral_activity_spendable_ap"], 20)
+        self.assertEqual(player["astral_activity_spendable_ap"], 0)
 
     def test_fragment_exchange_clamps_quantity_to_remaining_requirement(self):
         player = {"astral_activity_spendable_ap": 100, "fragments": {"Kafka": 2}}
@@ -105,9 +105,9 @@ class ArcadeProgressionTests(unittest.TestCase):
         )
         self.assertTrue(result["ok"])
         self.assertEqual(result["amount"], 1)
-        self.assertEqual(result["cost"], 20)
+        self.assertEqual(result["cost"], 50)
         self.assertTrue(result["completed"])
-        self.assertEqual(player["astral_activity_spendable_ap"], 80)
+        self.assertEqual(player["astral_activity_spendable_ap"], 50)
 
     def test_fragment_exchange_rejects_missing_or_already_owned_target_without_spending(self):
         player = {"astral_activity_spendable_ap": 100, "completed": ["Kafka"]}
