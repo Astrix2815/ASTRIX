@@ -461,17 +461,24 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
             guild_permissions=SimpleNamespace(manage_roles=True), top_role=bot_top
         ))
         member = FakeMember(guild, [low, mid, achievement, event])
+        lower_member = FakeMember(guild, [])
         fake_game = SimpleNamespace()
         cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: fake_game))
 
         with patch.object(activities.discord, "Member", FakeMember):
             await cog._sync_progression_role(member, player={"museum_lv": 20})
+            # A lower-level member joining later must not move Lv.05 above
+            # the Lv.10/Lv.20 roles already earned by another member.
+            await cog._sync_progression_role(lower_member, player={"museum_lv": 5})
 
         self.assertIn(target, member.roles)
         self.assertNotIn(low, member.roles)
         self.assertNotIn(mid, member.roles)
         self.assertIn(achievement, member.roles)
         self.assertIn(event, member.roles)
+        self.assertIn(low, lower_member.roles)
+        self.assertLess(low.position, mid.position)
+        self.assertLess(mid.position, target.position)
 
     def test_existing_member_reconciliation_and_owner_recovery_are_registered(self):
         from pathlib import Path
