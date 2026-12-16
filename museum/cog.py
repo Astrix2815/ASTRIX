@@ -4635,6 +4635,115 @@ class MuseumGame(commands.Cog):
     if logs:
       await self._send_localized(ctx, "\n".join(logs), delete_after=20)
 
+  async def _send_character_image_archive(
+      self, ctx: commands.Context, game_code: str, character: str
+  ):
+    """Serve character artwork from the Museum catalog, independent of Build data."""
+    game_code = str(game_code or "").upper()
+    game_names = {
+        "HSR": "Honkai: Star Rail",
+        "GI": "Genshin Impact",
+        "WUWA": "Wuthering Waves",
+        "ZZZ": "Zenless Zone Zero",
+        "AE": "Arknights: Endfield",
+    }
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.interaction.response.defer(thinking=True)
+    if not str(character or "").strip():
+      return await self._send_localized(
+          ctx, f"Usage: `a {game_code.lower()} <character>`."
+      )
+
+    await asyncio.to_thread(self._sync_character_registry)
+    query_key = _norm_slug(character)
+    exact = []
+    partial = []
+    for name, info in (self.artifact_pool or {}).items():
+      if str(info.get("section") or "").casefold() != "characters":
+        continue
+      if str(info.get("game") or "").upper() != game_code:
+        continue
+      name_key = _norm_slug(name)
+      if name_key == query_key:
+        exact.append((name, info))
+      elif query_key and (name_key.startswith(query_key) or query_key in name_key):
+        partial.append((name, info))
+
+    matches = exact or partial
+    if len(matches) != 1:
+      suggestions = [name for name, _ in matches[:8]]
+      if not suggestions:
+        suggestions = [
+            name for name, info in (self.artifact_pool or {}).items()
+            if str(info.get("section") or "").casefold() == "characters"
+            and str(info.get("game") or "").upper() == game_code
+            and query_key
+            and query_key in _norm_slug(name)
+        ][:8]
+      hint = " · ".join(dict.fromkeys(suggestions))
+      message = (
+          f"🔎 I found multiple {game_code} characters matching **{character[:80]}**. "
+          f"Be more specific: {hint}"
+          if matches else
+          f"❌ I couldn't find **{character[:80]}** in the {game_code} Character Image Archive."
+      )
+      return await self._send_localized(ctx, message)
+
+    name, info = matches[0]
+    image_info = {**info, "name": name, "game": game_code, "section": "Characters"}
+    image_path = await asyncio.to_thread(find_local_artwork, name, image_info)
+    image_url = info.get("image_url")
+    if not image_path and not (
+        isinstance(image_url, str) and image_url.startswith(("https://", "http://"))
+    ):
+      return await self._send_localized(
+          ctx, f"⚠️ Artwork for **{name}** is not available in the {game_code} image archive yet."
+      )
+
+    embed = discord.Embed(
+        title=f"✦ {name}",
+        description=f"{game_names.get(game_code, game_code)} · Character Image Archive",
+        colour=discord.Colour.from_rgb(155, 123, 255),
+    )
+    embed.set_footer(text="ASTRIX CHARACTER IMAGE ARCHIVE • Independent from Build Research")
+    file = None
+    if image_path:
+      file = discord.File(image_path, filename="astrix_character_art.png")
+      embed.set_image(url="attachment://astrix_character_art.png")
+    else:
+      embed.set_image(url=image_url)
+    await self._send_localized(ctx, embed=embed, file=file)
+
+  @commands.hybrid_command(
+      name="hsr", description="Open a Honkai: Star Rail character image archive entry"
+  )
+  async def hsr_image_cmd(self, ctx: commands.Context, *, character: str = ""):
+    await self._send_character_image_archive(ctx, "HSR", character)
+
+  @commands.hybrid_command(
+      name="gi", description="Open a Genshin Impact character image archive entry"
+  )
+  async def gi_image_cmd(self, ctx: commands.Context, *, character: str = ""):
+    await self._send_character_image_archive(ctx, "GI", character)
+
+  @commands.hybrid_command(
+      name="wuwa", description="Open a Wuthering Waves character image archive entry"
+  )
+  async def wuwa_image_cmd(self, ctx: commands.Context, *, character: str = ""):
+    await self._send_character_image_archive(ctx, "WUWA", character)
+
+  @commands.hybrid_command(
+      name="zzz", description="Open a Zenless Zone Zero character image archive entry"
+  )
+  async def zzz_image_cmd(self, ctx: commands.Context, *, character: str = ""):
+    await self._send_character_image_archive(ctx, "ZZZ", character)
+
+  @commands.hybrid_command(
+      name="ae", description="Open an Arknights: Endfield character image archive entry"
+  )
+  async def ae_image_cmd(self, ctx: commands.Context, *, character: str = ""):
+    await self._send_character_image_archive(ctx, "AE", character)
+
   @commands.hybrid_command(
       name="weapon",
       aliases=["armament", "lightcone", "wengine"],
@@ -4663,18 +4772,12 @@ class MuseumGame(commands.Cog):
 
     # Weapon and Build now share the same Stitch / Components V2 dossier.
     # Weapon opens directly on Equipment; the remaining tabs stay available.
-    _, character_info = self._find_pool_entry(
-        data.get("name", character), allowed_sections={"characters"}
-    )
-    art_url = (
-        character_info.get("image_url")
-        or character_info.get("art_url")
-        or data.get("image_url")
-        or data.get("art_url")
-    )
-    if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
-      art_url = None
-    art_path = find_local_character_art(data.get("name", character), {"game": data.get("game")})
+    # Weapon dossiers use their own Build/Weapon artwork only. Character
+    # portraits are served by the independent per-game image archive commands.
+    from museum.build_view import _find_uploaded_build_art
+    art_path = _find_uploaded_build_art({
+        "name": data.get("name", character), "game": data.get("game")
+    })
     player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
     view = BuildGuideView(
         data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path,
@@ -4707,20 +4810,13 @@ class MuseumGame(commands.Cog):
       hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
       return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
     # Do not enforce a channel/game match here: the Museum archive spans all games.
-    _, character_info = self._find_pool_entry(
-        data.get("name", character), allowed_sections={"characters"}
-    )
-    art_url = (
-        character_info.get("image_url")
-        or character_info.get("art_url")
-        or data.get("image_url")
-        or data.get("art_url")
-    )
-    if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
-      art_url = None
-    art_path = find_local_character_art(data.get("name", character), {"game": data.get("game")})
+    # Research dossiers may use dedicated Build cards, never character portraits.
+    from museum.build_view import _find_uploaded_build_art
+    art_path = _find_uploaded_build_art({
+        "name": data.get("name", character), "game": data.get("game")
+    })
     player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
-    view = BuildGuideView(data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path, language=player_locale, cog=self)
+    view = BuildGuideView(data, owner_id=ctx.author.id, art_path=art_path, language=player_locale, cog=self)
     embed, file = await asyncio.to_thread(view.build_payload)
     await self._send_localized(ctx, embed=embed, file=file, view=view)
 
