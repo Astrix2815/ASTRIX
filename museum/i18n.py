@@ -36178,3 +36178,668 @@ _ARCADE_STATIC_UI = {
 for _locale, _phrases in _ARCADE_STATIC_UI.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+
+
+_ARCADE_EXCHANGE_UI = {
+    "vi": {
+        "Choose coins, fragments, shards, rough or astral.": "Chọn coins, fragments, shards, Rough Geode hoặc Astral Geode.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Đã dùng hết ngân sách đổi tài nguyên AP tuần này ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Đã đổi {cost} AP lấy {reward} {resource}. AP khả dụng: {balance}. Ngân sách AP tài nguyên tuần: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "Đã mua {item} với {cost} AP. AP khả dụng: {balance}.",
+        "Specify the exact character or Armament name for its Fragment exchange.": "Hãy nhập chính xác tên nhân vật hoặc Armament để đổi Fragment.",
+        "That collection entry was not found. Use its exact Index name.": "Không tìm thấy mục này. Hãy dùng đúng tên trong Index.",
+        "You have already restored that entry; AP cannot buy duplicate Fragments.": "Bạn đã khôi phục mục này; không thể mua Fragment trùng lặp.",
+        "✦ ASTRAL COSMETIC EXCHANGE": "✦ CỬA HÀNG TRANG TRÍ ASTRAL",
+        "✦ ASTRAL ARCADE SEASON": "✦ MÙA GIẢI ASTRAL ARCADE",
+        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ LỊCH SỬ ĐỔI THƯỞNG / MUA HÀNG",
+        "OWNED": "ĐÃ SỞ HỮU",
+        "CLAIMED": "ĐÃ NHẬN",
+        "READY TO CLAIM": "SẴN SÀNG NHẬN",
+        "LOCKED": "ĐANG KHÓA",
+        "No Astral Arcade transactions yet.": "Chưa có giao dịch Astral Arcade nào.",
+        "No new seasonal rewards are ready to claim.": "Chưa có phần thưởng mùa giải mới nào sẵn sàng nhận.",
+        "WEEKLY RESOURCE BUDGET": "NGÂN SÁCH TÀI NGUYÊN TUẦN"
+    },
+    "ja": {
+        "Choose coins, fragments, shards, rough or astral.": "coins、fragments、shards、Rough Geode、Astral Geodeから選択してください。",
+        "Weekly resource AP budget reached ({used}/{cap}).": "今週の資源交換AP上限に達しました（{used}/{cap}）。",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} APを{reward} {resource}に交換しました。使用可能AP：{balance}。今週の資源交換AP：{spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{cost} APで{item}を購入しました。使用可能AP：{balance}。",
+        "Specify the exact character or Armament name for its Fragment exchange.": "Fragment交換の対象となる正確な名前を入力してください。",
+        "That collection entry was not found. Use its exact Index name.": "項目が見つかりません。Indexの正確な名前を使用してください。",
+        "You have already restored that entry; AP cannot buy duplicate Fragments.": "この項目は復元済みです。重複Fragmentは購入できません。",
+        "✦ ASTRAL COSMETIC EXCHANGE": "✦ 星界コスメ交換所",
+        "✦ ASTRAL ARCADE SEASON": "✦ 星界アーケードシーズン",
+        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ 星界交換・購入履歴",
+        "OWNED": "所持済み",
+        "CLAIMED": "受取済み",
+        "READY TO CLAIM": "受取可能",
+        "LOCKED": "ロック中",
+        "No Astral Arcade transactions yet.": "星界アーケードの取引履歴はありません。",
+        "No new seasonal rewards are ready to claim.": "受け取れる新しいシーズン報酬はありません。",
+        "WEEKLY RESOURCE BUDGET": "週間資源交換枠"
+    },
+    "zh-CN": {
+        "Choose coins, fragments, shards, rough or astral.": "请选择 coins、fragments、shards、Rough Geode 或 Astral Geode。",
+        "Weekly resource AP budget reached ({used}/{cap}).": "本周资源兑换 AP 额度已用完（{used}/{cap}）。",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "消耗 {cost} AP 兑换了 {reward} {resource}。可用 AP：{balance}。本周资源兑换 AP：{spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "已花费 {cost} AP 购买 {item}。可用 AP：{balance}。",
+        "Specify the exact character or Armament name for its Fragment exchange.": "请输入角色或 Armament 的准确名称以兑换碎片。",
+        "That collection entry was not found. Use its exact Index name.": "未找到该条目，请使用 Index 中的准确名称。",
+        "You have already restored that entry; AP cannot buy duplicate Fragments.": "该条目已修复，不能购买重复碎片。",
+        "✦ ASTRAL COSMETIC EXCHANGE": "✦ 星界外观兑换",
+        "✦ ASTRAL ARCADE SEASON": "✦ 星界街机赛季",
+        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ 星界兑换 / 购买记录",
+        "OWNED": "已拥有",
+        "CLAIMED": "已领取",
+        "READY TO CLAIM": "可领取",
+        "LOCKED": "未解锁",
+        "No Astral Arcade transactions yet.": "暂无星界街机交易记录。",
+        "No new seasonal rewards are ready to claim.": "目前没有可领取的新赛季奖励。",
+        "WEEKLY RESOURCE BUDGET": "每周资源额度"
+    },
+    "hi": {
+        "Choose coins, fragments, shards, rough or astral.": "coins, fragments, shards, Rough Geode या Astral Geode चुनें।",
+        "Weekly resource AP budget reached ({used}/{cap}).": "इस सप्ताह का resource AP बजट पूरा हो गया ({used}/{cap})।",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} AP के बदले {reward} {resource} मिले। खर्च योग्य AP: {balance}। साप्ताहिक resource AP: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{cost} AP में {item} खरीदा। खर्च योग्य AP: {balance}।",
+        "Specify the exact character or Armament name for its Fragment exchange.": "Fragment एक्सचेंज के लिए Character या Armament का सटीक नाम लिखें।",
+        "That collection entry was not found. Use its exact Index name.": "यह एंट्री नहीं मिली। Index का सटीक नाम इस्तेमाल करें।",
+        "You have already restored that entry; AP cannot buy duplicate Fragments.": "यह एंट्री पहले ही बहाल हो चुकी है; डुप्लिकेट Fragment नहीं खरीद सकते।",
+        "✦ ASTRAL COSMETIC EXCHANGE": "✦ एस्ट्रल कॉस्मेटिक एक्सचेंज",
+        "✦ ASTRAL ARCADE SEASON": "✦ एस्ट्रल आर्केड सीज़न",
+        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ एस्ट्रल एक्सचेंज / खरीद इतिहास",
+        "OWNED": "स्वामित्व में",
+        "CLAIMED": "प्राप्त",
+        "READY TO CLAIM": "दावा करें",
+        "LOCKED": "लॉक",
+        "No Astral Arcade transactions yet.": "अभी कोई Astral Arcade लेन-देन नहीं है।",
+        "No new seasonal rewards are ready to claim.": "अभी कोई नया सीज़न इनाम तैयार नहीं है।",
+        "WEEKLY RESOURCE BUDGET": "साप्ताहिक resource बजट"
+    },
+    "ko": {
+        "Choose coins, fragments, shards, rough or astral.": "coins, fragments, shards, Rough Geode 또는 Astral Geode를 선택하세요.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "이번 주 자원 교환 AP 한도에 도달했습니다 ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "AP {cost}를 사용해 {reward} {resource}로 교환했습니다. 사용 가능 AP: {balance}. 주간 자원 AP: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "AP {cost}로 {item}을 구매했습니다. 사용 가능 AP: {balance}.",
+        "Specify the exact character or Armament name for its Fragment exchange.": "Fragment 교환을 원하는 캐릭터 또는 Armament의 정확한 이름을 입력하세요.",
+        "That collection entry was not found. Use its exact Index name.": "컬렉션 항목을 찾을 수 없습니다. Index의 정확한 이름을 사용하세요.",
+        "You have already restored that entry; AP cannot buy duplicate Fragments.": "이미 복원한 항목입니다. 중복 Fragment는 구매할 수 없습니다.",
+        "✦ ASTRAL COSMETIC EXCHANGE": "✦ 아스트랄 코스메틱 교환소",
+        "✦ ASTRAL ARCADE SEASON": "✦ 아스트랄 아케이드 시즌",
+        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ 아스트랄 교환 / 구매 내역",
+        "OWNED": "보유 중",
+        "CLAIMED": "수령 완료",
+        "READY TO CLAIM": "수령 가능",
+        "LOCKED": "잠김",
+        "No Astral Arcade transactions yet.": "아직 Astral Arcade 거래 내역이 없습니다.",
+        "No new seasonal rewards are ready to claim.": "수령할 새 시즌 보상이 없습니다.",
+        "WEEKLY RESOURCE BUDGET": "주간 자원 예산"
+    },
+    "es": {
+        "Choose coins, fragments, shards, rough or astral.": "Elige coins, fragments, shards, Rough Geode o Astral Geode.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Se alcanzó el presupuesto semanal de AP para recursos ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Canjeaste {cost} AP por {reward} {resource}. AP disponibles: {balance}. AP semanal para recursos: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "Compraste {item} por {cost} AP. AP disponibles: {balance}.",
+        "Specify the exact character or Armament name for its Fragment exchange.": "Escribe el nombre exacto del personaje o Armament para canjear Fragmentos.",
+        "That collection entry was not found. Use its exact Index name.": "No se encontró esa entrada. Usa el nombre exacto del Index.",
+        "You have already restored that entry; AP cannot buy duplicate Fragments.": "Ya restauraste esa entrada; no puedes comprar Fragmentos duplicados.",
+        "✦ ASTRAL COSMETIC EXCHANGE": "✦ INTERCAMBIO DE COSMÉTICOS ASTRALES",
+        "✦ ASTRAL ARCADE SEASON": "✦ TEMPORADA DEL SALÓN ASTRAL",
+        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ HISTORIAL DE INTERCAMBIOS / COMPRAS",
+        "OWNED": "ADQUIRIDO",
+        "CLAIMED": "RECLAMADO",
+        "READY TO CLAIM": "LISTO PARA RECLAMAR",
+        "LOCKED": "BLOQUEADO",
+        "No Astral Arcade transactions yet.": "Aún no hay transacciones del Salón Astral.",
+        "No new seasonal rewards are ready to claim.": "No hay nuevas recompensas de temporada listas para reclamar.",
+        "WEEKLY RESOURCE BUDGET": "PRESUPUESTO SEMANAL DE RECURSOS"
+    },
+    "fr": {
+        "Choose coins, fragments, shards, rough or astral.": "Choisis coins, fragments, shards, Rough Geode ou Astral Geode.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Le budget hebdomadaire d’AP pour les ressources est atteint ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Tu as échangé {cost} AP contre {reward} {resource}. AP disponibles : {balance}. Budget hebdomadaire : {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{item} acheté pour {cost} AP. AP disponibles : {balance}.",
+        "Specify the exact character or Armament name for its Fragment exchange.": "Indique le nom exact du personnage ou de l’Armament pour échanger ses fragments.",
+        "That collection entry was not found. Use its exact Index name.": "Entrée introuvable. Utilise son nom exact dans l’Index.",
+        "You have already restored that entry; AP cannot buy duplicate Fragments.": "Cette entrée est déjà restaurée ; aucun fragment en double ne peut être acheté.",
+        "✦ ASTRAL COSMETIC EXCHANGE": "✦ ÉCHANGE DE COSMÉTIQUES ASTRAUX",
+        "✦ ASTRAL ARCADE SEASON": "✦ SAISON DE L’ARCADE ASTRALE",
+        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ HISTORIQUE DES ÉCHANGES / ACHATS",
+        "OWNED": "POSSÉDÉ",
+        "CLAIMED": "RÉCLAMÉ",
+        "READY TO CLAIM": "À RÉCLAMER",
+        "LOCKED": "VERROUILLÉ",
+        "No Astral Arcade transactions yet.": "Aucune transaction de l’Arcade astrale pour le moment.",
+        "No new seasonal rewards are ready to claim.": "Aucune nouvelle récompense saisonnière n’est disponible.",
+        "WEEKLY RESOURCE BUDGET": "BUDGET HEBDOMADAIRE DE RESSOURCES"
+    },
+    "de": {
+        "Choose coins, fragments, shards, rough or astral.": "Wähle Coins, Fragments, Shards, Rough Geode oder Astral Geode.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Das wöchentliche AP-Budget für Ressourcen ist ausgeschöpft ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} AP gegen {reward} {resource} getauscht. Verfügbare AP: {balance}. Wöchentliches Ressourcen-AP: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{item} für {cost} AP gekauft. Verfügbare AP: {balance}.",
+        "Specify the exact character or Armament name for its Fragment exchange.": "Gib den genauen Namen des Charakters oder Armaments für den Fragmenttausch ein.",
+        "That collection entry was not found. Use its exact Index name.": "Eintrag nicht gefunden. Verwende den exakten Namen aus dem Index.",
+        "You have already restored that entry; AP cannot buy duplicate Fragments.": "Dieser Eintrag ist bereits restauriert; doppelte Fragmente können nicht gekauft werden.",
+        "✦ ASTRAL COSMETIC EXCHANGE": "✦ ASTRALE KOSMETIKTAUSCH",
+        "✦ ASTRAL ARCADE SEASON": "✦ ASTRALE ARCADE-SAISON",
+        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ ASTRALES TAUSCH- / KAUFPROTOKOLL",
+        "OWNED": "IM BESITZ",
+        "CLAIMED": "EINGELÖST",
+        "READY TO CLAIM": "EINLÖSBAR",
+        "LOCKED": "GESPERRT",
+        "No Astral Arcade transactions yet.": "Noch keine Astral-Arcade-Transaktionen vorhanden.",
+        "No new seasonal rewards are ready to claim.": "Keine neuen Saisonbelohnungen verfügbar.",
+        "WEEKLY RESOURCE BUDGET": "WÖCHENTLICHES RESSOURCENBUDGET"
+    }
+}
+for _locale, _phrases in _ARCADE_EXCHANGE_UI.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_HUB_UI = {
+    "vi": {
+        "Resource Exchange": "Đổi tài nguyên",
+        "Cosmetics": "Trang trí",
+        "Season Rewards": "Thưởng mùa giải",
+        "History": "Lịch sử",
+        "✦ RESOURCE EXCHANGE": "✦ ĐỔI TÀI NGUYÊN",
+        "Spendable AP": "AP khả dụng",
+        "Weekly resource budget": "Ngân sách tài nguyên tuần",
+        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (2.000 Coins/tuần)",
+        "Target Fragment — 50 AP each (2/week)": "Fragment mục tiêu — 50 AP mỗi mảnh (2/tuần)",
+        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (1/tuần)",
+        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (1/tuần)",
+        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (1/tuần)",
+        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "Ví dụ: a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
+        "Cosmetics do not use the weekly resource AP budget.": "Trang trí không sử dụng ngân sách AP đổi tài nguyên hằng tuần.",
+        "AP earned this season": "AP kiếm được mùa này",
+        "Use a activities season claim to collect reached milestones.": "Dùng a activities season claim để nhận các mốc đã đạt.",
+        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "AP tích lũy vẫn được giữ trên bảng xếp hạng; AP khả dụng có thể đổi lấy tài nguyên và vật phẩm trang trí có giới hạn."
+    },
+    "ja": {
+        "Resource Exchange": "資源交換",
+        "Cosmetics": "コスメ",
+        "Season Rewards": "シーズン報酬",
+        "History": "履歴",
+        "✦ RESOURCE EXCHANGE": "✦ 資源交換",
+        "Spendable AP": "使用可能AP",
+        "Weekly resource budget": "週間資源交換枠",
+        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins（週2,000 Coins）",
+        "Target Fragment — 50 AP each (2/week)": "対象Fragment — 1個50 AP（週2個）",
+        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP（週1個）",
+        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP（週1個）",
+        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP（週1個）",
+        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "例：a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
+        "Cosmetics do not use the weekly resource AP budget.": "コスメは週間資源交換AP枠を消費しません。",
+        "AP earned this season": "今シーズンの獲得AP",
+        "Use a activities season claim to collect reached milestones.": "到達した報酬は a activities season claim で受け取れます。",
+        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "累計APはランキングに保持され、使用可能APは上限付き資源やコスメと交換できます。"
+    },
+    "zh-CN": {
+        "Resource Exchange": "资源兑换",
+        "Cosmetics": "外观",
+        "Season Rewards": "赛季奖励",
+        "History": "历史记录",
+        "✦ RESOURCE EXCHANGE": "✦ 资源兑换",
+        "Spendable AP": "可用 AP",
+        "Weekly resource budget": "每周资源额度",
+        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins（每周 2,000）",
+        "Target Fragment — 50 AP each (2/week)": "指定碎片 — 每个 50 AP（每周 2 个）",
+        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP（每周 1 个）",
+        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP（每周 1 个）",
+        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP（每周 1 个）",
+        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "示例：a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
+        "Cosmetics do not use the weekly resource AP budget.": "外观不占用每周资源兑换 AP 额度。",
+        "AP earned this season": "本赛季获得的 AP",
+        "Use a activities season claim to collect reached milestones.": "使用 a activities season claim 领取已达成的里程碑。",
+        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "累计 AP 保留在排行榜中；可用 AP 可兑换限量资源和外观。"
+    },
+    "hi": {
+        "Resource Exchange": "संसाधन एक्सचेंज",
+        "Cosmetics": "कॉस्मेटिक्स",
+        "Season Rewards": "सीज़न इनाम",
+        "History": "इतिहास",
+        "✦ RESOURCE EXCHANGE": "✦ संसाधन एक्सचेंज",
+        "Spendable AP": "खर्च योग्य AP",
+        "Weekly resource budget": "साप्ताहिक resource बजट",
+        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (2,000 Coins/सप्ताह)",
+        "Target Fragment — 50 AP each (2/week)": "चुना हुआ Fragment — 50 AP प्रति (2/सप्ताह)",
+        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (1/सप्ताह)",
+        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (1/सप्ताह)",
+        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (1/सप्ताह)",
+        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "उदाहरण: a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
+        "Cosmetics do not use the weekly resource AP budget.": "कॉस्मेटिक्स साप्ताहिक resource AP बजट का उपयोग नहीं करते।",
+        "AP earned this season": "इस सीज़न में कमाए AP",
+        "Use a activities season claim to collect reached milestones.": "मिले हुए माइलस्टोन लेने के लिए a activities season claim चलाएँ।",
+        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "कुल AP लीडरबोर्ड में बना रहता है; खर्च योग्य AP से सीमित संसाधन और कॉस्मेटिक्स लिए जा सकते हैं।"
+    },
+    "ko": {
+        "Resource Exchange": "자원 교환",
+        "Cosmetics": "코스메틱",
+        "Season Rewards": "시즌 보상",
+        "History": "내역",
+        "✦ RESOURCE EXCHANGE": "✦ 자원 교환",
+        "Spendable AP": "사용 가능 AP",
+        "Weekly resource budget": "주간 자원 예산",
+        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (주 2,000 Coins)",
+        "Target Fragment — 50 AP each (2/week)": "대상 Fragment — 개당 50 AP (주 2개)",
+        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (주 1개)",
+        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (주 1개)",
+        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (주 1개)",
+        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "예시: a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
+        "Cosmetics do not use the weekly resource AP budget.": "코스메틱은 주간 자원 AP 한도를 사용하지 않습니다.",
+        "AP earned this season": "이번 시즌 획득 AP",
+        "Use a activities season claim to collect reached milestones.": "달성한 보상은 a activities season claim으로 수령하세요.",
+        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "누적 AP는 순위표에 유지되며 사용 가능 AP는 제한된 자원과 코스메틱으로 교환할 수 있습니다。"
+    },
+    "es": {
+        "Resource Exchange": "Intercambio de recursos",
+        "Cosmetics": "Cosméticos",
+        "Season Rewards": "Recompensas de temporada",
+        "History": "Historial",
+        "✦ RESOURCE EXCHANGE": "✦ INTERCAMBIO DE RECURSOS",
+        "Spendable AP": "AP disponibles",
+        "Weekly resource budget": "Presupuesto semanal de recursos",
+        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (2.000 Coins/semana)",
+        "Target Fragment — 50 AP each (2/week)": "Fragmento objetivo — 50 AP cada uno (2/semana)",
+        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (1/semana)",
+        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (1/semana)",
+        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (1/semana)",
+        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "Ejemplos: a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
+        "Cosmetics do not use the weekly resource AP budget.": "Los cosméticos no consumen el presupuesto semanal de AP para recursos.",
+        "AP earned this season": "AP obtenidos esta temporada",
+        "Use a activities season claim to collect reached milestones.": "Usa a activities season claim para recoger los hitos alcanzados.",
+        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Los AP acumulados permanecen en la clasificación; los AP disponibles se pueden canjear por recursos y cosméticos limitados."
+    },
+    "fr": {
+        "Resource Exchange": "Échange de ressources",
+        "Cosmetics": "Cosmétiques",
+        "Season Rewards": "Récompenses de saison",
+        "History": "Historique",
+        "✦ RESOURCE EXCHANGE": "✦ ÉCHANGE DE RESSOURCES",
+        "Spendable AP": "AP disponibles",
+        "Weekly resource budget": "Budget hebdomadaire de ressources",
+        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (2 000 Coins/semaine)",
+        "Target Fragment — 50 AP each (2/week)": "Fragment ciblé — 50 AP chacun (2/semaine)",
+        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (1/semaine)",
+        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (1/semaine)",
+        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (1/semaine)",
+        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "Exemples : a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
+        "Cosmetics do not use the weekly resource AP budget.": "Les cosmétiques ne consomment pas le budget hebdomadaire d’AP pour les ressources.",
+        "AP earned this season": "AP gagnés cette saison",
+        "Use a activities season claim to collect reached milestones.": "Utilise a activities season claim pour récupérer les paliers atteints.",
+        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Les AP cumulés restent dans le classement ; les AP disponibles peuvent être échangés contre des ressources et cosmétiques limités."
+    },
+    "de": {
+        "Resource Exchange": "Ressourcentausch",
+        "Cosmetics": "Kosmetik",
+        "Season Rewards": "Saisonbelohnungen",
+        "History": "Verlauf",
+        "✦ RESOURCE EXCHANGE": "✦ RESSOURCENTAUSCH",
+        "Spendable AP": "Verfügbare AP",
+        "Weekly resource budget": "Wöchentliches Ressourcenbudget",
+        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (2.000 Coins/Woche)",
+        "Target Fragment — 50 AP each (2/week)": "Ziel-Fragment — je 50 AP (2/Woche)",
+        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (1/Woche)",
+        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (1/Woche)",
+        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (1/Woche)",
+        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "Beispiele: a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
+        "Cosmetics do not use the weekly resource AP budget.": "Kosmetik verbraucht nicht das wöchentliche Ressourcen-AP-Budget.",
+        "AP earned this season": "In dieser Saison verdiente AP",
+        "Use a activities season claim to collect reached milestones.": "Mit a activities season claim kannst du erreichte Meilensteine abholen.",
+        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Gesamte AP bleiben in der Rangliste; verfügbare AP können gegen begrenzte Ressourcen und Kosmetik getauscht werden."
+    }
+}
+for _locale, _phrases in _ARCADE_HUB_UI.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_REWARD_COPY = {
+    "vi": {
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Hoàn thành thử thách: +{awarded} Astral Points. Tổng hôm nay: {total}/{cap}. AP tích lũy vẫn nằm trên bảng xếp hạng; AP khả dụng có thể đổi lấy tài nguyên và vật phẩm trang trí có giới hạn.",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Đã hoàn thành lượt chơi: +{awarded} Astral Points. Tổng hôm nay: {total}/{cap}. AP tích lũy vẫn nằm trên bảng xếp hạng; AP khả dụng có thể đổi lấy tài nguyên và vật phẩm trang trí có giới hạn.",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Mỗi trò có một lượt nhận thưởng mỗi ngày. Giới hạn: 100 Astral Points/ngày. AP được kiếm riêng với tài nguyên Dig và có thể đổi lấy Coins, Fragment mục tiêu, Shards và Geode Stones có giới hạn. Đổi tài nguyên dùng chung ngân sách AP mỗi tuần; Dig vẫn là con đường farm chính. Sau khi nhận thưởng, mọi thử thách vẫn chơi được ở Practice Mode nhưng không có thưởng."
+    },
+    "ja": {
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "チャレンジ成功：+{awarded} Astral Points。今日の合計：{total}/{cap}。累計APはランキングに残り、使用可能APは上限付き資源やコスメと交換できます。",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "チャレンジ完了：+{awarded} Astral Points。今日の合計：{total}/{cap}。累計APはランキングに残り、使用可能APは上限付き資源やコスメと交換できます。",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "各ゲームの報酬対象プレイは1日1回、1日の上限は100 Astral Pointsです。APはDig資源とは別に獲得し、上限付きのCoins、指定Fragment、Shard、Geode Stoneと交換できます。資源交換には共通の週間AP枠があり、Digが主なファーム手段です。報酬獲得後もPractice Modeで無報酬プレイできます。"
+    },
+    "zh-CN": {
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "挑战成功：+{awarded} Astral Points。今日总计：{total}/{cap}。累计 AP 保留在排行榜中；可用 AP 可兑换限量资源和外观。",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "挑战完成：+{awarded} Astral Points。今日总计：{total}/{cap}。累计 AP 保留在排行榜中；可用 AP 可兑换限量资源和外观。",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "每款游戏每天有一次可领奖挑战，每日上限为 100 Astral Points。AP 与 Dig 资源分开获取，可兑换限量 Coins、指定碎片、Shards 和 Geode Stones。资源兑换共用每周 AP 额度；Dig 仍是主要 farming 途径。领取奖励后仍可在 Practice Mode 中无限游玩，但不再获得奖励。"
+    },
+    "hi": {
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "चुनौती सफल: +{awarded} Astral Points। आज का कुल: {total}/{cap}। कुल AP लीडरबोर्ड में बना रहता है; खर्च योग्य AP से सीमित संसाधन और कॉस्मेटिक्स लिए जा सकते हैं।",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "चुनौती पूरी: +{awarded} Astral Points। आज का कुल: {total}/{cap}। कुल AP लीडरबोर्ड में बना रहता है; खर्च योग्य AP से सीमित संसाधन और कॉस्मेटिक्स लिए जा सकते हैं।",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "हर गेम में प्रतिदिन एक इनाम वाला प्रयास है। दैनिक सीमा 100 Astral Points है। AP Dig संसाधनों से अलग मिलता है और सीमित Coins, चुने हुए Fragments, Shards व Geode Stones के लिए बदला जा सकता है। संसाधन एक्सचेंज का साझा साप्ताहिक AP बजट है; Dig मुख्य farming तरीका बना रहेगा। इनाम लेने के बाद Practice Mode बिना इनाम के खेला जा सकता है।"
+    },
+    "ko": {
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "도전 성공: +{awarded} Astral Points. 오늘 합계: {total}/{cap}. 누적 AP는 순위표에 유지되며 사용 가능 AP는 제한된 자원과 코스메틱으로 교환할 수 있습니다.",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "도전 완료: +{awarded} Astral Points. 오늘 합계: {total}/{cap}. 누적 AP는 순위표에 유지되며 사용 가능 AP는 제한된 자원과 코스메틱으로 교환할 수 있습니다.",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "각 게임은 하루 한 번 보상 도전을 할 수 있으며 일일 한도는 100 Astral Points입니다. AP는 Dig 자원과 별도로 획득하며 제한된 Coins, 지정 Fragment, Shard, Geode Stone으로 교환할 수 있습니다. 자원 교환은 주간 공용 AP 한도를 사용하며 Dig가 주요 파밍 경로로 유지됩니다. 보상 획득 후에도 Practice Mode에서 무보상으로 계속 플레이할 수 있습니다."
+    },
+    "es": {
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Desafío superado: +{awarded} Astral Points. Total diario: {total}/{cap}. Los AP acumulados permanecen en la clasificación; los AP disponibles se canjean por recursos y cosméticos limitados.",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Desafío completado: +{awarded} Astral Points. Total diario: {total}/{cap}. Los AP acumulados permanecen en la clasificación; los AP disponibles se canjean por recursos y cosméticos limitados.",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Hay un intento con recompensa por juego al día, con un límite diario de 100 Astral Points. Los AP se obtienen por separado de los recursos de Dig y se canjean por Coins, Fragmentos específicos, Shards y Geode Stones limitados. El intercambio comparte un presupuesto semanal de AP; Dig sigue siendo la principal vía de farmeo. Tras reclamar la recompensa, puedes seguir jugando en Practice Mode sin premios."
+    },
+    "fr": {
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Défi réussi : +{awarded} Astral Points. Total du jour : {total}/{cap}. Les AP cumulés restent au classement ; les AP disponibles s’échangent contre des ressources et cosmétiques limités.",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Défi terminé : +{awarded} Astral Points. Total du jour : {total}/{cap}. Les AP cumulés restent au classement ; les AP disponibles s’échangent contre des ressources et cosmétiques limités.",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Chaque jeu offre une tentative récompensée par jour, avec un plafond quotidien de 100 Astral Points. Les AP sont gagnés séparément des ressources de Dig et s’échangent contre des Coins, fragments ciblés, Shards et Geode Stones en quantité limitée. Les échanges partagent un budget hebdomadaire d’AP ; Dig reste la principale méthode de farm. Après la récompense, chaque défi reste jouable en Practice Mode sans gain."
+    },
+    "de": {
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Herausforderung geschafft: +{awarded} Astral Points. Tagesgesamtwert: {total}/{cap}. Gesamt-AP bleiben in der Rangliste; verfügbare AP lassen sich gegen begrenzte Ressourcen und Kosmetik tauschen.",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Herausforderung abgeschlossen: +{awarded} Astral Points. Tagesgesamtwert: {total}/{cap}. Gesamt-AP bleiben in der Rangliste; verfügbare AP lassen sich gegen begrenzte Ressourcen und Kosmetik tauschen.",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Pro Spiel gibt es täglich einen belohnten Versuch, mit einem Tageslimit von 100 Astral Points. AP werden getrennt von Dig-Ressourcen verdient und können gegen begrenzte Coins, gezielte Fragmente, Shards und Geode Stones getauscht werden. Für Ressourcentausch gilt ein gemeinsames wöchentliches AP-Budget; Dig bleibt der wichtigste Farmweg. Nach dem Einlösen bleiben alle Herausforderungen im Practice Mode ohne Belohnung spielbar."
+    }
+}
+for _locale, _phrases in _ARCADE_REWARD_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_COMMAND_DESCRIPTIONS = {
+    "vi": {
+        "Browse Astral Arcade cosmetics": "Xem các vật phẩm trang trí Astral Arcade",
+        "Exchange spendable AP for limited weekly resources": "Đổi AP khả dụng lấy tài nguyên có giới hạn hằng tuần",
+        "Purchase an Astral Arcade cosmetic": "Mua vật phẩm trang trí Astral Arcade",
+        "View or claim four-week Astral Arcade season rewards": "Xem hoặc nhận phần thưởng mùa Astral Arcade kéo dài bốn tuần",
+        "View recent Astral Arcade exchanges and purchases": "Xem lịch sử đổi AP và mua hàng Astral Arcade gần đây"
+    },
+    "ja": {
+        "Browse Astral Arcade cosmetics": "星界アーケードのコスメを確認",
+        "Exchange spendable AP for limited weekly resources": "使用可能APを週間上限付き資源と交換",
+        "Purchase an Astral Arcade cosmetic": "星界アーケードのコスメを購入",
+        "View or claim four-week Astral Arcade season rewards": "4週間の星界アーケードシーズン報酬を確認・受取",
+        "View recent Astral Arcade exchanges and purchases": "星界アーケードの最近の交換・購入履歴を表示"
+    },
+    "zh-CN": {
+        "Browse Astral Arcade cosmetics": "浏览星界街机外观",
+        "Exchange spendable AP for limited weekly resources": "使用可用 AP 兑换每周限量资源",
+        "Purchase an Astral Arcade cosmetic": "购买星界街机外观",
+        "View or claim four-week Astral Arcade season rewards": "查看或领取四周星界街机赛季奖励",
+        "View recent Astral Arcade exchanges and purchases": "查看最近的星界街机兑换和购买记录"
+    },
+    "hi": {
+        "Browse Astral Arcade cosmetics": "Astral Arcade कॉस्मेटिक्स देखें",
+        "Exchange spendable AP for limited weekly resources": "खर्च योग्य AP को सीमित साप्ताहिक संसाधनों से बदलें",
+        "Purchase an Astral Arcade cosmetic": "Astral Arcade कॉस्मेटिक खरीदें",
+        "View or claim four-week Astral Arcade season rewards": "चार-सप्ताह के Astral Arcade सीज़न इनाम देखें या प्राप्त करें",
+        "View recent Astral Arcade exchanges and purchases": "हाल के Astral Arcade एक्सचेंज और खरीद देखें"
+    },
+    "ko": {
+        "Browse Astral Arcade cosmetics": "아스트랄 아케이드 코스메틱 확인",
+        "Exchange spendable AP for limited weekly resources": "사용 가능 AP를 주간 한정 자원으로 교환",
+        "Purchase an Astral Arcade cosmetic": "아스트랄 아케이드 코스메틱 구매",
+        "View or claim four-week Astral Arcade season rewards": "4주 아스트랄 아케이드 시즌 보상 확인 또는 수령",
+        "View recent Astral Arcade exchanges and purchases": "최근 아스트랄 아케이드 교환 및 구매 내역 확인"
+    }
+}
+for _locale, _phrases in _ARCADE_COMMAND_DESCRIPTIONS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_PROFILE_FRAME_LABEL = {
+    "vi": {
+        "Eclipse Profile Frame": "Khung hồ sơ Eclipse"
+    },
+    "ja": {
+        "Eclipse Profile Frame": "エクリプス・プロフィールフレーム"
+    },
+    "zh-CN": {
+        "Eclipse Profile Frame": "日蚀个人资料边框"
+    },
+    "hi": {
+        "Eclipse Profile Frame": "एक्लिप्स प्रोफ़ाइल फ़्रेम"
+    },
+    "ko": {
+        "Eclipse Profile Frame": "이클립스 프로필 프레임"
+    },
+    "es": {
+        "Eclipse Profile Frame": "Marco de perfil Eclipse"
+    },
+    "fr": {
+        "Eclipse Profile Frame": "Cadre de profil Éclipse"
+    },
+    "de": {
+        "Eclipse Profile Frame": "Eclipse-Profilrahmen"
+    }
+}
+for _locale, _phrases in _ARCADE_PROFILE_FRAME_LABEL.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_REWARD_NAMES = {
+    "vi": {
+        "Celestial Display Frame": "Khung trưng bày Celestial",
+        "Eclipse Profile Frame": "Khung hồ sơ Eclipse",
+        "Astral Arcade Laureate": "Quán quân Astral Arcade",
+        "Astral Wayfarer": "Lữ khách Astral",
+        "Nebula Scout": "Trinh sát Tinh vân",
+        "Season Pathfinder": "Người khai phá mùa giải",
+        "Astral Vanguard": "Tiên phong Astral",
+        "Season Luminary": "Tinh tú mùa giải"
+    },
+    "ja": {
+        "Celestial Display Frame": "セレスティアル展示フレーム",
+        "Eclipse Profile Frame": "エクリプス・プロフィールフレーム",
+        "Astral Arcade Laureate": "星界アーケードの栄誉者",
+        "Astral Wayfarer": "星界の旅人",
+        "Nebula Scout": "星雲の斥候",
+        "Season Pathfinder": "シーズンの開拓者",
+        "Astral Vanguard": "星界の先駆者",
+        "Season Luminary": "シーズンの星"
+    },
+    "zh-CN": {
+        "Celestial Display Frame": "天界展示边框",
+        "Eclipse Profile Frame": "日蚀个人资料边框",
+        "Astral Arcade Laureate": "星界街机荣誉者",
+        "Astral Wayfarer": "星界旅者",
+        "Nebula Scout": "星云侦察兵",
+        "Season Pathfinder": "赛季开拓者",
+        "Astral Vanguard": "星界先锋",
+        "Season Luminary": "赛季之星"
+    },
+    "hi": {
+        "Celestial Display Frame": "सेलेस्टियल डिस्प्ले फ़्रेम",
+        "Eclipse Profile Frame": "एक्लिप्स प्रोफ़ाइल फ़्रेम",
+        "Astral Arcade Laureate": "एस्ट्रल आर्केड विजेता",
+        "Astral Wayfarer": "एस्ट्रल पथिक",
+        "Nebula Scout": "नीहारिका स्काउट",
+        "Season Pathfinder": "सीज़न पाथफाइंडर",
+        "Astral Vanguard": "एस्ट्रल अग्रदूत",
+        "Season Luminary": "सीज़न ल्यूमिनरी"
+    },
+    "ko": {
+        "Celestial Display Frame": "셀레스티얼 디스플레이 프레임",
+        "Eclipse Profile Frame": "이클립스 프로필 프레임",
+        "Astral Arcade Laureate": "아스트랄 아케이드 수상자",
+        "Astral Wayfarer": "아스트랄 방랑자",
+        "Nebula Scout": "성운 정찰자",
+        "Season Pathfinder": "시즌 개척자",
+        "Astral Vanguard": "아스트랄 선봉대",
+        "Season Luminary": "시즌의 별"
+    },
+    "es": {
+        "Celestial Display Frame": "Marco de exhibición celestial",
+        "Eclipse Profile Frame": "Marco de perfil Eclipse",
+        "Astral Arcade Laureate": "Laureado del Salón Astral",
+        "Astral Wayfarer": "Viajero Astral",
+        "Nebula Scout": "Explorador de nebulosas",
+        "Season Pathfinder": "Pionero de temporada",
+        "Astral Vanguard": "Vanguardia Astral",
+        "Season Luminary": "Estrella de temporada"
+    },
+    "fr": {
+        "Celestial Display Frame": "Cadre d’exposition céleste",
+        "Eclipse Profile Frame": "Cadre de profil Éclipse",
+        "Astral Arcade Laureate": "Lauréat de l’Arcade astrale",
+        "Astral Wayfarer": "Voyageur astral",
+        "Nebula Scout": "Éclaireur de nébuleuse",
+        "Season Pathfinder": "Pionnier de saison",
+        "Astral Vanguard": "Avant-garde astrale",
+        "Season Luminary": "Étoile de saison"
+    },
+    "de": {
+        "Celestial Display Frame": "Himmlischer Ausstellungsrahmen",
+        "Eclipse Profile Frame": "Eclipse-Profilrahmen",
+        "Astral Arcade Laureate": "Astral-Arcade-Preisträger",
+        "Astral Wayfarer": "Astralischer Wanderer",
+        "Nebula Scout": "Nebelspäher",
+        "Season Pathfinder": "Saison-Wegbereiter",
+        "Astral Vanguard": "Astralische Vorhut",
+        "Season Luminary": "Saisonleuchte"
+    }
+}
+for _locale, _phrases in _ARCADE_REWARD_NAMES.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_EXCHANGE_ERRORS = {
+    "vi": {
+        "That AP exchange is unavailable.": "Không thể thực hiện giao dịch AP này."
+    },
+    "ja": {
+        "That AP exchange is unavailable.": "このAP交換は利用できません。"
+    },
+    "zh-CN": {
+        "That AP exchange is unavailable.": "此 AP 兑换当前不可用。"
+    },
+    "hi": {
+        "That AP exchange is unavailable.": "यह AP एक्सचेंज उपलब्ध नहीं है।"
+    },
+    "ko": {
+        "That AP exchange is unavailable.": "이 AP 교환은 사용할 수 없습니다."
+    },
+    "es": {
+        "That AP exchange is unavailable.": "Este intercambio de AP no está disponible."
+    },
+    "fr": {
+        "That AP exchange is unavailable.": "Cet échange d’AP n’est pas disponible."
+    },
+    "de": {
+        "That AP exchange is unavailable.": "Dieser AP-Tausch ist nicht verfügbar."
+    }
+}
+for _locale, _phrases in _ARCADE_EXCHANGE_ERRORS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_RESOURCE_TERMS = {
+    "vi": {
+        "Coins": "Coins",
+        "Fragments": "Fragments",
+        "Astral Shards": "Mảnh Tinh Tú",
+        "Rough Geode": "Rough Geode",
+        "Astral Geode": "Astral Geode",
+        "AP milestone": "mốc AP",
+        "title": "danh hiệu",
+        "badge": "huy hiệu"
+    },
+    "ja": {
+        "Coins": "Coins",
+        "Fragments": "Fragment",
+        "Astral Shards": "Astral Shard",
+        "Rough Geode": "Rough Geode",
+        "Astral Geode": "Astral Geode",
+        "AP milestone": "APマイルストーン",
+        "title": "称号",
+        "badge": "バッジ"
+    },
+    "zh-CN": {
+        "Coins": "Coins",
+        "Fragments": "碎片",
+        "Astral Shards": "星界碎片",
+        "Rough Geode": "粗糙晶石",
+        "Astral Geode": "星界晶石",
+        "AP milestone": "AP 里程碑",
+        "title": "称号",
+        "badge": "徽章"
+    },
+    "hi": {
+        "Coins": "Coins",
+        "Fragments": "Fragments",
+        "Astral Shards": "एस्ट्रल शार्ड",
+        "Rough Geode": "Rough Geode",
+        "Astral Geode": "Astral Geode",
+        "AP milestone": "AP माइलस्टोन",
+        "title": "टाइटल",
+        "badge": "बैज"
+    },
+    "ko": {
+        "Coins": "Coins",
+        "Fragments": "Fragment",
+        "Astral Shards": "Astral Shard",
+        "Rough Geode": "Rough Geode",
+        "Astral Geode": "Astral Geode",
+        "AP milestone": "AP 마일스톤",
+        "title": "칭호",
+        "badge": "배지"
+    },
+    "es": {
+        "Coins": "Coins",
+        "Fragments": "Fragmentos",
+        "Astral Shards": "Astral Shards",
+        "Rough Geode": "Geoda rugosa",
+        "Astral Geode": "Geoda astral",
+        "AP milestone": "hito de AP",
+        "title": "título",
+        "badge": "insignia"
+    },
+    "fr": {
+        "Coins": "Coins",
+        "Fragments": "Fragments",
+        "Astral Shards": "Astral Shards",
+        "Rough Geode": "Géode brute",
+        "Astral Geode": "Géode astrale",
+        "AP milestone": "palier d’AP",
+        "title": "titre",
+        "badge": "insigne"
+    },
+    "de": {
+        "Coins": "Coins",
+        "Fragments": "Fragmente",
+        "Astral Shards": "Astral Shards",
+        "Rough Geode": "Rauer Geode",
+        "Astral Geode": "Astral-Geode",
+        "AP milestone": "AP-Meilenstein",
+        "title": "Titel",
+        "badge": "Abzeichen"
+    }
+}
+for _locale, _phrases in _ARCADE_RESOURCE_TERMS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_BADGE_LABEL = {
+    "vi": {
+        "Arcade Badge": "Huy hiệu Arcade"
+    },
+    "ja": {
+        "Arcade Badge": "アーケードバッジ"
+    },
+    "zh-CN": {
+        "Arcade Badge": "街机徽章"
+    },
+    "hi": {
+        "Arcade Badge": "आर्केड बैज"
+    },
+    "ko": {
+        "Arcade Badge": "아케이드 배지"
+    },
+    "es": {
+        "Arcade Badge": "Insignia del Salón"
+    },
+    "fr": {
+        "Arcade Badge": "Insigne de l’Arcade"
+    },
+    "de": {
+        "Arcade Badge": "Arcade-Abzeichen"
+    }
+}
+for _locale, _phrases in _ARCADE_BADGE_LABEL.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)

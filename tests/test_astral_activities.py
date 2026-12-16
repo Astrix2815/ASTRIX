@@ -406,13 +406,14 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         ctx = FakeContext()
         await cog.activities_exchange.callback(cog, ctx, "coins", 30)
         self.assertEqual(player["astral_activity_points"], 900)
-        self.assertEqual(player["astral_activity_spendable_ap"], 0)
-        self.assertEqual(player["coins"], 3000)
-        self.assertEqual(player["astral_activity_exchange_week"]["coins"], 3000)
+        self.assertEqual(player["astral_activity_spendable_ap"], 100)
+        self.assertEqual(player["coins"], 2000)
+        self.assertEqual(player["astral_activity_exchange_week"]["coins"], 2000)
+        self.assertEqual(player["astral_activity_exchange_week"]["ap_spent"], 200)
         self.assertTrue(game.saved)
         await cog.activities_exchange.callback(cog, ctx, "coins", 1)
-        self.assertEqual(player["astral_activity_spendable_ap"], 0)
-        self.assertIn("Weekly coins exchange cap reached", ctx.messages[-1])
+        self.assertEqual(player["astral_activity_spendable_ap"], 100)
+        self.assertIn("Weekly resource AP budget reached", ctx.messages[-1])
 
     def test_progression_roles_have_distinct_colors_and_ascending_thresholds(self):
         tiers = activities.AstralActivities._PROGRESSION_ROLE_TIERS
@@ -512,7 +513,10 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
             "LIFETIME AP",
             "Astral Arcade lifetime AP",
             "Spendable Astral Points",
-            "Choose coins, shards, or rough.",
+            "Choose coins, fragments, shards, rough or astral.",
+            "Weekly resource AP budget reached ({used}/{cap}).",
+            "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}",
+            "Purchased {item} for {cost} AP. Spendable AP: {balance}.",
             "Weekly {resource} exchange cap reached ({cap}).",
             "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
             "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.",

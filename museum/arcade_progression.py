@@ -1,11 +1,53 @@
-"""Persistent Astral Arcade progression and capped AP exchanges.
+"""Astral Arcade progression, capped resource exchange and seasonal cosmetics.
 
-Lifetime AP is a leaderboard statistic. Spendable AP is a separate wallet.
-The exchange caps deliberately keep Dig as the primary resource-farming loop.
+Lifetime AP is a permanent leaderboard statistic. Spendable AP is a separate
+wallet. Resource exchange has one shared weekly AP budget so Dig remains the
+primary source of farmable resources.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 ARCADE_GAMES = ("memory", "cipher", "expedition", "raid")
+WEEKLY_RESOURCE_AP_CAP = 200
+
+# Dig baseline at Lv.1 over 24h: ~1,078 Coins, ~0.21 expected Shards,
+# ~0.30 Rough, ~0.088 Astral and ~0.012 Primordial Geodes before bonuses.
+# Direct Geode exchange is priced at its existing Coin-shop equivalent; rarer
+# Shards and targeted Fragments carry a premium for bypassing random Dig drops.
+EXCHANGE_RATES = {
+    "coins": {"ap": 10, "reward": 100, "weekly_cap": 2000},
+    "fragments": {"ap": 60, "reward": 1, "weekly_cap": 2},
+    "shards": {"ap": 80, "reward": 1, "weekly_cap": 1},
+    "rough": {"ap": 70, "reward": 1, "weekly_cap": 1},
+    "astral": {"ap": 180, "reward": 1, "weekly_cap": 1},
+}
+
+COSMETIC_CATALOG = {
+    # Profile frames — permanent visual rewards; no gameplay effects.
+    "celestial_frame": {"name": "Celestial Display Frame", "kind": "item", "cost": 120, "rarity": "Rare", "icon": "🖼️", "category": "Profile Frames"},
+    "eclipse_profile_frame": {"name": "Eclipse Profile Frame", "kind": "frame", "value": "Eclipse Profile Frame", "cost": 160, "rarity": "Epic", "icon": "🌘", "category": "Profile Frames"},
+    "nebula_frame": {"name": "Nebula Halo Frame", "kind": "frame", "value": "Nebula Halo Frame", "cost": 220, "rarity": "Legendary", "icon": "🌌", "category": "Profile Frames"},
+    "starseer_frame": {"name": "Starseer Observatory Frame", "kind": "frame", "value": "Starseer Observatory Frame", "cost": 260, "rarity": "Legendary", "icon": "🔭", "category": "Profile Frames"},
+    # Badges — displayed as collection achievements, not combat bonuses.
+    "astral_badge": {"name": "Astral Arcade Laureate", "kind": "badge", "value": "Astral Arcade Laureate", "cost": 90, "rarity": "Rare", "icon": "🏅", "category": "Badges"},
+    "cipher_badge": {"name": "Cipher Virtuoso", "kind": "badge", "value": "Cipher Virtuoso", "cost": 140, "rarity": "Epic", "icon": "🔐", "category": "Badges"},
+    "memory_badge": {"name": "Memory Constellator", "kind": "badge", "value": "Memory Constellator", "cost": 140, "rarity": "Epic", "icon": "✨", "category": "Badges"},
+    "arcade_champion_badge": {"name": "Arcade Grand Champion", "kind": "badge", "value": "Arcade Grand Champion", "cost": 240, "rarity": "Legendary", "icon": "🏆", "category": "Badges"},
+    # Player titles — cosmetic identity only.
+    "starlit_title": {"name": "Astral Wayfarer", "kind": "title", "value": "Astral Wayfarer", "cost": 150, "rarity": "Epic", "icon": "✦", "category": "Player Titles"},
+    "nebula_title": {"name": "Wanderer of the Nebula", "kind": "title", "value": "Wanderer of the Nebula", "cost": 180, "rarity": "Epic", "icon": "☄️", "category": "Player Titles"},
+    "archive_title": {"name": "Keeper of the Astral Archive", "kind": "title", "value": "Keeper of the Astral Archive", "cost": 280, "rarity": "Legendary", "icon": "📚", "category": "Player Titles"},
+}
+
+SEASON_MILESTONES = (
+    {"id": "season_200", "points": 200, "kind": "title", "value": "Nebula Scout"},
+    {"id": "season_500", "points": 500, "kind": "badge", "value": "Season Pathfinder"},
+    {"id": "season_1000", "points": 1000, "kind": "title", "value": "Astral Vanguard"},
+    {"id": "season_2000", "points": 2000, "kind": "badge", "value": "Season Luminary"},
+)
+
+
 def _safe_int(value, default=0):
     try:
         return int(value)
@@ -13,15 +55,54 @@ def _safe_int(value, default=0):
         return default
 
 
-EXCHANGE_RATES = {
-    "coins": {"ap": 10, "reward": 100, "weekly_cap": 3000},
-    "shards": {"ap": 25, "reward": 1, "weekly_cap": 5},
-    "rough": {"ap": 40, "reward": 1, "weekly_cap": 2},
-}
+def season_for_week(week: str) -> str:
+    """Return a four-ISO-week season identifier."""
+    try:
+        year, week_number = str(week).split("-W", 1)
+        number = max(1, int(week_number))
+        return f"{int(year)}-S{((number - 1) // 4) + 1:02d}"
+    except (TypeError, ValueError):
+        now = datetime.now(timezone.utc).isocalendar()
+        return f"{now.year}-S{((now.week - 1) // 4) + 1:02d}"
+
+
+def _weekly_ledger(player: dict, week: str) -> dict:
+    ledger = player.get("astral_activity_exchange_week")
+    if not isinstance(ledger, dict) or ledger.get("week") != str(week):
+        ledger = {
+            "week": str(week), "ap_spent": 0,
+            "coins": 0, "fragments": 0, "shards": 0, "rough": 0, "astral": 0,
+        }
+        player["astral_activity_exchange_week"] = ledger
+    ledger.setdefault("ap_spent", 0)
+    return ledger
+
+
+def weekly_ap_remaining(player: dict, week: str) -> int:
+    if not isinstance(player, dict):
+        return WEEKLY_RESOURCE_AP_CAP
+    ledger = _weekly_ledger(player, week)
+    return max(0, WEEKLY_RESOURCE_AP_CAP - _safe_int(ledger.get("ap_spent", 0)))
+
+
+def _record_transaction(player: dict, *, kind: str, item: str, amount: int,
+                        ap_spent: int, week: str):
+    history = player.get("astral_activity_transactions")
+    if not isinstance(history, list):
+        history = player["astral_activity_transactions"] = []
+    history.append({
+        "at": datetime.now(timezone.utc).isoformat(),
+        "week": str(week),
+        "kind": kind,
+        "item": str(item),
+        "amount": int(amount),
+        "ap_spent": int(ap_spent),
+    })
+    del history[:-25]
 
 
 def record_arcade_result(player: dict, game: str, points: int, won: bool) -> list[str]:
-    """Record one completed score run and unlock matching lifetime achievements."""
+    """Record a score, update both AP wallets, stats, achievements and season progress."""
     if not isinstance(player, dict) or game not in ARCADE_GAMES:
         return []
     points = max(0, _safe_int(points))
@@ -29,6 +110,7 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool) -> lis
     player["astral_activity_spendable_ap"] = max(
         0, _safe_int(player.get("astral_activity_spendable_ap", 0))
     ) + points
+
     stats_by_game = player.setdefault("arcade_game_stats", {})
     if not isinstance(stats_by_game, dict):
         stats_by_game = player["arcade_game_stats"] = {}
@@ -38,6 +120,21 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool) -> lis
     stats["plays"] = max(0, _safe_int(stats.get("plays", 0))) + 1
     stats["wins"] = max(0, _safe_int(stats.get("wins", 0))) + int(bool(won))
     stats["points"] = max(0, _safe_int(stats.get("points", 0))) + points
+
+    season_id = season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
+    season = player.get("astral_activity_season")
+    if not isinstance(season, dict) or season.get("season") != season_id:
+        if isinstance(season, dict) and season.get("season"):
+            archive = player.get("astral_activity_seasons")
+            if not isinstance(archive, dict):
+                archive = player["astral_activity_seasons"] = {}
+            archive[str(season["season"])] = season
+            # Keep a small claim window so unclaimed rewards survive a season rollover.
+            for old_id in sorted(archive)[:-4]:
+                archive.pop(old_id, None)
+        season = {"season": season_id, "points": 0, "claimed": []}
+        player["astral_activity_season"] = season
+    season["points"] = max(0, _safe_int(season.get("points", 0))) + points
 
     unlocked = player.setdefault("achievements", [])
     if not isinstance(unlocked, list):
@@ -72,42 +169,191 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool) -> lis
 
 
 def exchange_ap(player: dict, resource: str, amount: int, week: str,
-                shard_key: str = "astral_shards") -> dict:
-    """Atomically mutate a player snapshot for a capped weekly AP exchange."""
+                shard_key: str = "astral_shards", target: str | None = None,
+                fragment_required: int = 9999) -> dict:
+    """Exchange spendable AP under both per-resource and shared weekly limits."""
     if not isinstance(player, dict) or resource not in EXCHANGE_RATES:
         return {"ok": False, "reason": "invalid_resource"}
+    if resource == "fragments" and not str(target or "").strip():
+        return {"ok": False, "reason": "target_required"}
     amount = max(1, min(100, _safe_int(amount, 1)))
     config = EXCHANGE_RATES[resource]
-    ledger = player.get("astral_activity_exchange_week")
-    if not isinstance(ledger, dict) or ledger.get("week") != str(week):
-        ledger = {"week": str(week), "coins": 0, "shards": 0, "rough": 0}
-        player["astral_activity_exchange_week"] = ledger
+    ledger = _weekly_ledger(player, week)
     used = max(0, _safe_int(ledger.get(resource, 0)))
-    # Caps and ledger values are measured in resources received, not batches.
+    balance = max(0, _safe_int(player.get("astral_activity_spendable_ap", 0)))
+    ap_remaining = max(0, WEEKLY_RESOURCE_AP_CAP - _safe_int(ledger.get("ap_spent", 0)))
+    completed_items = player.get("completed")
+    if not isinstance(completed_items, list):
+        completed_items = player["completed"] = []
+    current_fragments = 0
+    fragments_store = player.get("fragments")
+    if resource == "fragments":
+        if target in completed_items:
+            return {"ok": False, "reason": "already_owned"}
+        current_fragments = max(
+            0, _safe_int(fragments_store.get(target, 0))
+        ) if isinstance(fragments_store, dict) else 0
+        fragment_required = max(1, _safe_int(fragment_required, 9999))
+        if current_fragments >= fragment_required:
+            return {"ok": False, "reason": "fragment_complete"}
+    resource_remaining = max(
+        0, int(config["weekly_cap"]) - used
+    ) // int(config["reward"])
+    fragment_remaining = (
+        max(0, fragment_required - current_fragments) // int(config["reward"])
+        if resource == "fragments" else amount
+    )
     allowed = min(
         amount,
-        max(0, int(config["weekly_cap"]) - used) // int(config["reward"]),
+        resource_remaining,
+        ap_remaining // int(config["ap"]),
+        balance // int(config["ap"]),
+        fragment_remaining,
     )
     if allowed <= 0:
+        if balance < int(config["ap"]):
+            return {"ok": False, "reason": "insufficient_ap", "balance": balance,
+                    "cost": int(config["ap"]), "used": used, "cap": int(config["weekly_cap"])}
+        if ap_remaining < int(config["ap"]):
+            return {"ok": False, "reason": "weekly_ap_cap",
+                    "used_ap": _safe_int(ledger.get("ap_spent", 0)),
+                    "cap_ap": WEEKLY_RESOURCE_AP_CAP}
         return {"ok": False, "reason": "weekly_cap", "used": used,
                 "cap": int(config["weekly_cap"])}
+
     cost = allowed * int(config["ap"])
-    balance = max(0, _safe_int(player.get("astral_activity_spendable_ap", 0)))
-    if balance < cost:
-        return {"ok": False, "reason": "insufficient_ap", "balance": balance,
-                "cost": cost, "used": used, "cap": int(config["weekly_cap"])}
     reward = allowed * int(config["reward"])
     player["astral_activity_spendable_ap"] = balance - cost
+    ledger["ap_spent"] = _safe_int(ledger.get("ap_spent", 0)) + cost
     ledger[resource] = used + reward
+    completed = False
     if resource == "coins":
         player["coins"] = max(0, _safe_int(player.get("coins", 0))) + reward
     elif resource == "shards":
         player[shard_key] = max(0, _safe_int(player.get(shard_key, 0))) + reward
-    else:
+    elif resource in {"rough", "astral"}:
         stones = player.setdefault("stones", {})
         if not isinstance(stones, dict):
             stones = player["stones"] = {}
-        stones["rough"] = max(0, _safe_int(stones.get("rough", 0))) + reward
-    return {"ok": True, "resource": resource, "amount": allowed,
-            "cost": cost, "reward": reward, "balance": balance - cost,
-            "used": used + reward, "cap": int(config["weekly_cap"])}
+        stones[resource] = max(0, _safe_int(stones.get(resource, 0))) + reward
+    else:
+        fragments = player.setdefault("fragments", {})
+        if not isinstance(fragments, dict):
+            fragments = player["fragments"] = {}
+        current = current_fragments + reward
+        required = fragment_required
+        if current >= required:
+            fragments.pop(target, None)
+            if target not in completed_items:
+                completed_items.append(target)
+            completed = True
+        else:
+            fragments[target] = current
+    _record_transaction(
+        player, kind="resource", item=(f"{target} fragment" if resource == "fragments" else resource),
+        amount=reward, ap_spent=cost, week=week,
+    )
+    return {
+        "ok": True, "resource": resource, "amount": allowed, "cost": cost,
+        "reward": reward, "balance": balance - cost, "used": used + reward,
+        "cap": int(config["weekly_cap"]), "weekly_ap_spent": ledger["ap_spent"],
+        "weekly_ap_remaining": max(0, WEEKLY_RESOURCE_AP_CAP - ledger["ap_spent"]),
+        "target": target, "completed": completed,
+    }
+
+
+def purchase_cosmetic(player: dict, item_id: str, week: str) -> dict:
+    """Purchase a permanent cosmetic with spendable AP; resource cap is separate."""
+    if not isinstance(player, dict) or item_id not in COSMETIC_CATALOG:
+        return {"ok": False, "reason": "invalid_cosmetic"}
+    item = COSMETIC_CATALOG[item_id]
+    cost = int(item["cost"])
+    balance = max(0, _safe_int(player.get("astral_activity_spendable_ap", 0)))
+    if balance < cost:
+        return {"ok": False, "reason": "insufficient_ap", "balance": balance, "cost": cost}
+    if item["kind"] == "item":
+        owned = player.get("owned_items")
+        if not isinstance(owned, list):
+            owned = player["owned_items"] = []
+        if item_id in owned:
+            return {"ok": False, "reason": "already_owned"}
+        owned.append(item_id)
+        toggles = player.get("item_toggles")
+        if not isinstance(toggles, dict):
+            toggles = player["item_toggles"] = {}
+        toggles[item_id] = True
+    elif item["kind"] == "frame":
+        frames = player.get("astral_arcade_frames")
+        if not isinstance(frames, list):
+            frames = player["astral_arcade_frames"] = []
+        if item["value"] in frames:
+            return {"ok": False, "reason": "already_owned"}
+        frames.append(item["value"])
+    elif item["kind"] == "badge":
+        badges = player.get("astral_arcade_badges")
+        if not isinstance(badges, list):
+            badges = player["astral_arcade_badges"] = []
+        if item["value"] in badges:
+            return {"ok": False, "reason": "already_owned"}
+        badges.append(item["value"])
+    elif item["kind"] == "title":
+        titles = player.get("astral_arcade_titles")
+        if not isinstance(titles, list):
+            titles = player["astral_arcade_titles"] = []
+        if item["value"] in titles:
+            return {"ok": False, "reason": "already_owned"}
+        titles.append(item["value"])
+    player["astral_activity_spendable_ap"] = balance - cost
+    _record_transaction(player, kind="cosmetic", item=item_id, amount=1, ap_spent=cost, week=week)
+    return {"ok": True, "item": item_id, "name": item["name"], "cost": cost,
+            "balance": balance - cost}
+
+
+def claim_season_rewards(player: dict, season_id: str | None = None) -> list[dict]:
+    """Grant reached milestones once, including unclaimed rewards from recent seasons."""
+    if not isinstance(player, dict):
+        return []
+    current = player.get("astral_activity_season")
+    archive = player.get("astral_activity_seasons")
+    if not isinstance(archive, dict):
+        archive = player["astral_activity_seasons"] = {}
+
+    candidates = []
+    if season_id is not None:
+        if isinstance(current, dict) and current.get("season") == str(season_id):
+            candidates.append(current)
+        elif isinstance(archive.get(str(season_id)), dict):
+            candidates.append(archive[str(season_id)])
+        else:
+            return []
+    else:
+        candidates.extend(value for value in archive.values() if isinstance(value, dict))
+        if isinstance(current, dict):
+            candidates.append(current)
+
+    newly = []
+    for season in candidates:
+        claimed = season.get("claimed")
+        if not isinstance(claimed, list):
+            claimed = season["claimed"] = []
+        points = max(0, _safe_int(season.get("points", 0)))
+        for milestone in SEASON_MILESTONES:
+            if points < milestone["points"] or milestone["id"] in claimed:
+                continue
+            if milestone["kind"] == "title":
+                titles = player.get("astral_arcade_titles")
+                if not isinstance(titles, list):
+                    titles = player["astral_arcade_titles"] = []
+                if milestone["value"] not in titles:
+                    titles.append(milestone["value"])
+            else:
+                badges = player.get("astral_arcade_badges")
+                if not isinstance(badges, list):
+                    badges = player["astral_arcade_badges"] = []
+                if milestone["value"] not in badges:
+                    badges.append(milestone["value"])
+            claimed.append(milestone["id"])
+            reward = dict(milestone)
+            reward["season"] = str(season.get("season") or "")
+            newly.append(reward)
+    return newly

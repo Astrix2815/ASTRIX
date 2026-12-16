@@ -7223,6 +7223,21 @@ class CuratorProfileView(discord.ui.View):
     section = self.active_section
     banner_tab = section if section in self._tab_keys() else "overview"
     image_bytes = self._render_profile_dashboard(banner_tab)
+    if "Eclipse Profile Frame" in (self.player.get("astral_arcade_frames") or []):
+      frame_image = Image.open(io.BytesIO(image_bytes)).convert("RGBA")
+      frame_draw = ImageDraw.Draw(frame_image, "RGBA")
+      frame_width, frame_height = frame_image.size
+      frame_draw.rounded_rectangle(
+          (7, 7, frame_width - 8, frame_height - 8),
+          radius=24, outline=(155, 123, 255, 255), width=8,
+      )
+      frame_draw.rounded_rectangle(
+          (18, 18, frame_width - 19, frame_height - 19),
+          radius=18, outline=(85, 200, 232, 210), width=3,
+      )
+      frame_buffer = io.BytesIO()
+      frame_image.save(frame_buffer, format="PNG")
+      image_bytes = frame_buffer.getvalue()
     self.overview_image = image_bytes
     emoji, label, _ = self._section_meta(section)
     embed = discord.Embed(
@@ -7231,12 +7246,14 @@ class CuratorProfileView(discord.ui.View):
             (
                 f"**{self.player.get('equipped_title') or ui_text(self.player.get('language'), 'Unassigned')}** · "
                 f"Lv. **{int(self.player.get('museum_lv', 1) or 1)}**"
+                + (f" · ✦ {', '.join(ui_text(self.player.get('language'), badge) for badge in (self.player.get('astral_arcade_badges') or []))}" if self.player.get("astral_arcade_badges") else "")
             )
             if self.phone_mode else
             (
                 f"**{self.player.get('equipped_title') or ui_text(self.player.get('language'), 'Unassigned')}**  •  "
                 f"{ui_text(self.player.get('language'), 'Curator Level')} **{int(self.player.get('museum_lv', 1) or 1)}**\n"
                 f"{ui_text(self.player.get('language'), 'Pick a section from the first menu. Use the second menu to add more detail sections.')}"
+                + (f"\n✦ {ui_text(self.player.get('language'), 'Arcade Badge')}: **{', '.join(ui_text(self.player.get('language'), badge) for badge in (self.player.get('astral_arcade_badges') or []))}**" if self.player.get("astral_arcade_badges") else "")
             )
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
