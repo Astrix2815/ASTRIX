@@ -836,8 +836,40 @@ class ActivitiesHub(discord.ui.View):
                     ui_text(self.language, "This activity menu belongs to another player."),
                     ephemeral=True,
                 )
-            await self.cog.open_difficulty(interaction, key)
+            await self.cog.open_intro(interaction, key)
         return callback
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+
+
+class ActivityIntroView(discord.ui.View):
+    """Game briefing screen before difficulty selection."""
+    def __init__(self, cog, owner_id, language, key):
+        super().__init__(timeout=180)
+        self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
+        start = discord.ui.Button(label=ui_text(language, "Choose Difficulty"), style=discord.ButtonStyle.primary)
+        start.callback = self._start
+        back = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary)
+        back.callback = self._back
+        self.add_item(start)
+        self.add_item(back)
+        localize_view(self, language)
+
+    async def _start(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        await self.cog.open_difficulty(interaction, self.key)
+
+    async def _back(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
         for item in self.children:
@@ -1816,6 +1848,44 @@ class AstralActivities(commands.Cog):
             await interaction.response.send_message(
                 embed=embed, view=ActivitiesHub(self, interaction.user.id, language), ephemeral=True,
             )
+
+    async def open_intro(self, interaction, key):
+        if not await self._interaction_allowed(interaction):
+            return
+        language = await self._language(interaction.user.id)
+        _, player = await self._load_player(interaction.user.id)
+        phone_mode = bool(player.get("phone_mode"))
+        record = await self._record(interaction.user.id)
+        eligible = _reward_eligible(record, key)
+        title = _activity_label(language, key)
+        briefings = {
+            "memory": ui_text(language, "Memorize the constellation sequence, then identify the matching pattern."),
+            "cipher": ui_text(language, "Decode the encrypted archive signal using the clues shown on the screen."),
+            "expedition": ui_text(language, "Read the scanner data, compare sector readings and choose the safe or matching route."),
+            "raid": ui_text(language, "Study each tactical encounter and strike the exposed sector across three turns."),
+        }
+        detail = ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.")
+        status = ui_text(language, "SCORE RUN") if eligible else ui_text(language, "PRACTICE MODE · NO REWARDS")
+        embed = discord.Embed(
+            title=ui_text(language, "Game Briefing") + f" · {title}",
+            description=briefings.get(key, title) + "\\n\\n" + detail,
+            color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
+        )
+        embed.set_footer(text=_activity_footer(language, not eligible))
+        visual = self._activity_file(
+            f"intro_{key}", "BRIEFING", status, title,
+            ui_text(language, "Private challenge · Only you can see this"),
+            briefings.get(key, title), detail,
+            [status, f"{REWARDS[key]} AP MAX"], phone_mode, language,
+        )
+        kwargs = {}
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+            kwargs["file"] = visual
+        await interaction.response.send_message(
+            embed=embed, view=ActivityIntroView(self, interaction.user.id, language, key),
+            ephemeral=True, **kwargs,
+        )
 
     async def open_difficulty(self, interaction, key):
         if not await self._interaction_allowed(interaction):
