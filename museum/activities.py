@@ -583,12 +583,13 @@ class ActivityGameView(discord.ui.View):
 
 
 class MemoryReadyView(discord.ui.View):
-    def __init__(self, cog, owner_id, language, question, answer, options, explanation, score_eligible=True):
+    def __init__(self, cog, owner_id, language, question, answer, options, explanation, score_eligible=True, reward=REWARDS["memory"], difficulty="medium"):
         super().__init__(timeout=45)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.question, self.answer = question, answer
         self.score_eligible = bool(score_eligible)
         self.options, self.explanation = options, explanation
+        self.reward, self.difficulty = int(reward), difficulty
         self.finished = False
         self.message = None
         button = discord.ui.Button(label=ui_text(language, "I memorized it"), style=discord.ButtonStyle.success)
@@ -609,7 +610,7 @@ class MemoryReadyView(discord.ui.View):
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
         self.finished = True
-        title = _activity_label(self.language, "memory")
+        title = _activity_label(self.language, "memory") + " · " + ui_text(self.language, self.difficulty.title())
         if not self.score_eligible:
             title = _tr(self.language, "Practice: {game}", game=title)
         embed = discord.Embed(
@@ -619,7 +620,7 @@ class MemoryReadyView(discord.ui.View):
         )
         view = ActivityGameView(
             self.cog, self.owner_id, self.language, "memory",
-            self.answer, self.options, REWARDS["memory"], self.explanation,
+            self.answer, self.options, self.reward, self.explanation,
             score_eligible=self.score_eligible,
         )
         await interaction.response.edit_message(embed=embed, view=view)
@@ -714,9 +715,9 @@ class AstralActivities(commands.Cog):
         labels = {tier: ui_text(language, tier.title()) for tier in ("easy", "medium", "hard")}
         embed = discord.Embed(
             title=_activity_label(language, key),
-            description=ui_text(language, "Choose your difficulty") + "\\n"
-                + f"🟢 **{labels['easy']}** · 50% AP\\n"
-                + f"🔵 **{labels['medium']}** · 75% AP\\n"
+            description=ui_text(language, "Choose your difficulty") + "\n"
+                + f"🟢 **{labels['easy']}** · 50% AP\n"
+                + f"🔵 **{labels['medium']}** · 75% AP\n"
                 + f"🔴 **{labels['hard']}** · 100% AP",
             color=discord.Color.from_rgb(75, 65, 140),
         )
@@ -744,7 +745,7 @@ class AstralActivities(commands.Cog):
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge(language)
             embed = discord.Embed(
-                title=ui_text(language, LABELS[key]),
+                title=ui_text(language, LABELS[key]) + " · " + ui_text(language, difficulty.title()),
                 description=reveal,
                 color=discord.Color.blurple(),
             )
@@ -754,6 +755,7 @@ class AstralActivities(commands.Cog):
             view = MemoryReadyView(
                 self, interaction.user.id, language,
                 question, answer, options, explanation, score_eligible=score_eligible,
+                reward=selected_reward, difficulty=difficulty,
             )
             await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
             try:
