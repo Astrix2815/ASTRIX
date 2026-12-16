@@ -300,7 +300,7 @@ def _make_cipher_challenge(language, difficulty=None):
     elif mode == "sequence":
         start = random.randint(2, 12 if tier == "I" else 20 if tier == "II" else 35)
         step = random.randint(2, 6 if tier == "I" else 9 if tier == "II" else 13)
-        length = random.randint(3, 4 if tier == "I" else 5)
+        length = random.randint(3, 4 if tier == "I" else 5 if tier == "II" else 7)
         if random.choice((True, False)):
             values = [start + step * index for index in range(length)]
             answer = values[-1] + step
@@ -358,6 +358,46 @@ def _make_cipher_challenge(language, difficulty=None):
 
 
 
+_EXPEDITION_HARD_COPY = {
+    "en": (
+        "Your scanner reports four sectors: {scan}. The entry protocol allows only a stable sector with pressure at or below {threshold}%. Which sector is safe?",
+        "The {sector} sector is stable and its pressure is within the {threshold}% safety limit.",
+    ),
+    "vi": (
+        "Máy quét báo cáo bốn khu vực: {scan}. Quy trình chỉ cho phép vào khu vực ổn định có áp suất không quá {threshold}%. Khu vực nào an toàn?",
+        "Khu vực {sector} ổn định và áp suất nằm trong giới hạn an toàn {threshold}%.",
+    ),
+    "ja": (
+        "スキャナーの4区域の測定値：{scan}。進入できるのは圧力が{threshold}%以下の安定区域のみ。安全な区域は？",
+        "{sector}区域は安定しており、圧力は安全基準の{threshold}%以内です。",
+    ),
+    "zh-CN": (
+        "扫描器报告四个区域：{scan}。只有稳定且压力不超过{threshold}%的区域可以进入。哪个区域安全？",
+        "{sector}区域状态稳定，压力在{threshold}%的安全阈值以内。",
+    ),
+    "hi": (
+        "स्कैनर के चार क्षेत्रों की रीडिंग: {scan}। केवल स्थिर और {threshold}% या उससे कम दबाव वाला क्षेत्र सुरक्षित है। कौन-सा क्षेत्र सुरक्षित है?",
+        "{sector} क्षेत्र स्थिर है और उसका दबाव {threshold}% की सुरक्षित सीमा में है।",
+    ),
+    "ko": (
+        "스캐너의 네 구역 판독값: {scan}. 안정 상태이며 압력이 {threshold}% 이하인 구역만 진입할 수 있습니다. 안전한 구역은?",
+        "{sector} 구역은 안정 상태이며 압력이 안전 한도 {threshold}% 이내입니다.",
+    ),
+    "es": (
+        "El escáner informa de cuatro sectores: {scan}. Solo se puede entrar en un sector estable con presión igual o inferior al {threshold}%. ¿Cuál es seguro?",
+        "El sector {sector} está estable y su presión se encuentra dentro del límite seguro del {threshold}%.",
+    ),
+    "fr": (
+        "Le scanner indique quatre secteurs : {scan}. Seul un secteur stable avec une pression inférieure ou égale à {threshold}% est accessible. Lequel est sûr ?",
+        "Le secteur {sector} est stable et sa pression respecte la limite de sécurité de {threshold}%.",
+    ),
+    "de": (
+        "Der Scanner meldet vier Sektoren: {scan}. Nur ein stabiler Sektor mit höchstens {threshold}% Druck darf betreten werden. Welcher ist sicher?",
+        "Sektor {sector} ist stabil und sein Druck liegt innerhalb des Sicherheitslimits von {threshold}%.",
+    ),
+}
+
+
 def _make_expedition_challenge(language, difficulty="medium"):
     """Generate one of four scanner-led encounters scaled to the selected tier."""
     difficulty = str(difficulty or "medium").lower()
@@ -366,21 +406,47 @@ def _make_expedition_challenge(language, difficulty="medium"):
     answer = random.choice(sectors)
 
     if mode == "hazard_scan":
-        hazards = {sector: random.choice(("unstable", "toxic", "blocked")) for sector in sectors}
-        hazards[answer] = "stable"
-        scan = " | ".join(
-            f"{_tr(language, sector)}: {_tr(language, hazards[sector])}"
-            for sector in sectors
-        )
-        prompt = _tr(
-            language,
-            "Your geode scanner reports four sectors: {scan}. Which sector is safe to enter?",
-            scan=scan,
-        )
-        explanation = _tr(
-            language, "The {sector} sector has a stable reading and is the safe route.",
-            sector=_tr(language, answer),
-        )
+        if difficulty == "hard":
+            threshold = random.randint(25, 35)
+            hazards = {sector: random.choice(("unstable", "toxic", "blocked", "stable")) for sector in sectors}
+            hazards[answer] = "stable"
+            pressure = {
+                sector: (
+                    random.randint(5, threshold)
+                    if sector == answer
+                    else random.randint(threshold + 1, 90) if hazards[sector] == "stable"
+                    else random.randint(5, 90)
+                )
+                for sector in sectors
+            }
+            scan = " | ".join(
+                f"{_tr(language, sector)}: {_tr(language, hazards[sector])} / {pressure[sector]}%"
+                for sector in sectors
+            )
+            locale = normalize_language(language)
+            prompt_template, explanation_template = _EXPEDITION_HARD_COPY.get(
+                locale, _EXPEDITION_HARD_COPY["en"]
+            )
+            prompt = prompt_template.format(scan=scan, threshold=threshold)
+            explanation = explanation_template.format(
+                sector=_tr(language, answer), threshold=threshold,
+            )
+        else:
+            hazards = {sector: random.choice(("unstable", "toxic", "blocked")) for sector in sectors}
+            hazards[answer] = "stable"
+            scan = " | ".join(
+                f"{_tr(language, sector)}: {_tr(language, hazards[sector])}"
+                for sector in sectors
+            )
+            prompt = _tr(
+                language,
+                "Your geode scanner reports four sectors: {scan}. Which sector is safe to enter?",
+                scan=scan,
+            )
+            explanation = _tr(
+                language, "The {sector} sector has a stable reading and is the safe route.",
+                sector=_tr(language, answer),
+            )
 
     elif mode == "resonance":
         target = random.randint(*{"easy": (2, 8), "medium": (4, 16), "hard": (12, 32)}.get(difficulty, (4, 16)))
