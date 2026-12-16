@@ -9658,6 +9658,32 @@ PHRASES.setdefault("ko", {}).update({
 })
 
 
+PHRASES.setdefault("vi", {}).update({
+    "Play skill-based Astral Activities": "Chơi Hoạt động Thiên hà theo kỹ năng",
+    "View the Astral Activities leaderboard": "Xem bảng xếp hạng Hoạt động Thiên hà",
+    "✦ Astral Activities — Hall of Explorers": "✦ Astral Activities — Đại sảnh Nhà thám hiểm",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Play skill-based Astral Activities": "スキル型の星界アクティビティをプレイ",
+    "View the Astral Activities leaderboard": "星界アクティビティのランキングを表示",
+    "✦ Astral Activities — Hall of Explorers": "✦ 星界アクティビティ — 探検家の殿堂",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Play skill-based Astral Activities": "游玩技巧型星界活动",
+    "View the Astral Activities leaderboard": "查看星界活动排行榜",
+    "✦ Astral Activities — Hall of Explorers": "✦ 星界活动 — 探索者名人堂",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Play skill-based Astral Activities": "कौशल-आधारित एस्ट्रल गतिविधियाँ खेलें",
+    "View the Astral Activities leaderboard": "एस्ट्रल गतिविधियों का लीडरबोर्ड देखें",
+    "✦ Astral Activities — Hall of Explorers": "✦ एस्ट्रल गतिविधियाँ — खोजकर्ताओं का हॉल",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Play skill-based Astral Activities": "실력 기반 아스트랄 활동 플레이",
+    "View the Astral Activities leaderboard": "아스트랄 활동 순위 보기",
+    "✦ Astral Activities — Hall of Explorers": "✦ 아스트랄 활동 — 탐험가 명예의 전당",
+})
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
