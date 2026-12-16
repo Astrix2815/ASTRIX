@@ -11,11 +11,12 @@ from museum.config import is_allowed_gameplay_channel
 from museum.i18n import localize_view, normalize_language, ui_text
 
 DAILY_CAP = 100
-REWARDS = {"memory": 35, "cipher": 35, "expedition": 30}
+REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
 LABELS = {
     "memory": "Constellation Memory",
     "cipher": "Astral Cipher",
     "expedition": "Geode Expedition",
+    "raid": "Astral Raid",
 }
 
 
@@ -32,8 +33,14 @@ def _tr(language, template, **values):
     return ui_text(language, template).format(**values)
 
 
+def _activity_label(language, key):
+    if key == "raid":
+        return _RAID_COPY.get(normalize_language(language), _RAID_COPY["en"])["label"]
+    return ui_text(language, LABELS[key])
+
+
 def _activity_coin_reward(key, correct):
-    """Keep legacy Memory-only Coin bonuses out of Cipher and Expedition."""
+    """Keep legacy Memory-only Coin bonuses out of every other game."""
     return (200 if correct else 60) if key == "memory" else 0
 
 
@@ -222,6 +229,113 @@ def _make_expedition_challenge(language):
 
 
 
+_RAID_COPY = {
+    "en": {
+        "label": "Astral Raid",
+        "modes": (
+            ("weakpoint", "The Rift Warden exposes one weak sector: {scan}. Which sector should the squad strike?", "The {sector} sector is exposed; striking there breaks the Warden's guard."),
+            ("shield", "The Warden cycles its shields in this order: {cycle}. Which sector is vulnerable during phase {phase}?", "During phase {phase}, the {sector} sector is unshielded."),
+            ("power", "Route exactly {target} units of energy. Sector capacities: {scan}. Which sector has the matching conduit?", "The {sector} conduit carries exactly {target} units."),
+            ("intercept", "Intercept the Warden's signal. The decoded marker is {marker}; sector markers: {scan}. Which sector matches?", "The {sector} sector carries marker {marker}."),
+        ),
+    },
+    "vi": {
+        "label": "Đột Kích Tinh Tú",
+        "modes": (
+            ("weakpoint", "Hộ Vệ Khe Nứt để lộ một điểm yếu: {scan}. Đội nên tấn công khu vực nào?", "Khu vực {sector} đang lộ điểm yếu; tấn công tại đó sẽ phá vỡ phòng thủ."),
+            ("shield", "Hộ Vệ luân chuyển khiên theo thứ tự: {cycle}. Khu vực nào mất khiên ở pha {phase}?", "Ở pha {phase}, khu vực {sector} không có khiên."),
+            ("power", "Điều hướng chính xác {target} đơn vị năng lượng. Công suất các khu vực: {scan}. Đường dẫn nào khớp?", "Đường dẫn tại {sector} mang đúng {target} đơn vị năng lượng."),
+            ("intercept", "Đánh chặn tín hiệu của Hộ Vệ. Ký hiệu giải mã là {marker}; ký hiệu từng khu vực: {scan}. Khu vực nào khớp?", "Khu vực {sector} mang ký hiệu {marker}."),
+        ),
+    },
+    "ja": {
+        "label": "星界レイド",
+        "modes": (
+            ("weakpoint", "裂け目の守護者に弱点が現れた：{scan}。どの区域を攻撃すべき？", "{sector}区域が露出している。そこを攻撃すれば守りを崩せる。"),
+            ("shield", "守護者のシールド順序：{cycle}。フェーズ{phase}で無防備な区域は？", "フェーズ{phase}では{sector}区域のシールドが解除される。"),
+            ("power", "{target}ユニットちょうどのエネルギーを送ろう。区域容量：{scan}。一致する導管は？", "{sector}の導管はちょうど{target}ユニットを運ぶ。"),
+            ("intercept", "守護者の信号を傍受。解読マーカーは{marker}。区域マーカー：{scan}。一致する区域は？", "{sector}区域のマーカーは{marker}。"),
+        ),
+    },
+    "zh-CN": {
+        "label": "星界突袭",
+        "modes": (
+            ("weakpoint", "裂隙守卫露出了一个弱点区域：{scan}。小队应该攻击哪里？", "{sector}区域正处于暴露状态，攻击那里即可击破守卫的防御。"),
+            ("shield", "守卫的护盾循环顺序：{cycle}。第{phase}阶段哪个区域没有护盾？", "第{phase}阶段，{sector}区域没有护盾。"),
+            ("power", "精确输送{target}单位能量。各区域容量：{scan}。哪个通道符合要求？", "{sector}通道恰好承载{target}单位能量。"),
+            ("intercept", "拦截守卫信号。解码标记为{marker}；各区域标记：{scan}。哪个区域匹配？", "{sector}区域的标记是{marker}。"),
+        ),
+    },
+    "hi": {
+        "label": "एस्ट्रल रेड",
+        "modes": (
+            ("weakpoint", "रिफ्ट रक्षक का एक कमजोर क्षेत्र खुला है: {scan}। दस्ते को किस क्षेत्र पर हमला करना चाहिए?", "{sector} क्षेत्र खुला है; वहीं हमला करने से रक्षक की ढाल टूटेगी।"),
+            ("shield", "रक्षक की ढाल का क्रम: {cycle}। चरण {phase} में कौन-सा क्षेत्र असुरक्षित है?", "चरण {phase} में {sector} क्षेत्र की ढाल बंद है।"),
+            ("power", "ठीक {target} ऊर्जा इकाइयाँ भेजें। क्षेत्रों की क्षमता: {scan}। कौन-सा मार्ग मेल खाता है?", "{sector} मार्ग में ठीक {target} ऊर्जा इकाइयाँ हैं।"),
+            ("intercept", "रक्षक का संकेत पकड़ें। डिकोड किया गया चिह्न {marker} है; क्षेत्र चिह्न: {scan}। कौन-सा क्षेत्र मेल खाता है?", "{sector} क्षेत्र पर {marker} चिह्न है।"),
+        ),
+    },
+    "ko": {
+        "label": "성계 레이드",
+        "modes": (
+            ("weakpoint", "균열 수호자의 약점 구역이 드러났다: {scan}. 어느 구역을 공격해야 할까?", "{sector} 구역이 노출되어 있다. 그곳을 공격하면 수호자의 방어를 무너뜨릴 수 있다."),
+            ("shield", "수호자의 보호막 순서: {cycle}. {phase}단계에서 보호막이 없는 구역은?", "{phase}단계에서는 {sector} 구역의 보호막이 꺼진다."),
+            ("power", "정확히 {target} 에너지 유닛을 보내라. 구역별 용량: {scan}. 어느 통로가 일치할까?", "{sector} 통로는 정확히 {target} 유닛을 운반한다."),
+            ("intercept", "수호자의 신호를 가로채라. 해독 표식은 {marker}; 구역별 표식: {scan}. 어느 구역이 일치할까?", "{sector} 구역의 표식은 {marker}이다."),
+        ),
+    },
+}
+_RAID_SECTORS = {
+    "en": ("North", "East", "South", "West"),
+    "vi": ("Bắc", "Đông", "Nam", "Tây"),
+    "ja": ("北", "東", "南", "西"),
+    "zh-CN": ("北", "东", "南", "西"),
+    "hi": ("उत्तर", "पूर्व", "दक्षिण", "पश्चिम"),
+    "ko": ("북쪽", "동쪽", "남쪽", "서쪽"),
+}
+
+
+def _make_raid_challenge(language):
+    """Generate a four-choice tactical encounter for Astral Raid."""
+    language = normalize_language(language)
+    locale = language if language in _RAID_COPY else "en"
+    sectors = _RAID_SECTORS[locale]
+    mode, prompt_template, explanation_template = random.choice(_RAID_COPY[locale]["modes"])
+    answer = random.choice(sectors)
+
+    if mode == "weakpoint":
+        status = {"en": ("Armored", "Guarded", "Exposed"), "vi": ("Có giáp", "Được bảo vệ", "Lộ điểm yếu"), "ja": ("装甲", "防御中", "露出"), "zh-CN": ("装甲", "防护中", "暴露"), "hi": ("बख़्तरबंद", "सुरक्षित", "खुला"), "ko": ("장갑", "방어 중", "노출")}[locale]
+        readings = {sector: random.choice(status[:2]) for sector in sectors}
+        readings[answer] = status[2]
+        scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
+        values = {"scan": scan, "sector": answer}
+    elif mode == "shield":
+        cycle = list(sectors)
+        random.shuffle(cycle)
+        phase = random.randint(1, 4)
+        answer = cycle[phase - 1]
+        values = {"cycle": " → ".join(cycle), "phase": phase, "sector": answer}
+    elif mode == "power":
+        target = random.randint(12, 30)
+        readings = {sector: random.choice([n for n in range(8, 35) if n != target]) for sector in sectors}
+        readings[answer] = target
+        scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
+        values = {"target": target, "scan": scan, "sector": answer}
+    else:
+        markers = ("✦", "◆", "☾", "◇")
+        marker = random.choice(markers)
+        readings = {sector: random.choice([item for item in markers if item != marker]) for sector in sectors}
+        readings[answer] = marker
+        scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
+        values = {"marker": marker, "scan": scan, "sector": answer}
+
+    prompt = prompt_template.format(**values)
+    explanation = explanation_template.format(**values)
+    options = list(sectors)
+    random.shuffle(options)
+    return prompt, answer, options, explanation
+
+
 def _make_memory_challenge(language):
     """Generate one of eight distinct memory-game mechanics."""
     symbol_sets = [
@@ -346,9 +460,9 @@ class ActivitiesHub(discord.ui.View):
     def __init__(self, cog, owner_id, language):
         super().__init__(timeout=300)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
-        for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭")):
+        for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️")):
             button = discord.ui.Button(
-                label=ui_text(language, LABELS[key]), emoji=emoji,
+                label=_activity_label(language, key), emoji=emoji,
                 style=discord.ButtonStyle.primary,
             )
             button.callback = self._callback(key)
@@ -479,7 +593,7 @@ class MemoryReadyView(discord.ui.View):
 
 
 class AstralActivities(commands.Cog):
-    """Three daily skill games with Dig-safe leaderboard rewards."""
+    """Four daily skill games with Dig-safe leaderboard rewards."""
 
     def __init__(self, bot):
         self.bot = bot
@@ -578,11 +692,13 @@ class AstralActivities(commands.Cog):
             return
         elif key == "cipher":
             prompt, answer, options, explanation = _make_cipher_challenge(language)
-        else:
+        elif key == "expedition":
             prompt, answer, options, explanation = _make_expedition_challenge(language)
+        else:
+            prompt, answer, options, explanation = _make_raid_challenge(language)
         embed = discord.Embed(
-            title=ui_text(language, LABELS[key]),
-            description=ui_text(language, prompt),
+            title=_activity_label(language, key),
+            description=prompt if key == "raid" else ui_text(language, prompt),
             color=discord.Color.blurple(),
         )
         view = ActivityGameView(
@@ -644,7 +760,7 @@ class AstralActivities(commands.Cog):
         language = await self._language(ctx.author.id)
         record = await self._record(ctx.author.id)
         played = set(record.get("played", []))
-        available = [ui_text(language, LABELS[k]) for k in LABELS if k not in played]
+        available = [_activity_label(language, k) for k in LABELS if k not in played]
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL ACTIVITIES"),
             description=ui_text(

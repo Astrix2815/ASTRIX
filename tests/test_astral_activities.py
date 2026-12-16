@@ -13,9 +13,9 @@ from museum.help_i18n import help_text
 
 class ConstellationMemoryTests(unittest.TestCase):
     def test_expedition_reward_remains_below_memory_and_cipher_without_currency(self):
-        self.assertEqual(activities.REWARDS["expedition"], 30)
-        self.assertEqual(activities.REWARDS["memory"], 35)
-        self.assertEqual(activities.REWARDS["cipher"], 35)
+        self.assertEqual(activities.REWARDS["expedition"], 20)
+        self.assertEqual(activities.REWARDS["memory"], 30)
+        self.assertEqual(activities.REWARDS["cipher"], 30)
         self.assertEqual(activities.DAILY_CAP, 100)
         self.assertEqual(activities._activity_coin_reward("expedition", True), 0)
         self.assertEqual(activities._activity_coin_reward("expedition", False), 0)
@@ -171,6 +171,55 @@ class ConstellationMemoryTests(unittest.TestCase):
 
     def test_expedition_help_is_localized_for_every_selectable_locale(self):
         source = "Play eight Constellation Memory mechanics, four Astral Cipher formats and four Geode Expedition scanner encounters. One scored attempt per game each day."
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(help_text(locale, source, ui_text), source)
+
+
+    def test_raid_reward_keeps_total_daily_ceiling_at_one_hundred(self):
+        self.assertEqual(activities.REWARDS["raid"], 20)
+        self.assertEqual(sum(activities.REWARDS.values()), activities.DAILY_CAP)
+        self.assertEqual(activities.DAILY_CAP, 100)
+        self.assertEqual(activities._activity_coin_reward("raid", True), 0)
+        self.assertEqual(activities._activity_coin_reward("raid", False), 0)
+
+    def test_raid_name_is_localized_in_the_activities_hub(self):
+        expected = {"vi": "Đột Kích Tinh Tú", "ja": "星界レイド", "zh-CN": "星界突袭", "hi": "एस्ट्रल रेड", "ko": "성계 레이드"}
+        for locale, label in expected.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(activities._activity_label(locale, "raid"), label)
+
+    def test_raid_generates_four_unique_choices_and_one_answer(self):
+        for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko"):
+            for _ in range(100):
+                prompt, answer, options, explanation = activities._make_raid_challenge(locale)
+                with self.subTest(locale=locale):
+                    self.assertTrue(prompt)
+                    self.assertTrue(explanation)
+                    self.assertIn(answer, options)
+                    self.assertEqual(len(options), 4)
+                    self.assertEqual(len(set(options)), 4)
+                    self.assertEqual(sum(option == answer for option in options), 1)
+
+    def test_all_four_raid_encounters_are_reachable(self):
+        original_choice = random.choice
+        modes = activities._RAID_COPY["en"]["modes"]
+        for selected in modes:
+            def choose(options, target=selected):
+                if options is modes:
+                    return target
+                return original_choice(options)
+            with patch.object(activities.random, "choice", side_effect=choose):
+                prompt, answer, options, explanation = activities._make_raid_challenge("en")
+            with self.subTest(mode=selected[0]):
+                self.assertTrue(prompt)
+                self.assertTrue(explanation)
+                self.assertIn(answer, options)
+                self.assertEqual(len(options), 4)
+                self.assertEqual(len(set(options)), 4)
+
+    def test_raid_help_is_localized_for_every_selectable_locale(self):
+        source = "Play eight Constellation Memory mechanics, four Astral Cipher formats, four Geode Expedition scanner encounters and four Astral Raid tactical encounters. One scored attempt per game each day."
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 self.assertNotEqual(help_text(locale, source, ui_text), source)
