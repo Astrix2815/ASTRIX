@@ -99,10 +99,10 @@ class ActivityGameView(discord.ui.View):
 
 
 class MemoryReadyView(discord.ui.View):
-    def __init__(self, cog, owner_id, language, sequence):
+    def __init__(self, cog, owner_id, language, sequence, options):
         super().__init__(timeout=45)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
-        self.sequence = sequence
+        self.sequence, self.options = sequence, options
         button = discord.ui.Button(label=ui_text(language, "I memorized it"), style=discord.ButtonStyle.success)
         button.callback = self._ready
         self.add_item(button)
@@ -114,16 +114,17 @@ class MemoryReadyView(discord.ui.View):
                 ui_text(self.language, "This challenge belongs to another player."),
                 ephemeral=True,
             )
-        prompt = ui_text(self.language, "Which number appeared last in the constellation?")
+        prompt = ui_text(self.language, "Which complete sequence did you memorize?")
         embed = discord.Embed(
             title=ui_text(self.language, LABELS["memory"]),
             description=prompt,
             color=discord.Color.blurple(),
         )
+        answer = " → ".join(self.sequence)
         view = ActivityGameView(
             self.cog, self.owner_id, self.language, "memory",
-            self.sequence[-1], ["1", "2", "3", "4"], REWARDS["memory"],
-            ui_text(self.language, "The sequence ended with ") + self.sequence[-1] + ".",
+            answer, self.options, REWARDS["memory"],
+            ui_text(self.language, "The correct sequence was ") + answer + ".",
         )
         await interaction.response.edit_message(embed=embed, view=view)
 
@@ -193,7 +194,16 @@ class AstralActivities(commands.Cog):
             )
         if key == "memory":
             seq = [str(random.randint(1, 4)) for _ in range(5)]
-            prompt = "Memorize this constellation sequence, then press the button when ready: " + " → ".join(seq)
+            answer = " → ".join(seq)
+            options = {answer}
+            while len(options) < 4:
+                candidate = seq.copy()
+                index = random.randrange(len(candidate))
+                candidate[index] = str(random.choice([n for n in "1234" if n != candidate[index]]))
+                options.add(" → ".join(candidate))
+            options = list(options)
+            random.shuffle(options)
+            prompt = "Memorize this constellation sequence, then press the button when ready: " + answer
             embed = discord.Embed(
                 title=ui_text(language, LABELS[key]),
                 description=ui_text(language, prompt),
@@ -201,7 +211,7 @@ class AstralActivities(commands.Cog):
             )
             await interaction.response.send_message(
                 embed=embed,
-                view=MemoryReadyView(self, interaction.user.id, language, seq),
+                view=MemoryReadyView(self, interaction.user.id, language, seq, options),
                 ephemeral=True,
             )
             return
