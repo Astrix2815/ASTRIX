@@ -1123,12 +1123,30 @@ class AstralActivities(commands.Cog):
         snapshot["lifetime_ap"] = max(0, int(player.get("astral_activity_points", 0) or 0))
         return snapshot
 
+    def _hub_banner(self, language, record):
+        played = set(record.get("played", []))
+        remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
+        return render_activity_banner(
+            "hub", "ALL GAMES", "PRIVATE SOLO SESSION",
+            "Astral Arcade", "Four skill challenges · Only you can see this",
+            "Choose a challenge, select its difficulty, then solve it in a private Discord session.",
+            f"Daily AP remaining: {remaining}/{DAILY_CAP}. Games completed today: {len(played)}/4. "
+            "One score-eligible attempt per game. Unlimited Practice Mode remains available with no AP or resource rewards.",
+            metrics=[f"{int(record.get('points', 0))}/100 AP TODAY", f"{len(played)}/4 CLEARED"],
+            _locale=language,
+        )
+
     async def open_hub(self, interaction):
         language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id)
+        banner = self._hub_banner(language, record)
+        file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_arcade.png")
+        embed = self._hub_embed(language, record)
+        embed.set_image(url="attachment://astral_arcade.png")
         await interaction.response.edit_message(
-            embed=self._hub_embed(language, record),
+            embed=embed,
             view=ActivitiesHub(self, interaction.user.id, language),
+            attachments=[file],
         )
 
     async def open_difficulty(self, interaction, key):
@@ -1154,9 +1172,20 @@ class AstralActivities(commands.Cog):
             color=_ACTIVITY_COLORS[key],
         )
         embed.set_footer(text=_activity_footer(language, not eligible))
+        banner = render_activity_banner(
+            "difficulty", "SELECT", mode, _activity_label(language, key),
+            "Choose how demanding this private challenge should be",
+            "\n".join(lines),
+            "Easy uses shorter / simpler patterns. Medium is the standard challenge. Hard uses longer patterns, larger grids or wider numeric ranges. Rewards remain inside the daily 100 AP cap.",
+            metrics=[f"GAME CAP {REWARDS[key]} AP", "50% / 75% / 100%"],
+            _locale=language,
+        )
+        file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_difficulty.png")
+        embed.set_image(url="attachment://astral_difficulty.png")
         await interaction.response.send_message(
             embed=embed,
             view=ActivityDifficultyView(self, interaction.user.id, language, key),
+            file=file,
             ephemeral=True,
         )
 
@@ -1246,7 +1275,7 @@ class AstralActivities(commands.Cog):
         embed.set_footer(text=_activity_footer(language, practice_only))
         return embed
 
-    async def open_game(self, interaction, key, difficulty="medium"):
+    async def open_game(self, interaction, key, difficulty="medium", force_practice=False):
         # Defense in depth: every entry point must enforce the category allowlist.
         if not await self._interaction_allowed(interaction):
             return
@@ -1259,7 +1288,7 @@ class AstralActivities(commands.Cog):
         record = await self._record(interaction.user.id)
         # A completed daily reward or a full daily cap switches this run to
         # practice mode; it must never lock the game itself.
-        reward_eligible = _reward_eligible(record, key)
+        reward_eligible = _reward_eligible(record, key) and not force_practice
         difficulty = str(difficulty or "medium").lower()
         if difficulty not in DIFFICULTY_MULTIPLIERS:
             difficulty = "medium"
@@ -1272,12 +1301,24 @@ class AstralActivities(commands.Cog):
                 color=_ACTIVITY_COLORS[key],
             )
             embed.set_footer(text=_activity_footer(language, not reward_eligible))
+            banner = render_activity_banner(
+                key, difficulty.upper(),
+                "SCORE RUN" if reward_eligible else "PRACTICE MODE",
+                _activity_label(language, key),
+                "Observation phase · Memorize before answering",
+                reveal,
+                "Study the complete pattern. When ready, press the private control below; the pattern will be hidden before the recall question appears.",
+                metrics=[f"{reward if reward_eligible else 0} AP MAX", "MEMORY PHASE"],
+                _locale=language,
+            )
+            file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_memory.png")
+            embed.set_image(url="attachment://astral_memory.png")
             view = MemoryReadyView(
                 self, interaction.user.id, language,
                 question, answer, options, explanation,
                 reward_eligible=reward_eligible, difficulty=difficulty, reward=reward,
             )
-            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+            await interaction.response.edit_message(embed=embed, view=view, attachments=[file])
             try:
                 view.message = await interaction.original_response()
             except (discord.NotFound, discord.HTTPException):
@@ -1317,7 +1358,7 @@ class AstralActivities(commands.Cog):
         )
         file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_activity.png")
         embed.set_image(url="attachment://astral_activity.png")
-        await interaction.response.send_message(embed=embed, view=view, file=file, ephemeral=True)
+        await interaction.response.edit_message(embed=embed, view=view, attachments=[file])
         try:
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException):
