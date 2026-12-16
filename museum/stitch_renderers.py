@@ -2141,19 +2141,35 @@ def _wrap_preserving_lines(draw, value, font, max_width: int, max_lines: int) ->
     return lines[:max_lines]
 
 
+@_localized_banner
 def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                            mode: str = "SCORE RUN", title: str = "",
                            subtitle: str = "", prompt: str = "",
                            detail: str = "", metrics=None,
                            phone_mode: bool = False, _locale: str | None = None):
-    """Render a Stitch-aligned, Discord-native Astral Arcade screen.
+    """Render the Discord-native adaptation of the matching ASTRIX Stitch screen.
 
-    The HTML in ASTRIX_STITCH_UI/activities is the visual specification;
-    Discord receives this compact PNG plus real native buttons/selects.
-    No sample/mock values are introduced here: all displayed challenge text
-    and metrics are supplied by the live game state.
+    The paired desktop/phone HTML files under ASTRIX_STITCH_UI/activities are
+    the source specifications. Discord uses native buttons/selects for actions
+    and this renderer for the corresponding visual screen.
     """
-    game_key = str(game or "hub").lower()
+    import re
+
+    raw_key = str(game or "hub").lower()
+    is_intro = raw_key.startswith("intro_")
+    game_key = raw_key.removeprefix("intro_")
+    game_titles = {
+        "memory": "Constellation Memory",
+        "cipher": "Astral Cipher",
+        "expedition": "Geode Expedition",
+        "raid": "Astral Raid",
+    }
+    game_descriptions = {
+        "memory": "Memorize the constellation, then identify its matching sequence.",
+        "cipher": "Decode the archive transmission using the displayed cipher clues.",
+        "expedition": "Compare scanner readings and identify the correct expedition sector.",
+        "raid": "Read the tactical encounter and strike the exposed sector.",
+    }
     accents = {
         "memory": ui.PRIMARY, "cipher": ui.SECONDARY,
         "expedition": ui.SECONDARY, "raid": ui.PRIMARY,
@@ -2162,48 +2178,237 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     }
     accent = accents.get(game_key, ui.PRIMARY)
     width, height = (720, 1080) if phone_mode else (1200, 770)
-    chip_labels = [str(mode).upper(), str(difficulty).upper()]
-    chip_labels.extend(str(x) for x in (metrics or []) if str(x).strip())
+    metric_values = [str(x) for x in (metrics or []) if str(x).strip()]
+    chip_labels = [str(mode).upper()]
+    if difficulty and str(difficulty).upper() not in {"ALL", "SELECT", "BRIEFING"}:
+        chip_labels.append(str(difficulty).upper())
+    chip_labels.extend(metric_values)
     chip_colors = [accent, ui.SECONDARY, ui.ON_MUTED, ui.ON_MUTED]
-    chips = [(label, chip_colors[index % len(chip_colors)]) for index, label in enumerate(chip_labels[:4])]
+    chips = [(label, chip_colors[index % len(chip_colors)])
+             for index, label in enumerate(chip_labels[:4])]
+    locale = _BANNER_LOCALE.get()
+    heading = title or game_titles.get(game_key, game_key.replace("_", " ").title())
+    eyebrow = "ASTRAL ARCADE"
+    if game_key == "hub":
+        heading = title or "Astral Arcade"
+        eyebrow = "ACTIVITIES HUB"
+    elif game_key == "difficulty":
+        eyebrow = "SELECT DIFFICULTY"
+    elif game_key == "statistics":
+        eyebrow = "PLAYER STATISTICS"
+    elif game_key == "results":
+        eyebrow = "CHALLENGE RESULTS"
+    elif is_intro:
+        eyebrow = "GAME BRIEFING"
+    elif game_key in game_titles:
+        eyebrow = game_key.replace("_", " ").upper()
     image = _base(
-        width, height,
-        "ASTRAL ARCADE",
-        title or game_key.replace("_", " ").title(),
+        width, height, eyebrow, heading,
         subtitle or "Private challenge · Only you can see this",
-        chips=chips[:4],
-        phone_mode=phone_mode,
+        chips=chips, phone_mode=phone_mode,
     )
     draw = ImageDraw.Draw(image, "RGBA")
-    top = 210 if phone_mode else 184
-    margin = 34 if phone_mode else 38
-    gap = 18
-    if phone_mode:
-        panel_w = width - margin * 2
-        prompt_box = (margin, top, width - margin, top + 330)
-        detail_box = (margin, top + 350, width - margin, top + 650)
-        footer_box = (margin, top + 670, width - margin, height - 42)
-        boxes = ((prompt_box, "MISSION / CHALLENGE", prompt, accent),
-                 (detail_box, "SCANNER / INTELLIGENCE", detail, ui.SECONDARY),
-                 (footer_box, "SESSION STATUS", "Your selections are private. Use the Discord controls below to submit your answer.", ui.PRIMARY))
-        text_size, line_count = 20, 8
-    else:
-        left_w = int((width - margin * 2 - gap) * 0.58)
-        right_w = width - margin * 2 - gap - left_w
-        prompt_box = (margin, top, margin + left_w, height - 44)
-        detail_box = (margin + left_w + gap, top, width - margin, height - 44)
-        boxes = ((prompt_box, "MISSION / CHALLENGE", prompt, accent),
-                 (detail_box, "SCANNER / INTELLIGENCE", detail, ui.SECONDARY))
-        text_size, line_count = 19, 18
-    for box, heading, content, color in boxes:
-        _panel(draw, box, heading, accent=color, fill=ui.SURFACE_LOW)
+    margin = 30 if phone_mode else 38
+    top = 202 if phone_mode else 178
+    gap = 14 if phone_mode else 18
+    inner_w = width - margin * 2
+
+    def panel(box, label, body, color, size=None, max_lines=None):
+        _panel(draw, box, label, accent=color, fill=ui.SURFACE_LOW)
         x0, y0, x1, y1 = box
-        value = str(content or "Awaiting challenge data.")
-        lines = _wrap_preserving_lines(draw, value, _font(text_size), x1 - x0 - 42, line_count)
-        _draw_lines(draw, x0 + 22, y0 + 54, lines, text_size,
-                    ui.ON_SURFACE, leading=int(text_size * 1.45))
-    # A thin footer rule echoes the Stitch component system without competing
-    # with the actual Discord controls.
-    draw.line((margin, height - 26, width - margin, height - 26),
-              fill=(*accent, 180), width=2)
+        body = str(body or "—")
+        font_size = size or (19 if phone_mode else 18)
+        lines = _wrap_preserving_lines(
+            draw, body, _font(font_size), x1 - x0 - 38,
+            max_lines or (max(3, (y1-y0-66)//int(font_size*1.4))),
+        )
+        _draw_lines(draw, x0 + 20, y0 + 50, lines, font_size,
+                    ui.ON_SURFACE, leading=int(font_size * 1.38))
+
+    def metric_card(box, label, value, color):
+        x0, y0, x1, y1 = box
+        draw.rounded_rectangle(box, radius=13, fill=ui.SURFACE_CARD,
+                               outline=(*color, 150), width=2)
+        _text(draw, (x0+14, y0+11), label, 13 if phone_mode else 12,
+              ui.ON_MUTED, True, True)
+        _text(draw, (x0+14, y0+34), value, 22 if phone_mode else 21,
+              color, True, True)
+
+    if game_key == "hub":
+        # Stitch Hub: AP/attempt summary followed by four game cards.
+        metric_values = metric_values[:2] or ["0 AP", "4 GAMES"]
+        summary_h = 76 if phone_mode else 82
+        summary_gap = 10 if phone_mode else 16
+        card_w = (inner_w - summary_gap) // 2
+        metric_card((margin, top, margin+card_w, top+summary_h),
+                    "DAILY AP REMAINING", metric_values[0], ui.PRIMARY)
+        metric_card((margin+card_w+summary_gap, top, width-margin, top+summary_h),
+                    "ARCADE PROGRESS", metric_values[1], ui.SECONDARY)
+        labels = [
+            ("memory", "✦", "CONSTELLATION MEMORY"),
+            ("cipher", "⌘", "ASTRAL CIPHER"),
+            ("expedition", "◇", "GEODE EXPEDITION"),
+            ("raid", "⚔", "ASTRAL RAID"),
+        ]
+        start_y = top + summary_h + gap
+        if phone_mode:
+            row_h = max(145, (height - start_y - 38 - gap*3)//4)
+            for idx, (key, symbol, label) in enumerate(labels):
+                y = start_y + idx*(row_h+gap)
+                color = accents[key]
+                box = (margin, y, width-margin, min(height-24, y+row_h))
+                _panel(draw, box, label, accent=color, fill=ui.SURFACE_CARD)
+                _text(draw, (box[0]+20, box[1]+53), symbol, 34, color, True)
+                lines = _wrap_preserving_lines(
+                    draw, ui_text(locale, game_descriptions[key]), _font(17),
+                    inner_w-82, 3,
+                )
+                _draw_lines(draw, box[0]+68, box[1]+55, lines, 17,
+                            ui.ON_MUTED, leading=24)
+                _text(draw, (box[0]+20, box[3]-31),
+                      ui_text(locale, "SELECT GAME · THEN CHOOSE DIFFICULTY"),
+                      12, color, True, True)
+        else:
+            card_gap = 16
+            card_w = (inner_w-card_gap)//2
+            card_h = (height-start_y-34-card_gap)//2
+            for idx, (key, symbol, label) in enumerate(labels):
+                col, row = idx%2, idx//2
+                x = margin+col*(card_w+card_gap)
+                y = start_y+row*(card_h+card_gap)
+                color = accents[key]
+                box = (x,y,x+card_w,y+card_h)
+                _panel(draw, box, label, accent=color, fill=ui.SURFACE_CARD)
+                _text(draw, (x+24,y+60), symbol, 42, color, True)
+                lines = _wrap_preserving_lines(
+                    draw, ui_text(locale, game_descriptions[key]), _font(18),
+                    card_w-100, 3,
+                )
+                _draw_lines(draw, x+88, y+64, lines, 18,
+                            ui.ON_MUTED, leading=26)
+                _text(draw, (x+24,y+card_h-38),
+                      ui_text(locale, "SELECT GAME · THEN CHOOSE DIFFICULTY"),
+                      13, color, True, True)
+        return image.convert("RGB")
+
+    if game_key == "difficulty":
+        max_ap = 0
+        for value in metric_values:
+            match = re.search(r"(\d+)\s*AP", value, re.I)
+            if match:
+                max_ap = int(match.group(1))
+                break
+        tiers = [
+            ("EASY", 50, round(max_ap*.5), ui.SUCCESS,
+             "Shorter patterns · lower complexity"),
+            ("MEDIUM", 75, round(max_ap*.75), ui.SECONDARY,
+             "Balanced challenge · standard payout"),
+            ("HARD", 100, max_ap, ui.LEGENDARY,
+             "Full challenge · maximum payout"),
+        ]
+        if phone_mode:
+            card_h = 205
+            for idx,(name,pct,ap,color,desc) in enumerate(tiers):
+                y=top+idx*(card_h+gap)
+                box=(margin,y,width-margin,y+card_h)
+                _panel(draw,box,name,accent=color,fill=ui.SURFACE_CARD)
+                _text(draw,(box[0]+22,box[1]+58),f"{pct}%",34,color,True,True)
+                _text_right(draw,box[2]-20,box[1]+62,f"{ap} AP",28,ui.ON_SURFACE,True,True)
+                lines=_wrap_preserving_lines(draw,ui_text(locale,desc),_font(17),inner_w-44,3)
+                _draw_lines(draw,box[0]+22,box[1]+115,lines,17,ui.ON_MUTED,leading=24)
+                _text(draw,(box[0]+22,box[3]-31),
+                      ui_text(locale,"SELECT THIS DIFFICULTY"),12,color,True,True)
+        else:
+            card_gap=18
+            card_w=(inner_w-card_gap*2)//3
+            card_h=height-top-38
+            for idx,(name,pct,ap,color,desc) in enumerate(tiers):
+                x=margin+idx*(card_w+card_gap)
+                box=(x,top,x+card_w,top+card_h)
+                _panel(draw,box,name,accent=color,fill=ui.SURFACE_CARD)
+                _text_center(draw,x+card_w//2,box[1]+100,f"{pct}%",44,color,True,True)
+                _text_center(draw,x+card_w//2,box[1]+164,f"{ap} AP",28,ui.ON_SURFACE,True,True)
+                lines=_wrap_preserving_lines(draw,ui_text(locale,desc),_font(18),card_w-42,4)
+                _draw_lines(draw,x+22,box[1]+225,lines,18,ui.ON_MUTED,leading=27)
+                _text_center(draw,x+card_w//2,box[3]-48,
+                             ui_text(locale,"SELECT THIS DIFFICULTY"),13,color,True,True)
+        return image.convert("RGB")
+
+    if is_intro:
+        brief = prompt or game_descriptions.get(game_key, "")
+        if phone_mode:
+            first=(margin,top,width-margin,top+360)
+            second=(margin,top+360+gap,width-margin,height-32)
+        else:
+            left_w=int((inner_w-gap)*.58)
+            first=(margin,top,margin+left_w,height-34)
+            second=(margin+left_w+gap,top,width-margin,height-34)
+        panel(first, "MISSION BRIEFING", brief, accent, 22 if phone_mode else 20, 9)
+        panel(second, "RULES / REWARD INTELLIGENCE", detail, ui.SECONDARY,
+              18 if phone_mode else 17, 10)
+        return image.convert("RGB")
+
+    if game_key == "statistics":
+        if phone_mode:
+            summary_h=100
+            metric_card((margin,top,width-margin,top+summary_h),
+                        "LIFETIME / SPENDABLE AP",
+                        metric_values[0] if metric_values else "—",
+                        ui.PRIMARY)
+            box=(margin,top+summary_h+gap,width-margin,height-30)
+            panel(box,"GAME RECORDS",prompt,ui.SECONDARY,17,22)
+        else:
+            half=(inner_w-gap)//2
+            metric_card((margin,top,margin+half,top+96),"LIFETIME AP",
+                        metric_values[0] if metric_values else "—",ui.PRIMARY)
+            metric_card((margin+half+gap,top,width-margin,top+96),"SPENDABLE AP",
+                        metric_values[1] if len(metric_values)>1 else "—",ui.SECONDARY)
+            panel((margin,top+112,width-margin,height-34),
+                  "PER-GAME RECORDS",prompt,ui.SECONDARY,17,18)
+        return image.convert("RGB")
+
+    if game_key == "results":
+        if phone_mode:
+            first=(margin,top,width-margin,top+330)
+            second=(margin,top+330+gap,width-margin,height-32)
+        else:
+            left_w=int((inner_w-gap)*.52)
+            first=(margin,top,margin+left_w,height-34)
+            second=(margin+left_w+gap,top,width-margin,height-34)
+        panel(first,"RUN RESULT",prompt,ui.SUCCESS,21 if phone_mode else 19,12)
+        panel(second,"REWARD / SESSION SUMMARY",detail,ui.SECONDARY,
+              18 if phone_mode else 17,14)
+        return image.convert("RGB")
+
+    # Game-specific active screens: retain the distinct Stitch identity while
+    # keeping the actual puzzle/scanner/encounter content live and readable.
+    if phone_mode:
+        prompt_box=(margin,top,width-margin,top+470)
+        detail_box=(margin,top+470+gap,width-margin,height-30)
+    else:
+        left_w=int((inner_w-gap)*.57)
+        prompt_box=(margin,top,margin+left_w,height-34)
+        detail_box=(margin+left_w+gap,top,width-margin,height-34)
+    game_headings={
+        "memory":("CONSTELLATION SEQUENCE","RECALL / MATCHING LOGIC"),
+        "cipher":("ENCRYPTED TRANSMISSION","DECRYPTION INTELLIGENCE"),
+        "expedition":("GEODE SCANNER READOUT","SECTOR ANALYSIS"),
+        "raid":("TACTICAL ENCOUNTER","WARDEN INTELLIGENCE"),
+    }
+    left_label,right_label=game_headings.get(game_key,("MISSION / CHALLENGE","INTELLIGENCE"))
+    panel(prompt_box,left_label,prompt,accent,21 if phone_mode else 19,16)
+    panel(detail_box,right_label,detail,ui.SECONDARY,
+          18 if phone_mode else 17,18)
+    if game_key=="raid":
+        _text(draw,(margin+12,top+12),
+              ui_text(locale,"THREE-TURN TACTICAL RUN"),13,accent,True,True)
+    elif game_key=="expedition":
+        _text(draw,(margin+12,top+12),
+              ui_text(locale,"SCANNER ACTIVE · FOUR SECTORS"),13,accent,True,True)
+    elif game_key=="cipher":
+        _text(draw,(margin+12,top+12),
+              ui_text(locale,"ARCHIVE ENCRYPTION ACTIVE"),13,accent,True,True)
+    elif game_key=="memory":
+        _text(draw,(margin+12,top+12),
+              ui_text(locale,"MEMORY SEQUENCE ACTIVE"),13,accent,True,True)
     return image.convert("RGB")
