@@ -582,3 +582,26 @@ class PostgresConcurrentCurrencyMergeTests(unittest.TestCase):
     )
     self.assertFalse(ok)
     self.assertIsNone(merged)
+
+
+class PlayerContextReadTests(unittest.TestCase):
+  def test_player_context_reads_locale_and_guild_timezone_without_exposing_shared_state(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      path = os.path.join(tmp, "saves.json")
+      with open(path, "w", encoding="utf-8") as handle:
+        json.dump({
+          "42": {"language": "vi", "timezone": None, "coins": 10, "fragments": {"stellar": 2}},
+          "99": {"language": "ja", "coins": 20},
+          "_guild_timezones": {"700": "Asia/Ho_Chi_Minh"},
+        }, handle)
+      st = storage.SaveStorage(path)
+      player, guild_timezone = st.load_player_context("42", 700)
+      self.assertEqual(player["language"], "vi")
+      self.assertEqual(guild_timezone, "Asia/Ho_Chi_Minh")
+      player["coins"] = 999
+      player["fragments"]["stellar"] = 999
+      other, _ = st.load_player_context("99", 700)
+      self.assertEqual(other["coins"], 20)
+      again, _ = st.load_player_context("42", 700)
+      self.assertEqual(again["coins"], 10)
+      self.assertEqual(again["fragments"]["stellar"], 2)
