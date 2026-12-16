@@ -37087,3 +37087,66 @@ _ARCADE_HUB_COPY = {
 }
 for _locale, _phrases in _ARCADE_HUB_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Three-turn solo Raid interface copy.
+_ARCADE_RAID_FLOW_COPY = {
+    "vi": {
+        "Turn {turn}/3": "Lượt {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "Đột Kích kết thúc: {correct}/3 quyết định chiến thuật chính xác. {result}",
+        "Private solo encounter · Only you can see this": "Trận solo riêng tư · Chỉ bạn có thể nhìn thấy",
+        "This activity is not available.": "Hoạt động này hiện không khả dụng.",
+        "✦ RAID COMPLETE": "✦ HOÀN THÀNH ĐỘT KÍCH"
+    },
+    "ja": {
+        "Turn {turn}/3": "ターン {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "レイド完了：戦術判断 {correct}/3 回正解。{result}",
+        "Private solo encounter · Only you can see this": "非公開ソロ戦 · あなたにのみ表示されます",
+        "This activity is not available.": "このアクティビティは現在利用できません。",
+        "✦ RAID COMPLETE": "✦ レイド完了"
+    },
+    "zh-CN": {
+        "Turn {turn}/3": "回合 {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "突袭结束：{correct}/3 次战术判断正确。{result}",
+        "Private solo encounter · Only you can see this": "私人单人遭遇战 · 仅你可见",
+        "This activity is not available.": "此活动目前不可用。",
+        "✦ RAID COMPLETE": "✦ 突袭完成"
+    },
+    "hi": {
+        "Turn {turn}/3": "चरण {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "रेड पूरी: {correct}/3 रणनीतिक निर्णय सही। {result}",
+        "Private solo encounter · Only you can see this": "निजी सोलो मुकाबला · केवल आप देख सकते हैं",
+        "This activity is not available.": "यह गतिविधि अभी उपलब्ध नहीं है।",
+        "✦ RAID COMPLETE": "✦ रेड पूरी"
+    },
+    "ko": {
+        "Turn {turn}/3": "턴 {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "레이드 완료: 전술 판단 {correct}/3 정답. {result}",
+        "Private solo encounter · Only you can see this": "비공개 솔로 전투 · 본인에게만 표시됩니다",
+        "This activity is not available.": "이 활동은 현재 이용할 수 없습니다.",
+        "✦ RAID COMPLETE": "✦ 레이드 완료"
+    },
+    "es": {
+        "Turn {turn}/3": "Turno {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "Asalto completado: {correct}/3 decisiones tácticas correctas. {result}",
+        "Private solo encounter · Only you can see this": "Encuentro individual privado · Solo tú puedes verlo",
+        "This activity is not available.": "Esta actividad no está disponible.",
+        "✦ RAID COMPLETE": "✦ ASALTO COMPLETADO"
+    },
+    "fr": {
+        "Turn {turn}/3": "Tour {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "Raid terminé : {correct}/3 décisions tactiques correctes. {result}",
+        "Private solo encounter · Only you can see this": "Rencontre solo privée · Vous seul pouvez la voir",
+        "This activity is not available.": "Cette activité n’est pas disponible.",
+        "✦ RAID COMPLETE": "✦ RAID TERMINÉ"
+    },
+    "de": {
+        "Turn {turn}/3": "Runde {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "Raid abgeschlossen: {correct}/3 taktische Entscheidungen richtig. {result}",
+        "Private solo encounter · Only you can see this": "Privater Solo-Kampf · Nur du kannst ihn sehen",
+        "This activity is not available.": "Diese Aktivität ist nicht verfügbar.",
+        "✦ RAID COMPLETE": "✦ RAID ABGESCHLOSSEN"
+    }
+}
+for _locale, _phrases in _ARCADE_RAID_FLOW_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
