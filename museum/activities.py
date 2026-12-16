@@ -1375,13 +1375,29 @@ class AstralActivities(commands.Cog):
     )
 
     def _managed_role_specs(self):
-        return (
-            list(self._PROGRESSION_ROLE_TIERS)
-            + [(0, f"ASTRIX • {name}", 0x55C8E8) for name in self._COLLECTION_ROLE_NAMES]
-            + [(0, f"ASTRIX • {name}", 0xC06BDB) for name in self._ACHIEVEMENT_ROLE_NAMES]
-            + [(0, f"ASTRIX • {name}", 0x9B7BFF) for name in self._ACTIVITY_ROLE_NAMES]
-            + [(0, f"ASTRIX • {name}", 0xE6A04B) for name in self._SPECIAL_ROLE_NAMES]
-        )
+        # Keep every managed role family visually distinguishable. Main-tier
+        # colors are canonical in player_progression.MAIN_ROLE_LADDER.
+        family_colors = {
+            "Restorer": 0x16A085, "Archivist": 0x2980B9,
+            "Historian": 0x27AE60, "Golden Seeker": 0x3498DB,
+            "Grand Curator": 0x1ABC9C, "Astral Collector": 0x2ECC71,
+            "Mythic Chosen": 0xE84393, "Astral Sovereign": 0xC0392B,
+            "Trailblazer": 0x9B59B6, "Geode Breaker": 0xD35400,
+            "Expedition Specialist": 0x00A8CC, "Arcade Challenger": 0x34495E,
+            "Cipher Master": 0x6C5CE7, "Memory Keeper": 0x20BF6B,
+            "Raid Conqueror": 0x0984E3,
+            "Arcade Champion": 0xD4AC0D, "Seasonal Champion": 0xF39C12,
+            "Museum Curator": 0xB9770E, "Founder": 0x7F8C8D,
+            "Supporter": 0xA04000,
+        }
+        auxiliary = [
+            (0, f"ASTRIX • {name}", family_colors[name])
+            for name in (
+                *self._COLLECTION_ROLE_NAMES, *self._ACHIEVEMENT_ROLE_NAMES,
+                *self._ACTIVITY_ROLE_NAMES, *self._SPECIAL_ROLE_NAMES,
+            )
+        ]
+        return list(self._PROGRESSION_ROLE_TIERS) + auxiliary
 
     async def _ensure_progression_roles(self, guild):
         """Provision independent role families and order only the main ladder."""
@@ -1615,18 +1631,33 @@ class AstralActivities(commands.Cog):
             return await ctx.send("Could not prepare roles: " + explanations.get(setup_status, setup_status))
         try:
             data = await asyncio.to_thread(game._load_saves)
-            # Bound member chunking so the owner command cannot wait indefinitely.
-            await asyncio.wait_for(ctx.guild.chunk(cache=True), timeout=30)
+            if not isinstance(data, dict):
+                return await ctx.send("Player save data is unavailable or invalid.")
+            # Chunk only when member intent is enabled; use the current cache
+            # otherwise so the command still reconciles members it can see.
+            if getattr(ctx.guild, "chunked", True) is False:
+                try:
+                    await asyncio.wait_for(ctx.guild.chunk(cache=True), timeout=30)
+                except asyncio.TimeoutError:
+                    return await ctx.send(
+                        "Member loading timed out. Enable Server Members Intent and retry."
+                    )
+                except (discord.Forbidden, discord.HTTPException) as exc:
+                    return await ctx.send(
+                        f"Could not load members ({type(exc).__name__}). Check Server Members Intent."
+                    )
             print(
                 f"[ASTRIX] progression_sync member cache ready: {len(ctx.guild.members)} members.",
                 flush=True,
             )
-        except asyncio.TimeoutError:
-            return await ctx.send(
-                "Progression sync timed out while loading server members. Enable the Server Members Intent in the Discord Developer Portal, then retry."
+        except Exception as exc:
+            print(
+                f"[ASTRIX] progression_sync save/cache load failed: {type(exc).__name__}: {exc}",
+                flush=True,
             )
-        except (discord.Forbidden, discord.HTTPException) as exc:
-            return await ctx.send(f"Could not load server members ({type(exc).__name__}). Check Server Members Intent.")
+            return await ctx.send(
+                f"Could not load player save data ({type(exc).__name__}). Check production logs."
+            )
         if not isinstance(data, dict):
             return await ctx.send("Player save data is unavailable or invalid.")
         saved_ids = {str(uid) for uid, p in data.items() if isinstance(p, dict)}
