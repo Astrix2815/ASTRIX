@@ -321,20 +321,29 @@ def _make_expedition_challenge(language, difficulty="medium"):
     else:  # relic_trace
         symbols = ("✦", "◆", "☾", "◇")
         trace_length = {"easy": 3, "medium": 4, "hard": 5}.get(difficulty, 4)
-        traces = {sector: random.choices(symbols, k=trace_length) for sector in sectors}
+        traces = {}
+        for sector in sectors:
+            trace = []
+            for _ in range(trace_length):
+                choices = [symbol for symbol in symbols if not trace or symbol != trace[-1]]
+                trace.append(random.choice(choices))
+            traces[sector] = trace
         pair = random.choice(symbols)
-        middle = [random.choice([s for s in symbols if s != pair]) for _ in range(trace_length - 2)]
-        traces[answer] = [pair, *middle, pair]
+        correct_trace = [pair, pair]
+        while len(correct_trace) < trace_length:
+            choices = [symbol for symbol in symbols if symbol != correct_trace[-1]]
+            correct_trace.append(random.choice(choices))
+        traces[answer] = correct_trace
         scan = " | ".join(
             f"{_tr(language, sector)}: {' '.join(traces[sector])}" for sector in sectors
         )
         prompt = _tr(
             language,
-            "The relic's signature is a repeated symbol. Trace readings — {scan}. Which sector contains the matching signature?",
+            "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?",
             scan=scan,
         )
         explanation = _tr(
-            language, "The {sector} trace contains the repeated relic signature ({symbol}).",
+            language, "The {sector} trace contains adjacent matching relic symbols ({symbol}).",
             sector=_tr(language, answer), symbol=pair,
         )
 
@@ -428,9 +437,10 @@ def _make_raid_challenge(language, difficulty="medium"):
     elif mode == "shield":
         cycle = list(sectors)
         random.shuffle(cycle)
-        phase = random.randint(1, 4)
-        answer = cycle[phase - 1]
-        values = {"cycle": " → ".join(cycle), "phase": phase, "sector": answer}
+        phase = random.randint(1, {"easy": 4, "medium": 6, "hard": 8}.get(difficulty, 6))
+        answer = cycle[(phase - 1) % len(cycle)]
+        displayed_cycle = (cycle * 2)[:phase]
+        values = {"cycle": " → ".join(displayed_cycle), "phase": phase, "sector": answer}
     elif mode == "power":
         target = random.randint(*{"easy": (8, 20), "medium": (12, 35), "hard": (30, 60)}.get(difficulty, (12, 35)))
         readings = {sector: random.choice([n for n in range(8, max(35, target + 12)) if n != target]) for sector in sectors}
@@ -438,7 +448,8 @@ def _make_raid_challenge(language, difficulty="medium"):
         scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
         values = {"target": target, "scan": scan, "sector": answer}
     else:
-        markers = ("✦", "◆", "☾", "◇", "⌘", "⬟")
+        marker_pool = ("✦", "◆", "☾", "◇", "⌘", "⬟")
+        markers = marker_pool[:{"easy": 4, "medium": 6, "hard": 6}.get(difficulty, 6)]
         marker = random.choice(markers)
         readings = {sector: random.choice([item for item in markers if item != marker]) for sector in sectors}
         readings[answer] = marker
@@ -461,6 +472,8 @@ def _make_memory_challenge(language, difficulty="medium"):
     shift_sizes = {"easy": 3, "medium": 4, "hard": 5}.get(difficulty, 4)
     motif_sizes = {"easy": 2, "medium": 3, "hard": 4}.get(difficulty, 3)
     path_lengths = {"easy": (3, 4), "medium": (5, 6), "hard": (8, 9)}.get(difficulty, (5, 6))
+    grid_sizes = {"easy": 3, "medium": 4, "hard": 5}.get(difficulty, 4)
+    nback_lengths = {"easy": 5, "medium": 6, "hard": 8}.get(difficulty, 6)
     symbol_sets = [
         ["✦", "◆", "☾", "✧", "●", "⬟"],
         ["α", "β", "γ", "δ", "ε", "ζ"],
@@ -486,14 +499,15 @@ def _make_memory_challenge(language, difficulty="medium"):
     elif mode == "grid":  # Astral Grid
         # One target square only: multiple highlighted cells made the old
         # question ambiguous because several answers were technically correct.
-        answer = str(random.randint(1, 9))
-        grid = ["🟪" if cell == int(answer) else "⬛" for cell in range(1, 10)]
-        rows = [" ".join(grid[i:i + 3]) for i in (0, 3, 6)]
-        reveal = _tr(language, "Memorize the highlighted squares in this 3×3 grid:\n{grid}",
-                     grid="\n".join(rows))
-        question = _tr(language, "Which numbered square was highlighted?") + " " + " / ".join(map(str, range(1, 10)))
+        cell_count = grid_sizes * grid_sizes
+        answer = str(random.randint(1, cell_count))
+        grid = ["🟪" if cell == int(answer) else "⬛" for cell in range(1, cell_count + 1)]
+        rows = [" ".join(grid[i:i + grid_sizes]) for i in range(0, cell_count, grid_sizes)]
+        reveal = _tr(language, "Memorize the highlighted square in this {size}×{size} grid:\n{grid}",
+                     size=grid_sizes, grid="\n".join(rows))
+        question = _tr(language, "Which numbered square was highlighted?") + " " + " / ".join(map(str, range(1, cell_count + 1)))
         explanation = _tr(language, "Square {answer} was highlighted.", answer=answer)
-        option_mode, option_symbols = "grid", list(map(str, range(1, 10)))
+        option_mode, option_symbols = "grid", list(map(str, range(1, cell_count + 1)))
 
     elif mode == "match":  # Relic Match
         pair_symbols = symbols[:match_sizes]
@@ -547,11 +561,11 @@ def _make_memory_challenge(language, difficulty="medium"):
         option_symbols = symbols
 
     elif mode == "nback":  # Chrono Echo
-        length = 6
+        length = nback_lengths
         sequence = [random.choice(symbols[:5]) for _ in range(length)]
         answer = sequence[-3]
-        reveal = _tr(language, "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
-                     sequence="  ".join(sequence))
+        reveal = _tr(language, "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
+                     count=length, sequence="  ".join(sequence))
         question = _tr(language, "Which symbol appeared two beats before the final beat?")
         explanation = _tr(language, "The two-back symbol was {answer}.", answer=answer)
         option_mode, option_symbols = "position", symbols
