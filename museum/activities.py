@@ -615,7 +615,17 @@ class ActivitiesHub(discord.ui.View):
             )
             button.callback = self._callback(key)
             self.add_item(button)
+        stats_button = discord.ui.Button(label=ui_text(language, "Personal Statistics"), emoji="📊", style=discord.ButtonStyle.secondary, row=1)
+        stats_button.callback = self._statistics
+        self.add_item(stats_button)
         localize_view(self, language)
+
+    async def _statistics(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        await self.cog.send_statistics(interaction)
 
     def _callback(self, key):
         async def callback(interaction):
@@ -626,8 +636,49 @@ class ActivitiesHub(discord.ui.View):
                     ui_text(self.language, "This activity menu belongs to another player."),
                     ephemeral=True,
                 )
-            await self.cog.open_game(interaction, key)
+            await self.cog.open_difficulty(interaction, key)
         return callback
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+
+
+class ActivityDifficultyView(discord.ui.View):
+    """Private Easy / Medium / Hard selector, matching the Stitch flow."""
+    def __init__(self, cog, owner_id, language, key):
+        super().__init__(timeout=120)
+        self.cog, self.owner_id = cog, int(owner_id)
+        self.language, self.key = language, key
+        labels = _DIFFICULTY_COPY.get(normalize_language(language), _DIFFICULTY_COPY["en"])
+        for difficulty, label, style in (
+            ("easy", labels[0], discord.ButtonStyle.success),
+            ("medium", labels[1], discord.ButtonStyle.primary),
+            ("hard", labels[2], discord.ButtonStyle.danger),
+        ):
+            button = discord.ui.Button(label=label, style=style)
+            button.callback = self._callback(difficulty)
+            self.add_item(button)
+        back = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+        back.callback = self._back
+        self.add_item(back)
+        localize_view(self, language)
+
+    def _callback(self, difficulty):
+        async def callback(interaction):
+            if not await self.cog._interaction_allowed(interaction):
+                return
+            if interaction.user.id != self.owner_id:
+                return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+            await self.cog.open_game(interaction, self.key, difficulty)
+        return callback
+
+    async def _back(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
         for item in self.children:
@@ -636,10 +687,11 @@ class ActivitiesHub(discord.ui.View):
 
 class ActivityGameView(discord.ui.View):
     def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation,
-                 reward_eligible=True):
+                 reward_eligible=True, difficulty="medium"):
         super().__init__(timeout=90)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.answer, self.reward = key, str(answer), int(reward)
+        self.difficulty = str(difficulty or "medium").lower()
         self.reward_eligible = bool(reward_eligible)
         self.explanation, self.finished = explanation, False
         self.message = None
@@ -686,6 +738,7 @@ class ActivityGameView(discord.ui.View):
                 description=(
                     ui_text(self.language, self.explanation)
                     + "\n\n"
+                    + f"\n\n{_difficulty_name(self.language, self.difficulty).upper()} · {self.reward} AP MAX\n"
                     + ui_text(self.language, result)
                 ),
                 color=(
@@ -710,10 +763,12 @@ class ActivityGameView(discord.ui.View):
 
 class MemoryReadyView(discord.ui.View):
     def __init__(self, cog, owner_id, language, question, answer, options, explanation,
-                 reward_eligible=True):
+                 reward_eligible=True, difficulty="medium", reward=None):
         super().__init__(timeout=45)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.reward_eligible = bool(reward_eligible)
+        self.difficulty = str(difficulty or "medium").lower()
+        self.reward = int(reward if reward is not None else _difficulty_reward("memory", self.difficulty))
         self.question, self.answer = question, answer
         self.options, self.explanation = options, explanation
         self.finished = False
@@ -743,8 +798,8 @@ class MemoryReadyView(discord.ui.View):
         )
         view = ActivityGameView(
             self.cog, self.owner_id, self.language, "memory",
-            self.answer, self.options, REWARDS["memory"], self.explanation,
-            reward_eligible=self.reward_eligible,
+            self.answer, self.options, self.reward, self.explanation,
+            reward_eligible=self.reward_eligible, difficulty=self.difficulty,
         )
         await interaction.response.edit_message(embed=embed, view=view)
         try:
