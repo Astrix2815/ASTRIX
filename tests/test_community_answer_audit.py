@@ -9,6 +9,13 @@ class CommunityAnswerAuditTests(unittest.TestCase):
         self.assertTrue(requires_grounded_evidence("What is the live banner right now?"))
         self.assertTrue(requires_grounded_evidence("How many pulls does pity need?"))
         self.assertTrue(requires_grounded_evidence("cái banner hiện tại thế nào?"))
+        self.assertTrue(requires_grounded_evidence("现在的卡池是什么？"))
+        self.assertTrue(requires_grounded_evidence("今のイベントは何？"))
+        self.assertTrue(requires_grounded_evidence("현재 배너가 뭐야?"))
+        self.assertTrue(requires_grounded_evidence("अभी कौन सा बैनर है?"))
+        self.assertTrue(requires_grounded_evidence("¿Cuál es el banner actual?"))
+        self.assertTrue(requires_grounded_evidence("Quel est le prix actuel ?"))
+        self.assertTrue(requires_grounded_evidence("Was ist der aktuelle Banner?"))
         self.assertFalse(requires_grounded_evidence("That was a great pull!"))
         self.assertFalse(requires_grounded_evidence("Haha, congrats!"))
 
