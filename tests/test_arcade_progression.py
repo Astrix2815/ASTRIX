@@ -77,6 +77,18 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertNotIn("Kafka", player["fragments"])
         self.assertEqual(player["astral_activity_spendable_ap"], 20)
 
+    def test_fragment_exchange_clamps_quantity_to_remaining_requirement(self):
+        player = {"astral_activity_spendable_ap": 100, "fragments": {"Kafka": 2}}
+        result = arcade.exchange_ap(
+            player, "fragments", 2, "2026-W50",
+            target="Kafka", fragment_required=3,
+        )
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["amount"], 1)
+        self.assertEqual(result["cost"], 20)
+        self.assertTrue(result["completed"])
+        self.assertEqual(player["astral_activity_spendable_ap"], 80)
+
     def test_fragment_exchange_rejects_missing_or_already_owned_target_without_spending(self):
         player = {"astral_activity_spendable_ap": 100, "completed": ["Kafka"]}
         missing = arcade.exchange_ap(player, "fragments", 1, "2026-W50")
