@@ -4,6 +4,8 @@ from __future__ import annotations
 import random
 import asyncio
 import io
+import time
+import unicodedata
 from datetime import datetime, timezone
 
 import discord
@@ -24,29 +26,32 @@ from museum.player_progression import (
 
 DAILY_CAP = 100
 REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
-DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00}
+DIFFICULTY_MULTIPLIERS = {
+    "easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 1.00,
+}
 
 
 def _difficulty_reward(key, difficulty):
-    """Difficulty scales AP within each game's existing hard-tier ceiling."""
+    """Keep Impossible inside the existing Hard reward ceiling."""
     cap = int(REWARDS[key])
     tier = str(difficulty or "medium").lower()
     if tier == "easy":
         return cap // 2
-    if tier == "hard":
+    if tier in {"hard", "impossible"}:
         return cap
     return (cap * 3 + 3) // 4
 
 
 def _difficulty_options(answer, options, difficulty, language="en"):
-    """Apply answer pressure without inventing visibly fake distractors."""
+    """Increase Hard answer pressure; Impossible must use typed input."""
+    tier = str(difficulty or "medium").lower()
+    if tier == "impossible":
+        return []
     answer = str(answer)
     valid = list(dict.fromkeys(str(item) for item in options))
     if answer not in valid:
         valid.insert(0, answer)
-    wanted = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
-    # Four-sector games have a natural four-choice ceiling. Their hard tier
-    # comes from more complex evidence, never from a "fake" fifth answer.
+    wanted = {"easy": 3, "medium": 4, "hard": 8}.get(tier, 4)
     count = min(wanted, len(valid))
     result = [answer, *(item for item in valid if item != answer)][:count]
     random.shuffle(result)
@@ -281,26 +286,68 @@ def _memory_options(answer, mode, symbols, count=5):
 def _make_cipher_challenge(language, difficulty=None):
     """Generate a cipher puzzle whose numeric complexity follows the selected tier."""
     mode = random.choice(("equation", "sequence", "binary", "caesar"))
-    tiers = {"easy": "I", "medium": "II", "hard": "III"}
+    tiers = {"easy": "I", "medium": "II", "hard": "III", "impossible": "IV"}
     tier = tiers.get(str(difficulty or "").lower(), random.choice(("I", "II", "III")))
+    exact_high_tier = str(difficulty or "").lower() in {"hard", "impossible"}
 
     if mode == "equation":
-        upper = {"I": 12, "II": 18, "III": 26}[tier]
-        sun, diamond = random.randint(3, upper), random.randint(2, max(9, upper - 2))
-        answer = sun * 2 + diamond
-        prompt = _tr(
-            language,
-            "Decode the rune equation: Sun = {sun}, Diamond = {diamond}. What is Sun × 2 + Diamond?",
-            sun=sun, diamond=diamond,
-        )
-        explanation = _tr(language, "The decoded value is {answer}.", answer=answer)
-        distractors = [sun + diamond, sun * 2 - diamond, sun * diamond + diamond]
-        distractors.extend(answer + offset for offset in range(1, 8))
+        if tier in {"III", "IV"}:
+            upper = 180 if tier == "III" else 950
+            sun = random.randint(17, upper)
+            diamond = random.randint(13, upper - 3)
+            moon = random.randint(11, upper - 5)
+            offset = random.randint(7, 89 if tier == "III" else 997)
+            answer = sun * diamond + moon * 3 - offset
+            prompt = _tr(
+                language,
+                "Resolve the chained rune equation: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?",
+                sun=sun, diamond=diamond, moon=moon, offset=offset,
+            )
+            explanation = _tr(
+                language,
+                "Multiply {sun} by {diamond}, add three times {moon}, then subtract {offset}. The result is {answer}.",
+                sun=sun, diamond=diamond, moon=moon, offset=offset, answer=answer,
+            )
+            distractors = [answer + random.randint(11, 97) for _ in range(12)]
+        else:
+            upper = {"I": 12, "II": 18}.get(tier, 18)
+            sun, diamond = random.randint(3, upper), random.randint(2, max(9, upper - 2))
+            answer = sun * 2 + diamond
+            prompt = _tr(
+                language,
+                "Decode the rune equation: Sun = {sun}, Diamond = {diamond}. What is Sun × 2 + Diamond?",
+                sun=sun, diamond=diamond,
+            )
+            explanation = _tr(language, "The decoded value is {answer}.", answer=answer)
+            distractors = [sun + diamond, sun * 2 - diamond, sun * diamond + diamond]
+            distractors.extend(answer + offset for offset in range(1, 8))
         options = [answer] + [value for value in distractors if value != answer]
     elif mode == "sequence":
-        start = random.randint(2, 12 if tier == "I" else 20 if tier == "II" else 35)
-        step = random.randint(2, 6 if tier == "I" else 9 if tier == "II" else 13)
-        length = random.randint(3, 4 if tier == "I" else 5 if tier == "II" else 7)
+        if tier in {"III", "IV"}:
+            start = random.randint(11, 39 if tier == "III" else 79)
+            gap = random.randint(4, 17 if tier == "III" else 29)
+            growth = random.randint(2, 9 if tier == "III" else 17)
+            length = random.randint(8, 10) if tier == "III" else random.randint(11, 13)
+            values = []
+            current = start
+            for _ in range(length):
+                values.append(current)
+                current += gap
+                gap += growth
+            answer = current
+            prompt = _tr(
+                language, "Decode the accelerating sequence: {sequence}, ?",
+                sequence=" → ".join(map(str, values)),
+            )
+            explanation = _tr(
+                language, "The gap grows by {growth} each step. The next value is {answer}.",
+                growth=growth, answer=answer,
+            )
+            options = [answer, answer + growth, answer - growth, answer + gap, answer + gap + growth]
+        else:
+            start = random.randint(2, 12 if tier == "I" else 20)
+            step = random.randint(2, 6 if tier == "I" else 9)
+            length = random.randint(3, 4 if tier == "I" else 5)
         if random.choice((True, False)):
             values = [start + step * index for index in range(length)]
             answer = values[-1] + step
@@ -316,16 +363,25 @@ def _make_cipher_challenge(language, difficulty=None):
         explanation = _tr(language, "The next value is {answer}. {rule}", answer=answer, rule=rule)
         options = [answer, answer + step, max(1, answer - step), answer + step * 2, answer + 1]
     elif mode == "binary":
-        bits = random.randint(5, 6 if tier == "I" else 7 if tier == "II" else 8)
+        bits = (
+            random.randint(5, 6) if tier == "I"
+            else random.randint(6, 7) if tier == "II"
+            else random.randint(17, 19) if tier == "III"
+            else random.randint(25, 28)
+        )
         answer = random.randint(2 ** (bits - 1), (2 ** bits) - 1)
         binary = format(answer, f"0{bits}b")
         prompt = _tr(language, "Convert the binary rune {binary} into a decimal number.", binary=binary)
         explanation = _tr(language, "Binary {binary} equals decimal {answer}.", binary=binary, answer=answer)
         options = [answer, answer - 1, answer + 1, answer + 2, answer - 2]
     else:
-        words = ("NOVA", "LUNA", "ORBIT", "STAR", "ECHO", "COMET", "ASTRA")
+        words = (
+            ("NOVA", "LUNA", "ORBIT", "STAR", "ECHO", "COMET", "ASTRA")
+            if tier in {"I", "II"}
+            else ("INTERSTELLAR", "SINGULARITY", "CONSTELLATION", "SUPERNOVA", "EVENTHORIZON", "MULTIVERSE")
+        )
         word = random.choice(words)
-        shift = random.randint(1, 5 if tier == "I" else 9 if tier == "II" else 13)
+        shift = random.randint(1, 5 if tier == "I" else 9 if tier == "II" else 25)
         alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
         encoded = "".join(alphabet[(alphabet.index(char) + shift) % 26] for char in word)
         answer = word
@@ -347,11 +403,12 @@ def _make_cipher_challenge(language, difficulty=None):
     unique = list(dict.fromkeys(str(value) for value in options))
     if str(answer) not in unique:
         unique.insert(0, str(answer))
-    while len(unique) < 5:
+    target_count = 10 if exact_high_tier else 5
+    while len(unique) < target_count:
         candidate = f"{answer}{len(unique)}" if mode == "caesar" else str(int(answer) + len(unique) + 2)
         if candidate not in unique:
             unique.append(candidate)
-    options = unique[:5]
+    options = unique[:target_count]
     random.shuffle(options)
     return prompt, str(answer), options, explanation
 
@@ -398,10 +455,83 @@ _EXPEDITION_HARD_COPY = {
 }
 
 
+def _make_sector_deduction_challenge(language, difficulty, sectors):
+    """Build a multi-step deduction with exactly one qualifying checksum match."""
+    impossible = str(difficulty).lower() == "impossible"
+
+    def is_eligible(row):
+        if impossible:
+            return (row["frequency"] + row["pressure"] + row["resonance"] + row["drift"]) % 3 == 0
+        return row["frequency"] % 2 == 1
+
+    def checksum(row):
+        if impossible:
+            return (
+                row["frequency"] * row["pressure"]
+                + 11 * row["resonance"] ** 2
+                + ((row["drift"] * row["frequency"]) % 97)
+            ) % 997
+        return (3 * row["frequency"] + row["pressure"] * row["resonance"]) % 97
+
+    def new_row():
+        return {
+            "frequency": random.randint(17, 97),
+            "pressure": random.randint(11, 97),
+            "resonance": random.randint(2, 23),
+            "drift": random.randint(3, 31),
+        }
+
+    answer = random.choice(tuple(sectors))
+    answer_row = new_row()
+    while not is_eligible(answer_row):
+        answer_row = new_row()
+    target = checksum(answer_row)
+    rows = {answer: answer_row}
+    for sector in sectors:
+        if sector == answer:
+            continue
+        row = new_row()
+        attempts = 0
+        while is_eligible(row) and checksum(row) == target:
+            row = new_row()
+            attempts += 1
+            if attempts > 10000:
+                # The rejection probability is tiny; a deterministic checksum
+                # perturbation still preserves a valid, nonmatching clue row.
+                row["pressure"] = (row["pressure"] + 1) % 97 + 1
+                attempts = 0
+        rows[sector] = row
+
+    scan = " | ".join(
+        f"{sector}: F={row['frequency']}, P={row['pressure']}, R={row['resonance']}"
+        + (f", D={row['drift']}" if impossible else "")
+        for sector, row in rows.items()
+    )
+    if impossible:
+        prompt = _tr(
+            language,
+            "Impossible lock telemetry: {scan}. A sector qualifies only when (F + P + R + D) mod 3 = 0. For each qualifying sector calculate C = (F × P + 11 × R² + ((D × F) mod 97)) mod 997. Enter the sector whose checksum equals {target}.",
+            scan=scan, target=target,
+        )
+    else:
+        prompt = _tr(
+            language,
+            "Hard lock telemetry: {scan}. Only odd-frequency sectors qualify. For each qualifying sector calculate C = (3 × F + P × R) mod 97. Which sector has the unique checksum {target}?",
+            scan=scan, target=target,
+        )
+    explanation = _tr(
+        language, "Sector {sector} is the only qualifying sector with checksum {target}.",
+        sector=answer, target=target,
+    )
+    return prompt, answer, list(sectors), explanation
+
+
 def _make_expedition_challenge(language, difficulty="medium"):
     """Generate one of four scanner-led encounters scaled to the selected tier."""
     difficulty = str(difficulty or "medium").lower()
     sectors = ("North", "East", "South", "West")
+    if difficulty in {"hard", "impossible"}:
+        return _make_sector_deduction_challenge(language, difficulty, sectors)
     mode = random.choice(("hazard_scan", "resonance", "echo_map", "relic_trace"))
     answer = random.choice(sectors)
 
@@ -595,6 +725,8 @@ def _make_raid_challenge(language, difficulty="medium"):
     language = normalize_language(language)
     locale = language if language in _RAID_COPY else "en"
     sectors = _RAID_SECTORS[locale]
+    if difficulty in {"hard", "impossible"}:
+        return _make_sector_deduction_challenge(language, difficulty, sectors)
     mode, prompt_template, explanation_template = random.choice(_RAID_COPY[locale]["modes"])
     answer = random.choice(sectors)
 
@@ -636,20 +768,27 @@ def _make_raid_challenge(language, difficulty="medium"):
 def _make_memory_challenge(language, difficulty="medium"):
     """Generate one of eight memory mechanics with tier-scaled recall load."""
     difficulty = str(difficulty or "medium").lower()
-    sequence_lengths = {"easy": (4, 5), "medium": (6, 8), "hard": (9, 11)}.get(difficulty, (6, 8))
-    echo_lengths = {"easy": (4, 5), "medium": (6, 8), "hard": (9, 11)}.get(difficulty, (6, 8))
-    match_sizes = {"easy": 4, "medium": 5, "hard": 6}.get(difficulty, 5)
-    shift_sizes = {"easy": 3, "medium": 4, "hard": 5}.get(difficulty, 4)
-    motif_sizes = {"easy": 2, "medium": 3, "hard": 4}.get(difficulty, 3)
-    path_lengths = {"easy": (3, 4), "medium": (5, 6), "hard": (8, 9)}.get(difficulty, (5, 6))
-    grid_sizes = {"easy": 3, "medium": 4, "hard": 5}.get(difficulty, 4)
-    nback_lengths = {"easy": 5, "medium": 6, "hard": 8}.get(difficulty, 6)
+    sequence_lengths = {
+        "easy": (4, 5), "medium": (6, 8), "hard": (16, 19), "impossible": (24, 29),
+    }.get(difficulty, (6, 8))
+    echo_lengths = {
+        "easy": (4, 5), "medium": (6, 8), "hard": (16, 20), "impossible": (25, 32),
+    }.get(difficulty, (6, 8))
+    match_sizes = {"easy": 4, "medium": 5, "hard": 9, "impossible": 12}.get(difficulty, 5)
+    shift_sizes = {"easy": 3, "medium": 4, "hard": 8, "impossible": 11}.get(difficulty, 4)
+    motif_sizes = {"easy": 2, "medium": 3, "hard": 7, "impossible": 10}.get(difficulty, 3)
+    path_lengths = {
+        "easy": (3, 4), "medium": (5, 6), "hard": (14, 18), "impossible": (23, 30),
+    }.get(difficulty, (5, 6))
+    grid_sizes = {"easy": 3, "medium": 4, "hard": 7, "impossible": 10}.get(difficulty, 4)
+    nback_lengths = {"easy": 5, "medium": 6, "hard": 14, "impossible": 21}.get(difficulty, 6)
     symbol_sets = [
-        ["✦", "◆", "☾", "✧", "●", "⬟"],
-        ["α", "β", "γ", "δ", "ε", "ζ"],
-        ["♈", "♉", "♊", "♋", "♌", "♍"],
+        ["✦", "◆", "☾", "✧", "●", "⬟", "◇", "◈", "✺", "✵", "✹", "✷"],
+        ["α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ"],
+        ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"],
     ]
     symbols = random.choice(symbol_sets)
+    memory_pool = symbols[:5] if difficulty in {"easy", "medium"} else symbols[:8] if difficulty == "hard" else symbols[:12]
     mode = random.choice((
         "sequence", "grid", "match", "shift",
         "echo", "nback", "pattern", "path",
@@ -657,7 +796,7 @@ def _make_memory_challenge(language, difficulty="medium"):
 
     if mode == "sequence":  # Stellar Sequence
         length = random.randint(*sequence_lengths)
-        sequence = [random.choice(symbols[:5]) for _ in range(length)]
+        sequence = [random.choice(memory_pool) for _ in range(length)]
         answer = " → ".join(sequence)
         reveal = _tr(language, "Memorize the stellar sequence ({count} symbols): {sequence}",
                      count=length, sequence="  ".join(sequence))
@@ -697,7 +836,8 @@ def _make_memory_challenge(language, difficulty="medium"):
         option_mode, option_symbols = "match", symbols[:max(match_sizes, 5)]
 
     elif mode == "shift":  # Reality Shift
-        board = random.sample(symbols[:5], min(shift_sizes, len(symbols[:5])))
+        board_pool = symbols[:max(5, shift_sizes)]
+        board = random.sample(board_pool, min(shift_sizes, len(board_pool)))
         changed_index = random.randrange(len(board))
         answer = board[changed_index]
         replacement_symbol = random.choice([item for item in symbols if item not in board])
@@ -712,7 +852,7 @@ def _make_memory_challenge(language, difficulty="medium"):
 
     elif mode == "echo":  # Echo Recall: position, reverse or frequency
         length = random.randint(*echo_lengths)
-        sequence = [random.choice(symbols[:5]) for _ in range(length)]
+        sequence = [random.choice(memory_pool) for _ in range(length)]
         echo_type = random.choice(("position", "reverse", "count"))
         if echo_type == "position":
             position = random.randint(1, length)
@@ -739,7 +879,7 @@ def _make_memory_challenge(language, difficulty="medium"):
 
     elif mode == "nback":  # Chrono Echo
         length = nback_lengths
-        sequence = [random.choice(symbols[:5]) for _ in range(length)]
+        sequence = [random.choice(memory_pool) for _ in range(length)]
         answer = sequence[-3]
         reveal = _tr(language, "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
                      count=length, sequence="  ".join(sequence))
@@ -748,7 +888,8 @@ def _make_memory_challenge(language, difficulty="medium"):
         option_mode, option_symbols = "position", symbols
 
     elif mode == "pattern":  # Pattern Forge
-        motif = random.sample(symbols[:5], min(motif_sizes, len(symbols[:5])))
+        motif_pool = symbols[:max(5, motif_sizes)]
+        motif = random.sample(motif_pool, min(motif_sizes, len(motif_pool)))
         sequence = motif + motif + motif[:-1]
         answer = motif[-1]
         reveal = _tr(language, "Memorize the repeating pattern: {sequence}",
@@ -767,7 +908,8 @@ def _make_memory_challenge(language, difficulty="medium"):
         explanation = _tr(language, "The route was {answer}.", answer=answer)
         option_mode, option_symbols = "path", directions
 
-    options = _memory_options(answer, option_mode, option_symbols, count=5)
+    option_count = 8 if difficulty == "hard" else 10 if difficulty == "impossible" else 5
+    options = _memory_options(answer, option_mode, option_symbols, count=option_count)
     return reveal, question, answer, options, explanation
 
 
