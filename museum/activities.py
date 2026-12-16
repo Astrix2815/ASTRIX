@@ -1395,8 +1395,8 @@ class AstralActivities(commands.Cog):
             return "role_order_warning"
         return "ready"
 
-    async def _sync_progression_role(self, member, player=None):
-        """Sync the exclusive main tier; add earned achievement/activity roles permanently."""
+    async def _sync_progression_role(self, member, player=None, roles_ready=False):
+        """Sync one member; callers doing a bulk audit can prepare roles once."""
         if not isinstance(member, discord.Member) or member.guild is None:
             return "invalid_member"
         game = self._game()
@@ -1408,9 +1408,10 @@ class AstralActivities(commands.Cog):
             result = evaluate_player_roles(player)
         except (TypeError, ValueError, AttributeError):
             return "invalid_player_data"
-        setup_status = await self._ensure_progression_roles(member.guild)
-        if setup_status != "ready":
-            return setup_status
+        if not roles_ready:
+            setup_status = await self._ensure_progression_roles(member.guild)
+            if setup_status != "ready":
+                return setup_status
         roles_by_name = {role.name: role for role in member.guild.roles}
         main_name = result["main"]
         main_role = roles_by_name.get(main_name)
@@ -1504,7 +1505,7 @@ class AstralActivities(commands.Cog):
                 if not isinstance(player, dict):
                     continue
                 guild_checked += 1
-                status = await self._sync_progression_role(member, player=player)
+                status = await self._sync_progression_role(member, player=player, roles_ready=True)
                 if status == "synced":
                     guild_synced += 1
                 elif status == "already_synced":
@@ -1580,7 +1581,16 @@ class AstralActivities(commands.Cog):
             return await ctx.send("Could not prepare roles: " + explanations.get(setup_status, setup_status))
         try:
             data = await asyncio.to_thread(game._load_saves)
-            await ctx.guild.chunk(cache=True)
+            # Bound member chunking so the owner command cannot wait indefinitely.
+            await asyncio.wait_for(ctx.guild.chunk(cache=True), timeout=30)
+            print(
+                f"[ASTRIX] progression_sync member cache ready: {len(ctx.guild.members)} members.",
+                flush=True,
+            )
+        except asyncio.TimeoutError:
+            return await ctx.send(
+                "Progression sync timed out while loading server members. Enable the Server Members Intent in the Discord Developer Portal, then retry."
+            )
         except (discord.Forbidden, discord.HTTPException) as exc:
             return await ctx.send(f"Could not load server members ({type(exc).__name__}). Check Server Members Intent.")
         if not isinstance(data, dict):
@@ -1589,6 +1599,10 @@ class AstralActivities(commands.Cog):
         members = {str(m.id): m for m in ctx.guild.members}
         checked = synced = already = failed = 0
         failures = {}
+        print(
+            f"[ASTRIX] progression_sync audit starting: saved_records={len(saved_ids)}, cached_members={len(members)}.",
+            flush=True,
+        )
         for uid, member in members.items():
             player = data.get(uid)
             if not isinstance(player, dict):
