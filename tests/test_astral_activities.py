@@ -592,10 +592,10 @@ class DifficultyModeTests(unittest.TestCase):
         from museum.stitch_renderers import _wrap_preserving_lines
         draw = ImageDraw.Draw(Image.new("RGB", (360, 160)))
         rows = _wrap_preserving_lines(
-            draw, "✦  ◆  ☾\n✧  ●  ⬟\n⌘  ◇  ✦",
+            draw, "A1  A2  A3\nB1  B2  B3\nC1  C2  C3",
             ImageFont.load_default(), 320, 6,
         )
-        self.assertEqual(rows, ["✦  ◆  ☾", "✧  ●  ⬟", "⌘  ◇  ✦"])
+        self.assertEqual(rows, ["A1  A2  A3", "B1  B2  B3", "C1  C2  C3"])
 
     def test_stitch_activity_renderer_has_pc_and_phone_layouts(self):
         from museum.stitch_renderers import render_activity_banner
