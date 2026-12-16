@@ -9,7 +9,6 @@ import re
 from PIL import Image
 
 from museum.astral_resonance import CHARACTER_DIRECTORY
-from museum.catalog import find_local_character_art
 from museum.resonance import get_recommendations
 from museum.i18n import normalize_language, ui_text, localize_modal, localize_view
 from museum.build_i18n import build_text
@@ -41,15 +40,23 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
     for current, dirs, files in os.walk(game_root):
         rel_parts = os.path.relpath(current, game_root).replace(os.sep, "/").lower().split("/")
         rel_parts = [] if rel_parts == ["."] else rel_parts
-        # Root-level legacy assets are mixed. Only wide images are Build cards;
-        # portrait files remain character artwork. Nested folders must be explicit.
-        if rel_parts and not any(part in {"build", "builds", "guide", "guides"} for part in rel_parts):
+        # Character artwork and Build artwork are separate asset classes.
+        # Nested files must live in an explicit build/guide folder. At the game
+        # root, accept only files explicitly suffixed with _build or _guide.
+        explicit_build_folder = any(
+            part in {"build", "builds", "guide", "guides"} for part in rel_parts
+        )
+        if rel_parts and not explicit_build_folder:
             dirs[:] = []
             continue
         dirs.sort(key=str.casefold)
         for filename in files:
             stem, ext = os.path.splitext(filename)
             if ext.lower() not in extensions or filename.startswith("."):
+                continue
+            normalized = _norm_asset_name(stem)
+            has_build_suffix = normalized.endswith(("build", "guide"))
+            if not rel_parts and not has_build_suffix:
                 continue
             if not rel_parts:
                 try:
@@ -58,7 +65,6 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
                             continue
                 except Exception:
                     continue
-            normalized = _norm_asset_name(stem)
             candidate = re.sub(r"(?:build|guide)$", "", normalized)
             if normalized == target or candidate == target:
                 priority = 0 if not rel_parts else 1
@@ -495,33 +501,17 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                         build_text(self.language, "I couldn't load this character's Build profile. Please try again later."),
                         ephemeral=True,
                     )
-                _, character_info = self.cog._find_pool_entry(
-                    data.get("name", profile.get("name")),
-                    allowed_sections={"characters"},
-                )
-                art_url = (
-                    character_info.get("image_url")
-                    or character_info.get("art_url")
-                    or data.get("image_url")
-                    or data.get("art_url")
-                )
-                if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
-                    art_url = None
-                # Dedicated build cards uploaded under ./<game>/ (or ./<game>/builds)
-                # must take precedence over the character portrait used by Museum.
-                # Resolve portrait by BOTH game and character identity. Never trust a
-                # name-only pool match: duplicate names across games can cross-wire art.
-                art_path = _find_uploaded_build_art(profile)
-                if not art_path:
-                    art_path = find_local_character_art(
-                        profile.get("name", data.get("name", "")),
-                        {"game": profile.get("game", data.get("game"))},
-                    )
+                # Build dossier artwork is a separate asset class. Never borrow
+                # character portraits or image-archive URLs for this research page.
+                art_path = _find_uploaded_build_art({
+                    "name": profile.get("name", data.get("name", "")),
+                    "game": profile.get("game", data.get("game")),
+                })
                 player_locale = self.cog._get_player(
                     str(interaction.user.id), self.cog._load_saves()
                 ).get("language", "en")
                 guide = BuildGuideView(
-                    data, owner_id=interaction.user.id, art_url=art_url,
+                    data, owner_id=interaction.user.id,
                     art_path=art_path, language=player_locale, cog=self.cog,
                 )
                 embed, file = await asyncio.to_thread(guide.build_payload)
