@@ -7107,6 +7107,8 @@ class CuratorProfileView(discord.ui.View):
             f"Pull pity: **{int(p.get('pity', 0) or 0)}**",
             f"Astral Resonance: **{int(p.get('resonance_exp', 0) or 0):,} EXP**",
             f"Signature Bonds claimed: **{len(p.get('resonance_bonds') or [])}**",
+            f"Astral Arcade lifetime AP: **{int(p.get('astral_activity_points', 0) or 0):,}**",
+            f"Spendable AP: **{int(p.get('astral_activity_spendable_ap', 0) or 0):,}**",
         ]
         pity = p.get("pity_tiers") or {}
         if pity:
@@ -7120,6 +7122,7 @@ class CuratorProfileView(discord.ui.View):
             f"Rough Geodes: **{int(stones.get('rough', 0) or 0):,}**",
             f"Astral Geodes: **{int(stones.get('astral', 0) or 0):,}**",
             f"Primordial Cores: **{int(stones.get('primordial', 0) or 0):,}**",
+            f"Spendable Astral Points: **{int(p.get('astral_activity_spendable_ap', 0) or 0):,}**",
         ]
         cons = p.get("consumables") or {}
         if cons:
