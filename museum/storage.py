@@ -730,25 +730,54 @@ class SaveStorage:
 
     return False, None
 
-  async def initialize_postgres(self) -> bool:
-    """Initialize Neon and safely migrate/restore the complete JSON snapshot.
+  @staticmethod
+  def _merge_startup_snapshots(preferred: dict, fallback: dict) -> tuple[dict, int]:
+    """Merge recoverable fields from two startup snapshots without guessing at conflicts.
 
-    If the private GitHub backup differs from Railway's mounted save, archive
-    both complete snapshots (and any existing Neon snapshot) in a separate
-    JSONB table before making the already-active Railway snapshot canonical.
-    No source copy is deleted; the archive operation and active-table switch
-    happen in one PostgreSQL transaction.
+    Dict-only keys are unioned recursively. When both snapshots contain different
+    values for the same non-dict field, the currently active local snapshot wins;
+    the complete original Neon snapshot is archived before this merge is committed.
+    """
+    conflicts = 0
+
+    def merge_value(local_value, remote_value):
+      nonlocal conflicts
+      if local_value == remote_value:
+        return copy.deepcopy(local_value)
+      if isinstance(local_value, dict) and isinstance(remote_value, dict):
+        merged = copy.deepcopy(local_value)
+        for key, remote_child in remote_value.items():
+          if key in merged:
+            merged[key] = merge_value(merged[key], remote_child)
+          else:
+            merged[key] = copy.deepcopy(remote_child)
+        return merged
+      conflicts += 1
+      return copy.deepcopy(local_value)
+
+    if not isinstance(preferred, dict) or not isinstance(fallback, dict):
+      raise ValueError("startup save snapshots must both be JSON objects")
+    return merge_value(preferred, fallback), conflicts
+
+  async def initialize_postgres(self) -> bool:
+    """Initialize Neon, archiving divergent snapshots before safe reconciliation.
+
+    The live Railway JSON snapshot is preferred for overlapping scalar/list
+    conflicts because it is the backend the bot has continued using. Neon-only
+    player records and dict fields are merged in. Before any active-table change,
+    the complete local, Neon, GitHub-conflict and valid .bak snapshots are written
+    to a separate JSONB archive in the same PostgreSQL transaction.
     """
     if not self.database_url:
       print("[ASTRIX PostgreSQL] DATABASE_URL is not configured; using JSON storage.")
       return False
 
-    conflict_mode = bool(
+    github_conflict_mode = bool(
         self.remote_conflict_detected
         and self.remote_conflict_path
         and os.path.isfile(self.remote_conflict_path)
     )
-    if self.last_pull_failed or (self.remote_conflict_detected and not conflict_mode):
+    if self.last_pull_failed or (self.remote_conflict_detected and not github_conflict_mode):
       print("[ASTRIX PostgreSQL] Migration paused: the private backup could not be verified or its conflicting snapshot is unavailable. JSON remains active.")
       return False
 
@@ -756,6 +785,9 @@ class SaveStorage:
       import psycopg
       from psycopg.types.json import Jsonb
       pool = await self._get_postgres_pool()
+      reconciliation_snapshot = None
+      reconciliation_sources = []
+      reconciliation_conflicts = 0
       async with pool.connection() as conn:
         async with conn.cursor() as cur:
           await cur.execute(
@@ -766,14 +798,18 @@ class SaveStorage:
           await cur.execute("SELECT pg_advisory_xact_lock(hashtext('astrix_player_saves_v1'))")
           await cur.execute("SELECT record_key, payload FROM astrix_player_saves")
           rows = await cur.fetchall()
-          database_snapshot = {str(key): payload for key, payload in rows}
-          if conflict_mode:
-            # Local Railway JSON is the snapshot the running bot has continued
-            # to use. Preserve it, the divergent private GitHub copy, and any
-            # pre-existing Neon rows before changing the active table.
-            local_snapshot = await asyncio.to_thread(self._read_local_disk_only)
-            if not isinstance(local_snapshot, dict) or not local_snapshot:
-              raise RuntimeError("Railway local snapshot is empty; refusing conflict reconciliation")
+          database_snapshot = self._normalize_loaded_dict(
+              {str(key): payload for key, payload in rows}
+          )
+          local_snapshot = await asyncio.to_thread(self._read_local_disk_only)
+          local_snapshot = self._normalize_loaded_dict(local_snapshot or {})
+          neon_conflict_mode = bool(
+              rows and local_snapshot and local_snapshot != database_snapshot
+          )
+          reconcile_mode = github_conflict_mode or neon_conflict_mode
+
+          remote_snapshot = None
+          if github_conflict_mode:
             def read_remote_snapshot():
               with open(self.remote_conflict_path, "r", encoding="utf-8") as handle:
                 value = json.load(handle)
@@ -781,6 +817,10 @@ class SaveStorage:
                 raise ValueError("preserved GitHub conflict is not a non-empty JSON object")
               return self._normalize_loaded_dict(value)
             remote_snapshot = await asyncio.to_thread(read_remote_snapshot)
+
+          if reconcile_mode:
+            if not isinstance(local_snapshot, dict) or not local_snapshot:
+              raise RuntimeError("Railway local snapshot is empty; refusing conflict reconciliation")
 
             await cur.execute(
                 "CREATE TABLE IF NOT EXISTS astrix_player_save_conflicts ("
@@ -791,10 +831,13 @@ class SaveStorage:
             )
             archive_sources = [
                 ("railway_local_before_reconciliation", local_snapshot),
-                ("github_remote_conflict", remote_snapshot),
             ]
-            # A .bak can be a third, older recovery point. Archive it too when
-            # it is valid; leave an unreadable backup untouched for inspection.
+            if database_snapshot:
+              archive_sources.append(("neon_before_reconciliation", database_snapshot))
+            if remote_snapshot is not None:
+              archive_sources.append(("github_remote_conflict", remote_snapshot))
+
+            # Keep a third recovery point when the local .bak is valid.
             if os.path.isfile(self.backup_file):
               try:
                 def read_local_backup():
@@ -806,8 +849,8 @@ class SaveStorage:
                   archive_sources.append(("railway_local_backup_before_reconciliation", backup_snapshot))
               except Exception as backup_exc:
                 print(f"[ASTRIX PostgreSQL] Existing JSON backup could not be parsed and was left untouched ({type(backup_exc).__name__}).")
-            if database_snapshot:
-              archive_sources.append(("neon_before_reconciliation", database_snapshot))
+
+            # Archive every source before replacing any active Neon row.
             for source, snapshot in archive_sources:
               await cur.execute(
                   "INSERT INTO astrix_player_save_conflicts "
@@ -816,38 +859,39 @@ class SaveStorage:
                   (source, self._snapshot_digest(snapshot), Jsonb(snapshot)),
               )
 
-            if database_snapshot != local_snapshot:
-              await cur.execute("DELETE FROM astrix_player_saves")
-              for key, value in local_snapshot.items():
-                await cur.execute(
-                    "INSERT INTO astrix_player_saves "
-                    "(record_key, payload) VALUES (%s, %s)",
-                    (str(key), Jsonb(value)),
-                )
+            reconciliation_snapshot = copy.deepcopy(local_snapshot)
+            if database_snapshot:
+              reconciliation_snapshot, count = self._merge_startup_snapshots(
+                  reconciliation_snapshot, database_snapshot
+              )
+              reconciliation_conflicts += count
+            if remote_snapshot is not None:
+              reconciliation_snapshot, count = self._merge_startup_snapshots(
+                  reconciliation_snapshot, remote_snapshot
+              )
+              reconciliation_conflicts += count
+
+            await cur.execute("DELETE FROM astrix_player_saves")
+            for key, value in reconciliation_snapshot.items():
+              await cur.execute(
+                  "INSERT INTO astrix_player_saves "
+                  "(record_key, payload) VALUES (%s, %s)",
+                  (str(key), Jsonb(value)),
+              )
+            reconciliation_sources = [source for source, _ in archive_sources]
             print(
-                "[ASTRIX PostgreSQL] Conflict reconciliation prepared: "
-                "Railway, GitHub, and any existing Neon snapshot are archived; "
-                f"Railway's active snapshot ({len(local_snapshot)} records) is canonical."
+                "[ASTRIX PostgreSQL] Snapshot reconciliation prepared: "
+                f"archived_sources={len(reconciliation_sources)}, "
+                f"merged_records={len(reconciliation_snapshot)}, "
+                f"local_preferred_field_conflicts={reconciliation_conflicts}. "
+                "Original snapshots remain recoverable in the conflict archive."
             )
           elif rows:
-            local_snapshot = await asyncio.to_thread(self._read_local_disk_only)
-            if local_snapshot and local_snapshot != database_snapshot:
-              # Preserve a divergent local copy before PostgreSQL becomes active.
-              local_text = json.dumps(local_snapshot, ensure_ascii=False, indent=2)
-              conflict = self._preserve_remote_conflict(local_text)
-              if not conflict:
-                raise RuntimeError("local/Neon save conflict could not be preserved; refusing activation")
-              print(f"[ASTRIX PostgreSQL] Divergent local snapshot preserved at {conflict}.")
-              raise RuntimeError(
-                  "local JSON and Neon contain different save snapshots; "
-                  "automatic activation is paused to prevent overwriting either copy"
-              )
             normalized = self._normalize_loaded_dict(database_snapshot)
             serialized = json.dumps(normalized, ensure_ascii=False, indent=2)
             await asyncio.to_thread(self._write_local_atomic, serialized)
             print(f"[ASTRIX PostgreSQL] Connected; restored {len(normalized)} records from Neon.")
           else:
-            local_snapshot = await asyncio.to_thread(self._read_local_disk_only)
             normalized = self._normalize_loaded_dict(local_snapshot or {})
             for key, value in normalized.items():
               await cur.execute(
@@ -858,19 +902,36 @@ class SaveStorage:
             print(f"[ASTRIX PostgreSQL] Initial migration completed: {len(normalized)} records copied from JSON.")
         await conn.commit()
 
+      if reconciliation_snapshot is not None:
+        # Keep the working JSON mirror in step with the committed merged Neon
+        # state. If this local write fails, the next boot safely repeats the
+        # reconciliation from the still-archived snapshots.
+        serialized = json.dumps(
+            self._normalize_loaded_dict(reconciliation_snapshot),
+            ensure_ascii=False,
+            indent=2,
+        )
+        await asyncio.to_thread(self._write_local_atomic, serialized)
+
       self.postgres_ready = True
       self.postgres_error = None
-      if conflict_mode:
-        # Both divergent copies are now durably archived in Neon. Resume the
-        # private backup queue only after the archive + active snapshot commit.
+      if reconcile_mode:
+        # Resume backup writes only after archive + active snapshot have committed.
         self.remote_conflict_detected = False
         self.last_pull_failed = False
         self.push_blocked = False
-        local_snapshot = await asyncio.to_thread(self._read_local_disk_only)
-        self._schedule_github_sync(
-            json.dumps(local_snapshot, ensure_ascii=False, indent=2)
+        active_snapshot = (
+            reconciliation_snapshot
+            if reconciliation_snapshot is not None
+            else await asyncio.to_thread(self._read_local_disk_only)
         )
-        print("[ASTRIX PostgreSQL] Conflict archive verified by committed transaction; Neon is active and private GitHub backup refresh is queued.")
+        self._schedule_github_sync(
+            json.dumps(active_snapshot, ensure_ascii=False, indent=2)
+        )
+        print(
+            "[ASTRIX PostgreSQL] Reconciliation committed; Neon is active and "
+            "the private GitHub backup refresh is queued."
+        )
       return True
     except Exception as exc:
       self.postgres_ready = False
