@@ -400,6 +400,16 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn('player.get("phone_mode")', source)
         self.assertIn("render_activity_banner", source)
 
+    def test_prefix_activities_delivers_the_same_private_panel_by_dm(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        self.assertIn('@commands.hybrid_group(', source)
+        self.assertIn('name="activities", aliases=["activity", "mini"]', source)
+        self.assertIn("await ctx.author.send(embed=embed, view=view", source)
+        self.assertIn("Astral Arcade sent to your DMs.", source)
+        self.assertIn('if getattr(ctx, "interaction", None) is not None:', source)
+        self.assertNotIn("Prefix commands cannot open private Discord screens.", source)
+
     def test_owner_arcade_operations_are_registered_and_reset_only_eligibility(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
