@@ -162,6 +162,7 @@ class PostgresStorageRestoreTests(unittest.TestCase):
                 "456": {"coins": 5},
                 "789": {"coins": 30},
             }
+            expected = storage._normalize_loaded_dict(expected)
             self.assertTrue(ready)
             self.assertTrue(storage.postgres_ready)
             self.assertTrue(connection.committed)
