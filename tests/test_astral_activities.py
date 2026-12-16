@@ -106,6 +106,13 @@ class ConstellationMemoryTests(unittest.TestCase):
         labels = (
             "SCORE RUN", "DIG-SAFE REWARDS", "NO REWARDS",
             "HALL OF CHALLENGES", "FAIR-PLAY PROTOCOL", "ARCADE ACCESS",
+            "AP TODAY", "CLEARED", "GAME CAP", "AP MAX", "AP AWARDED",
+            "TURNS", "MEMORY PHASE", "ANSWER PHASE", "RECALL PHASE",
+            "ONE DAILY SCORE", "PERSONAL RECORD", "ALL GAMES",
+            "PRIVATE SOLO SESSION", "MISSION / CHALLENGE",
+            "SCANNER / INTELLIGENCE", "SESSION STATUS",
+            "SCORE RUN COMPLETE", "PRACTICE COMPLETE",
+            "CORRECT", "REVIEW", "ACHIEVEMENTS",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
             for label in labels:
