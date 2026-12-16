@@ -13,9 +13,9 @@ from museum.help_i18n import help_text
 
 class ConstellationMemoryTests(unittest.TestCase):
     def test_expedition_reward_remains_below_memory_and_cipher_without_currency(self):
-        self.assertEqual(activities.REWARDS["expedition"], 30)
-        self.assertEqual(activities.REWARDS["memory"], 35)
-        self.assertEqual(activities.REWARDS["cipher"], 35)
+        self.assertEqual(activities.REWARDS["expedition"], 20)
+        self.assertEqual(activities.REWARDS["memory"], 30)
+        self.assertEqual(activities.REWARDS["cipher"], 30)
         self.assertEqual(activities.DAILY_CAP, 100)
         self.assertEqual(activities._activity_coin_reward("expedition", True), 0)
         self.assertEqual(activities._activity_coin_reward("expedition", False), 0)
