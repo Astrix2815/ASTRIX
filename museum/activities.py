@@ -305,7 +305,7 @@ def _make_expedition_challenge(language, difficulty="medium"):
     if mode == "hazard_scan":
         hazards = {sector: random.choice(("unstable", "toxic", "blocked")) for sector in sectors}
         hazards[answer] = "stable"
-        scan = " | ".join(
+        scan = "\n".join(
             f"{_tr(language, sector)}: {_tr(language, hazards[sector])}"
             for sector in sectors
         )
@@ -325,7 +325,7 @@ def _make_expedition_challenge(language, difficulty="medium"):
         ceiling = max(10, target + 5)
         readings = {sector: random.choice([n for n in range(1, ceiling + 1) if n != target]) for sector in sectors}
         readings[answer] = target
-        scan = " | ".join(f"{_tr(language, sector)}: {readings[sector]}" for sector in sectors)
+        scan = "\n".join(f"{_tr(language, sector)}: {readings[sector]}" for sector in sectors)
         prompt = _tr(
             language,
             "The geode core resonates at frequency {target}. Scanner readings — {scan}. Which sector matches the core?",
@@ -348,7 +348,7 @@ def _make_expedition_challenge(language, difficulty="medium"):
         # which sector carried it.
         scan_order = list(sectors)
         random.shuffle(scan_order)
-        scan = " | ".join(f"{_tr(language, sector)}: {clues[sector]}" for sector in scan_order)
+        scan = "\n".join(f"{_tr(language, sector)}: {clues[sector]}" for sector in scan_order)
         prompt = _tr(
             language,
             "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
@@ -367,7 +367,7 @@ def _make_expedition_challenge(language, difficulty="medium"):
         pair = random.choice(symbols)
         other_symbols = random.sample([symbol for symbol in symbols if symbol != pair], trace_length - 2)
         traces[answer] = [pair, *other_symbols, pair]
-        scan = " | ".join(
+        scan = "\n".join(
             f"{_tr(language, sector)}: {' '.join(traces[sector])}" for sector in sectors
         )
         prompt = _tr(
@@ -464,7 +464,7 @@ def _make_raid_challenge(language, difficulty="medium"):
         status = {"en": ("Armored", "Guarded", "Exposed"), "vi": ("Có giáp", "Được bảo vệ", "Lộ điểm yếu"), "ja": ("装甲", "防御中", "露出"), "zh-CN": ("装甲", "防护中", "暴露"), "hi": ("बख़्तरबंद", "सुरक्षित", "खुला"), "ko": ("장갑", "방어 중", "노출")}[locale]
         readings = {sector: random.choice(status[:2]) for sector in sectors}
         readings[answer] = status[2]
-        scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
+        scan = "\n".join(f"{sector}: {readings[sector]}" for sector in sectors)
         values = {"scan": scan, "sector": answer}
     elif mode == "shield":
         cycle_length = {"easy": 3, "medium": 4, "hard": 6}.get(str(difficulty).lower(), 4)
@@ -477,14 +477,14 @@ def _make_raid_challenge(language, difficulty="medium"):
         target = random.randint(8, target_max)
         readings = {sector: random.choice([n for n in range(8, max(35, target + 12)) if n != target]) for sector in sectors}
         readings[answer] = target
-        scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
+        scan = "\n".join(f"{sector}: {readings[sector]}" for sector in sectors)
         values = {"target": target, "scan": scan, "sector": answer}
     else:
         markers = ("✦", "◆", "☾", "◇", "⌘", "⬟")
         marker = random.choice(markers)
         readings = {sector: random.choice([item for item in markers if item != marker]) for sector in sectors}
         readings[answer] = marker
-        scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
+        scan = "\n".join(f"{sector}: {readings[sector]}" for sector in sectors)
         values = {"marker": marker, "scan": scan, "sector": answer}
 
     prompt = prompt_template.format(**values)
