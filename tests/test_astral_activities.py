@@ -11,6 +11,31 @@ from museum.i18n import ui_text
 from museum.help_i18n import help_text
 
 
+class ActivityNavigationLayoutTests(unittest.TestCase):
+    def test_activity_views_use_selectors_instead_of_button_grids(self):
+        cog = SimpleNamespace()
+        hub = activities.ActivitiesHub(cog, 42, "en")
+        difficulty = activities.ActivityDifficultyView(cog, 42, "en", "memory")
+        game = activities.ActivityGameView(
+            cog, 42, "en", "memory", "✦", ["✦", "◇", "⌘", "⚔"],
+            30, "The constellation is aligned.",
+        )
+        encounters = [
+            ("Read the scan", "North", ["North", "East", "South", "West"], "North is clear."),
+            ("Read the scan", "East", ["North", "East", "South", "West"], "East is clear."),
+            ("Read the scan", "West", ["North", "East", "South", "West"], "West is clear."),
+        ]
+        raid = activities.RaidBattleView(cog, 42, "en", encounters)
+
+        self.assertEqual(len(hub.children), 2)
+        self.assertTrue(all(type(item).__name__ == "Select" for item in hub.children))
+        for view in (difficulty, game, raid):
+            with self.subTest(view=type(view).__name__):
+                self.assertEqual(sum(type(item).__name__ == "Select" for item in view.children), 1)
+                self.assertLessEqual(len(view.children), 2)
+                self.assertEqual(sum(type(item).__name__ == "Button" for item in view.children), 1)
+
+
 class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
     def test_daily_rewards_expire_without_disabling_practice(self):
         for game in activities.LABELS:
