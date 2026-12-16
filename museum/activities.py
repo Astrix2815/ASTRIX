@@ -1631,15 +1631,8 @@ class AstralActivities(commands.Cog):
                     player = {}
                 guild_checked += 1
                 status = await self._sync_progression_role(member, player=player, roles_ready=True)
-                if status in {"synced", "already_synced"}:
-                    legacy_explorer = guild.get_role(1582443916698063035)
-                    if legacy_explorer is not None and legacy_explorer in member.roles:
-                        try:
-                            await member.remove_roles(legacy_explorer, reason="Migrate legacy shared Explorer role to progression tiers")
-                        except discord.Forbidden:
-                            status = "missing_role_permission"
-                        except discord.HTTPException:
-                            status = "discord_api_error"
+                # Protected legacy Explorer role: keep it permanently.
+                # The role ID is used only to include holders in the audit; never remove it.
                 if status == "synced":
                     guild_synced += 1
                 elif status == "already_synced":
@@ -1800,15 +1793,8 @@ class AstralActivities(commands.Cog):
             status = await self._sync_progression_role(
                 member, player=player, roles_ready=True,
             )
-            if status in {"synced", "already_synced"}:
-                legacy_explorer = ctx.guild.get_role(1582443916698063035)
-                if legacy_explorer is not None and legacy_explorer in member.roles:
-                    try:
-                        await member.remove_roles(legacy_explorer, reason="Migrate legacy shared Explorer role to progression tiers")
-                    except discord.Forbidden:
-                        status = "missing_role_permission"
-                    except discord.HTTPException:
-                        status = "discord_api_error"
+            # Protected legacy Explorer role: keep it permanently.
+            # The role ID is used only to include holders in the audit; never remove it.
             if status == "synced":
                 synced += 1
             elif status == "already_synced":
