@@ -178,7 +178,8 @@ def is_opt_in_membership_role(role_id, role_name=None) -> bool:
             return True
     except (TypeError, ValueError, OverflowError):
         pass
-    return str(role_name or "").strip().casefold() == "astrix • newcomer"
+    normalized = "".join(char for char in str(role_name or "").casefold() if char.isalnum())
+    return normalized in {"astrixnewcomer"}
 
 
 def progression_sync_target_ids(
