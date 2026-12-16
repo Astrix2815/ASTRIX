@@ -20,6 +20,7 @@ import aiohttp
 
 from museum.community_nlu import detect_language
 from museum.community_verification import verify_grounded_answer
+from museum.community_answer_audit import audit_generated_answer
 
 _LOG = logging.getLogger("astrix.community_ai")
 _LANGUAGES = {
@@ -315,6 +316,8 @@ class CommunityAI:
             "cooldown_fallbacks": 0,
             "verification_checks": 0,
             "verification_rejections": 0,
+            "quality_audit_checks": 0,
+            "quality_audit_rejections": 0,
         }
 
     @staticmethod
@@ -648,6 +651,17 @@ class CommunityAI:
                         len(verification.unsupported_claims),
                     )
                     return None
+
+            self._metrics["quality_audit_checks"] += 1
+            quality_audit = audit_generated_answer(user_text, answer, grounded_context)
+            if quality_audit["risk_level"] == "high":
+                self._metrics["quality_audit_rejections"] += 1
+                _LOG.info(
+                    "Generated answer rejected by quality gate (%s; score=%s).",
+                    quality_audit["verification_status"],
+                    quality_audit["risk_score"],
+                )
+                return None
 
             self._consecutive_failures = 0
             self._cooldown_until = 0.0
