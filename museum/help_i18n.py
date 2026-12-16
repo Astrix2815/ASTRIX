@@ -772,6 +772,5 @@ _ARCADE_ECONOMY_HELP = {
         "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "Usage: a activities history — die letzten 10 AP-Tausche und Kosmetikkäufe ansehen."
     }
 }
-for (const [_locale, _translations] of Object.entries(_ARCADE_ECONOMY_HELP)) {
+for _locale, _translations in _ARCADE_ECONOMY_HELP.items():
     HELP_PHRASES.setdefault(_locale, {}).update(_translations)
-}
