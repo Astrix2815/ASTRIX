@@ -19,7 +19,7 @@ EXCHANGE_RATES = {
     "fragments": {"ap": 20, "reward": 1, "weekly_cap": 2},
     "shards": {"ap": 40, "reward": 1, "weekly_cap": 1},
     "rough": {"ap": 40, "reward": 1, "weekly_cap": 1},
-    "astral": {"ap": 120, "reward": 1, "weekly_cap": 1},
+    "astral": {"ap": 160, "reward": 1, "weekly_cap": 1},
 }
 
 COSMETIC_CATALOG = {
