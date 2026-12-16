@@ -425,6 +425,25 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("TACTICAL ENCOUNTER", source)
         self.assertIn('raw_key.removeprefix("intro_")', source)
 
+    def test_all_arcade_stitch_screens_render_for_pc_and_phone(self):
+        from museum.stitch_renderers import render_activity_banner
+        screens = (
+            "hub", "difficulty", "intro_memory", "memory", "cipher",
+            "expedition", "raid", "results", "statistics",
+        )
+        for phone_mode in (False, True):
+            expected = (720, 1080) if phone_mode else (1200, 770)
+            for screen in screens:
+                with self.subTest(phone_mode=phone_mode, screen=screen):
+                    image = render_activity_banner(
+                        screen, difficulty="MEDIUM", mode="TEST",
+                        title="Astral Arcade", subtitle="Private challenge",
+                        prompt="Live challenge data", detail="Live explanation",
+                        metrics=["30 AP MAX", "75%"], phone_mode=phone_mode,
+                        _locale="en",
+                    )
+                    self.assertEqual(image.size, expected)
+
     def test_owner_arcade_operations_are_registered_and_reset_only_eligibility(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
