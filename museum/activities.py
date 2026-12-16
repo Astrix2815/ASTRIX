@@ -992,6 +992,7 @@ class AstralActivities(commands.Cog):
     async def on_member_join(self, member):
         await self._sync_progression_role(member)
 
+    @commands.Cog.listener()
     async def on_ready(self):
         """One-time backfill of all saved players already present in the guild."""
         if self._progression_reconcile_started:
