@@ -167,7 +167,7 @@ def _make_expedition_challenge(language):
 
     elif mode == "resonance":
         target = random.randint(2, 8)
-        readings = {sector: random.randint(1, 9) for sector in sectors}
+        readings = {sector: random.choice([n for n in range(1, 10) if n != target]) for sector in sectors}
         readings[answer] = target
         scan = " | ".join(f"{_tr(language, sector)}: {readings[sector]}" for sector in sectors)
         prompt = _tr(
