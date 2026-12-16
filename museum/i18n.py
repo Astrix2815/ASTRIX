@@ -35957,3 +35957,16 @@ geode_expedition_copy = {
 for _template, _translations in geode_expedition_copy.items():
     for _locale, _translation in _translations.items():
         PHRASES.setdefault(_locale, {})[_template] = _translation
+
+PHRASES.setdefault("es", {}).update({
+    "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Desafío superado: +{awarded} puntos Astrales. Total diario: {total}/{cap}. Los puntos Astrales son solo para la clasificación; nunca otorgan monedas, fragmentos, shards ni piedras Geode.",
+    "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Desafío completado: +{awarded} puntos Astrales. Total diario: {total}/{cap}. Los puntos Astrales son solo para la clasificación; nunca otorgan monedas, fragmentos, shards ni piedras Geode.",
+})
+PHRASES.setdefault("fr", {}).update({
+    "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Défi réussi : +{awarded} points astraux. Total du jour : {total}/{cap}. Les points astraux servent uniquement au classement ; ils ne donnent jamais de pièces, fragments, shards ou géodes.",
+    "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Défi terminé : +{awarded} points astraux. Total du jour : {total}/{cap}. Les points astraux servent uniquement au classement ; ils ne donnent jamais de pièces, fragments, shards ou géodes.",
+})
+PHRASES.setdefault("de", {}).update({
+    "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Herausforderung geschafft: +{awarded} Astral-Punkte. Tagesgesamt: {total}/{cap}. Astral-Punkte dienen nur der Rangliste; sie gewähren niemals Münzen, Fragmente, Shards oder Geodensteine.",
+    "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Herausforderung beendet: +{awarded} Astral-Punkte. Tagesgesamt: {total}/{cap}. Astral-Punkte dienen nur der Rangliste; sie gewähren niemals Münzen, Fragmente, Shards oder Geodensteine.",
+})
