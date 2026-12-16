@@ -58,60 +58,41 @@ def _memory_options(answer, mode, symbols):
 
 
 def _make_memory_challenge(language):
-    """Generate one of eight short, varied memory mechanics."""
+    """Generate one of eight distinct memory-game mechanics."""
     symbol_sets = [
         ["✦", "◆", "☾", "✧", "●", "⬟"],
         ["α", "β", "γ", "δ", "ε", "ζ"],
         ["♈", "♉", "♊", "♋", "♌", "♍"],
-        ["1", "2", "3", "4", "5", "6"],
     ]
     symbols = random.choice(symbol_sets)
     mode = random.choice((
-        "sequence", "reverse", "position", "count",
-        "grid", "match", "shift", "path",
+        "sequence", "grid", "match", "shift",
+        "echo", "nback", "pattern", "path",
     ))
 
-    if mode in {"sequence", "reverse", "position", "count"}:
+    if mode == "sequence":  # Stellar Sequence
         length = random.randint(4, 7)
         sequence = [random.choice(symbols[:5]) for _ in range(length)]
-        shown = "  ".join(sequence)
-        if mode == "sequence":
-            answer = " → ".join(sequence)
-            question = "Which sequence matches the exact order you memorized?"
-            explanation = "The correct sequence was {answer}."
-        elif mode == "reverse":
-            answer = " → ".join(reversed(sequence))
-            question = "Choose the sequence in the reverse order."
-            explanation = "Read backwards, the sequence was {answer}."
-        elif mode == "position":
-            position = random.randint(1, len(sequence))
-            answer = sequence[position - 1]
-            question = _tr(language, "Which symbol appeared at position {position}?", position=position)
-            explanation = _tr(language, "The symbol at position {position} was {answer}.", position=position, answer=answer)
-        else:
-            symbol = random.choice(sequence)
-            answer = str(sequence.count(symbol))
-            question = _tr(language, "How many times did {symbol} appear?", symbol=symbol)
-            explanation = _tr(language, "The symbol {symbol} appeared {count} times.", symbol=symbol, count=answer)
-        if mode in {"sequence", "reverse"}:
-            explanation = _tr(language, explanation, answer=answer)
-        reveal = _tr(language,
-            "Memorize these {count} symbols. They will disappear when you continue: {sequence}",
-            count=len(sequence), sequence=shown)
-        option_mode = mode
+        answer = " → ".join(sequence)
+        reveal = _tr(language, "Memorize the stellar sequence ({count} symbols): {sequence}",
+                     count=length, sequence="  ".join(sequence))
+        question = _tr(language, "Which sequence matches the exact order you memorized?")
+        explanation = _tr(language, "The correct sequence was {answer}.", answer=answer)
+        option_mode = "sequence"
+        option_symbols = symbols
 
-    elif mode == "grid":
+    elif mode == "grid":  # Astral Grid
         cells = random.sample(range(1, 10), 4)
         answer = str(random.choice(cells))
-        grid = ["⬛" if cell not in cells else "🟪" for cell in range(1, 10)]
+        grid = ["🟪" if cell in cells else "⬛" for cell in range(1, 10)]
         rows = [" ".join(grid[i:i + 3]) for i in (0, 3, 6)]
-        reveal = _tr(language, "Memorize the highlighted squares in this 3×3 grid:\n{grid}", grid="\n".join(rows))
+        reveal = _tr(language, "Memorize the highlighted squares in this 3×3 grid:\n{grid}",
+                     grid="\n".join(rows))
         question = _tr(language, "Which numbered square was highlighted?") + " " + " / ".join(map(str, range(1, 10)))
         explanation = _tr(language, "Square {answer} was highlighted.", answer=answer)
-        symbols = list(map(str, range(1, 10)))
-        option_mode = "grid"
+        option_mode, option_symbols = "grid", list(map(str, range(1, 10)))
 
-    elif mode == "match":
+    elif mode == "match":  # Relic Match
         pair_symbols = random.sample(symbols[:5], 4)
         cards = pair_symbols + pair_symbols
         random.shuffle(cards)
@@ -119,23 +100,69 @@ def _make_memory_challenge(language):
         reveal = _tr(language, "Memorize these shuffled relic pairs: {cards}", cards="  ".join(cards))
         question = _tr(language, "Which symbol formed a matching pair?")
         explanation = _tr(language, "The matching pair was {answer}.", answer=answer)
-        symbols = pair_symbols
-        option_mode = "match"
+        option_mode, option_symbols = "match", pair_symbols
 
-    elif mode == "shift":
+    elif mode == "shift":  # Reality Shift
         board = random.sample(symbols[:5], 4)
         changed_index = random.randrange(len(board))
-        replaced = board[changed_index]
+        answer = board[changed_index]
         replacement_symbol = random.choice([item for item in symbols if item not in board])
         changed = board.copy()
         changed[changed_index] = replacement_symbol
-        answer = replaced
         reveal = _tr(language, "Memorize the first arrangement: {board}\nThen study the altered arrangement: {changed}",
                      board="  ".join(board), changed="  ".join(changed))
         question = _tr(language, "Which symbol disappeared in the reality shift?")
-        explanation = _tr(language, "{answer} was replaced by {replacement}.", answer=replaced, replacement=replacement_symbol)
-        symbols = board
-        option_mode = "shift"
+        explanation = _tr(language, "{answer} was replaced by {replacement}.",
+                          answer=answer, replacement=replacement_symbol)
+        option_mode, option_symbols = "shift", board
+
+    elif mode == "echo":  # Echo Recall: position, reverse or frequency
+        length = random.randint(5, 7)
+        sequence = [random.choice(symbols[:5]) for _ in range(length)]
+        echo_type = random.choice(("position", "reverse", "count"))
+        if echo_type == "position":
+            position = random.randint(1, length)
+            answer = sequence[position - 1]
+            question = _tr(language, "Which symbol appeared at position {position}?", position=position)
+            explanation = _tr(language, "The symbol at position {position} was {answer}.",
+                              position=position, answer=answer)
+            option_mode = "position"
+        elif echo_type == "reverse":
+            answer = " → ".join(reversed(sequence))
+            question = _tr(language, "Choose the sequence in the reverse order.")
+            explanation = _tr(language, "Read backwards, the sequence was {answer}.", answer=answer)
+            option_mode = "reverse"
+        else:
+            symbol = random.choice(sequence)
+            answer = str(sequence.count(symbol))
+            question = _tr(language, "How many times did {symbol} appear?", symbol=symbol)
+            explanation = _tr(language, "The symbol {symbol} appeared {count} times.",
+                              symbol=symbol, count=answer)
+            option_mode = "count"
+        reveal = _tr(language, "Memorize this echo ({count} symbols): {sequence}",
+                     count=length, sequence="  ".join(sequence))
+        option_symbols = symbols
+
+    elif mode == "nback":  # Chrono Echo
+        length = 6
+        sequence = [random.choice(symbols[:5]) for _ in range(length)]
+        index = random.randint(2, length - 1)
+        answer = sequence[index - 2]
+        reveal = _tr(language, "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
+                     sequence="  ".join(sequence))
+        question = _tr(language, "Which symbol appeared two beats before the final beat?")
+        explanation = _tr(language, "The two-back symbol was {answer}.", answer=answer)
+        option_mode, option_symbols = "position", symbols
+
+    elif mode == "pattern":  # Pattern Forge
+        motif = random.sample(symbols[:5], 3)
+        sequence = motif + motif + [motif[0], motif[1]]
+        answer = motif[2]
+        reveal = _tr(language, "Memorize the repeating pattern: {sequence}",
+                     sequence="  ".join(sequence))
+        question = _tr(language, "Which symbol completes the repeating pattern?")
+        explanation = _tr(language, "The pattern continues with {answer}.", answer=answer)
+        option_mode, option_symbols = "position", symbols
 
     else:  # Nebula Path
         directions = ["↑", "→", "↓", "←"]
@@ -145,10 +172,9 @@ def _make_memory_challenge(language):
         reveal = _tr(language, "Memorize the scout's nebula route: {route}", route="  ".join(route))
         question = _tr(language, "Which route did the scout travel in order?")
         explanation = _tr(language, "The route was {answer}.", answer=answer)
-        symbols = directions
-        option_mode = "path"
+        option_mode, option_symbols = "path", directions
 
-    options = _memory_options(answer, option_mode, symbols)
+    options = _memory_options(answer, option_mode, option_symbols)
     return reveal, question, answer, options, explanation
 
 
