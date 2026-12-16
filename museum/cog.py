@@ -4710,12 +4710,11 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="build",
       aliases=["charbuild"],
-      description="Open character Build research dossiers; does not change your owned collection or saved team.",
+      description="Open the Museum Build Archive game; separate from per-game Build Data commands.",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
-    # Museum Build Archive is cross-game and is not tied to a game channel.
-    # Per-game Build Data commands (a hsr / a gi / a wuwa / a zzz / a ae)
-    # keep their own channel routing and data sources.
+    # Museum Build is the cross-game Museum feature. The separate per-game
+    # Build Data commands live in bot.py and use their own channel/source routing.
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
@@ -4730,7 +4729,7 @@ class MuseumGame(commands.Cog):
       hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
       return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
     # Do not enforce a channel/game match here: the Museum archive spans all games.
-    # Research dossiers may use dedicated Build cards, never character portraits.
+    # Museum Build pages use dedicated Build artwork, never per-game character portraits.
     from museum.build_view import _find_uploaded_build_art
     art_path = _find_uploaded_build_art({
         "name": data.get("name", character), "game": data.get("game")
