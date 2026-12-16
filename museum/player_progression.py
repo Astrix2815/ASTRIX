@@ -154,19 +154,19 @@ def earned_special_roles(player: Mapping) -> set[str]:
 
 
 
-def progression_sync_target_ids(saved_players: Mapping, member_roles: Mapping, managed_role_names=None) -> list[str]:
-    """Select only members who currently hold the Explorer progression role.
+LEGACY_EXPLORER_ROLE_ID = 1582443916698063035
 
-    This repair command intentionally does not scan saved players without the
-    Explorer role, higher-tier role holders, or unrelated managed-role holders.
-    The legacy Explorer role name is included for migration compatibility.
-    """
-    explorer_names = {"ASTRIX • Explorer", "ASTRIX • Lv.10 — Explorer"}
+
+def progression_sync_target_ids(member_role_ids: Mapping) -> list[str]:
+    """Select only members holding the exact legacy Explorer role ID."""
     return sorted(
         str(uid)
-        for uid, roles in member_roles.items()
+        for uid, role_ids in member_role_ids.items()
         if not str(uid).startswith("_")
-        and any(str(name) in explorer_names for name in (roles or ()))
+        and LEGACY_EXPLORER_ROLE_ID in {
+            int(role_id) for role_id in (role_ids or ())
+            if str(role_id).isdigit()
+        }
     )
 
 
