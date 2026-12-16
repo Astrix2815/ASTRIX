@@ -630,11 +630,12 @@ class ArcadeInteractionFlowTests(unittest.TestCase):
         self.assertEqual(view.encounters[0]["answer"] in view.encounters[0]["options"], True)
 
     def test_owner_diagnostic_commands_are_registered(self):
-        commands = {
-            command.qualified_name
-            for command in activities.AstralActivities.__cog_commands__
-        }
-        self.assertIn("activities admin", commands)
-        self.assertIn("activities admin player", commands)
-        self.assertIn("activities admin reset", commands)
-        self.assertIn("activities admin preview", commands)
+        root = next(
+            command for command in activities.AstralActivities.__cog_commands__
+            if command.name == "activities"
+        )
+        admin = root.get_command("admin")
+        self.assertIsNotNone(admin)
+        self.assertIsNotNone(admin.get_command("player"))
+        self.assertIsNotNone(admin.get_command("reset"))
+        self.assertIsNotNone(admin.get_command("preview"))
