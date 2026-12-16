@@ -392,7 +392,7 @@ def _resolve_astrix_newcomer_role(guild):
 
 NOTIFICATION_ROLES = {
     # Retained only to safely handle stale persistent buttons from older panels.
-    "explorer": ("Explorer", "🧭", "Permanent ASTRIX player membership role"),
+    "explorer": ("Explorer", "🧭", "Opt-in ASTRIX player membership role"),
     "events": ("Events", "🎉", "Event announcements and schedules"),
     "leaks": ("Leaks", "🕵️", "Leak and spoiler notifications"),
     "giveaways": ("Giveaways", "🎁", "Giveaway announcements"),
@@ -1706,11 +1706,10 @@ class CommunityCog(commands.Cog):
         await ctx.typing()
         created = []
         try:
-            # The permanent Explorer role is resolved by its immutable ID and is
-            # never created/replaced by this optional notification-role setup.
-            permanent_explorer = ctx.guild.get_role(PERMANENT_EXPLORER_ROLE_ID)
-            if permanent_explorer is not None and not permanent_explorer.mentionable:
-                await permanent_explorer.edit(mentionable=True, reason='Enable owner pings for permanent ASTRIX players')
+            # Explorer is resolved by its immutable ID; never create a duplicate role.
+            explorer_role = ctx.guild.get_role(PERMANENT_EXPLORER_ROLE_ID)
+            if explorer_role is not None and not explorer_role.mentionable:
+                await explorer_role.edit(mentionable=True, reason='Enable owner pings for ASTRIX players')
             for _key, (name, _emoji, _description) in NOTIFICATION_ROLES.items():
                 if _key == "explorer":
                     continue
