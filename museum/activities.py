@@ -1806,9 +1806,12 @@ class AstralActivities(commands.Cog):
                 embed=embed, view=view, file=file, ephemeral=True
             )
         else:
-            # Prefix commands cannot create ephemeral messages. Keep the legacy
-            # prefix entry point; all challenge and difficulty screens are private.
-            await ctx.send(embed=embed, view=view, file=file)
+            # A prefix command cannot create an ephemeral Discord response.
+            # Do not publish a supposedly private Arcade hub in a public channel.
+            await ctx.send(ui_text(
+                language,
+                "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.",
+            ))
 
 
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
