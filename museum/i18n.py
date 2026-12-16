@@ -36013,3 +36013,90 @@ geode_expedition_copy = {
 for _template, _translations in geode_expedition_copy.items():
     for _locale, _translation in _translations.items():
         PHRASES.setdefault(_locale, {})[_template] = _translation
+
+
+_ARCADE_STATIC_UI = {
+    "vi": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  S Ả N H   T H I Ê N   H À  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Quản trị Sảnh Thiên Hà",
+        "SCORE RUN": "LƯỢT TÍNH ĐIỂM",
+        "DIG-SAFE REWARDS": "THƯỞNG AN TOÀN VỚI DIG",
+        "NO REWARDS": "KHÔNG PHẦN THƯỞNG",
+        "HALL OF CHALLENGES": "ĐẠI SẢNH THỬ THÁCH",
+        "FAIR-PLAY PROTOCOL": "QUY TẮC CÔNG BẰNG",
+        "ARCADE ACCESS": "CÁC TRÒ CHƠI",
+    },
+    "ja": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  星 々 の ア ー ケ ー ド  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 星界アーケード管理",
+        "SCORE RUN": "スコア挑戦",
+        "DIG-SAFE REWARDS": "Digの報酬バランスを維持",
+        "NO REWARDS": "報酬なし",
+        "HALL OF CHALLENGES": "チャレンジホール",
+        "FAIR-PLAY PROTOCOL": "公平プレイルール",
+        "ARCADE ACCESS": "ゲーム一覧",
+    },
+    "zh-CN": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  星 界 游 乐 厅  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 星界街机管理",
+        "SCORE RUN": "计分挑战",
+        "DIG-SAFE REWARDS": "保持 Dig 奖励平衡",
+        "NO REWARDS": "无奖励",
+        "HALL OF CHALLENGES": "挑战大厅",
+        "FAIR-PLAY PROTOCOL": "公平游戏规则",
+        "ARCADE ACCESS": "游戏入口",
+    },
+    "hi": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  एस्ट्रल आर्केड  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · एस्ट्रल आर्केड प्रबंधन",
+        "SCORE RUN": "स्कोर प्रयास",
+        "DIG-SAFE REWARDS": "Dig के इनाम संतुलित",
+        "NO REWARDS": "कोई इनाम नहीं",
+        "HALL OF CHALLENGES": "चुनौतियों का हॉल",
+        "FAIR-PLAY PROTOCOL": "निष्पक्ष खेल नियम",
+        "ARCADE ACCESS": "गेम सूची",
+    },
+    "ko": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  별 빛 아 케 이 드  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 아스트랄 아케이드 관리",
+        "SCORE RUN": "점수 도전",
+        "DIG-SAFE REWARDS": "Dig 보상 균형 유지",
+        "NO REWARDS": "보상 없음",
+        "HALL OF CHALLENGES": "도전의 전당",
+        "FAIR-PLAY PROTOCOL": "공정 플레이 규칙",
+        "ARCADE ACCESS": "게임 목록",
+    },
+    "es": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  SALÓN ASTRAL  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Gestión del Salón Astral",
+        "SCORE RUN": "PARTIDA CON PUNTUACIÓN",
+        "DIG-SAFE REWARDS": "RECOMPENSAS EQUILIBRADAS CON DIG",
+        "NO REWARDS": "SIN RECOMPENSAS",
+        "HALL OF CHALLENGES": "SALÓN DE DESAFÍOS",
+        "FAIR-PLAY PROTOCOL": "REGLAS DE JUEGO JUSTO",
+        "ARCADE ACCESS": "ACCESO A LOS JUEGOS",
+    },
+    "fr": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  ARCADE ASTRAL  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Gestion de l’Arcade astrale",
+        "SCORE RUN": "PARTIE CLASSÉE",
+        "DIG-SAFE REWARDS": "RÉCOMPENSES ÉQUILIBRÉES AVEC DIG",
+        "NO REWARDS": "SANS RÉCOMPENSE",
+        "HALL OF CHALLENGES": "HALL DES DÉFIS",
+        "FAIR-PLAY PROTOCOL": "RÈGLES DE JEU ÉQUITABLE",
+        "ARCADE ACCESS": "ACCÈS AUX JEUX",
+    },
+    "de": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  ASTRALE ARKADE  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Verwaltung der Astral-Arkade",
+        "SCORE RUN": "WERTUNGSRUNDE",
+        "DIG-SAFE REWARDS": "DIG-BELOHNUNGEN BLEIBEN AUSGEWOGEN",
+        "NO REWARDS": "KEINE BELOHNUNGEN",
+        "HALL OF CHALLENGES": "HALLE DER HERAUSFORDERUNGEN",
+        "FAIR-PLAY PROTOCOL": "FAIR-PLAY-REGELN",
+        "ARCADE ACCESS": "SPIELZUGANG",
+    },
+}
+for _locale, _phrases in _ARCADE_STATIC_UI.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
