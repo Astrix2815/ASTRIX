@@ -54,8 +54,7 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
         await view._choose("SIGIL")(interaction)
 
         self.assertTrue(cog.checked)
-        self.assertIsNotNone(interaction.response.message)
-        self.assertTrue(interaction.response.message[1]["ephemeral"])
+        self.assertIsNone(interaction.response.message)
         self.assertFalse(view.finished)
 
     async def test_practice_completion_never_calls_score_or_save_path(self):
