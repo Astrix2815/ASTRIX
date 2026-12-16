@@ -38,6 +38,14 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertIn("arcade_1000_ap", player["achievements"])
         self.assertIn("arcade_50_wins", player["achievements"])
 
+    def test_lifetime_only_ap_cannot_be_spent(self):
+        player = {"astral_activity_points": 9999, "astral_activity_spendable_ap": 0}
+        result = arcade.exchange_ap(player, "shards", 1, "2026-W50")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["reason"], "insufficient_ap")
+        self.assertEqual(player["astral_activity_points"], 9999)
+        self.assertEqual(player.get("astral_shards", 0), 0)
+
     def test_shared_weekly_resource_budget_caps_total_spend_at_200_ap(self):
         player = {"astral_activity_spendable_ap": 300}
         first = arcade.exchange_ap(player, "coins", 30, "2026-W50")
@@ -109,6 +117,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertIn("Astral Wayfarer", player["astral_arcade_titles"])
         self.assertIn("Astral Arcade Laureate", player["astral_arcade_badges"])
         self.assertEqual(player["astral_activity_spendable_ap"], 80)
+        self.assertEqual(arcade.weekly_ap_remaining(player, "2026-W50"), 200)
         self.assertEqual(len(player["astral_activity_transactions"]), 4)
 
     def test_season_progress_and_milestones_are_claimed_once(self):
