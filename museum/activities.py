@@ -631,11 +631,16 @@ class ActivitiesHub(discord.ui.View):
                     season = {}
                 points = int(season.get("points", 0) or 0) if season.get("season") == season_id else 0
                 claimed = set(season.get("claimed") or []) if season.get("season") == season_id else set()
-                lines = [
-                    f"• **{milestone['points']} AP** — {ui_text(self.language, milestone['value'])} · "
-                    f"{'CLAIMED' if milestone['id'] in claimed else ('READY' if points >= milestone['points'] else 'LOCKED')}"
-                    for milestone in SEASON_MILESTONES
-                ]
+                lines = []
+                for milestone in SEASON_MILESTONES:
+                    status = (
+                        ui_text(self.language, "CLAIMED") if milestone["id"] in claimed
+                        else ui_text(self.language, "READY TO CLAIM") if points >= milestone["points"]
+                        else ui_text(self.language, "LOCKED")
+                    )
+                    lines.append(
+                        f"• **{milestone['points']} AP** — {ui_text(self.language, milestone['value'])} · {status}"
+                    )
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ ASTRAL ARCADE SEASON"),
                     description=(
