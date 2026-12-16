@@ -339,10 +339,13 @@ class AstralActivities(commands.Cog):
             if key in record.setdefault("played", []):
                 return "Today's reward for this game has already been claimed."
             awarded = min(max(0, int(score)), max(0, DAILY_CAP - int(record.get("points", 0))))
+            coin_awarded = (200 if correct else 60) if key == "memory" else 0
             record["played"].append(key)
             record["points"] = int(record.get("points", 0)) + awarded
             record["wins"] = int(record.get("wins", 0)) + int(correct)
             player["astral_activity_points"] = int(player.get("astral_activity_points", 0)) + awarded
+            if coin_awarded:
+                player["coins"] = int(player.get("coins", 0)) + coin_awarded
             week = player.get("astral_activity_week")
             if not isinstance(week, dict) or week.get("week") != _week():
                 week = {"week": _week(), "points": 0}
@@ -350,13 +353,16 @@ class AstralActivities(commands.Cog):
             week["points"] = int(week.get("points", 0)) + awarded
             await game._save_data(data)
         result_template = (
-            "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. "
-            "Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones."
+            "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. "
+            "Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded."
             if correct else
-            "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. "
-            "Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones."
+            "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. "
+            "Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded."
         )
-        return _tr(language, result_template, awarded=awarded, total=record["points"], cap=DAILY_CAP)
+        return _tr(
+            language, result_template, awarded=awarded, coins=coin_awarded,
+            total=record["points"], cap=DAILY_CAP,
+        )
 
     @commands.hybrid_group(
         name="activities", aliases=["activity", "mini"],
@@ -383,7 +389,8 @@ class AstralActivities(commands.Cog):
             name=ui_text(language, "Fair-play reward rules"),
             value=ui_text(language,
                 "One scored attempt per game each day. Daily cap: 100 Astral Points. "
-                "No Dig resources are paid out. Astral Points are non-spendable leaderboard score, so minigames cannot out-farm Dig."
+                "Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. "
+                "It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score."
             ),
             inline=False,
         )
