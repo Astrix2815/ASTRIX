@@ -64,9 +64,9 @@ def _activity_title(language, key):
 
 
 def _activity_footer(language, practice=False):
-    mode = ui_text(language, "Practice Mode") if practice else "SCORE RUN"
+    mode = ui_text(language, "Practice Mode") if practice else ui_text(language, "SCORE RUN")
     status = "NO REWARDS" if practice else "DIG-SAFE REWARDS"
-    return f"✦ ASTRAL ARCADE  ·  {mode.upper()}  ·  {status}"
+    return f"✦ ASTRAL ARCADE  ·  {mode.upper()}  ·  {ui_text(language, status)}"
 
 
 def _memory_options(answer, mode, symbols):
@@ -823,10 +823,10 @@ class AstralActivities(commands.Cog):
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         practice_only = not available or remaining <= 0
         embed = discord.Embed(
-            title="✦  A S T R A L   A R C A D E  ✦",
+            title=ui_text(language, "✦  A S T R A L   A R C A D E  ✦"),
             description=(
                 f"╭─────────── ✧ ───────────╮\n"
-                f"       **HALL OF CHALLENGES**\n"
+                f"       **{ui_text(language, 'HALL OF CHALLENGES')}**\n"
                 f"╰─────────── ✧ ───────────╯\n\n"
                 + _tr(language, "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.",
                     points=record.get("points", 0), cap=DAILY_CAP,
@@ -836,7 +836,7 @@ class AstralActivities(commands.Cog):
             color=discord.Color.from_rgb(35, 29, 69),
         )
         embed.add_field(
-            name="✧  FAIR-PLAY PROTOCOL",
+            name=f"✧  {ui_text(language, 'FAIR-PLAY PROTOCOL')}",
             value=ui_text(language,
                 "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. "
                 "No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. "
@@ -845,7 +845,7 @@ class AstralActivities(commands.Cog):
             inline=False,
         )
         embed.add_field(
-            name="⌁  ARCADE ACCESS",
+            name=f"⌁  {ui_text(language, 'ARCADE ACCESS')}",
             value=(
                 "✦ Constellation Memory  ·  8 mechanics\n"
                 "⌘ Astral Cipher  ·  4 puzzle formats\n"
