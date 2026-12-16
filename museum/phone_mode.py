@@ -315,13 +315,25 @@ def build_phone_overview_embed(
     mode_label = ui_text(
         locale, "Enabled" if bool(player.get("phone_mode")) else "Disabled"
     )
+    phone_enabled = bool(player.get("phone_mode"))
     embed = discord.Embed(
-        title="ASTRIX — Phone Overview",
+        title="✦ ASTRIX  /  DISPLAY MODE",
         description=(
-            f"Compact phone view for {display_name}. Phone Mode: {mode_label}. "
-            "Rarity and completion are stated in text, not by color alone."
+            f"**{display_name}**  ·  "
+            f"{ui_text(locale, 'Phone Mode' if phone_enabled else 'PC Mode').upper()}\\n"
+            f"{ui_text(locale, 'Compact, touch-friendly navigation' if phone_enabled else 'Full visual layout enabled.')}"
         ),
-        color=discord.Color.from_rgb(85, 200, 232),
+        color=discord.Color.from_rgb(85, 200, 232) if phone_enabled
+              else discord.Color.from_rgb(155, 123, 255),
+    )
+    embed.add_field(
+        name=ui_text(locale, "DISPLAY PROFILE"),
+        value=(
+            f"**{ui_text(locale, 'PHONE MODE' if phone_enabled else 'PC MODE')}**  ·  "
+            f"{ui_text(locale, 'ACTIVE')}\\n"
+            f"`a phone {'off' if phone_enabled else 'on'}` · {ui_text(locale, 'Switch layout')}"
+        ),
+        inline=False,
     )
     embed.add_field(
         name="Resources",
@@ -371,7 +383,7 @@ def build_phone_overview_embed(
                 value="\n".join(quest_lines) if quest_lines else "No daily quests configured.",
                 inline=False,
             )
-    embed.set_footer(text="Use the buttons to switch mode or expand details. Commands: a profile, a index, a unlock, a inv, a progress, a team, a quest, a language.")
+    embed.set_footer(text=ui_text(locale, "Use the controls below to switch layout or expand details.") + "  ·  a profile  ·  a index  ·  a unlock  ·  a inv")
     return embed
 
 
