@@ -18,6 +18,7 @@ class FakeCursor:
         self.rows = rows
         self.statements = []
         self.records = dict(rows)
+        self.conflicts = []
 
     async def __aenter__(self):
         return self
@@ -30,10 +31,15 @@ class FakeCursor:
         if "SELECT payload FROM astrix_player_saves" in query:
             key = str(params[0])
             self.rows = [(self.records[key],)] if key in self.records else []
+        elif "INSERT INTO astrix_player_save_conflicts" in query and params:
+            self.conflicts.append(params)
         elif "INSERT INTO astrix_player_saves" in query and params:
             self.records[str(params[0])] = params[1]
-        elif "DELETE FROM astrix_player_saves" in query and params:
-            self.records.pop(str(params[0]), None)
+        elif "DELETE FROM astrix_player_saves" in query:
+            if params:
+                self.records.pop(str(params[0]), None)
+            else:
+                self.records.clear()
         elif "SELECT record_key, payload FROM astrix_player_saves" in query:
             self.rows = list(self.records.items())
 
@@ -128,27 +134,71 @@ class PostgresStorageRestoreTests(unittest.TestCase):
             self.assertEqual(inserts[0][0], "123")
             self.assertEqual(inserts[0][1]["coins"], 90)
 
-    def test_divergent_local_and_neon_snapshots_pause_activation_and_preserve_local(self):
+    def test_divergent_local_and_neon_snapshots_are_archived_and_merged_safely(self):
         with tempfile.TemporaryDirectory() as tmp:
             save_path = os.path.join(tmp, "museum_saves.json")
+            local = {
+                "123": {"coins": 10, "profile": {"title": "local-title"}},
+                "456": {"coins": 5},
+            }
+            neon = {
+                "123": {"coins": 20, "profile": {"banner": "neon-banner"}},
+                "789": {"coins": 30},
+            }
             with open(save_path, "w", encoding="utf-8") as handle:
-                json.dump({"123": {"coins": 10}}, handle)
-            connection, modules = install_fake_psycopg([("123", {"coins": 20})])
+                json.dump(local, handle)
+            connection, modules = install_fake_psycopg(list(neon.items()))
             storage = SaveStorage(save_path)
             storage.database_url = "postgresql://test.invalid/db"
 
             with patch.dict(sys.modules, modules):
                 ready = asyncio.run(storage.initialize_postgres())
 
-            self.assertFalse(ready)
-            self.assertFalse(storage.postgres_ready)
-            self.assertEqual(storage.postgres_error, "RuntimeError")
+            expected = {
+                "123": {
+                    "coins": 10,
+                    "profile": {"title": "local-title", "banner": "neon-banner"},
+                },
+                "456": {"coins": 5},
+                "789": {"coins": 30},
+            }
+            self.assertTrue(ready)
+            self.assertTrue(storage.postgres_ready)
+            self.assertTrue(connection.committed)
+            self.assertEqual(connection.fake_cursor.records, expected)
+            self.assertEqual(connection.fake_cursor.conflicts[0][0], "railway_local_before_reconciliation")
+            self.assertEqual(connection.fake_cursor.conflicts[1][0], "neon_before_reconciliation")
             with open(save_path, "r", encoding="utf-8") as handle:
-                preserved = json.load(handle)
-            self.assertEqual(preserved["123"]["coins"], 10)
-            conflicts = list(Path(tmp).glob("museum_saves.json.remote-conflict-*"))
-            self.assertEqual(len(conflicts), 1)
-            self.assertFalse(connection.committed)
+                self.assertEqual(json.load(handle), expected)
+
+    def test_snapshot_merge_prefers_local_only_for_same_leaf_conflicts(self):
+        local = {
+            "123": {
+                "coins": 10,
+                "profile": {"title": "local", "badge": "gold"},
+                "team": ["a", "b"],
+            }
+        }
+        neon = {
+            "123": {
+                "coins": 20,
+                "profile": {"title": "neon", "banner": "cosmic"},
+                "team": ["c"],
+            },
+            "789": {"coins": 30},
+        }
+
+        merged, conflicts = SaveStorage._merge_startup_snapshots(local, neon)
+
+        self.assertEqual(merged["123"]["coins"], 10)
+        self.assertEqual(merged["123"]["profile"], {
+            "title": "local",
+            "badge": "gold",
+            "banner": "cosmic",
+        })
+        self.assertEqual(merged["123"]["team"], ["a", "b"])
+        self.assertEqual(merged["789"]["coins"], 30)
+        self.assertEqual(conflicts, 3)
 
 
 
