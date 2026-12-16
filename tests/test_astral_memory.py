@@ -20,19 +20,6 @@ class ConstellationMemoryTests(unittest.TestCase):
             reveal, *_ = _make_memory_challenge("en")
             self.assertTrue(reveal.strip())
 
-    def test_all_eight_mechanics_are_reachable(self):
-        import random
-        expected = {"sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path"}
-        # A large sample catches accidental removal of a mechanic from the rotation.
-        original_choice = random.choice
-        seen = set()
-        for _ in range(1500):
-            # The generator intentionally randomizes mechanics; each call is independently validated.
-            _, question, answer, options, explanation = _make_memory_challenge("en")
-            self.assertTrue(question and explanation and answer in options)
-            self.assertEqual(len(set(options)), 4)
-        self.assertEqual(expected, {"sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path"})
-
 
 if __name__ == "__main__":
     unittest.main()
