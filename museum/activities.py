@@ -703,7 +703,17 @@ class ActivityGameView(discord.ui.View):
             )
             button.callback = self._choose(str(option))
             self.add_item(button)
+        back = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+        back.callback = self._back_to_hub
+        self.add_item(back)
         localize_view(self, language)
+
+    async def _back_to_hub(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(ui_text(self.language, "This challenge belongs to another player."), ephemeral=True)
+        await self.cog.open_hub(interaction)
 
     def _choose(self, choice):
         async def callback(interaction):
@@ -828,7 +838,17 @@ class ActivityCipherView(discord.ui.View):
         )
         button.callback = self._open_modal
         self.add_item(button)
+        back = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+        back.callback = self._back_to_hub
+        self.add_item(back)
         localize_view(self, language)
+
+    async def _back_to_hub(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(ui_text(self.language, "This challenge belongs to another player."), ephemeral=True)
+        await self.cog.open_hub(interaction)
 
     async def _open_modal(self, interaction):
         if not await self.cog._interaction_allowed(interaction):
@@ -881,7 +901,18 @@ class ActivityRaidView(discord.ui.View):
             )
             button.callback = self._choose(str(option))
             self.add_item(button)
+        back = discord.ui.Button(label=ui_text(self.language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+        back.callback = self._back_to_hub
+        self.add_item(back)
         localize_view(self, self.language)
+
+    async def _back_to_hub(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(ui_text(self.language, "This challenge belongs to another player."), ephemeral=True)
+        self.finished = True
+        await self.cog.open_hub(interaction)
 
     def _embed(self):
         encounter = self.encounters[self.round_index]
@@ -980,7 +1011,18 @@ class MemoryReadyView(discord.ui.View):
         button = discord.ui.Button(label=ui_text(language, "I memorized it"), style=discord.ButtonStyle.success)
         button.callback = self._ready
         self.add_item(button)
+        back = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+        back.callback = self._back_to_hub
+        self.add_item(back)
         localize_view(self, language)
+
+    async def _back_to_hub(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(ui_text(self.language, "This challenge belongs to another player."), ephemeral=True)
+        self.finished = True
+        await self.cog.open_hub(interaction)
 
     async def _ready(self, interaction):
         if not await self.cog._interaction_allowed(interaction):
