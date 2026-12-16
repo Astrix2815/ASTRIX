@@ -61,6 +61,8 @@ class KnowledgeDocument:
 def _normalization_views(value: str, language: str) -> tuple[str, ...]:
     """Memoize the multilingual normalization views shared by token and phrase search."""
     raw = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    detected = detect_language(raw, fallback=language)
+    locales = tuple(dict.fromkeys((detected, language, *_SUPPORTED_RETRIEVAL_LOCALES)))
     return tuple(normalize_message(raw, locale).casefold() for locale in locales)
 
 
@@ -72,8 +74,6 @@ def _tokens(value: str, language: str = "en") -> list[str]:
     term frequency when a player code-switches within one short query.
     """
     raw = unicodedata.normalize("NFKC", str(value or "")).casefold()
-    detected = detect_language(raw, fallback=language)
-    locales = tuple(dict.fromkeys((detected, language, *_SUPPORTED_RETRIEVAL_LOCALES)))
     stop_words = {
         "what", "is", "are", "the", "a", "an", "my", "your", "i", "you",
         "how", "do", "does", "can", "could", "would", "should", "please",
