@@ -347,6 +347,23 @@ class ConstellationMemoryTests(unittest.TestCase):
             self.assertEqual(len(options), 4)
             self.assertEqual(len(set(options)), 4)
 
+    def test_difficulty_rewards_and_choice_pressure_stay_within_daily_cap(self):
+        self.assertEqual(
+            [activities._difficulty_reward("memory", tier) for tier in ("easy", "medium", "hard")],
+            [15, 23, 30],
+        )
+        self.assertEqual(
+            [activities._difficulty_reward("expedition", tier) for tier in ("easy", "medium", "hard")],
+            [10, 15, 20],
+        )
+        for tier, count in (("easy", 3), ("medium", 4), ("hard", 5)):
+            options = activities._difficulty_options("correct", ["correct", "wrong-1", "wrong-2", "wrong-3"], tier)
+            self.assertEqual(len(options), count)
+            self.assertEqual(len(set(options)), count)
+            self.assertIn("correct", options)
+        hard_total = sum(activities._difficulty_reward(key, "hard") for key in activities.LABELS)
+        self.assertEqual(hard_total, activities.DAILY_CAP)
+
     def test_selected_difficulty_keeps_all_four_games_answerable(self):
         for difficulty in ("easy", "medium", "hard"):
             for _ in range(40):
@@ -438,7 +455,7 @@ class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
         await view._choose("West")(interaction)
         self.assertTrue(view.finished)
         self.assertEqual(len(cog.records), 1)
-        self.assertEqual(cog.records[0][1:], ("raid", 15, False))
+        self.assertEqual(cog.records[0][1:], ("raid", 13, False))
         self.assertIn("2/3", interaction.response.last_edit["embed"].description)
 
     async def test_solo_raid_practice_never_records_rewards(self):
