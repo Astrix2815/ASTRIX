@@ -390,7 +390,7 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(game.saved)
 
     async def test_ap_exchange_uses_spendable_wallet_and_weekly_resource_cap(self):
-        player = {"astral_activity_points": 900, "astral_activity_spendable_ap": 200}
+        player = {"astral_activity_points": 900, "astral_activity_spendable_ap": 300}
         game = self._Game(player)
         cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: game))
 
@@ -404,14 +404,14 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
                 self.messages.append(message)
 
         ctx = FakeContext()
-        await cog.activities_exchange(ctx, "coins", 11)
+        await cog.activities_exchange(ctx, "coins", 30)
         self.assertEqual(player["astral_activity_points"], 900)
-        self.assertEqual(player["astral_activity_spendable_ap"], 100)
-        self.assertEqual(player["coins"], 1000)
-        self.assertEqual(player["astral_activity_exchange_week"]["coins"], 1000)
+        self.assertEqual(player["astral_activity_spendable_ap"], 0)
+        self.assertEqual(player["coins"], 3000)
+        self.assertEqual(player["astral_activity_exchange_week"]["coins"], 3000)
         self.assertTrue(game.saved)
         await cog.activities_exchange(ctx, "coins", 1)
-        self.assertEqual(player["astral_activity_spendable_ap"], 100)
+        self.assertEqual(player["astral_activity_spendable_ap"], 0)
         self.assertIn("Weekly coins exchange cap reached", ctx.messages[-1])
 
     def test_progression_roles_have_distinct_colors_and_ascending_thresholds(self):
