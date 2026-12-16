@@ -820,6 +820,7 @@ class ActivityCipherView(discord.ui.View):
         self.reward_eligible = bool(reward_eligible)
         self.difficulty, self.phone_mode = difficulty, bool(phone_mode)
         self.finished = False
+        self.message = None
         button = discord.ui.Button(
             label=ui_text(language, "Decode Answer"),
             style=discord.ButtonStyle.primary,
@@ -844,6 +845,15 @@ class ActivityCipherView(discord.ui.View):
             )
         await interaction.response.send_modal(ActivityCipherModal(self))
 
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
+
 
 class ActivityRaidView(discord.ui.View):
     """A solo, multi-turn encounter with a persistent tactical result log."""
@@ -858,6 +868,7 @@ class ActivityRaidView(discord.ui.View):
         self.correct_count = 0
         self.turn_log = []
         self.finished = False
+        self.message = None
         self._set_choices()
 
     def _set_choices(self):
@@ -945,6 +956,11 @@ class ActivityRaidView(discord.ui.View):
         self.finished = True
         for item in self.children:
             item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
 
 
 class MemoryReadyView(discord.ui.View):
