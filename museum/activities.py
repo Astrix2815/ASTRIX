@@ -1582,11 +1582,11 @@ class AstralActivities(commands.Cog):
             managed_names = {name for _, name, _ in self._managed_role_specs()}
             managed_names.update(self._LEGACY_MAIN_ROLE_NAMES)
             member_map = {str(member.id): member for member in guild.members}
-            member_roles = {
-                uid: [role.name for role in member.roles]
+            member_role_ids = {
+                uid: [role.id for role in member.roles]
                 for uid, member in member_map.items()
             }
-            target_ids = progression_sync_target_ids(data, member_roles, managed_names)
+            target_ids = progression_sync_target_ids(member_role_ids)
             for uid in target_ids:
                 member = member_map.get(uid)
                 if member is None:
@@ -1712,14 +1712,12 @@ class AstralActivities(commands.Cog):
             )
 
         members = {str(member.id): member for member in ctx.guild.members}
-        managed_names = {name for _, name, _ in self._managed_role_specs()}
-        managed_names.update(self._LEGACY_MAIN_ROLE_NAMES)
-        member_roles = {
-            uid: [role.name for role in member.roles]
+        member_role_ids = {
+            uid: [role.id for role in member.roles]
             for uid, member in members.items()
         }
-        # Repair only members who currently hold the Explorer progression role.
-        target_ids = progression_sync_target_ids(data, member_roles, managed_names)
+        # Migrate only holders of the exact legacy shared Explorer role.
+        target_ids = progression_sync_target_ids(member_role_ids)
         targets = [
             (uid, members[uid], data.get(uid) if isinstance(data.get(uid), dict) else {})
             for uid in target_ids if uid in members
@@ -1727,7 +1725,7 @@ class AstralActivities(commands.Cog):
         checked = synced = already = failed = 0
         failures = {}
         print(
-            f"[ASTRIX] progression_sync Explorer-only audit starting: "
+            f"[ASTRIX] progression_sync legacy-role migration starting: "
             f"members_to_check={len(targets)}, cached_members={len(members)}.",
             flush=True,
         )
@@ -1743,6 +1741,15 @@ class AstralActivities(commands.Cog):
             status = await self._sync_progression_role(
                 member, player=player, roles_ready=True,
             )
+            if status in {"synced", "already_synced"}:
+                legacy_explorer = ctx.guild.get_role(1582443916698063035)
+                if legacy_explorer is not None and legacy_explorer in member.roles:
+                    try:
+                        await member.remove_roles(legacy_explorer, reason="Migrate legacy shared Explorer role to progression tiers")
+                    except discord.Forbidden:
+                        status = "missing_role_permission"
+                    except discord.HTTPException:
+                        status = "discord_api_error"
             if status == "synced":
                 synced += 1
             elif status == "already_synced":
@@ -1759,7 +1766,7 @@ class AstralActivities(commands.Cog):
         failure_text = ", ".join(f"{key}: {value}" for key, value in sorted(failures.items())) or "none"
         summary = (
             "**ASTRIX Player Progression repair complete.**\n"
-            f"Explorer role holders checked: **{checked}**\n"
+            f"Legacy Explorer holders checked: **{checked}**\n"
             f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
             f"Failures: **{failed}** ({failure_text})"
         )
