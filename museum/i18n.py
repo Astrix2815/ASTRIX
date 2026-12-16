@@ -36456,38 +36456,47 @@ for _locale, _phrases in _ARCADE_BANNER_COPY.items():
 
 _ARCADE_BANNER_COPY_MORE = {
     "en": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.",
         "Select a game, then set the difficulty to begin your private challenge.": "Select a game, then set the difficulty to begin your private challenge.",
         "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.",
     },
     "vi": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Để mở Arcade riêng tư, hãy dùng /activities. Lệnh prefix không thể mở màn hình Discord chỉ mình bạn nhìn thấy.",
         "Select a game, then set the difficulty to begin your private challenge.": "Chọn trò chơi, sau đó chọn độ khó để bắt đầu thử thách riêng tư.",
         "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Mỗi trò có một lượt tính điểm mỗi ngày; Chế độ Luyện tập không giới hạn và không có phần thưởng.",
     },
     "ja": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "非公開のアーケードを開くには /activities を使用してください。プレフィックスコマンドでは自分だけに表示される画面を開けません。",
         "Select a game, then set the difficulty to begin your private challenge.": "ゲームを選び、難易度を設定して非公開チャレンジを開始します。",
         "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "各ゲームのスコア対象は1日1回です。練習モードは無制限で報酬はありません。",
     },
     "zh-CN": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "如需打开私人街机界面，请使用 /activities。前缀命令无法创建仅自己可见的 Discord 界面。",
         "Select a game, then set the difficulty to begin your private challenge.": "选择游戏，再设置难度以开始私人挑战。",
         "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "每款游戏每天只有一次计分机会；练习模式可无限游玩且没有奖励。",
     },
     "hi": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "निजी आर्केड सत्र खोलने के लिए /activities का उपयोग करें। Prefix कमांड केवल आपको दिखने वाली Discord स्क्रीन नहीं खोल सकते।",
         "Select a game, then set the difficulty to begin your private challenge.": "गेम चुनें, फिर निजी चुनौती शुरू करने के लिए कठिनाई चुनें।",
         "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "हर गेम में प्रतिदिन एक स्कोर प्रयास; अभ्यास मोड असीमित है और कोई इनाम नहीं देता।",
     },
     "ko": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "비공개 아케이드를 열려면 /activities를 사용하세요. 접두사 명령은 본인에게만 보이는 Discord 화면을 열 수 없습니다.",
         "Select a game, then set the difficulty to begin your private challenge.": "게임을 선택한 뒤 난이도를 정해 비공개 도전을 시작하세요.",
         "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "각 게임은 하루 한 번 점수가 기록됩니다. 연습 모드는 무제한이며 보상이 없습니다.",
     },
     "es": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Para abrir una sala privada, usa /activities. Los comandos con prefijo no pueden abrir pantallas privadas de Discord.",
         "Select a game, then set the difficulty to begin your private challenge.": "Elige un juego y después la dificultad para iniciar tu desafío privado.",
         "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Un intento puntuable por juego al día; la práctica es ilimitada y no da recompensas.",
     },
     "fr": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Pour ouvrir l’arcade en privé, utilisez /activities. Les commandes préfixées ne peuvent pas ouvrir d’écran Discord privé.",
         "Select a game, then set the difficulty to begin your private challenge.": "Choisissez un jeu, puis sa difficulté pour lancer votre défi privé.",
         "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Une tentative comptabilisée par jeu et par jour ; l'entraînement est illimité et sans récompense.",
     },
     "de": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Verwende /activities, um die Arcade privat zu öffnen. Präfixbefehle können keine nur für dich sichtbaren Discord-Bildschirme öffnen.",
         "Select a game, then set the difficulty to begin your private challenge.": "Wähle ein Spiel und danach den Schwierigkeitsgrad für deine private Herausforderung.",
         "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Pro Spiel gibt es täglich einen gewerteten Versuch; der Übungsmodus ist unbegrenzt und ohne Belohnung.",
     },
