@@ -98,6 +98,40 @@ class ActivityGameView(discord.ui.View):
             item.disabled = True
 
 
+class MemoryReadyView(discord.ui.View):
+    def __init__(self, cog, owner_id, language, sequence):
+        super().__init__(timeout=45)
+        self.cog, self.owner_id, self.language = cog, int(owner_id), language
+        self.sequence = sequence
+        button = discord.ui.Button(label=ui_text(language, "I memorized it"), style=discord.ButtonStyle.success)
+        button.callback = self._ready
+        self.add_item(button)
+        localize_view(self, language)
+
+    async def _ready(self, interaction):
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."),
+                ephemeral=True,
+            )
+        prompt = ui_text(self.language, "Which number appeared last in the constellation?")
+        embed = discord.Embed(
+            title=ui_text(self.language, LABELS["memory"]),
+            description=prompt,
+            color=discord.Color.blurple(),
+        )
+        view = ActivityGameView(
+            self.cog, self.owner_id, self.language, "memory",
+            self.sequence[-1], ["1", "2", "3", "4"], REWARDS["memory"],
+            ui_text(self.language, "The sequence ended with ") + self.sequence[-1] + ".",
+        )
+        await interaction.response.edit_message(embed=embed, view=view)
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+
+
 class AstralActivities(commands.Cog):
     """Three daily skill games. Rewards never include Dig resources."""
 
@@ -148,11 +182,19 @@ class AstralActivities(commands.Cog):
                 ephemeral=True,
             )
         if key == "memory":
-            seq = [str(random.randint(1, 4)) for _ in range(4)]
-            answer = seq[-1]
-            prompt = "Memorize the star sequence: " + " → ".join(seq) + "\nWhich number appeared last?"
-            options = ["1", "2", "3", "4"]
-            explanation = "The sequence ended with " + answer + "."
+            seq = [str(random.randint(1, 4)) for _ in range(5)]
+            prompt = "Memorize this constellation sequence, then press the button when ready: " + " → ".join(seq)
+            embed = discord.Embed(
+                title=ui_text(language, LABELS[key]),
+                description=ui_text(language, prompt),
+                color=discord.Color.blurple(),
+            )
+            await interaction.response.send_message(
+                embed=embed,
+                view=MemoryReadyView(self, interaction.user.id, language, seq),
+                ephemeral=True,
+            )
+            return
         elif key == "cipher":
             a, b = random.randint(3, 12), random.randint(2, 9)
             answer = str(a * 2 + b)
@@ -204,7 +246,7 @@ class AstralActivities(commands.Cog):
         return (
             f"{'Challenge cleared' if correct else 'Challenge completed'}: +{awarded} Astral Points. "
             f"Daily total: {record['points']}/{DAILY_CAP}. "
-            "Astral Points are cosmetic progression only; they never grant Coins, Fragments, Shards or Geode Stones."
+            "Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones."
         )
 
     @commands.hybrid_group(
@@ -231,7 +273,7 @@ class AstralActivities(commands.Cog):
             name=ui_text(language, "Fair-play reward rules"),
             value=ui_text(language,
                 "One scored attempt per game each day. Daily cap: 100 Astral Points. "
-                "No Dig resources are paid out, so minigames cannot out-farm Dig."
+                "No Dig resources are paid out. Astral Points are non-spendable leaderboard score, so minigames cannot out-farm Dig."
             ),
             inline=False,
         )
