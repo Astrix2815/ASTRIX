@@ -7253,7 +7253,7 @@ class CuratorProfileView(discord.ui.View):
                 f"**{self.player.get('equipped_title') or ui_text(self.player.get('language'), 'Unassigned')}**  •  "
                 f"{ui_text(self.player.get('language'), 'Curator Level')} **{int(self.player.get('museum_lv', 1) or 1)}**\n"
                 f"{ui_text(self.player.get('language'), 'Pick a section from the first menu. Use the second menu to add more detail sections.')}"
-                + (f"\n✦ Arcade Badge: **{', '.join(ui_text(self.player.get('language'), badge) for badge in (self.player.get('astral_arcade_badges') or []))}**" if self.player.get("astral_arcade_badges") else "")
+                + (f"\n✦ {ui_text(self.player.get('language'), 'Arcade Badge')}: **{', '.join(ui_text(self.player.get('language'), badge) for badge in (self.player.get('astral_arcade_badges') or []))}**" if self.player.get("astral_arcade_badges") else "")
             )
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
