@@ -533,9 +533,6 @@ class MuseumGame(commands.Cog):
     self._legacy_curio_names: frozenset[str] = frozenset()
     self._sync_character_registry(force=True)
 
-  async def cog_unload(self):
-    await self.storage.close()
-
   async def cog_load(self):
     # discord.py calls cog_load from its async extension lifecycle. Start the
     # background loop here rather than in __init__, where no event loop is
@@ -606,8 +603,9 @@ class MuseumGame(commands.Cog):
     await self._cleanup_legacy_curio_saves()
     self.bot._astrix_save_pulled = True
 
-  def cog_unload(self):
+  async def cog_unload(self):
     self.auto_geode_event_task.cancel()
+    await self.storage.close()
 
   @staticmethod
   def _is_duplicate_in_team(
