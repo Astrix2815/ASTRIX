@@ -483,7 +483,39 @@ class ActivitiesHub(discord.ui.View):
                     ui_text(self.language, "This activity menu belongs to another player."),
                     ephemeral=True,
                 )
-            await self.cog.open_game(interaction, key)
+            await self.cog.open_difficulty(interaction, key)
+        return callback
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+
+
+class ActivityDifficultyView(discord.ui.View):
+    """Private difficulty picker shown after a player chooses an activity."""
+
+    def __init__(self, cog, owner_id, language, key):
+        super().__init__(timeout=120)
+        self.cog, self.owner_id = cog, int(owner_id)
+        self.language, self.key = language, key
+        for value, label, style in (
+            ("easy", "Easy", discord.ButtonStyle.success),
+            ("medium", "Medium", discord.ButtonStyle.primary),
+            ("hard", "Hard", discord.ButtonStyle.danger),
+        ):
+            button = discord.ui.Button(label=ui_text(language, label), style=style)
+            button.callback = self._callback(value)
+            self.add_item(button)
+        localize_view(self, language)
+
+    def _callback(self, difficulty):
+        async def callback(interaction):
+            if interaction.user.id != self.owner_id:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This activity menu belongs to another player."),
+                    ephemeral=True,
+                )
+            await self.cog.open_game(interaction, self.key, difficulty)
         return callback
 
     async def on_timeout(self):
@@ -674,7 +706,27 @@ class AstralActivities(commands.Cog):
             return {"date": _today(), "played": [], "points": 0, "wins": 0}
         return value
 
-    async def open_game(self, interaction, key):
+    async def open_difficulty(self, interaction, key):
+        """Show the three challenge tiers in a user-only Discord response."""
+        if not await self._interaction_allowed(interaction):
+            return
+        language = await self._language(interaction.user.id)
+        labels = {tier: ui_text(language, tier.title()) for tier in ("easy", "medium", "hard")}
+        embed = discord.Embed(
+            title=_activity_label(language, key),
+            description=ui_text(language, "Choose your difficulty") + "\\n"
+                + f"🟢 **{labels['easy']}** · 50% AP\\n"
+                + f"🔵 **{labels['medium']}** · 75% AP\\n"
+                + f"🔴 **{labels['hard']}** · 100% AP",
+            color=discord.Color.from_rgb(75, 65, 140),
+        )
+        await interaction.response.send_message(
+            embed=embed,
+            view=ActivityDifficultyView(self, interaction.user.id, language, key),
+            ephemeral=True,
+        )
+
+    async def open_game(self, interaction, key, difficulty="medium"):
         # Defense in depth: every entry point must enforce the category allowlist.
         if not await self._interaction_allowed(interaction):
             return
@@ -686,6 +738,9 @@ class AstralActivities(commands.Cog):
         language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id)
         score_eligible = key not in record.get("played", [])
+        difficulty = difficulty if difficulty in {"easy", "medium", "hard"} else "medium"
+        reward_multiplier = {"easy": 0.5, "medium": 0.75, "hard": 1.0}[difficulty]
+        selected_reward = max(1, int(REWARDS[key] * reward_multiplier))
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge(language)
             embed = discord.Embed(
@@ -714,7 +769,7 @@ class AstralActivities(commands.Cog):
             prompt, answer, options, explanation = _make_raid_challenge(language)
         title = _activity_label(language, key)
         embed = discord.Embed(
-            title=title if score_eligible else _tr(language, "Practice: {game}", game=title),
+            title=(title + " · " + ui_text(language, difficulty.title())) if score_eligible else _tr(language, "Practice: {game}", game=title),
             description=prompt if key == "raid" else ui_text(language, prompt),
             color=discord.Color.blurple(),
         )
@@ -722,7 +777,7 @@ class AstralActivities(commands.Cog):
             embed.add_field(name=ui_text(language, "Practice mode"), value=ui_text(language, "You have used today's scored attempt. This replay is for practice and awards no AP."), inline=False)
         view = ActivityGameView(
             self, interaction.user.id, language, key, answer, options,
-            REWARDS[key], explanation, score_eligible=score_eligible,
+            selected_reward, explanation, score_eligible=score_eligible,
         )
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
         try:
@@ -796,7 +851,8 @@ class AstralActivities(commands.Cog):
             inline=False,
         )
         embed.add_field(name=ui_text(language, "Practice mode"), value=ui_text(language, "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP."), inline=False)
-        await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
+        send_options = {"ephemeral": True} if getattr(ctx, "interaction", None) is not None else {}
+        await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language), **send_options)
 
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
     @commands.is_owner()
