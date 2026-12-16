@@ -1,16 +1,46 @@
 """Regression tests for Astral Cipher puzzle generation and localization."""
 import random
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from _loader import load
 
 activities = load("activities")
+config = load("config")
 from museum.i18n import ui_text
 from museum.help_i18n import help_text
 
 
 class AstralCipherTests(unittest.TestCase):
+    def test_cipher_reward_is_leaderboard_only_and_daily_cap_is_preserved(self):
+        self.assertEqual(activities.REWARDS["cipher"], 35)
+        self.assertEqual(activities.DAILY_CAP, 100)
+        self.assertEqual(activities._activity_coin_reward("cipher", True), 0)
+        self.assertEqual(activities._activity_coin_reward("cipher", False), 0)
+        self.assertEqual(activities._activity_coin_reward("expedition", True), 0)
+        self.assertEqual(activities._activity_coin_reward("memory", True), 200)
+        self.assertEqual(activities._activity_coin_reward("memory", False), 60)
+
+    def test_gameplay_gate_allows_only_the_two_configured_categories(self):
+        allowed_ids = (1582431406850834674, 1576850144614289548)
+        for category_id in allowed_ids:
+            with self.subTest(category_id=category_id):
+                self.assertTrue(config.is_allowed_gameplay_channel(
+                    SimpleNamespace(category_id=category_id)
+                ))
+                self.assertTrue(config.is_allowed_gameplay_channel(
+                    SimpleNamespace(category_id=None, parent=SimpleNamespace(category_id=category_id))
+                ))
+
+        for channel in (
+            SimpleNamespace(category_id=123456789),
+            SimpleNamespace(category_id=None, parent=None),
+            SimpleNamespace(category_id=None, parent=SimpleNamespace(category_id=123456789)),
+        ):
+            with self.subTest(channel=channel):
+                self.assertFalse(config.is_allowed_gameplay_channel(channel))
+
     def test_generated_challenges_have_four_unique_choices_and_a_valid_answer(self):
         for _ in range(500):
             prompt, answer, options, explanation = activities._make_cipher_challenge("en")
