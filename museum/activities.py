@@ -1481,11 +1481,12 @@ class AstralActivities(commands.Cog):
 
     async def send_statistics(self, interaction):
         game = self._game()
+        language = await self._language(interaction.user.id)
         if game is None:
             return await interaction.response.send_message(
-                "The Museum systems are still loading. Please try again.", ephemeral=True
+                ui_text(language, "The Museum systems are still loading. Please try again."),
+                ephemeral=True,
             )
-        language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         stats = player.get("arcade_game_stats") if isinstance(player.get("arcade_game_stats"), dict) else {}
         lines = []
@@ -1563,7 +1564,7 @@ class AstralActivities(commands.Cog):
             color=discord.Color.from_rgb(16, 17, 27),
         )
         embed.add_field(
-            name="✧ FAIR-PLAY PROTOCOL",
+            name=f"✧ {ui_text(language, 'FAIR-PLAY PROTOCOL')}",
             value=ui_text(
                 language,
                 "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.",
@@ -1585,11 +1586,12 @@ class AstralActivities(commands.Cog):
         if not await self._interaction_allowed(interaction):
             return
         game = self._game()
+        language = await self._language(interaction.user.id)
         if game is None:
             return await interaction.response.send_message(
-                "The Museum systems are still loading. Please try again.", ephemeral=True
+                ui_text(language, "The Museum systems are still loading. Please try again."),
+                ephemeral=True,
             )
-        language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id)
         # A completed daily reward or a full daily cap switches this run to
         # practice mode; it must never lock the game itself.
@@ -1673,7 +1675,7 @@ class AstralActivities(commands.Cog):
             description=(
                 _activity_banner(language, key, not reward_eligible)
                 + "\n\n"
-                + ("**TURN 1 / 3**\n" if key == "raid" else "")
+                + (f"**{ui_text(language, 'Turn')} 1 / 3**\n" if key == "raid" else "")
                 + f"**{_difficulty_name(language, difficulty).upper()} · {reward if reward_eligible else 0} {ui_text(language, 'AP MAX')}**\n"
                 + (prompt if key == "raid" else ui_text(language, prompt))
             ),
@@ -1797,9 +1799,12 @@ class AstralActivities(commands.Cog):
         description="Play skill-based Astral Activities", invoke_without_command=True,
     )
     async def activities(self, ctx):
-        if self._game() is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
         language = await self._language(ctx.author.id)
+        if self._game() is None:
+            message = ui_text(language, "The Museum systems are still loading. Please try again.")
+            if getattr(ctx, "interaction", None) is not None:
+                return await ctx.send(message, ephemeral=True)
+            return await ctx.send(message)
         record = await self._record(ctx.author.id)
         embed = self._hub_embed(language, record)
         banner = self._hub_banner(language, record)
