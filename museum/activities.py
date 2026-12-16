@@ -350,10 +350,12 @@ def _make_expedition_challenge(language, difficulty="medium"):
         )
 
     else:  # relic_trace
-        symbols = ("✦", "◆", "☾", "◇")
-        traces = {sector: random.sample(symbols, 3) for sector in sectors}
+        symbols = ("✦", "◆", "☾", "◇", "⌘", "⬟")
+        trace_length = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
+        traces = {sector: random.sample(symbols, trace_length) for sector in sectors}
         pair = random.choice(symbols)
-        traces[answer] = [pair, random.choice([s for s in symbols if s != pair]), pair]
+        other_symbols = random.sample([symbol for symbol in symbols if symbol != pair], trace_length - 2)
+        traces[answer] = [pair, *other_symbols, pair]
         scan = " | ".join(
             f"{_tr(language, sector)}: {' '.join(traces[sector])}" for sector in sectors
         )
@@ -454,9 +456,9 @@ def _make_raid_challenge(language, difficulty="medium"):
         scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
         values = {"scan": scan, "sector": answer}
     elif mode == "shield":
-        cycle = list(sectors)
-        random.shuffle(cycle)
-        phase = random.randint(1, 4)
+        cycle_length = {"easy": 3, "medium": 4, "hard": 6}.get(str(difficulty).lower(), 4)
+        cycle = random.choices(sectors, k=cycle_length)
+        phase = random.randint(1, len(cycle))
         answer = cycle[phase - 1]
         values = {"cycle": " → ".join(cycle), "phase": phase, "sector": answer}
     elif mode == "power":
