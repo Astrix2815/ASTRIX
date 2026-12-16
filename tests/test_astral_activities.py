@@ -787,7 +787,7 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         progression_source = (Path(__file__).resolve().parents[1] / "museum" / "player_progression.py").read_text(encoding="utf-8")
         self.assertIn("LEGACY_EXPLORER_ROLE_ID = 1582443916698063035", progression_source)
         self.assertIn("for uid, role_ids in member_role_ids.items()", progression_source)
-        self.assertIn("LEGACY_EXPLORER_ROLE_ID in", progression_source)
+        self.assertIn("managed.add(LEGACY_EXPLORER_ROLE_ID)", progression_source)
 
 
     def test_ap_wallet_and_exchange_copy_is_localized_for_all_selectable_locales(self):
