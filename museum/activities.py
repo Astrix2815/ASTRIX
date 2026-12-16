@@ -1163,7 +1163,7 @@ class ActivityIntroView(discord.ui.View):
 
 
 class ActivityDifficultyView(discord.ui.View):
-    """Private Easy / Medium / Hard selector shown before each run."""
+    """Private four-tier difficulty selector shown before each run."""
 
     def __init__(self, cog, owner_id, language, key, reward_eligible=True):
         super().__init__(timeout=900)
@@ -1226,7 +1226,7 @@ class ActivityAnswerModal(discord.ui.Modal):
             timeout=180,
         )
         self.activity_view = activity_view
-        answer = discord.ui.TextInput(
+        self.answer_input = discord.ui.TextInput(
             custom_id="astrix_activity_answer",
             placeholder=ui_text(activity_view.language, "Type the exact answer...")[:100],
             min_length=1,
@@ -1236,12 +1236,12 @@ class ActivityAnswerModal(discord.ui.Modal):
         )
         self.add_item(discord.ui.Label(
             text=ui_text(activity_view.language, "Answer"),
-            component=answer,
+            component=self.answer_input,
         ))
 
     async def on_submit(self, interaction):
         await self.activity_view._submit_text_answer(
-            interaction, str(self.children[0].component.value or ""),
+            interaction, str(self.answer_input.value or ""),
         )
 
 
@@ -2467,7 +2467,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Personal challenge · Only the player who opened this panel can use its controls."),
-            ui_text(language, "Choose one of four games, then select Easy, Medium or Hard."),
+            ui_text(language, "Choose one of four games, then select Easy, Medium, Hard or Impossible."),
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
