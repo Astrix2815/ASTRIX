@@ -48,7 +48,7 @@ class AstralCipherTests(unittest.TestCase):
             self.assertTrue(prompt)
             self.assertTrue(explanation)
             self.assertEqual(len(options), 5)
-            self.assertEqual(len(set(options)), 4)
+            self.assertEqual(len(set(options)), 5)
             self.assertIn(answer, options)
 
     def test_all_four_cipher_mechanics_generate_five_valid_challenges(self):
@@ -66,7 +66,7 @@ class AstralCipherTests(unittest.TestCase):
                 self.assertTrue(prompt)
                 self.assertTrue(explanation)
                 self.assertEqual(len(options), 5)
-                self.assertEqual(len(set(options)), 4)
+                self.assertEqual(len(set(options)), 5)
                 self.assertIn(answer, options)
 
     def test_cipher_copy_is_localized_for_every_supported_locale(self):
