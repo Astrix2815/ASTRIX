@@ -37060,3 +37060,30 @@ _ARCADE_TIER_PROMPT_COPY = {
 }
 for _locale, _phrases in _ARCADE_TIER_PROMPT_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Hub launch guidance for the private game -> difficulty flow.
+_ARCADE_HUB_COPY = {
+    "vi": {
+        "Choose one of four games, then select Easy, Medium or Hard.": "Chọn một trong bốn trò chơi, sau đó chọn Dễ, Trung bình hoặc Khó.",
+        "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "Mỗi trò chơi có một lượt tính điểm mỗi ngày. Sau khi nhận thưởng, bạn vẫn có thể luyện tập không giới hạn."
+    },
+    "ja": {
+        "Choose one of four games, then select Easy, Medium or Hard.": "4つのゲームから1つを選び、簡単・普通・難しいを選択してください。",
+        "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "各ゲームのスコア対象プレイは1日1回です。報酬獲得後も無制限に練習できます。"
+    },
+    "zh-CN": {
+        "Choose one of four games, then select Easy, Medium or Hard.": "从四款游戏中选择一款，然后选择简单、中等或困难。",
+        "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "每款游戏每天有一次计分机会。领取奖励后仍可无限次练习。"
+    },
+    "hi": {
+        "Choose one of four games, then select Easy, Medium or Hard.": "चार गेम में से एक चुनें, फिर आसान, मध्यम या कठिन चुनें।",
+        "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "हर गेम में प्रतिदिन एक स्कोर वाला प्रयास है। इनाम लेने के बाद भी असीमित अभ्यास उपलब्ध है।"
+    },
+    "ko": {
+        "Choose one of four games, then select Easy, Medium or Hard.": "네 가지 게임 중 하나를 고른 다음 쉬움, 보통 또는 어려움을 선택하세요.",
+        "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "각 게임은 하루 한 번 점수가 기록됩니다. 보상을 받은 후에도 연습은 무제한으로 가능합니다."
+    }
+}
+for _locale, _phrases in _ARCADE_HUB_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
