@@ -1045,7 +1045,7 @@ class SaveStorage:
         self._load_cache_data = copy.deepcopy(data)
         self._load_cache_signature = self._disk_signature()
       raw_player = self._load_cache_data.get(key)
-      player = self.normalize_player(raw_player if isinstance(raw_player, dict) else {})
+      player = copy.deepcopy(self.normalize_player(raw_player if isinstance(raw_player, dict) else {}))
       guild_zones = self._load_cache_data.get("_guild_timezones", {})
       guild_timezone = (
           guild_zones.get(str(guild_id))
