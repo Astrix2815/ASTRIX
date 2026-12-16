@@ -695,3 +695,14 @@ for _locale, _translation in {
     "ko": "별자리 기억 8가지 방식, 아스트랄 암호 4가지 형식, 지오드 탐사의 스캐너 조우 4가지, 성계 레이드의 전술 조우 4가지를 플레이하세요. 각 게임은 하루 한 번 점수가 기록됩니다.",
 }.items():
     HELP_PHRASES.setdefault(_locale, {})["Play eight Constellation Memory mechanics, four Astral Cipher formats, four Geode Expedition scanner encounters and four Astral Raid tactical encounters. One scored attempt per game each day."] = _translation
+
+
+# Astral Arcade launch copy with unlimited reward-free practice clearly explained.
+for _locale, _translation in {
+    "vi": "Mở Sảnh Thiên Hà: tám cơ chế Ký ức, bốn câu đố Mật mã, bốn màn quét Geode và bốn trận Đột Kích solo. Mỗi trò có một lượt nhận thưởng mỗi ngày; sau đó có thể luyện tập không giới hạn.",
+    "ja": "星界アーケードを開きます：記憶ゲーム8種類、暗号パズル4形式、ジオードスキャン4種類、ソロレイド4種類。各ゲームの報酬対象は1日1回で、その後は無制限に練習できます。",
+    "zh-CN": "开启星界街机：8种记忆玩法、4种密码谜题、4种晶石扫描遭遇和4种单人突袭战。每款游戏每天仅有一次奖励机会，之后可无限次免费练习。",
+    "hi": "एस्ट्रल आर्केड खोलें: मेमोरी के 8 तरीके, सिफर की 4 पहेलियाँ, जियोड के 4 स्कैनर मुकाबले और 4 सोलो रेड मुकाबले। हर गेम में प्रतिदिन एक इनाम वाला प्रयास; उसके बाद असीमित अभ्यास।",
+    "ko": "아스트랄 아케이드 열기: 기억 게임 8가지, 암호 퍼즐 4종, 지오드 스캐너 조우 4종, 솔로 레이드 4종. 각 게임은 하루 한 번 보상 대상이며 이후 무제한 연습할 수 있습니다.",
+}.items():
+    HELP_PHRASES.setdefault(_locale, {})["Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards."] = _translation
