@@ -1529,13 +1529,41 @@ class AstralActivities(commands.Cog):
             except (discord.NotFound, discord.HTTPException):
                 pass
             return
-        elif key == "cipher":
+        if key == "cipher":
             prompt, answer, options, explanation = _make_cipher_challenge(language, difficulty)
-        elif key == "expedition":
-            prompt, answer, options, explanation = _make_expedition_challenge(language, difficulty)
+            view = ActivityCipherView(
+                self, interaction.user.id, language, answer, reward,
+                explanation, reward_eligible, difficulty,
+                phone_mode=bool(record.get("phone_mode")),
+            )
+            detail = "Use Decode Answer to enter the decoded value or phrase. Letter case and spaces do not matter."
+        elif key == "raid":
+            encounters = []
+            for _ in range(3):
+                round_prompt, round_answer, round_options, round_explanation = _make_raid_challenge(language, difficulty)
+                encounters.append({
+                    "prompt": round_prompt,
+                    "answer": round_answer,
+                    "options": round_options,
+                    "explanation": round_explanation,
+                })
+            prompt = encounters[0]["prompt"]
+            explanation = "Three-turn solo encounter. Each correct tactical decision contributes to the final mission score."
+            view = ActivityRaidView(
+                self, interaction.user.id, language, encounters, reward,
+                reward_eligible, difficulty,
+                phone_mode=bool(record.get("phone_mode")),
+            )
+            detail = "Review the intelligence, choose a tactical response, and adapt across three turns. Your final AP is based on decisions secured."
         else:
-            prompt, answer, options, explanation = _make_raid_challenge(language, difficulty)
-        options = _difficulty_options(answer, options, difficulty, language)
+            prompt, answer, options, explanation = _make_expedition_challenge(language, difficulty)
+            options = _difficulty_options(answer, options, difficulty, language)
+            view = ActivityGameView(
+                self, interaction.user.id, language, key, answer, options,
+                reward, explanation, reward_eligible=reward_eligible, difficulty=difficulty,
+                phone_mode=bool(record.get("phone_mode")),
+            )
+            detail = "Compare the scanner readings and sector clues, then select the matching extraction sector."
         embed = discord.Embed(
             title=_activity_title(language, key),
             description=(
@@ -1547,18 +1575,13 @@ class AstralActivities(commands.Cog):
             color=_ACTIVITY_COLORS[key],
         )
         embed.set_footer(text=_activity_footer(language, not reward_eligible))
-        view = ActivityGameView(
-            self, interaction.user.id, language, key, answer, options,
-            reward, explanation, reward_eligible=reward_eligible, difficulty=difficulty,
-            phone_mode=bool(record.get("phone_mode")),
-        )
         banner = render_activity_banner(
             key, difficulty.upper(),
             "SCORE RUN" if reward_eligible else "PRACTICE MODE",
             _activity_label(language, key),
             "Private challenge · Only you can see this",
             prompt,
-            "Study the complete clue packet, then submit your answer with the private Discord controls below.",
+            detail,
             metrics=[f"{reward if reward_eligible else 0} AP MAX", "ONE DAILY SCORE" if reward_eligible else "NO REWARDS"],
             phone_mode=bool(record.get("phone_mode")),
             _locale=language,
