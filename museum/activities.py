@@ -957,13 +957,14 @@ class ActivityGameView(discord.ui.View):
 class RaidBattleView(discord.ui.View):
     """Three-turn solo Raid. A single final result is persisted after turn three."""
 
-    def __init__(self, cog, owner_id, language, encounters, reward_eligible=True,
+    def __init__(self, cog, owner_id, language, encounters, reward=20, reward_eligible=True,
                  difficulty="medium", phone_mode=False):
         super().__init__(timeout=180)
         self.cog = cog
         self.owner_id = int(owner_id)
         self.language = language
         self.encounters = list(encounters)
+        self.reward = int(reward)
         self.reward_eligible = bool(reward_eligible)
         self.difficulty = str(difficulty)
         self.phone_mode = bool(phone_mode)
@@ -1010,7 +1011,7 @@ class RaidBattleView(discord.ui.View):
                 ui_text(self.language, "Private solo encounter · Only you can see this"),
                 prompt, explanation,
                 [self.difficulty.upper(), f"TURN {turn}/3",
-                 "NO AP" if not self.reward_eligible else f"UP TO {REWARDS['raid']} AP"],
+                 "NO AP" if not self.reward_eligible else f"UP TO {self.reward} AP"],
                 self.phone_mode, self.language,
             )
         if visual is not None:
@@ -1064,7 +1065,7 @@ class RaidBattleView(discord.ui.View):
             for item in self.children:
                 item.disabled = True
             if self.reward_eligible:
-                score = (5, 10, 15, 20)[self.correct_count]
+                score = max(5, round(self.reward * max(0.25, self.correct_count / 3)))
                 result = await self.cog.record_result(
                     interaction.user.id, "raid", score, self.correct_count == 3
                 )
@@ -1126,11 +1127,12 @@ class RaidBattleView(discord.ui.View):
 
 class MemoryReadyView(discord.ui.View):
     def __init__(self, cog, owner_id, language, question, answer, options, explanation,
-                 reward_eligible=True, difficulty="medium", phone_mode=False):
+                 reward_eligible=True, difficulty="medium", reward=30, phone_mode=False):
         super().__init__(timeout=45)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.reward_eligible = bool(reward_eligible)
         self.difficulty, self.phone_mode = str(difficulty), bool(phone_mode)
+        self.reward = int(reward)
         self.question, self.answer = question, answer
         self.options, self.explanation = options, explanation
         self.finished = False
@@ -1160,7 +1162,7 @@ class MemoryReadyView(discord.ui.View):
         )
         view = ActivityGameView(
             self.cog, self.owner_id, self.language, "memory",
-            self.answer, self.options, REWARDS["memory"], self.explanation,
+            self.answer, self.options, self.reward, self.explanation,
             reward_eligible=self.reward_eligible, difficulty=self.difficulty,
             phone_mode=self.phone_mode,
         )
@@ -1624,7 +1626,7 @@ class AstralActivities(commands.Cog):
                 encounters.append((prompt, answer, options, explanation))
             view = RaidBattleView(
                 self, interaction.user.id, language, encounters, reward=reward,
-                reward_eligible=reward_eligible, difficulty=difficulty,
+                reward_eligible=reward_eligible, difficulty=difficulty, reward=reward,
                 phone_mode=phone_mode,
             )
             await view.start(interaction)
