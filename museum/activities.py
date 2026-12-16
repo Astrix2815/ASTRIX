@@ -533,9 +533,11 @@ def _make_sector_deduction_challenge(language, difficulty, sectors):
 def _make_expedition_challenge(language, difficulty="medium"):
     """Generate one of four scanner-led encounters scaled to the selected tier."""
     difficulty = str(difficulty or "medium").lower()
-    sectors = ("North", "East", "South", "West")
     if difficulty in {"hard", "impossible"}:
+        locale = normalize_language(language)
+        sectors = _RAID_SECTORS.get(locale, _RAID_SECTORS["en"])
         return _make_sector_deduction_challenge(language, difficulty, sectors)
+    sectors = ("North", "East", "South", "West")
     mode = random.choice(("hazard_scan", "resonance", "echo_map", "relic_trace"))
     answer = random.choice(sectors)
 
