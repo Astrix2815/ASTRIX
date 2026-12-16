@@ -572,8 +572,8 @@ def _make_memory_challenge(language, difficulty="medium"):
 
     elif mode == "pattern":  # Pattern Forge
         motif = random.sample(symbols[:5], min(motif_sizes, len(symbols[:5])))
-        sequence = motif + motif + [motif[0], motif[1]]
-        answer = motif[2]
+        sequence = motif + motif + motif[:-1]
+        answer = motif[-1]
         reveal = _tr(language, "Memorize the repeating pattern: {sequence}",
                      sequence="  ".join(sequence))
         question = _tr(language, "Which symbol completes the repeating pattern?")
