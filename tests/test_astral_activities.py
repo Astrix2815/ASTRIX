@@ -207,6 +207,8 @@ class ConstellationMemoryTests(unittest.TestCase):
         source = Path(activities.__file__).read_text(encoding="utf-8")
         for command in ("activities_admin", "activities_admin_player", "activities_admin_reset", "activities_admin_preview"):
             self.assertIn(command, source)
+        self.assertIn("score_eligible", source)
+        self.assertIn("Practice completed. No Astral Points or currency were awarded.", source)
 
     def test_raid_reward_keeps_total_daily_ceiling_at_one_hundred(self):
         self.assertEqual(activities.REWARDS["raid"], 20)
