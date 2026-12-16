@@ -1120,7 +1120,21 @@ class MemoryReadyView(discord.ui.View):
             reward_eligible=self.reward_eligible, difficulty=self.difficulty,
             phone_mode=self.phone_mode,
         )
-        await interaction.response.edit_message(embed=embed, view=view)
+        visual = None
+        if hasattr(self.cog, "_activity_file"):
+            visual = self.cog._activity_file(
+                "memory", self.difficulty.upper(), "ANSWER PHASE",
+                _activity_label(self.language, "memory"),
+                ui_text(self.language, "Private challenge · Only you can see this"),
+                self.question, self.explanation,
+                [self.difficulty.upper(), "NO AP" if not self.reward_eligible else f"UP TO {REWARDS['memory']} AP"],
+                self.phone_mode, self.language,
+            )
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+            await interaction.response.edit_message(embed=embed, view=view, attachments=[visual])
+        else:
+            await interaction.response.edit_message(embed=embed, view=view)
         try:
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException):
