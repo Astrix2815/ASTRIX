@@ -27,7 +27,7 @@ _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
 OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
 
 MUSEUM_EXTENSIONS = ["museum.cog"]
-EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog", "museum.community", "museum.community_reports"]
+EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog", "museum.community", "museum.community_reports", "museum.activities"]
 
 
 def _reload_museum_modules():
@@ -64,6 +64,7 @@ def _reload_museum_modules():
       # Renderers must reload before views rebind their module reference.
       "museum.stitch_renderers",
       "museum.views",
+      "museum.activities",
   ]
   for mod_name in submodules:
     mod = sys.modules.get(mod_name)
