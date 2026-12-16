@@ -736,14 +736,15 @@ class AstralActivities(commands.Cog):
                 except (discord.Forbidden, discord.HTTPException):
                     return
         ordered = [roles_by_name[name] for _, name, _ in eligible if name in roles_by_name]
-        # Reorder managed tiers so higher levels are always above lower levels.
+        # Reorder only when needed; startup reconciliation may visit many members.
         try:
             top_position = bot_member.top_role.position
             base_position = max(1, top_position - len(ordered))
-            await guild.edit_role_positions(
-                positions={role: base_position + index for index, role in enumerate(ordered)},
-                reason="Keep ASTRIX progression roles ordered by level",
-            )
+            if any(role.position != base_position + index for index, role in enumerate(ordered)):
+                await guild.edit_role_positions(
+                    positions={role: base_position + index for index, role in enumerate(ordered)},
+                    reason="Keep ASTRIX progression roles ordered by level",
+                )
         except (AttributeError, discord.Forbidden, discord.HTTPException):
             pass
         target = roles_by_name.get(eligible[-1][1])
@@ -781,6 +782,7 @@ class AstralActivities(commands.Cog):
         self._progression_reconcile_started = True
         game = self._game()
         if game is None:
+            self._progression_reconcile_started = False
             return
         try:
             data = await asyncio.to_thread(game._load_saves)
