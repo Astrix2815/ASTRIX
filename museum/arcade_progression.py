@@ -17,7 +17,7 @@ WEEKLY_RESOURCE_AP_CAP = 200
 # Shards and targeted Fragments carry a premium for bypassing random Dig drops.
 EXCHANGE_RATES = {
     "coins": {"ap": 10, "reward": 100, "weekly_cap": 2000},
-    "fragments": {"ap": 50, "reward": 1, "weekly_cap": 2},
+    "fragments": {"ap": 60, "reward": 1, "weekly_cap": 2},
     "shards": {"ap": 80, "reward": 1, "weekly_cap": 1},
     "rough": {"ap": 70, "reward": 1, "weekly_cap": 1},
     "astral": {"ap": 180, "reward": 1, "weekly_cap": 1},
