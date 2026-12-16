@@ -58,6 +58,7 @@ def _reload_museum_modules():
       "museum.economy",
       "museum.abilities",
       "museum.automation",
+      "museum.player_progression",
       "museum.catalog",
       "museum.stitch_ui",
       "museum.ui_assets",
@@ -1447,7 +1448,8 @@ def _build_owner_secret_embed() -> discord.Embed:
       value=(
           "• a admin_activities — Arcade-wide participation, AP issued and top five.\n"
           "• a admin_activities @user — Inspect lifetime/spendable AP, daily/weekly scores, game wins and exchange ledger.\n"
-          "• a progression_sync — Reconcile earned level roles for saved members in this server.\n"
+          "• a progression_sync — Audit and reconcile all earned progression, collection, activity and special roles.\n"
+          "• a progression_role @user <add|remove> <Founder|Supporter|...> — Manage manual special honors.\n"
           "• a admin_activity_reset @user — Reset only Arcade scores, AP wallets and Arcade achievements; all other Museum progress is preserved.\n"
           "• a activities admin — Daily game/AP health and reward-cap breakdown.\n"
           "• a activities admin player @user — Inspect daily eligibility, per-game wins and AP wallets.\n"
