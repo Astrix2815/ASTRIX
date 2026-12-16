@@ -720,6 +720,8 @@ class ActivityGameView(discord.ui.View):
                     ephemeral=True,
                 )
             self.finished = True
+            for item in self.children:
+                item.disabled = True
             correct = choice == self.answer
             await self.cog.finish_activity(
                 interaction, self.key, self.difficulty, self.reward,
