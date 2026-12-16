@@ -21,6 +21,11 @@ class RedeemCodeTests(unittest.TestCase):
     self.assertTrue(reward["random_character"])
     self.assertTrue(reward["random_geode"])
 
+  def test_announcement_targets_and_expiry_window(self):
+    self.assertEqual(redeem.ANNOUNCEMENT_CHANNEL_ID, 1582444453182840975)
+    self.assertEqual(redeem.ANNOUNCEMENT_ROLE_ID, 1582443927439544390)
+    self.assertEqual(redeem.CODE_DURATION_DAYS, 30)
+
   def test_code_normalization(self):
     self.assertEqual(redeem.normalize_redeem_code(" astrix100 "), "ASTRIX100")
     self.assertEqual(redeem.normalize_redeem_code("museum50k"), "MUSEUM50K")
