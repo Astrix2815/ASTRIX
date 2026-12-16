@@ -25,7 +25,7 @@ EXCHANGE_RATES = {
 
 COSMETIC_CATALOG = {
     # Profile frames — permanent visual rewards; no gameplay effects.
-    "celestial_frame": {"name": "Celestial Display Frame", "kind": "item", "cost": 120, "rarity": "Rare", "icon": "🖼️", "category": "Profile Frames", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425.png"},
+    "celestial_frame": {"name": "Celestial Display Frame", "kind": "frame", "value": "Celestial Display Frame", "cost": 120, "rarity": "Rare", "icon": "🖼️", "category": "Profile Frames", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425.png"},
     "eclipse_profile_frame": {"name": "Eclipse Profile Frame", "kind": "frame", "value": "Eclipse Profile Frame", "cost": 160, "rarity": "Epic", "icon": "🌘", "category": "Profile Frames", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (1).png"},
     "nebula_frame": {"name": "Nebula Halo Frame", "kind": "frame", "value": "Nebula Halo Frame", "cost": 220, "rarity": "Legendary", "icon": "🌌", "category": "Profile Frames", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (2).png"},
     "starseer_frame": {"name": "Starseer Observatory Frame", "kind": "frame", "value": "Starseer Observatory Frame", "cost": 260, "rarity": "Legendary", "icon": "🔭", "category": "Profile Frames", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (3).png"},
