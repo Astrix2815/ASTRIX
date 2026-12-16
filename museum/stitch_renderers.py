@@ -2187,6 +2187,140 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     chips = [(label, chip_colors[index % len(chip_colors)])
              for index, label in enumerate(chip_labels[:4])]
     locale = _BANNER_LOCALE.get()
+    activity_copy = {
+        "vi": {
+            copy("DAILY AP REMAINING"): "AP CÒN LẠI HÔM NAY",
+            copy("ARCADE PROGRESS"): "TIẾN ĐỘ ARCADE",
+            copy("SELECT GAME · THEN CHOOSE DIFFICULTY"): "CHỌN GAME · SAU ĐÓ CHỌN ĐỘ KHÓ",
+            copy("SELECT THIS DIFFICULTY"): "CHỌN ĐỘ KHÓ NÀY",
+            copy("MISSION BRIEFING"): "TÓM TẮT NHIỆM VỤ",
+            copy("RULES / REWARD INTELLIGENCE"): "LUẬT CHƠI / PHẦN THƯỞNG",
+            copy("LIFETIME AP"): "TỔNG AP TÍCH LŨY",
+            copy("SPENDABLE AP"): "AP CÓ THỂ TIÊU",
+            copy("GAME RECORDS"): "HỒ SƠ TRÒ CHƠI",
+            copy("PER-GAME RECORDS"): "THÀNH TÍCH TỪNG GAME",
+            copy("RUN RESULT"): "KẾT QUẢ LƯỢT CHƠI",
+            copy("REWARD / SESSION SUMMARY"): "PHẦN THƯỞNG / TỔNG KẾT",
+            copy("CONSTELLATION SEQUENCE"): "CHUỖI CHÒM SAO",
+            copy("RECALL / MATCHING LOGIC"): "GHI NHỚ / QUY LUẬT GHÉP",
+            copy("ENCRYPTED TRANSMISSION"): "TÍN HIỆU MÃ HÓA",
+            copy("DECRYPTION INTELLIGENCE"): "DỮ LIỆU GIẢI MÃ",
+            copy("GEODE SCANNER READOUT"): "KẾT QUẢ QUÉT GEODE",
+            copy("SECTOR ANALYSIS"): "PHÂN TÍCH KHU VỰC",
+            copy("TACTICAL ENCOUNTER"): "GIAO TRANH CHIẾN THUẬT",
+            copy("WARDEN INTELLIGENCE"): "DỮ LIỆU HỘ VỆ",
+            copy("THREE-TURN TACTICAL RUN"): "TRẬN ĐẤU CHIẾN THUẬT 3 LƯỢT",
+            copy("SCANNER ACTIVE · FOUR SECTORS"): "MÁY QUÉT ĐANG HOẠT ĐỘNG · 4 KHU VỰC",
+            copy("ARCHIVE ENCRYPTION ACTIVE"): "MÃ HÓA LƯU TRỮ ĐANG HOẠT ĐỘNG",
+            copy("MEMORY SEQUENCE ACTIVE"): "CHUỖI GHI NHỚ ĐANG HOẠT ĐỘNG",
+        },
+        "ja": {
+            copy("DAILY AP REMAINING"): "本日の残りAP",
+            copy("ARCADE PROGRESS"): "アーケード進行状況",
+            copy("SELECT GAME · THEN CHOOSE DIFFICULTY"): "ゲームを選択 · 難易度を選択",
+            copy("SELECT THIS DIFFICULTY"): "この難易度を選択",
+            copy("MISSION BRIEFING"): "ミッション概要",
+            copy("RULES / REWARD INTELLIGENCE"): "ルール / 報酬情報",
+            copy("LIFETIME AP"): "累計AP",
+            copy("SPENDABLE AP"): "使用可能AP",
+            copy("GAME RECORDS"): "ゲーム記録",
+            copy("PER-GAME RECORDS"): "ゲーム別記録",
+            copy("RUN RESULT"): "プレイ結果",
+            copy("REWARD / SESSION SUMMARY"): "報酬 / セッション概要",
+            copy("CONSTELLATION SEQUENCE"): "星座シーケンス",
+            copy("RECALL / MATCHING LOGIC"): "記憶 / パターン照合",
+            copy("ENCRYPTED TRANSMISSION"): "暗号化通信",
+            copy("DECRYPTION INTELLIGENCE"): "解読情報",
+            copy("GEODE SCANNER READOUT"): "ジオードスキャン結果",
+            copy("SECTOR ANALYSIS"): "セクター分析",
+            copy("TACTICAL ENCOUNTER"): "戦術戦闘",
+            copy("WARDEN INTELLIGENCE"): "守護者情報",
+            copy("THREE-TURN TACTICAL RUN"): "3ターン戦術戦",
+            copy("SCANNER ACTIVE · FOUR SECTORS"): "スキャナー稼働中 · 4セクター",
+            copy("ARCHIVE ENCRYPTION ACTIVE"): "アーカイブ暗号化中",
+            copy("MEMORY SEQUENCE ACTIVE"): "記憶シーケンス稼働中",
+        },
+        "zh-CN": {
+            copy("DAILY AP REMAINING"): "今日剩余 AP",
+            copy("ARCADE PROGRESS"): "街机进度",
+            copy("SELECT GAME · THEN CHOOSE DIFFICULTY"): "选择游戏 · 再选择难度",
+            copy("SELECT THIS DIFFICULTY"): "选择此难度",
+            copy("MISSION BRIEFING"): "任务简报",
+            copy("RULES / REWARD INTELLIGENCE"): "规则 / 奖励信息",
+            copy("LIFETIME AP"): "累计 AP",
+            copy("SPENDABLE AP"): "可消费 AP",
+            copy("GAME RECORDS"): "游戏记录",
+            copy("PER-GAME RECORDS"): "单项游戏记录",
+            copy("RUN RESULT"): "本局结果",
+            copy("REWARD / SESSION SUMMARY"): "奖励 / 本局总结",
+            copy("CONSTELLATION SEQUENCE"): "星座序列",
+            copy("RECALL / MATCHING LOGIC"): "记忆 / 图案匹配",
+            copy("ENCRYPTED TRANSMISSION"): "加密传输",
+            copy("DECRYPTION INTELLIGENCE"): "解密情报",
+            copy("GEODE SCANNER READOUT"): "晶石扫描读数",
+            copy("SECTOR ANALYSIS"): "区域分析",
+            copy("TACTICAL ENCOUNTER"): "战术遭遇",
+            copy("WARDEN INTELLIGENCE"): "守卫情报",
+            copy("THREE-TURN TACTICAL RUN"): "三回合战术挑战",
+            copy("SCANNER ACTIVE · FOUR SECTORS"): "扫描器运行中 · 四个区域",
+            copy("ARCHIVE ENCRYPTION ACTIVE"): "档案加密已启动",
+            copy("MEMORY SEQUENCE ACTIVE"): "记忆序列已启动",
+        },
+        "hi": {
+            copy("DAILY AP REMAINING"): "आज शेष AP",
+            copy("ARCADE PROGRESS"): "आर्केड प्रगति",
+            copy("SELECT GAME · THEN CHOOSE DIFFICULTY"): "गेम चुनें · फिर कठिनाई चुनें",
+            copy("SELECT THIS DIFFICULTY"): "यह कठिनाई चुनें",
+            copy("MISSION BRIEFING"): "मिशन विवरण",
+            copy("RULES / REWARD INTELLIGENCE"): "नियम / पुरस्कार जानकारी",
+            copy("LIFETIME AP"): "कुल अर्जित AP",
+            copy("SPENDABLE AP"): "खर्च योग्य AP",
+            copy("GAME RECORDS"): "गेम रिकॉर्ड",
+            copy("PER-GAME RECORDS"): "प्रत्येक गेम के रिकॉर्ड",
+            copy("RUN RESULT"): "रन परिणाम",
+            copy("REWARD / SESSION SUMMARY"): "पुरस्कार / सत्र सारांश",
+            copy("CONSTELLATION SEQUENCE"): "तारामंडल क्रम",
+            copy("RECALL / MATCHING LOGIC"): "याद / मिलान तर्क",
+            copy("ENCRYPTED TRANSMISSION"): "एन्क्रिप्टेड संदेश",
+            copy("DECRYPTION INTELLIGENCE"): "डिक्रिप्शन जानकारी",
+            copy("GEODE SCANNER READOUT"): "जियोड स्कैनर रीडिंग",
+            copy("SECTOR ANALYSIS"): "क्षेत्र विश्लेषण",
+            copy("TACTICAL ENCOUNTER"): "रणनीतिक मुठभेड़",
+            copy("WARDEN INTELLIGENCE"): "रक्षक जानकारी",
+            copy("THREE-TURN TACTICAL RUN"): "तीन चरणों का रणनीतिक मुकाबला",
+            copy("SCANNER ACTIVE · FOUR SECTORS"): "स्कैनर सक्रिय · चार क्षेत्र",
+            copy("ARCHIVE ENCRYPTION ACTIVE"): "आर्काइव एन्क्रिप्शन सक्रिय",
+            copy("MEMORY SEQUENCE ACTIVE"): "मेमोरी क्रम सक्रिय",
+        },
+        "ko": {
+            copy("DAILY AP REMAINING"): "오늘 남은 AP",
+            copy("ARCADE PROGRESS"): "아케이드 진행도",
+            copy("SELECT GAME · THEN CHOOSE DIFFICULTY"): "게임 선택 · 난이도 선택",
+            copy("SELECT THIS DIFFICULTY"): "이 난이도 선택",
+            copy("MISSION BRIEFING"): "미션 브리핑",
+            copy("RULES / REWARD INTELLIGENCE"): "규칙 / 보상 정보",
+            copy("LIFETIME AP"): "누적 AP",
+            copy("SPENDABLE AP"): "사용 가능 AP",
+            copy("GAME RECORDS"): "게임 기록",
+            copy("PER-GAME RECORDS"): "게임별 기록",
+            copy("RUN RESULT"): "플레이 결과",
+            copy("REWARD / SESSION SUMMARY"): "보상 / 세션 요약",
+            copy("CONSTELLATION SEQUENCE"): "별자리 순서",
+            copy("RECALL / MATCHING LOGIC"): "기억 / 패턴 일치",
+            copy("ENCRYPTED TRANSMISSION"): "암호화 전송",
+            copy("DECRYPTION INTELLIGENCE"): "복호화 정보",
+            copy("GEODE SCANNER READOUT"): "지오드 스캐너 판독",
+            copy("SECTOR ANALYSIS"): "구역 분석",
+            copy("TACTICAL ENCOUNTER"): "전술 조우",
+            copy("WARDEN INTELLIGENCE"): "수호자 정보",
+            copy("THREE-TURN TACTICAL RUN"): "3턴 전술 전투",
+            copy("SCANNER ACTIVE · FOUR SECTORS"): "스캐너 작동 중 · 4개 구역",
+            copy("ARCHIVE ENCRYPTION ACTIVE"): "아카이브 암호화 작동 중",
+            copy("MEMORY SEQUENCE ACTIVE"): "기억 시퀀스 작동 중",
+        },
+    }
+    def copy(value):
+        return activity_copy.get(locale, {}).get(value, ui_text(locale, value))
     heading = title or game_titles.get(game_key, game_key.replace("_", " ").title())
     eyebrow = "ASTRAL ARCADE"
     if game_key == "hub":
@@ -2241,9 +2375,9 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         summary_gap = 10 if phone_mode else 16
         card_w = (inner_w - summary_gap) // 2
         metric_card((margin, top, margin+card_w, top+summary_h),
-                    "DAILY AP REMAINING", metric_values[0], ui.PRIMARY)
+                    copy("DAILY AP REMAINING"), metric_values[0], ui.PRIMARY)
         metric_card((margin+card_w+summary_gap, top, width-margin, top+summary_h),
-                    "ARCADE PROGRESS", metric_values[1], ui.SECONDARY)
+                    copy("ARCADE PROGRESS"), metric_values[1], ui.SECONDARY)
         labels = [
             ("memory", "✦", "CONSTELLATION MEMORY"),
             ("cipher", "⌘", "ASTRAL CIPHER"),
@@ -2266,7 +2400,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 _draw_lines(draw, box[0]+68, box[1]+55, lines, 17,
                             ui.ON_MUTED, leading=24)
                 _text(draw, (box[0]+20, box[3]-31),
-                      ui_text(locale, "SELECT GAME · THEN CHOOSE DIFFICULTY"),
+                      ui_text(locale, copy("SELECT GAME · THEN CHOOSE DIFFICULTY")),
                       12, color, True, True)
         else:
             card_gap = 16
@@ -2287,7 +2421,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 _draw_lines(draw, x+88, y+64, lines, 18,
                             ui.ON_MUTED, leading=26)
                 _text(draw, (x+24,y+card_h-38),
-                      ui_text(locale, "SELECT GAME · THEN CHOOSE DIFFICULTY"),
+                      ui_text(locale, copy("SELECT GAME · THEN CHOOSE DIFFICULTY")),
                       13, color, True, True)
         return image.convert("RGB")
 
@@ -2317,7 +2451,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 lines=_wrap_preserving_lines(draw,ui_text(locale,desc),_font(17),inner_w-44,3)
                 _draw_lines(draw,box[0]+22,box[1]+115,lines,17,ui.ON_MUTED,leading=24)
                 _text(draw,(box[0]+22,box[3]-31),
-                      ui_text(locale,"SELECT THIS DIFFICULTY"),12,color,True,True)
+                      ui_text(locale,copy("SELECT THIS DIFFICULTY")),12,color,True,True)
         else:
             card_gap=18
             card_w=(inner_w-card_gap*2)//3
@@ -2331,7 +2465,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 lines=_wrap_preserving_lines(draw,ui_text(locale,desc),_font(18),card_w-42,4)
                 _draw_lines(draw,x+22,box[1]+225,lines,18,ui.ON_MUTED,leading=27)
                 _text_center(draw,x+card_w//2,box[3]-48,
-                             ui_text(locale,"SELECT THIS DIFFICULTY"),13,color,True,True)
+                             ui_text(locale,copy("SELECT THIS DIFFICULTY")),13,color,True,True)
         return image.convert("RGB")
 
     if is_intro:
@@ -2343,8 +2477,8 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             left_w=int((inner_w-gap)*.58)
             first=(margin,top,margin+left_w,height-34)
             second=(margin+left_w+gap,top,width-margin,height-34)
-        panel(first, "MISSION BRIEFING", brief, accent, 22 if phone_mode else 20, 9)
-        panel(second, "RULES / REWARD INTELLIGENCE", detail, ui.SECONDARY,
+        panel(first, copy("MISSION BRIEFING"), brief, accent, 22 if phone_mode else 20, 9)
+        panel(second, copy("RULES / REWARD INTELLIGENCE"), detail, ui.SECONDARY,
               18 if phone_mode else 17, 10)
         return image.convert("RGB")
 
@@ -2356,15 +2490,15 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                         metric_values[0] if metric_values else "—",
                         ui.PRIMARY)
             box=(margin,top+summary_h+gap,width-margin,height-30)
-            panel(box,"GAME RECORDS",prompt,ui.SECONDARY,17,22)
+            panel(box,copy("GAME RECORDS"),prompt,ui.SECONDARY,17,22)
         else:
             half=(inner_w-gap)//2
-            metric_card((margin,top,margin+half,top+96),"LIFETIME AP",
+            metric_card((margin,top,margin+half,top+96),copy("LIFETIME AP"),
                         metric_values[0] if metric_values else "—",ui.PRIMARY)
-            metric_card((margin+half+gap,top,width-margin,top+96),"SPENDABLE AP",
+            metric_card((margin+half+gap,top,width-margin,top+96),copy("SPENDABLE AP"),
                         metric_values[1] if len(metric_values)>1 else "—",ui.SECONDARY)
             panel((margin,top+112,width-margin,height-34),
-                  "PER-GAME RECORDS",prompt,ui.SECONDARY,17,18)
+                  copy("PER-GAME RECORDS"),prompt,ui.SECONDARY,17,18)
         return image.convert("RGB")
 
     if game_key == "results":
@@ -2375,8 +2509,8 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             left_w=int((inner_w-gap)*.52)
             first=(margin,top,margin+left_w,height-34)
             second=(margin+left_w+gap,top,width-margin,height-34)
-        panel(first,"RUN RESULT",prompt,ui.SUCCESS,21 if phone_mode else 19,12)
-        panel(second,"REWARD / SESSION SUMMARY",detail,ui.SECONDARY,
+        panel(first,copy("RUN RESULT"),prompt,ui.SUCCESS,21 if phone_mode else 19,12)
+        panel(second,copy("REWARD / SESSION SUMMARY"),detail,ui.SECONDARY,
               18 if phone_mode else 17,14)
         return image.convert("RGB")
 
@@ -2390,10 +2524,10 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         prompt_box=(margin,top,margin+left_w,height-34)
         detail_box=(margin+left_w+gap,top,width-margin,height-34)
     game_headings={
-        "memory":("CONSTELLATION SEQUENCE","RECALL / MATCHING LOGIC"),
-        "cipher":("ENCRYPTED TRANSMISSION","DECRYPTION INTELLIGENCE"),
-        "expedition":("GEODE SCANNER READOUT","SECTOR ANALYSIS"),
-        "raid":("TACTICAL ENCOUNTER","WARDEN INTELLIGENCE"),
+        "memory":(copy("CONSTELLATION SEQUENCE"),copy("RECALL / MATCHING LOGIC")),
+        "cipher":(copy("ENCRYPTED TRANSMISSION"),copy("DECRYPTION INTELLIGENCE")),
+        "expedition":(copy("GEODE SCANNER READOUT"),copy("SECTOR ANALYSIS")),
+        "raid":(copy("TACTICAL ENCOUNTER"),copy("WARDEN INTELLIGENCE")),
     }
     left_label,right_label=game_headings.get(game_key,("MISSION / CHALLENGE","INTELLIGENCE"))
     panel(prompt_box,left_label,prompt,accent,21 if phone_mode else 19,16)
@@ -2401,14 +2535,14 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
           18 if phone_mode else 17,18)
     if game_key=="raid":
         _text(draw,(margin+12,top+12),
-              ui_text(locale,"THREE-TURN TACTICAL RUN"),13,accent,True,True)
+              ui_text(locale,copy("THREE-TURN TACTICAL RUN")),13,accent,True,True)
     elif game_key=="expedition":
         _text(draw,(margin+12,top+12),
-              ui_text(locale,"SCANNER ACTIVE · FOUR SECTORS"),13,accent,True,True)
+              ui_text(locale,copy("SCANNER ACTIVE · FOUR SECTORS")),13,accent,True,True)
     elif game_key=="cipher":
         _text(draw,(margin+12,top+12),
-              ui_text(locale,"ARCHIVE ENCRYPTION ACTIVE"),13,accent,True,True)
+              ui_text(locale,copy("ARCHIVE ENCRYPTION ACTIVE")),13,accent,True,True)
     elif game_key=="memory":
         _text(draw,(margin+12,top+12),
-              ui_text(locale,"MEMORY SEQUENCE ACTIVE"),13,accent,True,True)
+              ui_text(locale,copy("MEMORY SEQUENCE ACTIVE")),13,accent,True,True)
     return image.convert("RGB")
