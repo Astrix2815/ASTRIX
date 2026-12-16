@@ -846,6 +846,7 @@ class ActivityCipherView(discord.ui.View):
         await interaction.response.send_modal(ActivityCipherModal(self))
 
     async def on_timeout(self):
+        self.finished = True
         for item in self.children:
             item.disabled = True
         if self.message is not None:
