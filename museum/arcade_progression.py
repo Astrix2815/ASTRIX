@@ -18,8 +18,8 @@ WEEKLY_RESOURCE_AP_CAP = 200
 EXCHANGE_RATES = {
     "coins": {"ap": 10, "reward": 100, "weekly_cap": 2000},
     "fragments": {"ap": 50, "reward": 1, "weekly_cap": 2},
-    "shards": {"ap": 100, "reward": 1, "weekly_cap": 1},
-    "rough": {"ap": 60, "reward": 1, "weekly_cap": 1},
+    "shards": {"ap": 80, "reward": 1, "weekly_cap": 1},
+    "rough": {"ap": 70, "reward": 1, "weekly_cap": 1},
     "astral": {"ap": 180, "reward": 1, "weekly_cap": 1},
 }
 
