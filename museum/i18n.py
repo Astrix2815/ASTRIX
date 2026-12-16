@@ -36452,3 +36452,45 @@ _ARCADE_BANNER_COPY = {
 }
 for _locale, _phrases in _ARCADE_BANNER_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_BANNER_COPY_MORE = {
+    "en": {
+        "Select a game, then set the difficulty to begin your private challenge.": "Select a game, then set the difficulty to begin your private challenge.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.",
+    },
+    "vi": {
+        "Select a game, then set the difficulty to begin your private challenge.": "Chọn trò chơi, sau đó chọn độ khó để bắt đầu thử thách riêng tư.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Mỗi trò có một lượt tính điểm mỗi ngày; Chế độ Luyện tập không giới hạn và không có phần thưởng.",
+    },
+    "ja": {
+        "Select a game, then set the difficulty to begin your private challenge.": "ゲームを選び、難易度を設定して非公開チャレンジを開始します。",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "各ゲームのスコア対象は1日1回です。練習モードは無制限で報酬はありません。",
+    },
+    "zh-CN": {
+        "Select a game, then set the difficulty to begin your private challenge.": "选择游戏，再设置难度以开始私人挑战。",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "每款游戏每天只有一次计分机会；练习模式可无限游玩且没有奖励。",
+    },
+    "hi": {
+        "Select a game, then set the difficulty to begin your private challenge.": "गेम चुनें, फिर निजी चुनौती शुरू करने के लिए कठिनाई चुनें।",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "हर गेम में प्रतिदिन एक स्कोर प्रयास; अभ्यास मोड असीमित है और कोई इनाम नहीं देता।",
+    },
+    "ko": {
+        "Select a game, then set the difficulty to begin your private challenge.": "게임을 선택한 뒤 난이도를 정해 비공개 도전을 시작하세요.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "각 게임은 하루 한 번 점수가 기록됩니다. 연습 모드는 무제한이며 보상이 없습니다.",
+    },
+    "es": {
+        "Select a game, then set the difficulty to begin your private challenge.": "Elige un juego y después la dificultad para iniciar tu desafío privado.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Un intento puntuable por juego al día; la práctica es ilimitada y no da recompensas.",
+    },
+    "fr": {
+        "Select a game, then set the difficulty to begin your private challenge.": "Choisissez un jeu, puis sa difficulté pour lancer votre défi privé.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Une tentative comptabilisée par jeu et par jour ; l'entraînement est illimité et sans récompense.",
+    },
+    "de": {
+        "Select a game, then set the difficulty to begin your private challenge.": "Wähle ein Spiel und danach den Schwierigkeitsgrad für deine private Herausforderung.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Pro Spiel gibt es täglich einen gewerteten Versuch; der Übungsmodus ist unbegrenzt und ohne Belohnung.",
+    },
+}
+for _locale, _phrases in _ARCADE_BANNER_COPY_MORE.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
