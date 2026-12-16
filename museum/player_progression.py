@@ -153,6 +153,27 @@ def earned_special_roles(player: Mapping) -> set[str]:
     return roles
 
 
+
+def progression_sync_target_ids(saved_players: Mapping, member_roles: Mapping, managed_role_names) -> list[str]:
+    """Select every saved server member plus anyone holding an ASTRIX-managed role.
+
+    Saved players without roles must be repaired; role holders without save data
+    must be reset to the default main tier. Metadata keys are never player IDs.
+    """
+    managed = {str(name) for name in managed_role_names}
+    targets = {
+        str(uid) for uid, player in saved_players.items()
+        if not str(uid).startswith("_") and isinstance(player, Mapping)
+    }
+    for uid, roles in member_roles.items():
+        key = str(uid)
+        if key.startswith("_"):
+            continue
+        if any(str(name) in managed for name in (roles or ())):
+            targets.add(key)
+    return sorted(targets)
+
+
 def evaluate_player_roles(player: Mapping) -> dict:
     """Return only automatically earned roles; AP wallet/cosmetics are ignored."""
     return {
