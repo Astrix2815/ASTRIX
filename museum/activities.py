@@ -2128,63 +2128,65 @@ class AstralActivities(commands.Cog):
             if getattr(ctx, "interaction", None) is not None:
                 return await ctx.interaction.response.send_message(message, ephemeral=True)
             return await ctx.send(message)
+
         record = await self._record(ctx.author.id)
         played = set(record.get("played", []))
-        available = [_activity_label(language, k) for k in LABELS if k not in played]
+        available = [key for key in LABELS if key not in played]
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         practice_only = not available or remaining <= 0
+        _, player = await self._load_player(ctx.author.id)
+        phone_mode = bool(player.get("phone_mode"))
+
+        # Match Index: let the banner carry the visual hierarchy; keep the
+        # embed itself short, scannable and free of repeated rule paragraphs.
         embed = discord.Embed(
-            title=ui_text(language, "✦  A S T R A L   A R C A D E  ✦"),
-            description=(
-                f"╭─────────── ✧ ───────────╮\n"
-                f"       **{ui_text(language, 'HALL OF CHALLENGES')}**\n"
-                f"╰─────────── ✧ ───────────╯\n\n"
-                + _tr(language, "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.",
-                    points=record.get("points", 0), cap=DAILY_CAP,
-                    available=", ".join(available) if available else ui_text(language, "All daily challenges completed"))
-                + f"\n\n✦ **DAILY AP BALANCE**  ·  {remaining}/{DAILY_CAP} remaining"
-                + f"\n💠 **{ui_text(language, 'SPENDABLE AP')}**  ·  {int(record.get('spendable_ap', 0)):,}"
-                + f"\n🏆 **{ui_text(language, 'LIFETIME AP')}**  ·  {int(record.get('lifetime_ap', 0)):,}"
-                + f"\n🔒 **{ui_text(language, 'WEEKLY RESOURCE BUDGET')}**  ·  {int(record.get('weekly_ap_remaining', WEEKLY_RESOURCE_AP_CAP))}/{WEEKLY_RESOURCE_AP_CAP} AP"
+            title=ui_text(language, "✦  ASTRAL ARCADE  ✦"),
+            description=ui_text(
+                language,
+                "Choose a game below. Your session is private; only you can use its controls."
             ),
             color=discord.Color.from_rgb(35, 29, 69),
         )
         embed.add_field(
-            name=f"✧  {ui_text(language, 'FAIR-PLAY PROTOCOL')}",
-            value=ui_text(language,
-                "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. "
-                "AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. "
-                "Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. "
-                "After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards."
-            ),
-            inline=False,
+            name=ui_text(language, "DAILY AP"),
+            value=f"**{int(record.get('points', 0))}/{DAILY_CAP}** · {remaining} {ui_text(language, 'remaining')}",
+            inline=True,
         )
         embed.add_field(
-            name=f"⌁  {ui_text(language, 'ARCADE ACCESS')}",
-            value=(
-                "✦ Constellation Memory  ·  8 mechanics\n"
-                "⌘ Astral Cipher  ·  4 puzzle formats\n"
-                "◇ Geode Expedition  ·  4 scanner encounters\n"
-                "⚔ Astral Raid  ·  4 tactical encounters"
-            ),
+            name=ui_text(language, "SPENDABLE AP"),
+            value=f"**{int(record.get('spendable_ap', 0)):,}**",
+            inline=True,
+        )
+        embed.add_field(
+            name=ui_text(language, "LIFETIME AP"),
+            value=f"**{int(record.get('lifetime_ap', 0)):,}**",
+            inline=True,
+        )
+        status_lines = []
+        for key in LABELS:
+            label = _activity_label(language, key)
+            status = ui_text(language, "PRACTICE MODE") if key in played or remaining <= 0 else ui_text(language, "AVAILABLE")
+            status_lines.append(f"{_ACTIVITY_GLYPHS[key]} **{label}** · {status}")
+        embed.add_field(
+            name=ui_text(language, "GAMES"),
+            value="\n".join(status_lines),
             inline=False,
         )
         embed.set_footer(text=_activity_footer(language, practice_only))
-        _, player = await self._load_player(ctx.author.id)
-        phone_mode = bool(player.get("phone_mode"))
+
         visual = self._activity_file(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
-            ui_text(language, "Private challenge · Only you can see this"),
-            ui_text(language, "Choose one of four games, then select Easy, Medium or Hard."),
-            ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
-            [f"{remaining}/{DAILY_CAP} AP", f"{len(available)} GAMES"], phone_mode, language,
+            ui_text(language, "Choose a challenge"),
+            ui_text(language, "4 GAMES · 3 DIFFICULTIES"),
+            ui_text(language, "One scored attempt per game daily · unlimited practice"),
+            [f"{remaining}/{DAILY_CAP} AP", f"{len(available)} GAMES"],
+            phone_mode, language,
         )
         view = ActivitiesHub(self, ctx.author.id, language)
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
 
         if getattr(ctx, "interaction", None) is not None:
-            # Slash command: Discord can keep the whole panel ephemeral.
             if visual is not None:
                 await ctx.interaction.response.send_message(
                     embed=embed, view=view, file=visual, ephemeral=True,
@@ -2195,14 +2197,11 @@ class AstralActivities(commands.Cog):
                 )
             return
 
-        # Prefix command: send the Arcade panel directly in the channel.
-        # The view itself remains owner-locked, so other members can see the
-        # panel but cannot operate another player's session.
+        # Prefix command remains a public channel panel; controls are requester-locked.
         if visual is not None:
             await ctx.send(embed=embed, view=view, file=visual)
         else:
             await ctx.send(embed=embed, view=view)
-
 
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
     async def activities_admin(self, ctx):
