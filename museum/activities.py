@@ -1437,7 +1437,21 @@ class AstralActivities(commands.Cog):
             inline=True,
         )
         embed.set_footer(text=ui_text(language, "Private player record · AP is not a farming currency"))
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        phone_mode = bool(player.get("phone_mode"))
+        banner = render_activity_banner(
+            "statistics", "LIFETIME", "PERSONAL RECORD",
+            "Astral Arcade Statistics", "Your progress across all four games",
+            "\n".join(lines),
+            f"Lifetime AP: {max(0, int(player.get('astral_activity_points', 0) or 0)):,}. "
+            f"Spendable AP: {max(0, int(player.get('astral_activity_spendable_ap', 0) or 0)):,}. "
+            f"Arcade achievements unlocked: {len(achievements)}.",
+            metrics=[f"{len(achievements)} ACHIEVEMENTS", "PERSONAL RECORD"],
+            phone_mode=phone_mode,
+            _locale=language,
+        )
+        file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_statistics.png")
+        embed.set_image(url="attachment://astral_statistics.png")
+        await interaction.response.send_message(embed=embed, file=file, ephemeral=True)
 
     def _hub_embed(self, language, record):
         played = set(record.get("played", []))
