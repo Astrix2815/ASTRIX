@@ -44,7 +44,7 @@ def progression_score(player: Mapping) -> dict:
     museum = min(100, _int(player.get("museum_lv", 1)))
     dig = min(100, _int(player.get("dig_lv", 1)))
     completed = player.get("completed")
-    collection = len(set(completed)) if isinstance(completed, list) else 0
+    collection = len({item for item in completed if isinstance(item, str)}) if isinstance(completed, list) else 0
     achievements = player.get("achievements")
     achievement_count = len(set(a for a in achievements if isinstance(a, str))) if isinstance(achievements, list) else 0
     game_stats = player.get("arcade_game_stats")
@@ -80,7 +80,8 @@ def earned_main_role(player: Mapping) -> str:
 
 def earned_collection_roles(player: Mapping) -> set[str]:
     count = progression_score(player)["collection_count"]
-    achievements = set(player.get("achievements") or [])
+    raw_achievements = player.get("achievements")
+    achievements = {item for item in raw_achievements if isinstance(item, str)} if isinstance(raw_achievements, list) else set()
     roles = set()
     for threshold, role in (
         (10, "Restorer"), (25, "Archivist"), (50, "Historian"),
@@ -119,6 +120,26 @@ def earned_activity_roles(player: Mapping) -> set[str]:
         roles.add("Geode Breaker")
     if any(key.startswith("arcade_") for key in achievements):
         roles.add("Arcade Challenger")
+    if _int(player.get("expeditions_claimed", 0)) >= 10 or "expedition_10" in achievements:
+        roles.add("Expedition Specialist")
+    return roles
+
+
+def earned_special_roles(player: Mapping) -> set[str]:
+    """Special honors are earned through play; Founder/Supporter remain manual."""
+    raw_achievements = player.get("achievements")
+    achievements = {item for item in raw_achievements if isinstance(item, str)} if isinstance(raw_achievements, list) else set()
+    stats = player.get("arcade_game_stats")
+    stats = stats if isinstance(stats, Mapping) else {}
+    total_wins = sum(_int(v.get("wins", 0)) for v in stats.values() if isinstance(v, Mapping))
+    season = player.get("astral_activity_season")
+    roles = set()
+    if total_wins >= 50 or "arcade_50_wins" in achievements:
+        roles.add("Arcade Champion")
+    if isinstance(season, Mapping) and _int(season.get("points", 0)) >= 2000:
+        roles.add("Seasonal Champion")
+    if _int(player.get("museum_lv", 1)) >= 100 and _int(player.get("dig_lv", 1)) >= 50:
+        roles.add("Museum Curator")
     return roles
 
 
@@ -128,5 +149,6 @@ def evaluate_player_roles(player: Mapping) -> dict:
         "main": earned_main_role(player),
         "collection": earned_collection_roles(player),
         "activity": earned_activity_roles(player),
+        "special": earned_special_roles(player),
         "score": progression_score(player),
     }
