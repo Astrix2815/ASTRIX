@@ -15,7 +15,7 @@ from museum.community_source_reliability import parse_evidence_reliability
 
 
 _FACTUAL_MARKERS = re.compile(
-    r"\?|\b(what|why|when|where|which|who|how many|how much|how does|does|is there|"
+    r"\b(what|why|when|where|which|who|how many|how much|how does|does|is there|"
     r"what is|tell me about|explain|compare|recommend|current|latest|price|date|"
     r"là gì|tại sao|khi nào|ở đâu|bao nhiêu|như thế nào|giải thích|so sánh|"
     r"mới nhất|hiện tại|có phải|làm sao)\b",
@@ -43,13 +43,16 @@ def requires_grounded_evidence(question: str) -> bool:
     value = str(question or "").strip()
     if not value:
         return False
-    if _FACTUAL_MARKERS.search(value) or re.search(r"[?？]", value):
+    if _FACTUAL_MARKERS.search(value):
         return True
     multilingual_markers = re.compile(
         r"(?:什么|为什么|何时|哪里|多少|怎么|哪一个|目前|最新|"
         r"何|なぜ|いつ|どこ|いくら|どう|どの|現在|最新|"
         r"무엇|왜|언제|어디|얼마|어떻게|어느|현재|최신|"
-        r"क्या|क्यों|कब|कहाँ|कितना|कैसे|कौन|वर्तमान|नवीनतम)"
+        r"क्या|क्यों|कब|कहाँ|कितना|कैसे|कौन|वर्तमान|नवीनतम|"
+        r"qué|por qué|cuándo|dónde|cuánto|cómo|cuál|actual|último|"
+        r"quoi|pourquoi|quand|où|combien|comment|quel|actuel|dernier|"
+        r"was|warum|wann|wo|wie viel|wie|welche|aktuell|neueste)"
     )
     return bool(multilingual_markers.search(value))
 
