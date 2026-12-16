@@ -4,6 +4,14 @@ from museum.community_answer_audit import audit_generated_answer
 
 
 class CommunityAnswerAuditTests(unittest.TestCase):
+    def test_factual_prompts_require_grounding_but_casual_chat_does_not(self):
+        from museum.community_answer_audit import requires_grounded_evidence
+        self.assertTrue(requires_grounded_evidence("What is the live banner right now?"))
+        self.assertTrue(requires_grounded_evidence("How many pulls does pity need?"))
+        self.assertTrue(requires_grounded_evidence("cái banner hiện tại thế nào?"))
+        self.assertFalse(requires_grounded_evidence("That was a great pull!"))
+        self.assertFalse(requires_grounded_evidence("Haha, congrats!"))
+
     def test_factual_question_without_evidence_is_high_risk(self):
         result = audit_generated_answer(
             "How many pulls guarantee the character?",
