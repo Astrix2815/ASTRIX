@@ -1621,8 +1621,20 @@ class AstralActivities(commands.Cog):
             return "role_missing"
         managed_main = {item[1] for item in self._PROGRESSION_ROLE_TIERS}
         legacy_main = set(self._LEGACY_MAIN_ROLE_NAMES)
-        current_main = [role for role in member.roles if role.name in managed_main or role.name in legacy_main]
-        remove_main = [role for role in current_main if role.id != main_role.id]
+        protected_explorer = next(
+            (role for role in member.guild.roles if role.id == LEGACY_EXPLORER_ROLE_ID),
+            None,
+        )
+        current_main = [
+            role for role in member.roles
+            if role.name in managed_main or role.name in legacy_main
+        ]
+        # The protected Explorer role is a permanent membership baseline, not a
+        # replaceable progression tier. Keep it even when the player advances.
+        remove_main = [
+            role for role in current_main
+            if role.id not in {main_role.id, LEGACY_EXPLORER_ROLE_ID}
+        ]
         earned_auxiliary = (
             result["collection"] | result["achievement"] |
             result["activity"] | result["special"]
@@ -1638,13 +1650,21 @@ class AstralActivities(commands.Cog):
         ]
         add_roles = [roles_by_name[name] for name in earned_names
                      if name in roles_by_name and roles_by_name[name] not in member.roles]
+        baseline_additions = []
+        if protected_explorer is not None and protected_explorer not in member.roles:
+            baseline_additions.append(protected_explorer)
+        if main_role not in member.roles and main_role not in baseline_additions:
+            baseline_additions.append(main_role)
         changed = (
-            main_role not in member.roles or bool(remove_main) or
+            bool(baseline_additions) or bool(remove_main) or
             bool(remove_auxiliary) or bool(add_roles)
         )
         try:
-            if main_role not in member.roles:
-                await member.add_roles(main_role, reason="ASTRIX multidimensional progression")
+            if baseline_additions:
+                await member.add_roles(
+                    *baseline_additions,
+                    reason="Keep required Explorer membership role and current progression tier",
+                )
             if remove_main:
                 await member.remove_roles(*remove_main, reason="Replace previous main progression tier")
             if remove_auxiliary:
