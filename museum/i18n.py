@@ -36813,3 +36813,33 @@ _ARCADE_RESOURCE_TERMS = {
 }
 for _locale, _phrases in _ARCADE_RESOURCE_TERMS.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_BADGE_LABEL = {
+    "vi": {
+        "Arcade Badge": "Huy hiệu Arcade"
+    },
+    "ja": {
+        "Arcade Badge": "アーケードバッジ"
+    },
+    "zh-CN": {
+        "Arcade Badge": "街机徽章"
+    },
+    "hi": {
+        "Arcade Badge": "आर्केड बैज"
+    },
+    "ko": {
+        "Arcade Badge": "아케이드 배지"
+    },
+    "es": {
+        "Arcade Badge": "Insignia del Salón"
+    },
+    "fr": {
+        "Arcade Badge": "Insigne de l’Arcade"
+    },
+    "de": {
+        "Arcade Badge": "Arcade-Abzeichen"
+    }
+}
+for _locale, _phrases in _ARCADE_BADGE_LABEL.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
