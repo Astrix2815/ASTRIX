@@ -2295,7 +2295,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     chip_colors = [accent, ui.SECONDARY, ui.ON_MUTED, ui.ON_MUTED]
     chips = [(label, chip_colors[index % len(chip_colors)])
              for index, label in enumerate(chip_labels[:4])]
-    locale = _BANNER_LOCALE.get()
+    locale = _locale or _BANNER_LOCALE.get() or "en"
     activity_copy = {
         "vi": {
             "ACTIVITIES HUB": "SẢNH TRÒ CHƠI",
@@ -2475,6 +2475,57 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     }
     def copy(value):
         return activity_copy.get(locale, {}).get(value, ui_text(locale, value))
+    difficulty_labels = {
+        "en": ("EASY", "MEDIUM", "HARD", "IMPOSSIBLE"),
+        "vi": ("DỄ", "TRUNG BÌNH", "KHÓ", "BẤT KHẢ THI"),
+        "ja": ("簡単", "普通", "難しい", "不可能"),
+        "zh-CN": ("简单", "中等", "困难", "不可能"),
+        "hi": ("आसान", "मध्यम", "कठिन", "असंभव"),
+        "ko": ("쉬움", "보통", "어려움", "불가능"),
+    }.get(locale, ("EASY", "MEDIUM", "HARD", "IMPOSSIBLE"))
+    difficulty_descriptions = {
+        "en": (
+            "Short patterns · fewer decoys",
+            "Longer patterns · denser clues",
+            "Close decoys · advanced recall",
+            "No choices · exact typed answers",
+        ),
+        "vi": (
+            "Mẫu ngắn · ít đáp án nhiễu",
+            "Mẫu dài hơn · nhiều manh mối",
+            "Đáp án nhiễu sát nhau · ghi nhớ nâng cao",
+            "Không có lựa chọn · tự nhập đáp án chính xác",
+        ),
+        "ja": (
+            "短いパターン · 少ない選択肢",
+            "長いパターン · 手掛かり増加",
+            "紛らわしい選択肢 · 高度な記憶",
+            "選択肢なし · 正確な答えを入力",
+        ),
+        "zh-CN": (
+            "较短模式 · 较少干扰项",
+            "更长模式 · 更多线索",
+            "相近干扰项 · 高阶记忆",
+            "没有选项 · 必须准确输入答案",
+        ),
+        "hi": (
+            "छोटे पैटर्न · कम भ्रामक विकल्प",
+            "लंबे पैटर्न · अधिक संकेत",
+            "करीबी भ्रामक विकल्प · उन्नत स्मरण",
+            "कोई विकल्प नहीं · सटीक उत्तर टाइप करें",
+        ),
+        "ko": (
+            "짧은 패턴 · 적은 오답",
+            "더 긴 패턴 · 더 많은 단서",
+            "비슷한 오답 · 고급 기억력",
+            "선택지 없음 · 정답 직접 입력",
+        ),
+    }.get(locale, (
+        "Short patterns · fewer decoys",
+        "Longer patterns · denser clues",
+        "Close decoys · advanced recall",
+        "No choices · exact typed answers",
+    ))
     heading = title or game_titles.get(game_key, game_key.replace("_", " ").title())
     eyebrow = "ASTRAL ARCADE"
     if game_key == "hub":
@@ -2602,37 +2653,39 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 max_ap = int(match.group(1))
                 break
         tiers = [
-            ("EASY", 50, round(max_ap*.5), ui.SUCCESS,
-             "Shorter patterns · lower complexity"),
-            ("MEDIUM", 75, round(max_ap*.75), ui.SECONDARY,
-             "Balanced challenge · standard payout"),
-            ("HARD", 100, max_ap, ui.LEGENDARY,
-             "Full challenge · maximum payout"),
+            (difficulty_labels[0], 50, max_ap // 2, ui.SUCCESS, difficulty_descriptions[0]),
+            (difficulty_labels[1], 75, (max_ap * 3 + 3) // 4, ui.SECONDARY, difficulty_descriptions[1]),
+            (difficulty_labels[2], 100, max_ap, ui.LEGENDARY, difficulty_descriptions[2]),
+            (difficulty_labels[3], 100, max_ap, ui.PRIMARY, difficulty_descriptions[3]),
         ]
         if phone_mode:
-            card_h = 175
+            # Four compact cards fit the saved Phone Mode canvas without
+            # pushing the final tier or its action label below the image.
+            card_h = 155
             for idx,(name,pct,ap,color,desc) in enumerate(tiers):
                 y=top+idx*(card_h+gap)
                 box=(margin,y,width-margin,y+card_h)
                 _panel(draw,box,name,accent=color,fill=ui.SURFACE_CARD)
-                _text(draw,(box[0]+22,box[1]+58),f"{pct}%",34,color,True,True)
-                _text_right(draw,box[2]-20,box[1]+62,f"{ap} AP",28,ui.ON_SURFACE,True,True)
-                _text(draw,(box[0]+22,box[3]-31),
-                      ui_text(locale,copy("SELECT THIS DIFFICULTY")),12,color,True,True)
+                _text(draw,(box[0]+22,box[1]+50),f"{pct}%",31,color,True,True)
+                _text_right(draw,box[2]-20,box[1]+53,f"{ap} AP",25,ui.ON_SURFACE,True,True)
+                lines=_wrap_preserving_lines(draw,desc,_font(14),box[2]-box[0]-44,2)
+                _draw_lines(draw,box[0]+22,box[1]+91,lines,14,ui.ON_MUTED,leading=18)
+                _text(draw,(box[0]+22,box[3]-23),
+                      ui_text(locale,copy("SELECT THIS DIFFICULTY")),10,color,True,True)
         else:
-            card_gap=18
-            card_w=(inner_w-card_gap*2)//3
+            card_gap=14
+            card_w=(inner_w-card_gap*3)//4
             card_h=height-top-38
             for idx,(name,pct,ap,color,desc) in enumerate(tiers):
                 x=margin+idx*(card_w+card_gap)
                 box=(x,top,x+card_w,top+card_h)
                 _panel(draw,box,name,accent=color,fill=ui.SURFACE_CARD)
-                _text_center(draw,x+card_w//2,box[1]+100,f"{pct}%",44,color,True,True)
-                _text_center(draw,x+card_w//2,box[1]+164,f"{ap} AP",28,ui.ON_SURFACE,True,True)
-                lines=_wrap_preserving_lines(draw,ui_text(locale,desc),_font(18),card_w-42,4)
-                _draw_lines(draw,x+22,box[1]+225,lines,18,ui.ON_MUTED,leading=27)
-                _text_center(draw,x+card_w//2,box[3]-48,
-                             ui_text(locale,copy("SELECT THIS DIFFICULTY")),13,color,True,True)
+                _text_center(draw,x+card_w//2,box[1]+100,f"{pct}%",42,color,True,True)
+                _text_center(draw,x+card_w//2,box[1]+164,f"{ap} AP",27,ui.ON_SURFACE,True,True)
+                lines=_wrap_preserving_lines(draw,desc,_font(16),card_w-36,4)
+                _draw_lines(draw,x+18,box[1]+225,lines,16,ui.ON_MUTED,leading=24)
+                _text_center(draw,x+card_w//2,box[3]-42,
+                             ui_text(locale,copy("SELECT THIS DIFFICULTY")),12,color,True,True)
         return image.convert("RGB")
 
     if is_intro:
