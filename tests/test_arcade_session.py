@@ -101,7 +101,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertFalse(session.submit(
             f"{encounter.answer}\n{tampered}\n{filler}", require_explanation=True
         )["correct"])
-        complete = f"{encounter.answer} because every adjacent constraint establishes the causal order.\n{certificate}\n{filler}"
+        complete = f"{encounter.answer} because every adjacent constraint establishes the causal order through {' '.join(events)}.\n{certificate}\n{filler}"
         self.assertTrue(session.submit(complete, require_explanation=True)["correct"])
 
     def test_impossible_fracture_requires_both_numeric_evidence_values(self):
@@ -156,7 +156,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             require_explanation=True,
         )["correct"])
         self.assertTrue(session.submit(
-            f"{encounter.answer} because each reversible layer is independently accounted for.\n{certificate}\n{filler}",
+            f"{encounter.answer} because recovered key {key} and Caesar shift {shift} reverse each layer independently.\n{certificate}\n{filler}",
             require_explanation=True,
         )["correct"])
 
@@ -179,11 +179,59 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertTrue(result["correct"])
 
 
+
+    def test_dynamic_event_counts_and_precedence_relations_are_localized(self):
+        sample = "14 events · 13 verified links\n• E-69 precedes E-22"
+        expected = {
+            "vi": ("14 sự kiện", "E-69 xảy ra trước E-22"),
+            "ja": ("14件のイベント", "E-69 は E-22 より前に発生"),
+            "zh-CN": ("14 个事件", "E-69 发生在 E-22 之前"),
+            "hi": ("14 घटनाएँ", "E-69, E-22 से पहले घटित हुआ"),
+            "ko": ("사건 14개", "E-69은(는) E-22보다 먼저 발생"),
+        }
+        for locale, (count_text, relation_text) in expected.items():
+            with self.subTest(locale=locale):
+                translated = build_text(locale, sample)
+                self.assertIn(count_text, translated)
+                self.assertIn(relation_text, translated)
+                self.assertNotIn("verified links", translated)
+                self.assertNotIn("precedes", translated)
+
+    def test_impossible_prompts_explain_answer_proof_and_certificate_format(self):
+        paradox = generate_paradox_encounter("answer-format", 0, "impossible")
+        self.assertIn("First line must be exactly", paradox.prompt)
+        self.assertIn("80–140 words", paradox.prompt)
+        self.assertIn("PATH: E-XX > E-XX > ... > E-XX", paradox.prompt)
+        fracture = generate_fracture_encounter("answer-format", 0, "impossible")
+        self.assertIn("LINK X IS OVERLOADED", fracture.prompt)
+        self.assertIn("64–140-word proof", fracture.prompt)
+        self.assertIn("AUDIT: A=load; B=load", fracture.prompt)
+        cipher = generate_cipher_encounter("answer-format", 0, "impossible")
+        self.assertIn("exact decoded archive phrase", cipher.prompt)
+        self.assertIn("80–140-word proof", cipher.prompt)
+        self.assertIn("DECRYPTION: KEY=...; SHIFT=...", cipher.prompt)
+
+    def test_impossible_paradox_rejects_proofs_over_the_word_limit(self):
+        encounter = generate_paradox_encounter("proof-word-cap", 0, "impossible")
+        events = encounter.metadata["required_intermediate_events"]
+        certificate = "PATH: " + " > ".join(encounter.metadata["proof_path"])
+        proof = (
+            f"{encounter.answer} because the complete chain proves the direction "
+            f"through {' '.join(events)}. "
+            + " ".join(f"reasoning{index}" for index in range(150))
+        )
+        session = ArcadeSession(
+            "paradox", "impossible", "proof-word-cap",
+            (encounter, *(generate_paradox_encounter("proof-word-cap", i, "impossible") for i in range(1, 8))),
+        )
+        result = session.submit(f"{proof}\n{certificate}", require_explanation=True)
+        self.assertFalse(result["correct"])
+
 class ArcadeLocalizationTests(unittest.TestCase):
     def test_generated_written_puzzles_are_localized(self):
         paradox = generate_paradox_encounter("locale-paradox", 0, "expert")
         translated = build_text("vi", paradox.prompt)
-        self.assertIn("ĐIỀU TRA TRẬT TỰ THỜI GIAN", translated)
+        self.assertIn("KIỂM TRA TRÌNH TỰ THỜI GIAN", translated)
         self.assertNotIn("TEMPORAL ORDER AUDIT", translated)
 
         fracture = generate_fracture_encounter("locale-fracture", 0, "expert")
