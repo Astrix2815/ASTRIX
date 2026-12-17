@@ -1606,7 +1606,7 @@ class ActivityDifficultyView(discord.ui.View):
             ("nightmare", "Nightmare", "🔴"), ("impossible", "Impossible", "⚫"),
         ):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
-            options.append(discord.SelectOption(label=f"{_activity_text(language, label) if label == 'Impossible' else ui_text(language, label)} · {amount} AP"[:100],
+            options.append(discord.SelectOption(label=f"{_activity_text(language, label)} · {amount} AP"[:100],
                                                 value=difficulty, emoji=emoji))
         selector = discord.ui.Select(placeholder=ui_text(language, "Choose Difficulty"),
                                      min_values=1, max_values=1, options=options, row=0)
