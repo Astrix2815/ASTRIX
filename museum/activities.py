@@ -952,6 +952,7 @@ class ActivitiesHub(discord.ui.View):
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.phone_mode = bool(phone_mode)
         self.message = None
+        self.transitioning = False
         game_options = [discord.SelectOption(label=_activity_label(language, key)[:100], value=key, emoji=emoji)
                         for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️"))]
         game_select = discord.ui.Select(placeholder=ui_text(language, "Choose an activity"),
@@ -975,8 +976,13 @@ class ActivitiesHub(discord.ui.View):
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(
                 ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
         key = interaction.data.get("values", [None])[0]
         if key in LABELS:
+            self.transitioning = True
             self.stop()
             await self.cog.open_intro(interaction, key)
 
@@ -986,9 +992,18 @@ class ActivitiesHub(discord.ui.View):
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(
                 ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
         key = interaction.data.get("values", [None])[0]
         if key in {"layout", "statistics", "exchange", "cosmetics", "season", "history"}:
-            await self._menu_callback(key)(interaction)
+            self.transitioning = True
+            try:
+                await self._menu_callback(key)(interaction)
+            finally:
+                if key != "layout":
+                    self.transitioning = False
 
     def _menu_callback(self, key):
         async def callback(interaction):
@@ -1159,6 +1174,7 @@ class ActivityIntroView(discord.ui.View):
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.phone_mode = bool(phone_mode)
         self.message = None
+        self.transitioning = False
         start = discord.ui.Button(
             label=ui_text(language, "Choose Difficulty"),
             style=discord.ButtonStyle.primary, row=0,
@@ -1179,6 +1195,11 @@ class ActivityIntroView(discord.ui.View):
             return
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
+        self.transitioning = True
         self.stop()
         await self.cog.open_difficulty(interaction, self.key)
 
@@ -1187,6 +1208,11 @@ class ActivityIntroView(discord.ui.View):
             return
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
+        self.transitioning = True
         self.stop()
         await self.cog.open_hub(interaction)
 
@@ -1209,6 +1235,7 @@ class ActivityDifficultyView(discord.ui.View):
         self.reward_eligible = bool(reward_eligible)
         self.phone_mode = bool(phone_mode)
         self.message = None
+        self.transitioning = False
         options = []
         for difficulty, label, emoji in (("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"), ("hard", "Hard", "🟠"), ("impossible", "Impossible", "🔴")):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
@@ -1237,6 +1264,11 @@ class ActivityDifficultyView(discord.ui.View):
                 return await interaction.response.send_message(
                     ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True
                 )
+            if self.transitioning:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This action is already being processed."), ephemeral=True
+                )
+            self.transitioning = True
             self.stop()
             await self.cog.open_game(interaction, self.key, difficulty=difficulty)
         return callback
@@ -1248,6 +1280,11 @@ class ActivityDifficultyView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True
             )
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
+        self.transitioning = True
         self.stop()
         await self.cog.open_hub(interaction)
 
