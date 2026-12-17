@@ -195,6 +195,64 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(tiers["impossible"]["abandoned"], 1)
         self.assertEqual(tiers["impossible"]["abandoned_duration_ms_total"], 20000)
 
+    def test_malformed_legacy_counters_do_not_break_recording_or_owner_summary(self):
+        player = {
+            "astral_activity_telemetry": {
+                "version": 1,
+                "games": {
+                    "memory": {
+                        "starts": "not-a-number",
+                        "score_total": None,
+                        "score_samples": "corrupt",
+                        "difficulty_counts": {"hard": "bad"},
+                        "difficulty_stats": {
+                            "hard": {"starts": "bad", "completed": None},
+                        },
+                    },
+                },
+                "events": [],
+            },
+        }
+
+        record_activity_event(
+            player, "started", "memory", difficulty="hard",
+            reward_eligible=True, now=10,
+        )
+        record_activity_event(
+            player, "completed", "memory", success=True,
+            score=12, reward=12, now=15,
+        )
+        summary = telemetry_summary([player])["memory"]
+
+        self.assertEqual(summary["starts"], 1)
+        self.assertEqual(summary["completed"], 1)
+        self.assertEqual(summary["score_total"], 12)
+        self.assertEqual(summary["difficulty_counts"]["hard"], 1)
+        self.assertEqual(summary["difficulty_stats"]["hard"]["starts"], 1)
+        self.assertEqual(summary["difficulty_stats"]["hard"]["completed"], 1)
+        self.assertEqual(summary["score_samples"], [12])
+
+    def test_owner_summary_ignores_malformed_legacy_values(self):
+        player = {
+            "astral_activity_telemetry": {
+                "version": 1,
+                "games": {
+                    "cipher": {
+                        "completed": "broken",
+                        "difficulty_counts": {"easy": "broken"},
+                        "difficulty_stats": {"easy": {"successes": object()}},
+                        "score_samples": [10, "bad", None],
+                    },
+                },
+                "events": [],
+            },
+        }
+        summary = telemetry_summary([player])["cipher"]
+        self.assertEqual(summary["completed"], 0)
+        self.assertEqual(summary["difficulty_counts"]["easy"], 0)
+        self.assertEqual(summary["difficulty_stats"]["easy"]["successes"], 0)
+        self.assertEqual(summary["score_samples"], [10, 0, 0])
+
     def test_summary_merges_difficulty_metrics_and_migrates_legacy_stats(self):
         players = []
         for success, started_at, finished_at in ((False, 1, 6), (True, 10, 20)):
