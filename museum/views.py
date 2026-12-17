@@ -1737,6 +1737,85 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
+class MuseumUpgradeConfirmView(discord.ui.View):
+  """Private, owner-only confirmation for a single Museum level purchase."""
+
+  def __init__(self, cog, user_id: int, language: str, parent_view=None):
+    super().__init__(timeout=300)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.language = normalize_language(language)
+    self.parent_view = parent_view
+    self.confirmed = False
+
+  async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) == self.uid:
+      return True
+    await interaction.response.send_message(
+        ui_text(self.language, "This upgrade confirmation belongs to another player."),
+        ephemeral=True,
+    )
+    return False
+
+  async def on_timeout(self):
+    for item in self.children:
+      if isinstance(item, discord.ui.Button):
+        item.disabled = True
+
+  @discord.ui.button(label="Confirm Upgrade", emoji="⬆️", style=discord.ButtonStyle.success)
+  async def confirm_upgrade(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self.interaction_check(interaction):
+      return
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    error = None
+    result_level = None
+    cost = 0
+    async with _player_lock(self.cog, self.uid):
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      level = int(player.get("museum_lv", 1) or 1)
+      if level >= 100:
+        error = "Your Museum has already reached the maximum level."
+      else:
+        cost = level * 1000
+        balance = int(player.get("coins", 0) or 0)
+        if balance < cost:
+          error = f"Insufficient Coins. You need {cost:,}, but have {balance:,}."
+        else:
+          player["coins"] = balance - cost
+          player["museum_lv"] = level + 1
+          if hasattr(self.cog, "_auto_curate_displays"):
+            self.cog._auto_curate_displays(player)
+          await self.cog._save_data(data)
+          result_level = level + 1
+    for child in self.children:
+      child.disabled = True
+    if error:
+      await interaction.edit_original_response(
+          content=ui_text(self.language, error), view=self
+      )
+      return
+    await interaction.edit_original_response(
+        content=ui_text(
+            self.language,
+            f"Upgrade complete! Museum Lv.{result_level} unlocked. "
+            f"Spent {cost:,} Coins. Your display capacity is now {result_level + 2}."
+        ),
+        view=self,
+    )
+
+  @discord.ui.button(label="Cancel", emoji="✖️", style=discord.ButtonStyle.secondary)
+  async def cancel_upgrade(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self.interaction_check(interaction):
+      return
+    for child in self.children:
+      child.disabled = True
+    await interaction.response.edit_message(
+        content=ui_text(self.language, "Upgrade cancelled. No Coins were spent."),
+        view=self,
+    )
+
+
 class MuseumView(discord.ui.View):
   """Searchable four-card gallery of the curator's restored collection."""
 
@@ -2250,32 +2329,42 @@ class MuseumView(discord.ui.View):
     async def upgrade(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
-      error = None
-      async with _player_lock(self.cog, self.uid):
-        data = self.cog._load_saves()
-        player = self.cog._get_player(self.uid, data)
-        cost = int(player.get("museum_lv", 1)) * 1000
-        if int(player.get("coins", 0)) < cost:
-          error = (
-              f"❌ Need {cost:,} Coins to upgrade "
-              f"(Balance: {int(player.get('coins', 0)):,})."
-          )
-        else:
-          player["coins"] = int(player.get("coins", 0)) - cost
-          player["museum_lv"] = int(player.get("museum_lv", 1)) + 1
-          if hasattr(self.cog, "_auto_curate_displays"):
-            self.cog._auto_curate_displays(player)
-          await self.cog._save_data(data)
-      if error:
-        return await _localized_followup_send(
-            interaction, _view_locale(self), error, ephemeral=True
+      data = await asyncio.to_thread(self.cog._load_saves)
+      player = self.cog._get_player(self.uid, data)
+      level = int(player.get("museum_lv", 1) or 1)
+      cost = level * 1000
+      balance = int(player.get("coins", 0) or 0)
+      if level >= 100:
+        return await _localized_interaction_send(
+            interaction, _view_locale(self),
+            "Your Museum has already reached the maximum level.",
+            ephemeral=True,
         )
-      self.player = player
-      self.page = 0
-      self._rebuild_controls()
-      embed, files = await asyncio.to_thread(self.build_payload, player)
-      await self._update_gallery(interaction, embed, files)
+      if balance < cost:
+        return await _localized_interaction_send(
+            interaction, _view_locale(self),
+            f"Insufficient Coins. Upgrade requires {cost:,} Coins; "
+            f"your balance is {balance:,}.",
+            ephemeral=True,
+        )
+      embed = discord.Embed(
+          title=ui_text(_view_locale(self), "Confirm Museum Upgrade"),
+          description=(
+              f"**Museum Level:** {level} → **{level + 1}**\n"
+              f"**Cost:** {cost:,} Coins\n"
+              f"**Your balance:** {balance:,} → {balance - cost:,} Coins\n\n"
+              f"**Benefit:** Display capacity increases from **{level + 2}** "
+              f"to **{level + 3}** Curios."
+          ),
+          color=discord.Color.from_rgb(*_ui.PRIMARY),
+      )
+      confirm_view = MuseumUpgradeConfirmView(
+          self.cog, interaction.user.id, _view_locale(self), self
+      )
+      await _localized_interaction_send(
+          interaction, _view_locale(self),
+          embed=embed, view=confirm_view, ephemeral=True,
+      )
 
     async def refresh(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
