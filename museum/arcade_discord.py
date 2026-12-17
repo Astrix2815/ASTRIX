@@ -221,7 +221,7 @@ class ArcadeSessionView(discord.ui.View):
                 )
                 self._add_button("Defend", self._raid_action_callback("defend"), row=1)
                 self._add_button("Skill", self._raid_action_callback("skill"), row=1)
-                if intent == "CHANNEL" or solution[intent] == "interrupt":
+                if self.session.difficulty == "impossible" or intent == "CHANNEL" or solution[intent] == "interrupt":
                     self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
                 self._add_button(
                     "Coordinate",
