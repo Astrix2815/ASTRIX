@@ -177,8 +177,10 @@ class BuildGuideDirectoryTests(unittest.TestCase):
 
     def test_build_art_falls_back_to_game_scoped_character_portrait(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value=None):
-            with patch("museum.catalog.find_local_artwork", return_value="/assets/hsr/acheron.webp") as resolver:
-                result = _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
+            with patch("museum.build_view._readable_artwork", side_effect=lambda path: path):
+                with patch("museum.catalog.find_local_artwork", return_value="/assets/hsr/acheron.webp") as resolver:
+                    with patch("museum.catalog.find_local_character_art", return_value=None):
+                        result = _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
         self.assertEqual(result, "/assets/hsr/acheron.webp")
         resolver.assert_called_once_with(
             "Acheron", {"game": "HSR", "section": "Characters"}
@@ -186,12 +188,13 @@ class BuildGuideDirectoryTests(unittest.TestCase):
 
     def test_build_art_prefers_dedicated_build_asset(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value="/assets/acheron_build.webp"):
-            with patch("museum.catalog.find_local_artwork") as resolver:
-                self.assertEqual(
-                    _resolve_build_artwork({"game": "HSR", "name": "Acheron"}),
-                    "/assets/acheron_build.webp",
-                )
-                resolver.assert_not_called()
+            with patch("museum.build_view._readable_artwork", return_value="/assets/acheron_build.webp"):
+                with patch("museum.catalog.find_local_artwork") as resolver:
+                    self.assertEqual(
+                        _resolve_build_artwork({"game": "HSR", "name": "Acheron"}),
+                        "/assets/acheron_build.webp",
+                    )
+                    resolver.assert_not_called()
 
     def test_build_view_refreshes_saved_phone_mode_before_rebuilding_controls(self):
         from pathlib import Path
