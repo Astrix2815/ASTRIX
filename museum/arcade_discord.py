@@ -266,7 +266,9 @@ class ArcadeSessionView(discord.ui.View):
             or (self.record_key == "raid" and not self.phone_mode)
             else 2
         )
-        self._add_button("Hint", self._show_hint, row=utility_row)
+        used_hints = set(self.session.hint_usage.get(self.session.current_index, []))
+        if not {"observation", "reasoning", "guidance"}.issubset(used_hints):
+            self._add_button("Hint", self._show_hint, row=utility_row)
         self._add_button("Rules", self._show_rules, row=utility_row)
         self._add_button("Back to Hub", self._back_to_hub, row=utility_row)
         localize_view(self, self.language)
