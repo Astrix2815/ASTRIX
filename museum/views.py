@@ -2217,7 +2217,7 @@ class MuseumView(discord.ui.View):
         automation_states.append(f"**{ui_text(self.language, label)}** · {ui_text(self.language, state)}")
       embed.add_field(
           name=ui_text(self.language, "AUTOMATION STATUS"),
-          value="\n".join(automation_states) + "\n" + ui_text(self.language, "Use the switches below or manage all passes in Shop."),
+          value="\n".join(automation_states) + "\n" + ui_text(self.language, "Open More Actions to manage automation passes."),
           inline=False,
       )
   
