@@ -1762,8 +1762,9 @@ class _MuseumSearchModal(AstrixModal, title="Search your exhibition"):
   )
 
   def __init__(self, view):
-    super().__init__(title=ui_text(_saved_locale(view.cog, view.uid), "Search your exhibition"))
-    localize_modal(self, _saved_locale(view.cog, view.uid))
+    language = normalize_language(getattr(view, "language", "en"))
+    super().__init__(title=ui_text(language, "Search your exhibition"))
+    localize_modal(self, language)
     self.gallery_view = view
 
   async def on_submit(self, interaction: discord.Interaction):
@@ -2880,8 +2881,9 @@ class _InventorySearchModal(AstrixModal, title="Search Inventory"):
   )
 
   def __init__(self, inventory_view: "InventoryView"):
-    super().__init__(title=ui_text(_saved_locale(inventory_view.cog, inventory_view.uid), "Search Inventory"))
-    localize_modal(self, _saved_locale(inventory_view.cog, inventory_view.uid))
+    language = normalize_language(getattr(inventory_view, "language", "en"))
+    super().__init__(title=ui_text(language, "Search Inventory"))
+    localize_modal(self, language)
     self.inventory_view = inventory_view
     if inventory_view.search_query:
       self.query_input.component.default = inventory_view.search_query
@@ -3911,7 +3913,7 @@ class SectionedTeamView(AstrixLayoutView):
     self.uid = str(user_id)
     self.player = dict(player or {})
     self.display_name = display_name
-    self.language = _saved_locale(cog, self.uid)
+    self.language = normalize_language(self.player.get("language", "en"))
     self.phone_mode = is_phone_mode(self.player)
     # Phone Mode starts with the useful team summary and keeps per-character
     # descriptions behind one explicit control. Artwork and edit actions remain.
@@ -6019,8 +6021,9 @@ class _TeamArmamentSearchModal(AstrixModal, title="Search Armaments"):
   )
 
   def __init__(self, team_view: "TeamView"):
-    super().__init__(title=ui_text(_saved_locale(team_view.cog, team_view.uid), "Search Armaments"))
-    localize_modal(self, _saved_locale(team_view.cog, team_view.uid))
+    language = normalize_language(getattr(team_view, "language", "en"))
+    super().__init__(title=ui_text(language, "Search Armaments"))
+    localize_modal(self, language)
     self.team_view = team_view
     if team_view.armament_search_query:
       self.query_input.component.default = team_view.armament_search_query
@@ -6055,8 +6058,9 @@ class _TeamCharacterSearchModal(AstrixModal, title="Search Characters"):
   )
 
   def __init__(self, team_view: "TeamView"):
-    super().__init__(title=ui_text(_saved_locale(team_view.cog, team_view.uid), "Search Characters"))
-    localize_modal(self, _saved_locale(team_view.cog, team_view.uid))
+    language = normalize_language(getattr(team_view, "language", "en"))
+    super().__init__(title=ui_text(language, "Search Characters"))
+    localize_modal(self, language)
     self.team_view = team_view
     if team_view.character_search_query:
       self.query_input.component.default = team_view.character_search_query
