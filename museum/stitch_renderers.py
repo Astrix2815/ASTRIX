@@ -2477,56 +2477,21 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     def copy(value):
         return activity_copy.get(locale, {}).get(value, ui_text(locale, value))
     difficulty_labels = {
-        "en": ("EASY", "MEDIUM", "HARD", "IMPOSSIBLE"),
-        "vi": ("DỄ", "TRUNG BÌNH", "KHÓ", "BẤT KHẢ THI"),
-        "ja": ("簡単", "普通", "難しい", "不可能"),
-        "zh-CN": ("简单", "中等", "困难", "不可能"),
-        "hi": ("आसान", "मध्यम", "कठिन", "असंभव"),
-        "ko": ("쉬움", "보통", "어려움", "불가능"),
-    }.get(locale, ("EASY", "MEDIUM", "HARD", "IMPOSSIBLE"))
+        "en": ("INITIATE", "ADEPT", "EXPERT", "MASTER", "NIGHTMARE", "IMPOSSIBLE"),
+        "vi": ("NHẬP MÔN", "THUẦN THỤC", "CHUYÊN GIA", "BẬC THẦY", "ÁC MỘNG", "BẤT KHẢ THI"),
+        "ja": ("入門", "熟練", "エキスパート", "マスター", "悪夢", "不可能"),
+        "zh-CN": ("入门", "熟练", "专家", "大师", "噩梦", "不可能"),
+        "hi": ("प्रारंभिक", "कुशल", "विशेषज्ञ", "मास्टर", "दुःस्वप्न", "असंभव"),
+        "ko": ("입문", "숙련", "전문가", "마스터", "악몽", "불가능"),
+    }.get(locale, ("INITIATE", "ADEPT", "EXPERT", "MASTER", "NIGHTMARE", "IMPOSSIBLE"))
     difficulty_descriptions = {
-        "en": (
-            "Short patterns · fewer decoys",
-            "Longer patterns · denser clues",
-            "Close decoys · advanced recall",
-            "No choices · exact typed answers",
-        ),
-        "vi": (
-            "Mẫu ngắn · ít đáp án nhiễu",
-            "Mẫu dài hơn · nhiều manh mối",
-            "Đáp án nhiễu sát nhau · ghi nhớ nâng cao",
-            "Không có lựa chọn · tự nhập đáp án chính xác",
-        ),
-        "ja": (
-            "短いパターン · 少ない選択肢",
-            "長いパターン · 手掛かり増加",
-            "紛らわしい選択肢 · 高度な記憶",
-            "選択肢なし · 正確な答えを入力",
-        ),
-        "zh-CN": (
-            "较短模式 · 较少干扰项",
-            "更长模式 · 更多线索",
-            "相近干扰项 · 高阶记忆",
-            "没有选项 · 必须准确输入答案",
-        ),
-        "hi": (
-            "छोटे पैटर्न · कम भ्रामक विकल्प",
-            "लंबे पैटर्न · अधिक संकेत",
-            "करीबी भ्रामक विकल्प · उन्नत स्मरण",
-            "कोई विकल्प नहीं · सटीक उत्तर टाइप करें",
-        ),
-        "ko": (
-            "짧은 패턴 · 적은 오답",
-            "더 긴 패턴 · 더 많은 단서",
-            "비슷한 오답 · 고급 기억력",
-            "선택지 없음 · 정답 직접 입력",
-        ),
-    }.get(locale, (
-        "Short patterns · fewer decoys",
-        "Longer patterns · denser clues",
-        "Close decoys · advanced recall",
-        "No choices · exact typed answers",
-    ))
+        "en": ("3 encounters · core mechanics", "4 encounters · layered clues", "5 encounters · interacting rules", "6 encounters · multi-step inference", "7 encounters · deep constraint chains", "8 encounters · full-system mastery"),
+        "vi": ("3 màn · cơ chế nền tảng", "4 màn · manh mối nhiều lớp", "5 màn · quy tắc tương tác", "6 màn · suy luận nhiều bước", "7 màn · chuỗi ràng buộc sâu", "8 màn · làm chủ toàn hệ thống"),
+        "ja": ("3戦 · 基本メカニクス", "4戦 · 多層の手掛かり", "5戦 · 相互作用するルール", "6戦 · 多段階推論", "7戦 · 深い制約の連鎖", "8戦 · システム全体の熟達"),
+        "zh-CN": ("3个遭遇 · 基础机制", "4个遭遇 · 多层线索", "5个遭遇 · 规则交互", "6个遭遇 · 多步骤推理", "7个遭遇 · 深层约束链", "8个遭遇 · 全系统精通"),
+        "hi": ("3 मुकाबले · मूल यांत्रिकी", "4 मुकाबले · परतदार संकेत", "5 मुकाबले · परस्पर नियम", "6 मुकाबले · बहु-चरणीय तर्क", "7 मुकाबले · गहरी बाधा श्रृंखलाएँ", "8 मुकाबले · पूर्ण प्रणाली में महारत"),
+        "ko": ("3개 조우 · 기본 메커니즘", "4개 조우 · 다층 단서", "5개 조우 · 상호작용 규칙", "6개 조우 · 다단계 추론", "7개 조우 · 복잡한 제약 연쇄", "8개 조우 · 전체 시스템 숙달"),
+    }.get(locale, ("3 encounters · core mechanics", "4 encounters · layered clues", "5 encounters · interacting rules", "6 encounters · multi-step inference", "7 encounters · deep constraint chains", "8 encounters · full-system mastery"))
     heading = title or game_titles.get(game_key, game_key.replace("_", " ").title())
     eyebrow = "ASTRAL ARCADE"
     if game_key == "hub":
