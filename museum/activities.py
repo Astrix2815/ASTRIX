@@ -62,7 +62,7 @@ def _difficulty_options(answer, options, difficulty, language="en"):
     valid = list(dict.fromkeys(str(item) for item in options))
     if answer not in valid:
         valid.insert(0, answer)
-    wanted = {"easy": 3, "initiate": 3, "medium": 4, "adept": 4, "hard": 4, "expert": 4, "master": 4, "nightmare": 4, "impossible": 4}.get(str(difficulty).lower(), 4)
+    wanted = {"easy": 3, "initiate": 3, "medium": 4, "adept": 4, "hard": 5, "expert": 4, "master": 4, "nightmare": 4, "impossible": 4}.get(str(difficulty).lower(), 4)
     # Four-sector games have a natural four-choice ceiling. Their hard tier
     # comes from more complex evidence, never from a "fake" fifth answer.
     count = min(wanted, len(valid))
