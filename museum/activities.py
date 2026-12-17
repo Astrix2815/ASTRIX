@@ -1310,6 +1310,10 @@ class ActivityDifficultyView(discord.ui.View):
         await self.cog.open_hub(interaction)
 
     async def on_error(self, interaction, error, item):
+        try:
+            await self.cog.record_activity_error(self.owner_id, self.key)
+        except Exception:
+            pass
         message = ui_text(
             self.language,
             "This Arcade screen hit an error. Please return to the hub and try again.",
