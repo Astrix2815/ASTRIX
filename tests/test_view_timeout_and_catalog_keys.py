@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 class ViewTimeoutCoverageTests(unittest.TestCase):
   def test_every_discord_view_disables_controls_on_timeout(self):
     source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
-    classes = list(re.finditer(r"^class\s+(\w+)\(discord\.ui\.View\):", source, re.MULTILINE))
+    classes = list(re.finditer(r"^class\s+(\w+)\((?:discord\.ui\.View|discord\.ui\.LayoutView|AstrixView|AstrixLayoutView)\):", source, re.MULTILINE))
     self.assertGreaterEqual(len(classes), 11)
     missing = []
     for index, match in enumerate(classes):
