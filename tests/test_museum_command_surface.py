@@ -29,6 +29,21 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("@single_flight_view_callback\n    async def _save", timezone)
         self.assertIn("@single_flight_view_callback\n    async def _clear", timezone)
 
+        self.assertIn("@single_flight_view_callback\\n    async def _open_search", timezone)
+        self.assertIn("@single_flight_view_callback\\n    async def on_submit", timezone.split(
+            "class TimezoneSearchModal", 1
+        )[1])
+
+        reports_launch = reports.split("class ReportLaunchView", 1)[1].split(
+            "class PulseSelect", 1
+        )[0]
+        self.assertIn("@single_flight_view_callback", reports_launch)
+        self.assertIn("async def submit_report", reports_launch)
+
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        automation = views.split("async def toggle_automation", 1)[0]
+        self.assertIn("@single_flight_view_callback", automation[-180:])
+
 
     def test_index_search_modal_edits_the_full_embed_list(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
