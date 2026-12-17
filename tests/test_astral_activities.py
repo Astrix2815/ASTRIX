@@ -643,6 +643,16 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertEqual(source.count("super().__init__(timeout=900)"), 1)
         self.assertEqual(source.count("timeout=900)"), 3)
 
+    def test_activities_acknowledge_before_slow_player_storage_lookups(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        interaction_allowed = source.split("async def _interaction_allowed", 1)[1].split("async def cog_check", 1)[0]
+        self.assertLess(interaction_allowed.index("await defer_interaction"), interaction_allowed.index("await self._language"))
+        cog_interaction_check = source.split("async def interaction_check", 1)[1].split("def _game", 1)[0]
+        self.assertLess(cog_interaction_check.index("await defer_interaction"), cog_interaction_check.index("await self._language"))
+        command = source.split("async def activities(self, ctx):", 1)[1].split("@activities.group", 1)[0]
+        self.assertLess(command.index("await defer_interaction"), command.index("await self._language"))
+
     def test_activity_renderer_accepts_locale_metadata_from_the_cog(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "stitch_renderers.py").read_text(encoding="utf-8")
