@@ -431,10 +431,10 @@ class PhoneCommandAcknowledgementCoverageTests(unittest.TestCase):
         source = (root / "museum" / "cog.py").read_text(encoding="utf-8")
         commands = {
             "cooldowns_cmd": "self._load_saves()",
-            "profile_cmd": "self._sync_character_registry()",
+            "profile_cmd": "await asyncio.to_thread(self._sync_character_registry)",
             "quest_cmd": "self._user_lock(ctx.author.id)",
-            "menu_cmd": "self._sync_character_registry()",
-            "inv_cmd": "self._sync_character_registry()",
+            "menu_cmd": "await asyncio.to_thread(self._sync_character_registry)",
+            "inv_cmd": "await asyncio.to_thread(self._sync_character_registry)",
             "pull_cmd": "await asyncio.to_thread(self._sync_character_registry)",
             "geode_cmd": "self._user_lock(ctx.author.id)",
             "crack_cmd": "self._user_lock(ctx.author.id)",
