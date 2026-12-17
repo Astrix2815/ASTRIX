@@ -797,6 +797,48 @@ class ArcadeSessionView(discord.ui.View):
         from museum.activities import _activity_label
         return _activity_label(self.language, self.record_key)
 
+    def _difficulty_title(self):
+        from museum.activities import _activity_text
+        return _activity_text(self.language, self.session.difficulty.title())
+
+    def _state_detail(self, encounter):
+        if encounter is None:
+            return ""
+        tr = lambda key: ui_text(self.language, key)
+        if self.record_key == "memory":
+            selected = (
+                build_text(self.language, encounter.options[self.selected_option_index])
+                if self.selected_option_index is not None else tr("None")
+            )
+            return f"{tr('Selected record')}: {selected} · {tr('Pinned facts')}: {len(self.pinned_indices)}/2"
+        if self.record_key == "expedition":
+            selected = (
+                f"{tr('Link')} {self.fracture_selected_index + 1}"
+                if self.fracture_selected_index is not None else tr("None")
+            )
+            return (
+                f"{tr('Selected node')}: {selected} · "
+                f"{tr('Connected')}: {len(self.fracture_connected)}/{max(0, len(encounter.metadata['loads']) - 1)} · "
+                f"{tr('Isolated')}: {tr('Yes') if self.fracture_isolated_index is not None else tr('No')} · "
+                f"{tr('Simulation')}: {tr('Passed') if self.fracture_simulation_passed else tr('Pending')}"
+            )
+        if self.record_key == "cipher":
+            return (
+                f"{tr('Key Lab')}: {tr('Accepted') if self.cipher_candidate_key == encounter.metadata['key'] else tr('Pending')} · "
+                f"{tr('Transform')}: {tr('Ready') if self.cipher_transform_ready else tr('Pending')} · "
+                f"{tr('Checksum')}: {tr('Verified') if self.cipher_validated else tr('Pending')}"
+            )
+        if self.record_key == "raid":
+            intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
+            order = tr(self.raid_action.title()) if self.raid_action else tr("Unselected")
+            return (
+                f"{tr('Warden')}: {max(0, self.raid_boss_hp)} · {tr('Party')}: {max(0, self.raid_player_hp)} · "
+                f"{tr('Energy')}: {self.raid_energy} · {tr('Turn')}: {min(self.raid_turn + 1, 3)}/3 · "
+                f"{tr('Intent')}: {intent} · {tr('Order')}: {order} · "
+                f"{tr('Coordinate')}: {tr('Ready') if self.raid_coordinate_bonus else tr('Off')}"
+            )
+        return ""
+
     def _embed(self, state_label: str | None = None):
         encounter = self.session.current
         current, total = self.session.progress
@@ -807,45 +849,12 @@ class ArcadeSessionView(discord.ui.View):
             prompt = build_text(self.language, encounter.prompt)
             title = f"✦ {self._game_title().upper()} ✦"
         summary = self.session.summary()
-        state_detail = ""
-        if encounter is not None and self.record_key == "memory":
-            selected = (
-                encounter.options[self.selected_option_index]
-                if self.selected_option_index is not None else "None"
-            )
-            state_detail = (
-                f"Selected record: {selected} · "
-                f"Pinned facts: {len(self.pinned_indices)}/2"
-            )
-        elif encounter is not None and self.record_key == "expedition":
-            selected = (
-                f"Link {self.fracture_selected_index + 1}"
-                if self.fracture_selected_index is not None else "None"
-            )
-            state_detail = (
-                f"Selected node: {selected} · "
-                f"Connected: {len(self.fracture_connected)}/3 · "
-                f"Isolated: {self.fracture_isolated_index is not None} · "
-                f"Simulation: {'PASSED' if self.fracture_simulation_passed else 'PENDING'}"
-            )
-        elif encounter is not None and self.record_key == "cipher":
-            state_detail = (
-                f"Key Lab: {'ACCEPTED' if self.cipher_candidate_key == encounter.metadata['key'] else 'PENDING'} · "
-                f"Transform: {'READY' if self.cipher_transform_ready else 'PENDING'} · "
-                f"Checksum: {'VERIFIED' if self.cipher_validated else 'PENDING'}"
-            )
-        elif encounter is not None and self.record_key == "raid":
-            intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
-            state_detail = (
-                f"Warden: {max(0, self.raid_boss_hp)} · Party: {max(0, self.raid_player_hp)} · "
-                f"Energy: {self.raid_energy} · Turn: {min(self.raid_turn + 1, 3)}/3 · "
-                f"Intent: {intent} · Order: {self.raid_action or 'UNSELECTED'} · Coordinate: {'READY' if self.raid_coordinate_bonus else 'OFF'}"
-            )
+        state_detail = self._state_detail(encounter)
         status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
         embed = discord.Embed(
             title=title,
             description=(
-                f"**{self.session.difficulty.upper()}** · "
+                f"**{self._difficulty_title().upper()}** · "
                 f"**{min(current + 1, total)}/{total}** ENCOUNTERS\n\n"
                 f"{prompt}\n\n"
                 f"{state_detail}\n\n"
@@ -863,46 +872,26 @@ class ArcadeSessionView(discord.ui.View):
         current, total = self.session.progress
         prompt = build_text(self.language, encounter.prompt) if encounter is not None else ui_text(self.language, "Mission complete")
         detail = (
-            f"Encounter {min(current + 1, total)}/{total} · "
-            f"Attempts {self.session.attempts} · "
-            f"Correct {self.session.correct_answers} · "
-            f"Hints {sum(len(items) for items in self.session.hint_usage.values())}"
+            f"{ui_text(self.language, 'Encounter')} {min(current + 1, total)}/{total} · "
+            f"{ui_text(self.language, 'Attempts')} {self.session.attempts} · "
+            f"{ui_text(self.language, 'Correct answers')} {self.session.correct_answers} · "
+            f"{ui_text(self.language, 'Hints used')} {sum(len(items) for items in self.session.hint_usage.values())}"
         )
-        if encounter is not None and self.record_key == "cipher":
-            detail += (
-                f"\nKEY LAB: {'READY' if self.cipher_candidate_key == encounter.metadata['key'] else 'LOCKED'}"
-                f" · TRANSFORM: {'READY' if self.cipher_transform_ready else 'PENDING'}"
-                f" · CHECKSUM: {'PASS' if self.cipher_validated else 'PENDING'}"
-            )
-        elif encounter is not None and self.record_key == "raid":
-            intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
-            detail += (
-                f"\nWARDEN {max(0, self.raid_boss_hp)} · PARTY {max(0, self.raid_player_hp)}"
-                f" · ENERGY {self.raid_energy} · TURN {min(self.raid_turn + 1, 3)}/3"
-                f" · INTENT {intent} · ORDER {self.raid_action or 'NONE'}"
-                f" · COORDINATE {'READY' if self.raid_coordinate_bonus else 'OFF'}"
-            )
-        elif encounter is not None and self.record_key == "memory":
-            detail += f"\nEVIDENCE SELECTED: {self.selected_option_index is not None} · PINNED: {len(self.pinned_indices)}/2"
-        elif encounter is not None and self.record_key == "expedition":
-            detail += (
-                f"\nNODE: {self.fracture_selected_index + 1 if self.fracture_selected_index is not None else 'NONE'}"
-                f" · LINKS: {len(self.fracture_connected)}/{max(0, len(encounter.metadata['loads']) - 1)}"
-                f" · ISOLATED: {self.fracture_isolated_index is not None}"
-                f" · STABLE: {self.fracture_stabilized}"
-            )
+        state_detail = self._state_detail(encounter)
+        if state_detail:
+            detail += f"\n{state_detail}"
         return await self.cog._activity_file_async(
             self.record_key,
-            self.session.difficulty.upper(),
+            self._difficulty_title().upper(),
             state_label or ("PRACTICE" if not self.reward_eligible else "ENCOUNTER"),
             self._game_title(),
             ui_text(self.language, "Private challenge · Only you can see this"),
             prompt,
             detail,
             [
-                f"{min(current + 1, total)}/{total} ENCOUNTERS",
-                f"{self.session.attempts} ATTEMPTS",
-                "NO AP" if not self.reward_eligible else f"UP TO {self.reward} AP",
+                f"{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters')}",
+                f"{self.session.attempts} {ui_text(self.language, 'Attempts')}",
+                ui_text(self.language, "Practice") if not self.reward_eligible else f"{self.reward} AP",
             ],
             self.phone_mode,
             self.language,
