@@ -390,7 +390,8 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             reward_eligible=True, phone_mode=False,
         )
         labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
-        self.assertTrue({"Scout", "Target", "Attack", "Defend", "Skill", "Interrupt", "Coordinate", "Confirm Turn"} <= labels)
+        self.assertTrue({"Scout", "Attack", "Defend", "Skill", "Interrupt", "Coordinate", "Confirm Turn"} <= labels)
+        self.assertEqual("Target" in labels, session.current.metadata["intents"][0] == "GUARD")
         self.assertTrue(next(item for item in view.children if item.label == "Confirm Turn").disabled)
         row_counts = {}
         for item in view.children:
