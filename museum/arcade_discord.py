@@ -31,7 +31,7 @@ class ArcadeAnswerModal(discord.ui.Modal):
         self.run_id = view.run_id
         self.encounter_index = view.session.current_index
         self.answer = discord.ui.TextInput(
-            placeholder=ui_text(view.language, "Type your exact answer here")[:100],
+            placeholder=ui_text(view.language, "Write your conclusion and reasoning")[:100],
             required=True,
             min_length=1,
             max_length=200,
@@ -809,11 +809,11 @@ class ArcadeSessionView(discord.ui.View):
             return ""
         tr = lambda key: ui_text(self.language, key)
         if self.record_key == "memory":
-            selected = (
-                build_text(self.language, encounter.options[self.selected_option_index])
-                if self.selected_option_index is not None else tr("None")
+            evidence_count = len(encounter.metadata.get("verified_pairs", ()))
+            return (
+                f"{tr('Verified evidence')}: {evidence_count} · "
+                f"{tr('Mode')}: {tr('Written investigation')}"
             )
-            return f"{tr('Selected record')}: {selected} · {tr('Pinned facts')}: {len(self.pinned_indices)}/2"
         if self.record_key == "expedition":
             selected = (
                 f"{tr('Link')} {self.fracture_selected_index + 1}"
