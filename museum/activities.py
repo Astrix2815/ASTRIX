@@ -1658,7 +1658,7 @@ class ActivityDifficultyView(discord.ui.View):
         selector.callback = self._select_difficulty
         self.add_item(selector)
         back = discord.ui.Button(label=ui_text(language, "Back to Hub"),
-                                 style=discord.ButtonStyle.secondary, row=2 if self.phone_mode else 1)
+                                 style=discord.ButtonStyle.secondary, row=1)
         back.callback = self._back
         self.add_item(back)
         localize_view(self, language)
