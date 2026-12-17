@@ -248,18 +248,18 @@ def normalize_localized_arcade_answer(language: str, value: object) -> str:
         return str(value or "")
     first = lines[0].strip()
     paradox_patterns = {
-        "vi": r"^(E-\d+)\s+xảy ra trước\s+(E-\d+)$",
-        "ja": r"^(E-\d+)\s+は\s+(E-\d+)\s+より前に発生$",
-        "zh-CN": r"^(E-\d+)\s+发生在\s+(E-\d+)\s+之前$",
-        "hi": r"^(E-\d+),\s*(E-\d+)\s*से पहले घटित हुआ$",
-        "ko": r"^(E-\d+)(?:은|는)\s*(E-\d+)\s*보다 먼저 발생$",
+        "vi": r"^(E-\d+)\s+xảy ra trước\s+(E-\d+)[.!]?$",
+        "ja": r"^(E-\d+)\s+は\s+(E-\d+)\s+より前に発生[。.]?$",
+        "zh-CN": r"^(E-\d+)\s+发生在\s+(E-\d+)\s+之前[。.]?$",
+        "hi": r"^(E-\d+),\s*(E-\d+)\s*से पहले घटित हुआ[।.]?$",
+        "ko": r"^(E-\d+)(?:은|는)\s*(E-\d+)\s*보다 먼저 발생[.!]?$",
     }
     fracture_patterns = {
-        "vi": r"^LIÊN KẾT ([A-Z]) BỊ QUÁ TẢI$",
-        "ja": r"^リンク([A-Z])が過負荷$",
-        "zh-CN": r"^链路([A-Z])过载$",
-        "hi": r"^लिंक ([A-Z]) ओवरलोड है$",
-        "ko": r"^링크 ([A-Z]) 과부하$",
+        "vi": r"^LIÊN KẾT ([A-Z]) BỊ QUÁ TẢI[.!]?$",
+        "ja": r"^リンク([A-Z])が過負荷[。.]?$",
+        "zh-CN": r"^链路([A-Z])过载[。.]?$",
+        "hi": r"^लिंक ([A-Z]) ओवरलोड है[।.]?$",
+        "ko": r"^링크 ([A-Z]) 과부하[.!]?$",
     }
     match = re.fullmatch(paradox_patterns.get(locale, r"(?!)"), first, flags=re.IGNORECASE)
     if match:
