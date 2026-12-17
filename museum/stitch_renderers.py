@@ -2259,7 +2259,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                            phone_mode: bool = False, _locale: str | None = None):
     """Render the Discord-native adaptation of the matching ASTRIX Stitch screen.
 
-    The paired desktop/phone HTML files under ASTRIX_STITCH_UI/activities are
+    The paired desktop/phone HTML files under ASTRIX_STITCH_UI/arcade are
     the source specifications. Discord uses native buttons/selects for actions
     and this renderer for the corresponding visual screen.
     """
