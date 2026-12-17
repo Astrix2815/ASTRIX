@@ -1157,6 +1157,19 @@ class ActivitiesHub(discord.ui.View):
             await self.cog.open_intro(interaction, key)
         return callback
 
+    async def on_error(self, interaction, error, item):
+        message = ui_text(
+            self.language,
+            "This Arcade screen hit an error. Please return to the hub and try again.",
+        )
+        try:
+            if interaction.response.is_done():
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
+
     async def on_timeout(self):
         for item in self.children:
             item.disabled = True
@@ -1215,6 +1228,19 @@ class ActivityIntroView(discord.ui.View):
         self.transitioning = True
         self.stop()
         await self.cog.open_hub(interaction)
+
+    async def on_error(self, interaction, error, item):
+        message = ui_text(
+            self.language,
+            "This Arcade screen hit an error. Please return to the hub and try again.",
+        )
+        try:
+            if interaction.response.is_done():
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
 
     async def on_timeout(self):
         for item in self.children:
@@ -1287,6 +1313,19 @@ class ActivityDifficultyView(discord.ui.View):
         self.transitioning = True
         self.stop()
         await self.cog.open_hub(interaction)
+
+    async def on_error(self, interaction, error, item):
+        message = ui_text(
+            self.language,
+            "This Arcade screen hit an error. Please return to the hub and try again.",
+        )
+        try:
+            if interaction.response.is_done():
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
 
     async def on_timeout(self):
         for item in self.children:
@@ -1574,6 +1613,23 @@ class ActivityResultView(discord.ui.View):
         self.transitioning = True
         self.stop()
         await self.cog.open_hub(interaction)
+
+    async def on_error(self, interaction, error, item):
+        try:
+            await self.cog.record_activity_error(self.owner_id, self.key)
+        except Exception:
+            pass
+        message = ui_text(
+            self.language,
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+        )
+        try:
+            if interaction.response.is_done():
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
 
     async def on_timeout(self):
         for item in self.children:
