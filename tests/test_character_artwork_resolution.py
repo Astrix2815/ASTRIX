@@ -87,6 +87,15 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
     resolved = catalog.find_local_character_art("Furina", {"game": "HSR"})
     self.assertEqual(resolved, gi_path)
 
+  def test_missing_roster_game_is_inferred_from_unique_character_directory(self):
+    gi_dir = os.path.join(self.temp_dir.name, "gi", "character")
+    os.makedirs(gi_dir, exist_ok=True)
+    with open(os.path.join(gi_dir, "Furina.png"), "wb") as image:
+      image.write(b"test-image")
+    catalog._IMG_INDEX_CACHE = None
+
+    self.assertEqual(catalog.infer_character_game("Furina"), "GI")
+
   def test_cross_game_art_fallback_refuses_ambiguous_duplicate_names(self):
     gi_dir = os.path.join(self.temp_dir.name, "gi", "character")
     zzz_dir = os.path.join(self.temp_dir.name, "zzz", "character")
