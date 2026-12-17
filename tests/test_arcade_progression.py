@@ -38,6 +38,19 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertIn("arcade_1000_ap", player["achievements"])
         self.assertIn("arcade_50_wins", player["achievements"])
 
+    def test_extended_achievement_ladder_tracks_mastery_and_long_term_play(self):
+        player = {}
+        for _ in range(100):
+            arcade.record_arcade_result(player, "memory", 10, True)
+        self.assertIn("arcade_memory_master", player["achievements"])
+        self.assertIn("arcade_memory_legend", player["achievements"])
+        self.assertIn("arcade_100_wins", player["achievements"])
+        self.assertIn("arcade_1000_ap", player["achievements"])
+        for _ in range(150):
+            arcade.record_arcade_result(player, "cipher", 10, True)
+        self.assertIn("arcade_250_wins", player["achievements"])
+        self.assertIn("arcade_cipher_legend", player["achievements"])
+
     def test_lifetime_only_ap_cannot_be_spent(self):
         player = {"astral_activity_points": 9999, "astral_activity_spendable_ap": 0}
         result = arcade.exchange_ap(player, "shards", 1, "2026-W50")
