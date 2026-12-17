@@ -2797,11 +2797,14 @@ class MuseumView(discord.ui.View):
     if upgrade_toggle_btn is not None:
       upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
     clear_filters_btn.callback = clear_filters
-    for item in (
-        search_btn, prev_btn, page_btn, next_btn, clear_filters_btn,
-        progression_btn, refresh_btn, auto_btn, curate_toggle_btn,
-        upgrade_toggle_btn,
-    ):
+    gallery_buttons = (search_btn, prev_btn, next_btn, clear_filters_btn,
+                       progression_btn, refresh_btn, auto_btn, curate_toggle_btn,
+                       upgrade_toggle_btn)
+    if not self.phone_mode:
+      gallery_buttons = (search_btn, prev_btn, page_btn, next_btn, clear_filters_btn,
+                         progression_btn, refresh_btn, auto_btn, curate_toggle_btn,
+                         upgrade_toggle_btn)
+    for item in gallery_buttons:
       if item is not None:
         self.add_item(item)
 
@@ -3075,6 +3078,10 @@ class InventoryView(discord.ui.View):
           discord.SelectOption(label="Sort: A–Z", value="sort:az", emoji="🔤"),
           discord.SelectOption(label="Sort: Z–A", value="sort:za", emoji="🔠"),
       ])
+      if self.search_query:
+        combined_options.append(discord.SelectOption(
+            label="Clear Search", value="clear:search", emoji="✖",
+        ))
       combined_select = discord.ui.Select(
           placeholder=ui_text(_view_locale(self), "Choose inventory category..."),
           min_values=1,
@@ -3092,6 +3099,8 @@ class InventoryView(discord.ui.View):
           self.category = value
         elif kind == "sort" and value in {"az", "za"}:
           self.sort_order = value
+        elif kind == "clear" and value == "search":
+          self.search_query = ""
         self.page = 0
         self._rebuild_controls()
         await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
@@ -3207,7 +3216,10 @@ class InventoryView(discord.ui.View):
     clear_btn.callback = _on_clear
     prev_btn.callback = lambda i: _on_page(i, -1)
     next_btn.callback = lambda i: _on_page(i, 1)
-    for item in (search_btn, clear_btn, prev_btn, next_btn):
+    action_buttons = (search_btn, prev_btn, next_btn)
+    if not self.phone_mode:
+      action_buttons = (search_btn, clear_btn, prev_btn, next_btn)
+    for item in action_buttons:
       self.add_item(item)
 
   async def on_timeout(self):
