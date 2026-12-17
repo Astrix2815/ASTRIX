@@ -4731,7 +4731,7 @@ class MuseumShopView(discord.ui.View):
           ),
           emoji="🔁",
           disabled=not owned,
-          row=1,
+          row=2 if self.phone_mode else 1,
       )
       toggle_btn.callback = self._on_toggle
       self.add_item(toggle_btn)
@@ -4742,7 +4742,7 @@ class MuseumShopView(discord.ui.View):
           style=discord.ButtonStyle.danger,
           emoji="🏮",
           disabled=cons_cnt <= 0,
-          row=1,
+          row=2 if self.phone_mode else 1,
       )
       use_btn.callback = self._on_use
       self.add_item(use_btn)
@@ -4772,7 +4772,7 @@ class MuseumShopView(discord.ui.View):
           ),
           emoji=item_cfg.get("emoji"),
           disabled=not is_owned,
-          row=2,
+          row=3 if self.phone_mode else 2,
       )
       control.callback = lambda interaction, target=item_id: self._toggle_item(
           interaction, target
@@ -8140,6 +8140,7 @@ class MuseumHubView(discord.ui.View):
           target_view = AchievementsView(
               int(self.uid), player.get("achievements", []),
               player.get("equipped_title"),
+              phone_mode=bool(player.get("phone_mode")),
           )
           embed = target_view.build_embed()
 
