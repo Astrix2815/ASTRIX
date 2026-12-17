@@ -3190,7 +3190,7 @@ class AstralActivities(commands.Cog):
         return snapshot
 
     def _activity_file(self, game, difficulty, mode, title, subtitle, prompt, detail, metrics, phone_mode, language):
-        """Render synchronously for the unchanged solo Raid UI."""
+        """Render the current PC/Phone Arcade screen as a Discord image attachment."""
         try:
             from museum.stitch_renderers import render_activity_banner
             image = render_activity_banner(
@@ -3207,7 +3207,7 @@ class AstralActivities(commands.Cog):
             return None
 
     async def _activity_file_async(self, game, difficulty, mode, title, subtitle, prompt, detail, metrics, phone_mode, language):
-        """Render non-Raid banners outside the event loop."""
+        """Render Arcade banners outside the event loop."""
         return await asyncio.to_thread(
             self._activity_file, game, difficulty, mode, title, subtitle,
             prompt, detail, metrics, phone_mode, language,
