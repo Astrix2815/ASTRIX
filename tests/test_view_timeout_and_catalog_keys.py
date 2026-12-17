@@ -42,13 +42,15 @@ class ActivitiesSessionReliabilityTests(unittest.TestCase):
   def test_activity_views_have_human_friendly_session_windows(self):
     source = (ROOT / "museum" / "activities.py").read_text(encoding="utf-8")
     expected = {
-      "ActivitiesHub": 1800,
-      "ActivityIntroView": 900,
-      "ActivityDifficultyView": 900,
-      "ActivityGameView": 600,
-      "ActivityResultView": 900,
-      "RaidBattleView": 900,
-      "MemoryReadyView": 300,
+      "ActivitiesHub": 7200,
+      "ActivityIntroView": 3600,
+      "ActivityDifficultyView": 3600,
+      "ActivityAnswerModal": 900,
+      "ActivityGameView": 1800,
+      "ActivityResultView": 3600,
+      "RaidAnswerModal": 900,
+      "RaidBattleView": 3600,
+      "MemoryReadyView": 900,
     }
     for class_name, seconds in expected.items():
       with self.subTest(view=class_name):
