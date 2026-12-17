@@ -37894,3 +37894,14 @@ _UPGRADE_CENTER_PHRASES = {
 for _locale, _phrases in _UPGRADE_CENTER_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+
+
+# The final state label is localized separately from priced upgrade actions.
+for _locale, _translation in {
+    "vi": "Khai quật · TỐI ĐA",
+    "ja": "発掘 · 最大",
+    "zh-CN": "挖掘 · 已满级",
+    "hi": "खुदाई · अधिकतम",
+    "ko": "발굴 · 최대",
+}.items():
+    PHRASES.setdefault(_locale, {})["Excavation · MAX"] = _translation
