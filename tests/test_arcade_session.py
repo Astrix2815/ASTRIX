@@ -1,0 +1,143 @@
+"""Tests for the Discord-independent ASTRAL ARCADE session engine."""
+import unittest
+
+from museum.arcade_session import (
+    DIFFICULTY_ENCOUNTERS,
+    ArcadeSession,
+    build_session,
+    encounter_count,
+    generate_fracture_encounter,
+    generate_paradox_encounter,
+    normalize_difficulty,
+)
+
+
+class ArcadeDifficultyTests(unittest.TestCase):
+    def test_six_tiers_have_progressively_larger_sessions(self):
+        self.assertEqual(
+            [encounter_count(tier) for tier in DIFFICULTY_ENCOUNTERS],
+            [3, 4, 5, 6, 7, 8],
+        )
+
+    def test_legacy_difficulty_values_remain_compatible(self):
+        self.assertEqual(normalize_difficulty("easy"), "initiate")
+        self.assertEqual(normalize_difficulty("medium"), "adept")
+        self.assertEqual(normalize_difficulty("hard"), "expert")
+        self.assertEqual(normalize_difficulty("impossible"), "impossible")
+        self.assertEqual(normalize_difficulty("unknown"), "adept")
+
+
+class ArcadePuzzleValidationTests(unittest.TestCase):
+    def test_paradox_has_exactly_one_contradictory_record(self):
+        for seed in range(250):
+            encounter = generate_paradox_encounter(seed, seed % 8)
+            encounter.validate()
+            self.assertEqual(len(encounter.options), 4)
+            self.assertEqual(
+                sum(option == encounter.answer for option in encounter.options),
+                1,
+            )
+            true_pairs = encounter.metadata["verified_pairs"]
+            for left, right in true_pairs:
+                self.assertNotEqual(
+                    encounter.answer,
+                    f"{left} occurred before {right}",
+                )
+            self.assertIn(
+                encounter.answer,
+                (
+                    f"{right} occurred before {left}"
+                    for left, right in true_pairs[:1]
+                ),
+            )
+
+    def test_fracture_has_exactly_one_overloaded_link(self):
+        for seed in range(250):
+            encounter = generate_fracture_encounter(seed, seed % 8)
+            encounter.validate()
+            capacity = encounter.metadata["capacity"]
+            loads = encounter.metadata["loads"]
+            self.assertEqual(sum(value > capacity for value in loads), 1)
+            self.assertEqual(len(encounter.options), 4)
+            self.assertEqual(
+                sum(option == encounter.answer for option in encounter.options),
+                1,
+            )
+
+    def test_seeded_generation_is_reproducible(self):
+        self.assertEqual(
+            generate_paradox_encounter("stable", 2),
+            generate_paradox_encounter("stable", 2),
+        )
+        self.assertEqual(
+            generate_fracture_encounter("stable", 2),
+            generate_fracture_encounter("stable", 2),
+        )
+
+
+class ArcadeSessionStateTests(unittest.TestCase):
+    def test_session_requires_the_correct_encounter_count(self):
+        encounters = tuple(generate_paradox_encounter("count", i) for i in range(3))
+        ArcadeSession("paradox", "initiate", "count", encounters)
+        with self.assertRaises(ValueError):
+            ArcadeSession("paradox", "adept", "count", encounters)
+
+    def test_wrong_answer_does_not_advance_and_correct_answer_does(self):
+        session = build_session("paradox", "initiate", "progress")
+        first = session.current
+        wrong = next(option for option in first.options if option != first.answer)
+        result = session.submit(wrong)
+        self.assertFalse(result["correct"])
+        self.assertEqual(session.current_index, 0)
+        self.assertEqual(session.wrong_answers, 1)
+
+        result = session.submit(first.answer)
+        self.assertTrue(result["correct"])
+        self.assertEqual(session.current_index, 1)
+        self.assertFalse(session.finished)
+
+    def test_hint_tiers_are_once_per_encounter_not_once_per_session(self):
+        session = build_session("fracture", "initiate", "hints")
+        first = session.use_hint("observation")
+        self.assertTrue(first["accepted"])
+        self.assertEqual(session.use_hint("observation")["reason"], "hint_already_used")
+        session.submit(session.current.answer)
+        second = session.use_hint("observation")
+        self.assertTrue(second["accepted"])
+        self.assertEqual(session.summary()["hints_used"], 2)
+
+    def test_final_correct_answer_finishes_session_and_locks_further_input(self):
+        session = build_session("paradox", "initiate", "finish")
+        for _ in range(3):
+            self.assertIsNotNone(session.current)
+            session.submit(session.current.answer)
+        self.assertTrue(session.finished)
+        self.assertIsNone(session.current)
+        self.assertEqual(
+            session.submit("anything")["reason"],
+            "session_finished",
+        )
+
+    def test_legacy_cipher_and_raid_generators_are_adapted(self):
+        def generator(language, difficulty):
+            return (
+                f"Decode this {difficulty} signal",
+                "NOVA",
+                ["NOVA", "LUNA", "ORBIT", "VEGA"],
+                "NOVA is the validated signal.",
+            )
+
+        for game in ("cipher", "raid"):
+            session = build_session(
+                game,
+                "master",
+                f"{game}-seed",
+                legacy_generators={game: generator},
+            )
+            self.assertEqual(len(session.encounters), 6)
+            self.assertTrue(all(item.game == game for item in session.encounters))
+            self.assertTrue(all(item.answer in item.options for item in session.encounters))
+
+
+if __name__ == "__main__":
+    unittest.main()
