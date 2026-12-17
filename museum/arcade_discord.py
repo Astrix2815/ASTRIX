@@ -565,6 +565,17 @@ class ArcadeSessionView(discord.ui.View):
             if result.get("finished"):
                 await self._finish(interaction)
                 return
+            self.selected_option_index = None
+            self.pinned_indices = []
+            self.fracture_selected_index = None
+            self.fracture_connected = set()
+            self.fracture_isolated_index = None
+            self.fracture_angles = list(
+                self.session.current.metadata.get("initial_angles", [])
+                if self.session.current is not None else []
+            )
+            self.fracture_history = []
+            self.fracture_simulation_passed = False
             self._build_controls()
             label = (
                 "CORRECT · NEXT ENCOUNTER"
