@@ -211,6 +211,15 @@ _WORD_LIMIT_TEMPLATES = {
     },
 }
 
+
+_CIPHER_FIRST_LINE_COPY = {
+    "vi": "Dòng đầu tiên chỉ được chứa chính xác cụm từ lưu trữ đã giải mã.",
+    "ja": "1行目には復号したアーカイブの語句のみを正確に記入してください。",
+    "zh-CN": "第一行只能填写准确解出的档案短语。",
+    "hi": "पहली पंक्ति में केवल सटीक डिकोड किया गया संग्रह-वाक्यांश लिखें।",
+    "ko": "첫 번째 줄에는 정확히 해독한 보관 문구만 입력하세요.",
+}
+
 _COUNT_TEMPLATES = {
     "vi": "{events} sự kiện · {links} liên kết đã xác minh",
     "ja": "{events}件のイベント · 検証済みリンク {links} 件",
@@ -292,6 +301,9 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     source = str(value or "")
     if locale == "en":
         return source
+    cipher_first_line = _CIPHER_FIRST_LINE_COPY.get(locale)
+    if cipher_first_line:
+        source = source.replace("First line must contain only the exact decoded archive phrase.", cipher_first_line)
     word_templates = _WORD_LIMIT_TEMPLATES.get(locale)
     if word_templates:
         source = re.sub(
