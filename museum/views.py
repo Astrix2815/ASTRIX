@@ -2215,6 +2215,7 @@ class MuseumUpgradeConfirmView(AstrixView):
       return False
 
   @discord.ui.button(label="Cancel", emoji="✖️", style=discord.ButtonStyle.secondary)
+  @single_flight_view_callback
   async def cancel_upgrade(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self.interaction_check(interaction):
       return
