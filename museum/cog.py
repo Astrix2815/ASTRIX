@@ -5430,12 +5430,14 @@ class BondArchiveView(discord.ui.View):
     self.pages = []
     self.selected_entry = None
     self._filter_entries()
-    self.previous_button = discord.ui.Button(label="Previous", emoji="◀️",
+    self.previous_button = discord.ui.Button(label=None, emoji="◀️",
         style=discord.ButtonStyle.secondary, row=0, disabled=True)
+    self.previous_button._astrix_icon_only = True
     self.page_button = discord.ui.Button(label="1 / 1",
         style=discord.ButtonStyle.secondary, row=0, disabled=True)
-    self.next_button = discord.ui.Button(label="Next", emoji="▶️",
+    self.next_button = discord.ui.Button(label=None, emoji="▶️",
         style=discord.ButtonStyle.primary, row=0, disabled=True)
+    self.next_button._astrix_icon_only = True
     self.close_button = discord.ui.Button(label="Close", emoji="✖️",
         style=discord.ButtonStyle.danger, row=1 if self.phone_mode else 0)
     self.search_button = discord.ui.Button(

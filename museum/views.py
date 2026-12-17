@@ -2590,17 +2590,19 @@ class MuseumView(discord.ui.View):
         label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=2
     )
     prev_btn = discord.ui.Button(
-        label="Previous", emoji="◀", style=discord.ButtonStyle.secondary,
+        label=None, emoji="◀", style=discord.ButtonStyle.secondary,
         row=2, disabled=self.page <= 0,
     )
+    prev_btn._astrix_icon_only = True
     page_btn = discord.ui.Button(
         label=f"{self.page + 1}/{pages}", style=discord.ButtonStyle.secondary,
         row=2, disabled=True,
     )
     next_btn = discord.ui.Button(
-        label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
+        label=None, emoji="▶", style=discord.ButtonStyle.secondary,
         row=2, disabled=self.page >= pages - 1,
     )
+    next_btn._astrix_icon_only = True
     clear_filters_btn = discord.ui.Button(
         label=ui_text(self.language, "Reset"), emoji="🔄", style=discord.ButtonStyle.secondary,
         row=3 if self.phone_mode else 2,
@@ -3186,13 +3188,15 @@ class InventoryView(discord.ui.View):
         row=2, disabled=not self.search_query,
     )
     prev_btn = discord.ui.Button(
-        label="Prev", emoji="◀", style=discord.ButtonStyle.secondary,
+        label=None, emoji="◀", style=discord.ButtonStyle.secondary,
         row=2, disabled=self.page <= 0,
     )
+    prev_btn._astrix_icon_only = True
     next_btn = discord.ui.Button(
-        label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
+        label=None, emoji="▶", style=discord.ButtonStyle.secondary,
         row=2, disabled=self.page >= pages - 1,
     )
+    next_btn._astrix_icon_only = True
 
     async def _on_search(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -5646,19 +5650,21 @@ class MuseumIndexView(discord.ui.View):
       self.add_item(entry_select)
 
     prev_btn = discord.ui.Button(
-        label="Prev",
+        label=None,
         emoji="◀️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page <= 0),
         row=4,
     )
+    prev_btn._astrix_icon_only = True
     next_btn = discord.ui.Button(
-        label="Next",
+        label=None,
         emoji="▶️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page >= total_pages - 1),
         row=4,
     )
+    next_btn._astrix_icon_only = True
     search_btn = discord.ui.Button(
         label="Name",
         emoji="🔎",
@@ -5864,13 +5870,15 @@ class AchievementsView(discord.ui.View):
         for action in row
     }
     self.prev_button = discord.ui.Button(
-        label="Previous", emoji="◀", style=discord.ButtonStyle.secondary,
+        label=None, emoji="◀", style=discord.ButtonStyle.secondary,
         row=action_rows["previous"], disabled=True,
     )
+    self.prev_button._astrix_icon_only = True
     self.next_button = discord.ui.Button(
-        label="Next", emoji="▶", style=discord.ButtonStyle.primary,
+        label=None, emoji="▶", style=discord.ButtonStyle.primary,
         row=action_rows["next"], disabled=self.total_pages <= 1,
     )
+    self.next_button._astrix_icon_only = True
     self.prev_button.callback = self._on_prev
     self.next_button.callback = self._on_next
     self.add_item(self.prev_button)
@@ -7187,19 +7195,21 @@ class UnlockedCollectionView(discord.ui.View):
 
     # Row 3: Navigation & Detail controls
     prev_btn = discord.ui.Button(
-        label="Prev",
+        label=None,
         emoji="◀️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page <= 0),
         row=4,
     )
+    prev_btn._astrix_icon_only = True
     next_btn = discord.ui.Button(
-        label="Next",
+        label=None,
         emoji="▶️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page >= total_pages - 1),
         row=4,
     )
+    next_btn._astrix_icon_only = True
     search_btn = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=4)
     detail_btn = discord.ui.Button(
         label="Hide Detail" if self.show_detail else "Detail",

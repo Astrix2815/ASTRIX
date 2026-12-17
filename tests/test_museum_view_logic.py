@@ -294,7 +294,11 @@ class MuseumViewFilteringTests(unittest.TestCase):
         if isinstance(item, discord.ui.Button)
     }
     self.assertEqual(phone_gallery_buttons["Search"].row, 2)
-    self.assertEqual(phone_gallery_buttons["Next"].row, 2)
+    phone_next = next(
+        item for item in phone_gallery.children
+        if isinstance(item, discord.ui.Button) and str(item.emoji).rstrip("\ufe0f") == "▶"
+    )
+    self.assertEqual(phone_next.row, 2)
     self.assertEqual(phone_gallery_buttons["Reset"].row, 3)
     self.assertEqual(phone_gallery_buttons["Upgrades"].row, 3)
     self.assertEqual(phone_gallery_buttons["Refresh"].row, 4)
@@ -505,7 +509,10 @@ class PhoneCatalogActionLayoutTests(unittest.TestCase):
   def test_phone_index_keeps_three_primary_actions_and_moves_reset_to_filter_menu(self):
     view = MuseumIndexView(self.FakeCog(True), 123)
     buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
-    self.assertEqual([item.label for item in buttons], ["Prev", "Next", "Name"])
+    self.assertEqual(
+        [(item.label, str(item.emoji)) for item in buttons],
+        [(None, "◀️"), (None, "▶️"), ("Name", "🔎")],
+    )
     self.assertEqual({item.row for item in buttons}, {4})
     tier_select = next(item for item in view.children if isinstance(item, discord.ui.Select) and item.row == 2)
     self.assertIn("__RESET__", {option.value for option in tier_select.options})
@@ -521,7 +528,10 @@ class PhoneCatalogActionLayoutTests(unittest.TestCase):
         entries=[], unlocked_chars=[], unlocked_arms=[], fragments={},
     )
     buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
-    self.assertEqual([item.label for item in buttons], ["Prev", "Next", "Search"])
+    self.assertEqual(
+        [(item.label, str(item.emoji)) for item in buttons],
+        [(None, "◀️"), (None, "▶️"), ("Search", "🔎")],
+    )
     self.assertEqual({item.row for item in buttons}, {4})
     status_select = next(item for item in view.children if isinstance(item, discord.ui.Select) and item.row == 1)
     self.assertIn("__RESET__", {option.value for option in status_select.options})
@@ -529,6 +539,27 @@ class PhoneCatalogActionLayoutTests(unittest.TestCase):
     self.assertLessEqual(len(rows), 5)
     for row in rows:
       self.assertLessEqual(sum(item.row == row for item in view.children), 5)
+
+  def test_catalog_and_achievement_page_arrows_are_icon_only(self):
+    from types import SimpleNamespace
+    views = [
+        MuseumIndexView(self.FakeCog(False), 123),
+        UnlockedCollectionView(
+            self.FakeCog(False), 123, SimpleNamespace(id=123, display_name="Tester"),
+            entries=[], unlocked_chars=[], unlocked_arms=[], fragments={},
+        ),
+    ]
+    views.append(AchievementsView(123, [], None, phone_mode=False))
+    views.append(AchievementsView(123, [], None, phone_mode=True))
+    for view in views:
+      arrows = [
+          item for item in view.children
+          if isinstance(item, discord.ui.Button)
+          and str(item.emoji) in {"◀", "▶", "◀️", "▶️"}
+      ]
+      self.assertEqual(len(arrows), 2)
+      self.assertTrue(all(item.label is None for item in arrows))
+      self.assertTrue(all(item._astrix_icon_only for item in arrows))
 
   def test_pc_catalogs_keep_explicit_detail_and_reset_buttons(self):
     from types import SimpleNamespace
@@ -538,7 +569,10 @@ class PhoneCatalogActionLayoutTests(unittest.TestCase):
         entries=[], unlocked_chars=[], unlocked_arms=[], fragments={},
     )
     for view in (index, unlock):
-      labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+      labels = {
+        item.label for item in view.children
+        if isinstance(item, discord.ui.Button) and item.label is not None
+    }
       self.assertTrue(any("Detail" in label for label in labels))
       self.assertIn("Clear Filters", labels)
       self.assertEqual(sum(isinstance(item, discord.ui.Button) and item.row == 4 for item in view.children), 5)
@@ -597,7 +631,10 @@ class PhoneInventoryMuseumActionTests(unittest.TestCase):
     view.search_query = "test"
     view._rebuild_controls()
     buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
-    self.assertEqual([item.label for item in buttons], ["Search", "Prev", "Next"])
+    self.assertEqual(
+        [(item.label, str(item.emoji)) for item in buttons],
+        [("Search", "🔎"), (None, "◀"), (None, "▶")],
+    )
     selector = next(item for item in view.children if isinstance(item, discord.ui.Select))
     self.assertIn("clear:search", {option.value for option in selector.options})
 
@@ -612,7 +649,15 @@ class PhoneInventoryMuseumActionTests(unittest.TestCase):
     view._rebuild_controls()
     labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
     self.assertIn("Clear Search", labels)
-    self.assertEqual(len(labels), 4)
+    self.assertEqual(len(labels), 3)
+    self.assertIn(None, labels)
+    self.assertEqual(
+        sum(
+            isinstance(item, discord.ui.Button) and str(item.emoji).rstrip("\ufe0f") in {"◀", "▶"}
+            for item in view.children
+        ),
+        2,
+    )
 
   def test_phone_museum_removes_redundant_page_button(self):
     class FakeCog:
@@ -622,7 +667,10 @@ class PhoneInventoryMuseumActionTests(unittest.TestCase):
               "owned_items": [], "item_toggles": {}, "coins": 0}
     view = MuseumView(FakeCog(), 123, player, display_name="Tester")
     row_two = [item for item in view.children if isinstance(item, discord.ui.Button) and item.row == 2]
-    self.assertEqual({item.label for item in row_two}, {"Search", "Previous", "Next"})
+    self.assertEqual(
+        {(item.label, str(item.emoji)) for item in row_two},
+        {("Search", "🔎"), (None, "◀"), (None, "▶")},
+    )
     self.assertFalse(any(item.label == "1/1" for item in view.children if isinstance(item, discord.ui.Button)))
 
   def test_pc_museum_keeps_page_button(self):
