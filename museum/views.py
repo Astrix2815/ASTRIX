@@ -1775,12 +1775,12 @@ def build_upgrade_confirmation_embed(
   embed.add_field(
       name=ui_text(locale, "Upgrade Cost"),
       value=f"🪙 **{int(cost):,} Coins**",
-      inline=True,
+      inline=False,
   )
   embed.add_field(
       name=ui_text(locale, "Balance After"),
       value=f"**{max(0, int(balance) - int(cost)):,} Coins**",
-      inline=True,
+      inline=False,
   )
   embed.add_field(
       name=ui_text(locale, "Upgrade Benefit"),
@@ -2488,6 +2488,17 @@ class MuseumView(discord.ui.View):
             value="curate",
             emoji="✨",
         ))
+      has_active_filters = (
+          self.category_filter != "All"
+          or self.sort_order != "az"
+          or bool(self.search_query)
+      )
+      if has_active_filters:
+        more_options.append(discord.SelectOption(
+            label=ui_text(self.language, "Reset filters"),
+            value="reset_filters",
+            emoji="↺",
+        ))
       more_options.append(discord.SelectOption(
           label=ui_text(self.language, "Refresh"),
           value="refresh",
@@ -2639,6 +2650,8 @@ class MuseumView(discord.ui.View):
         await toggle_automation(interaction, "auto_curate")
       elif action == "toggle_auto_upgrade" and auto_upgrade_owned:
         await toggle_automation(interaction, "auto_upgrade")
+      elif action == "reset_filters":
+        await clear_filters(interaction)
       else:
         await refresh(interaction)
 
@@ -2690,9 +2703,12 @@ class MuseumView(discord.ui.View):
     curate_toggle_btn.callback = lambda i: toggle_automation(i, "auto_curate")
     upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
     clear_filters_btn.callback = clear_filters
-    for item in (
+    navigation_controls = (
+        search_btn, prev_btn, page_btn, next_btn,
+    ) if self.phone_mode else (
         search_btn, prev_btn, page_btn, next_btn, clear_filters_btn,
-    ):
+    )
+    for item in navigation_controls:
       self.add_item(item)
     if self.phone_mode:
       for item in (upgrade_btn, excavation_upgrade_btn, more_actions_select):
