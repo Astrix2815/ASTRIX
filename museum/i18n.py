@@ -10242,6 +10242,9 @@ for _locale, _message in _SINGLE_FLIGHT_COPY.items():
 
 _ACTIVITY_STATUS_COPY = {
     "vi": {
+        "Coordination is already prepared for this turn.": "Đã chuẩn bị phối hợp cho lượt này.",
+        "COORDINATION READY": "ĐÃ SẴN SÀNG PHỐI HỢP",
+
         "Key Lab": "Phòng khóa",
         "Frequency": "Tần suất",
         "Pattern": "Mẫu ký tự",
@@ -10272,6 +10275,9 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "Thử thách này đã kết thúc.",
     },
     "ja": {
+        "Coordination is already prepared for this turn.": "このターンの連携はすでに準備済みです。",
+        "COORDINATION READY": "連携準備完了",
+
         "Key Lab": "キーラボ",
         "Frequency": "頻度",
         "Pattern": "パターン",
@@ -10302,6 +10308,9 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "このチャレンジは終了しました。",
     },
     "zh-CN": {
+        "Coordination is already prepared for this turn.": "本回合的协同已准备就绪。",
+        "COORDINATION READY": "协同准备就绪",
+
         "Key Lab": "密钥实验室",
         "Frequency": "频率",
         "Pattern": "模式",
@@ -10332,6 +10341,9 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "此挑战已结束。",
     },
     "hi": {
+        "Coordination is already prepared for this turn.": "इस टर्न के लिए समन्वय पहले से तैयार है।",
+        "COORDINATION READY": "समन्वय तैयार",
+
         "Key Lab": "की लैब",
         "Frequency": "आवृत्ति",
         "Pattern": "पैटर्न",
@@ -10362,6 +10374,9 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
     },
     "ko": {
+        "Coordination is already prepared for this turn.": "이번 턴의 협동은 이미 준비되었습니다.",
+        "COORDINATION READY": "협동 준비 완료",
+
         "Key Lab": "키 연구실",
         "Frequency": "빈도",
         "Pattern": "패턴",
