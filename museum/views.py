@@ -2251,8 +2251,10 @@ class MuseumView(discord.ui.View):
         label="Curate Now", emoji="✨", style=discord.ButtonStyle.success,
         disabled=not curate_active, row=3
     )
+    upgrade_cost = int(self.player.get("museum_lv", 1) or 1) * 1000
     upgrade_btn = discord.ui.Button(
-        label="Upgrade Museum", emoji="⬆️", style=discord.ButtonStyle.primary, row=3
+        label=f"Upgrade · {upgrade_cost:,} Coins", emoji="⬆️", style=discord.ButtonStyle.primary, row=3,
+        disabled=int(self.player.get("museum_lv", 1) or 1) >= 100,
     )
     refresh_btn = discord.ui.Button(
         label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=3
