@@ -539,6 +539,13 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     encounter,
                 )
 
+    def test_raid_question_seeds_cover_multiple_doctrine_families(self):
+        doctrines = {
+            generate_raid_encounter(seed, seed % 8, "expert").metadata["doctrine"]
+            for seed in range(100)
+        }
+        self.assertGreaterEqual(len(doctrines), 3)
+
     def test_raid_has_a_solvable_three_intent_cycle(self):
         for tier in DIFFICULTY_ENCOUNTERS:
             for seed in range(100):
