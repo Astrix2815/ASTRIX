@@ -5420,14 +5420,14 @@ class MuseumIndexView(discord.ui.View):
     metrics = [f"CATALOG  {len(self._category_items())}", f"RESULTS  {len(items)}",
                f"GAME  {self.game_filter}", f"RARITY  {self.tier_filter}"]
     self.language = _saved_locale(self.cog, self.uid)
-    cache_key = (self.language, self.cat_key, self.game_filter, self.tier_filter, self.search_query,
+    cache_key = (self.language, self.phone_mode, self.cat_key, self.game_filter, self.tier_filter, self.search_query,
                  self.page, tuple(str(item.get("name") or "") for item in chunk))
     cached = self._grid_cache.get(cache_key)
     if cached is not None:
       return discord.File(io.BytesIO(cached), filename="astrix_index_codex.jpg")
     image = _stitch_renderers.render_index_grid(
         chunk, tab_label.upper(), metrics, self.page, total_pages,
-        self._resolve_index_art, _locale=self.language)
+        self._resolve_index_art, phone_mode=self.phone_mode, _locale=self.language)
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=96, optimize=True, subsampling=0)
     payload = buffer.getvalue()
@@ -6967,7 +6967,7 @@ class UnlockedCollectionView(discord.ui.View):
         local_path, _ = self._resolve_entry_image(item)
         return local_path if local_path and os.path.isfile(local_path) else None
       detail_image = _stitch_renderers.render_index_detail_banner(
-          detail_item, detail_resolver=_resolve_unlock_detail_art, _locale=self.language
+          detail_item, detail_resolver=_resolve_unlock_detail_art, phone_mode=self.phone_mode, _locale=self.language
       )
       buffer = io.BytesIO()
       detail_image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
@@ -7111,7 +7111,7 @@ class RestorationProgressView(UnlockedCollectionView):
         return local_path if local_path and os.path.isfile(local_path) else None
 
       detail_image = _stitch_renderers.render_index_detail_banner(
-          detail_item, detail_resolver=resolve_detail_art, _locale=self.language
+          detail_item, detail_resolver=resolve_detail_art, phone_mode=self.phone_mode, _locale=self.language
       )
       buffer = io.BytesIO()
       detail_image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
