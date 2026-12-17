@@ -2928,11 +2928,24 @@ class AstralActivities(commands.Cog):
             )
             return
 
-        # Prefix command remains a public channel panel; controls are requester-locked.
-        if visual is not None:
-            view.message = await ctx.send(embed=embed, view=view, file=visual)
-        else:
-            view.message = await ctx.send(embed=embed, view=view)
+        # Message commands cannot create ephemeral responses. Deliver the
+        # owner-locked panel by DM so the activity itself remains private.
+        try:
+            if visual is not None:
+                view.message = await ctx.author.send(embed=embed, view=view, file=visual)
+            else:
+                view.message = await ctx.author.send(embed=embed, view=view)
+        except discord.Forbidden:
+            await ctx.send(
+                ui_text(language, "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again."),
+                delete_after=12,
+            )
+            return
+        if ctx.guild is not None:
+            await ctx.send(
+                ui_text(language, "I've sent your private Astral Arcade panel in direct messages."),
+                delete_after=8,
+            )
 
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
     async def activities_admin(self, ctx):
