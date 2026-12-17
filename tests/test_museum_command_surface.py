@@ -189,6 +189,14 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         team = source.split("class SectionedTeamView", 1)[1].split(
             "class _SectionedCatalogSearchModal", 1
         )[0]
+        modal = source.split("class _TeamSlotSectionModal", 1)[1].split(
+            "def build_upgrade_confirmation_embed", 1
+        )[0]
+        self.assertIn(
+            "@single_flight_view_callback",
+            modal.split("async def on_submit", 1)[0][-180:],
+            "Team slot modal must reject duplicate submissions",
+        )
         for method in ("_toggle_auto_equip", "_clear_team"):
             guarded_method = team.split(f"async def {method}", 1)[0]
             self.assertIn(
