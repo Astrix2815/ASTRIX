@@ -223,7 +223,8 @@ class ArcadeSessionView(discord.ui.View):
                 self._add_button("Attack", self._raid_action_callback("attack"), row=1)
                 self._add_button("Defend", self._raid_action_callback("defend"), row=1)
                 self._add_button("Skill", self._raid_action_callback("skill"), row=1)
-                self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
+                if intent == "CHANNEL":
+                    self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
                 self._add_button(
                     "Coordinate",
                     self._raid_coordinate,
@@ -647,7 +648,7 @@ class ArcadeSessionView(discord.ui.View):
         await self._refresh(
             interaction,
             f"{ui_text(self.language, 'Warden Phase')} · "
-            f"{ui_text(self.language, 'Turn')} {self.raid_turn + 1}",
+            f"{ui_text(self.language, 'Phase')} {self.raid_turn + 1}",
         )
 
     def _snapshot_fracture(self):
@@ -841,7 +842,7 @@ class ArcadeSessionView(discord.ui.View):
             order = tr(self.raid_action.title()) if self.raid_action else tr("Unselected")
             return (
                 f"{tr('Warden')}: {max(0, self.raid_boss_hp)} · {tr('Party')}: {max(0, self.raid_player_hp)} · "
-                f"{tr('Energy')}: {self.raid_energy} · {tr('Turn')}: {min(self.raid_turn + 1, 3)}/3 · "
+                f"{tr('Energy')}: {self.raid_energy} · {tr('Phase')}: {min(self.raid_turn + 1, 3)}/3 · "
                 f"{tr('Intent')}: {intent} · {tr('Order')}: {order} · "
                 f"{tr('Coordinate')}: {tr('Ready') if self.raid_coordinate_bonus else tr('Off')}"
             )
