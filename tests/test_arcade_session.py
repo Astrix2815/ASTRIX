@@ -97,12 +97,12 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         incomplete = f"{encounter.answer} because {events[0]} {filler}"
         self.assertFalse(session.submit(incomplete, require_explanation=True)["correct"])
         certificate = "PATH: " + " > ".join(encounter.metadata["proof_path"])
-        complete = f"{encounter.answer} because every adjacent constraint establishes the causal order.\\n{certificate} {filler}"
-        self.assertTrue(session.submit(complete, require_explanation=True)["correct"])
         tampered = certificate.replace(encounter.metadata["proof_path"][0], "E-99")
         self.assertFalse(session.submit(
             f"{encounter.answer}\\n{tampered} {filler}", require_explanation=True
         )["correct"])
+        complete = f"{encounter.answer} because every adjacent constraint establishes the causal order.\\n{certificate} {filler}"
+        self.assertTrue(session.submit(complete, require_explanation=True)["correct"])
 
     def test_impossible_fracture_requires_both_numeric_evidence_values(self):
         encounter = generate_fracture_encounter("complete-fracture-proof", 0, "impossible")
@@ -123,12 +123,12 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             f"{label}={value}" for label, value in sorted(encounter.metadata["proof_loads"].items())
         )
         certificate = f"{audit}\\nOVERLOAD: {letter}"
-        self.assertTrue(session.submit(
-            f"LINK {letter} IS OVERLOADED because load {load} exceeds capacity {limit}.\\n{certificate} {filler}",
-            require_explanation=True,
-        )["correct"])
         self.assertFalse(session.submit(
             f"LINK {letter} IS OVERLOADED.\\nAUDIT: {letter}={load}\\nOVERLOAD: {letter} {filler}",
+            require_explanation=True,
+        )["correct"])
+        self.assertTrue(session.submit(
+            f"LINK {letter} IS OVERLOADED because load {load} exceeds capacity {limit}.\\n{certificate} {filler}",
             require_explanation=True,
         )["correct"])
 
@@ -151,12 +151,12 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             f"DECRYPTION: KEY={key}; SHIFT={shift}; "
             f"INTERMEDIATE={intermediate}; PLAINTEXT={encounter.metadata['plaintext']}"
         )
-        self.assertTrue(session.submit(
-            f"{encounter.answer} because each reversible layer is independently accounted for.\\n{certificate} {filler}",
-            require_explanation=True,
-        )["correct"])
         self.assertFalse(session.submit(
             f"{encounter.answer}\\nDECRYPTION: KEY={key}; SHIFT={shift}; INTERMEDIATE=FAKE; PLAINTEXT={encounter.metadata['plaintext']} {filler}",
+            require_explanation=True,
+        )["correct"])
+        self.assertTrue(session.submit(
+            f"{encounter.answer} because each reversible layer is independently accounted for.\\n{certificate} {filler}",
             require_explanation=True,
         )["correct"])
 
