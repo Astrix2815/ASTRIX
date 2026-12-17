@@ -651,8 +651,9 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(game=game):
                 self.assertTrue(activities._reward_eligible({"played": [], "points": 0}, game))
                 self.assertFalse(activities._reward_eligible({"played": [game], "points": 0}, game))
-                self.assertFalse(activities._reward_eligible({"played": [], "points": 100}, game))
-                self.assertFalse(activities._reward_eligible({"played": [], "points": 120}, game))
+                self.assertTrue(activities._reward_eligible({"played": [], "points": 100}, game))
+                self.assertTrue(activities._reward_eligible({"played": [], "points": 120}, game))
+                self.assertFalse(activities._reward_eligible({"played": [], "points": 400}, game))
 
     async def test_cipher_answer_submission_rechecks_gameplay_category(self):
         class FakeCog:
@@ -733,10 +734,10 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
 class ConstellationMemoryTests(unittest.TestCase):
     def test_all_activities_are_score_only_and_daily_rewards_stay_dig_safe(self):
         self.assertEqual(activities.REWARDS, {
-            "memory": 30, "cipher": 30, "expedition": 20, "raid": 20,
+            "memory": 50, "cipher": 50, "expedition": 50, "raid": 50,
         })
-        self.assertEqual(sum(activities.REWARDS.values()), activities.DAILY_CAP)
-        self.assertEqual(activities.DAILY_CAP, 100)
+        self.assertEqual(sum(activities.REWARDS.values()), activities.DAILY_CAP // 2)
+        self.assertEqual(activities.DAILY_CAP, 400)
         for game in activities.LABELS:
             self.assertEqual(activities._activity_coin_reward(game, True), 0)
             self.assertEqual(activities._activity_coin_reward(game, False), 0)
@@ -746,7 +747,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             with self.subTest(locale=locale):
                 practice = ui_text(locale, "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.")
                 self.assertNotEqual(practice, "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.")
-                protocol = ui_text(locale, "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.")
+                protocol = ui_text(locale, "One reward-eligible attempt per game each day. Daily cap: 400 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.")
                 self.assertNotEqual(protocol, "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.")
 
     def test_help_explains_unlimited_reward_free_practice_in_all_core_locales(self):
@@ -958,10 +959,11 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertNotEqual(help_text(locale, source, ui_text), source)
 
 
-    def test_raid_reward_keeps_total_daily_ceiling_at_one_hundred(self):
-        self.assertEqual(activities.REWARDS["raid"], 20)
-        self.assertEqual(sum(activities.REWARDS.values()), activities.DAILY_CAP)
-        self.assertEqual(activities.DAILY_CAP, 100)
+    def test_raid_reward_keeps_total_daily_ceiling_at_four_hundred(self):
+        self.assertEqual(activities.REWARDS["raid"], 50)
+        self.assertEqual(sum(activities.REWARDS.values()), activities.DAILY_CAP // 2)
+        self.assertEqual(activities._difficulty_reward("raid", "impossible"), 100)
+        self.assertEqual(activities.DAILY_CAP, 400)
         self.assertEqual(activities._activity_coin_reward("raid", True), 0)
         self.assertEqual(activities._activity_coin_reward("raid", False), 0)
 
@@ -1049,11 +1051,11 @@ class ConstellationMemoryTests(unittest.TestCase):
     def test_difficulty_rewards_and_choice_pressure_stay_within_daily_cap(self):
         self.assertEqual(
             [activities._difficulty_reward("memory", tier) for tier in ("easy", "medium", "hard", "impossible")],
-            [15, 23, 30, 30],
+            [25, 38, 50, 100],
         )
         self.assertEqual(
             [activities._difficulty_reward("expedition", tier) for tier in ("easy", "medium", "hard", "impossible")],
-            [10, 15, 20, 20],
+            [25, 38, 50, 100],
         )
         for tier, count in (("easy", 3), ("medium", 4), ("hard", 5)):
             candidates = ["correct", "wrong-1", "wrong-2", "wrong-3", "wrong-4"]
@@ -1067,7 +1069,11 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertEqual(len(four_sector_hard), 4)
         self.assertNotIn("No matching signal", four_sector_hard)
         hard_total = sum(activities._difficulty_reward(key, "hard") for key in activities.LABELS)
-        self.assertEqual(hard_total, activities.DAILY_CAP)
+        self.assertEqual(hard_total, sum(activities.REWARDS.values()))
+        impossible_total = sum(
+            activities._difficulty_reward(key, "impossible") for key in activities.LABELS
+        )
+        self.assertEqual(impossible_total, activities.DAILY_CAP)
 
     def test_selected_difficulty_keeps_all_four_games_answerable(self):
         for difficulty in ("easy", "medium", "hard", "impossible"):
