@@ -196,6 +196,22 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                     )
                     resolver.assert_not_called()
 
+    def test_build_guide_page_arrows_are_icon_only_without_redundant_visible_labels(self):
+        import discord
+        from museum.build_view import BuildGuideView
+
+        view = BuildGuideView(
+            {"name": "Acheron", "game": "HSR", "game_name": "Honkai: Star Rail"},
+            owner_id=123,
+        )
+        arrows = [
+            item for item in view.children
+            if isinstance(item, discord.ui.Button) and str(item.emoji) in {"◀", "▶"}
+        ]
+        self.assertEqual(len(arrows), 2)
+        self.assertTrue(all(item.label is None for item in arrows))
+        self.assertTrue(all(item._astrix_icon_only for item in arrows))
+
     def test_build_view_refreshes_saved_phone_mode_before_rebuilding_controls(self):
         from pathlib import Path
 

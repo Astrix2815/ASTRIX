@@ -30,6 +30,23 @@ class PullPhoneLayoutTests(unittest.TestCase):
         self.assertNotIn("Cosmic Big Lotto", cog._all_pool_keys)
         self.assertIn("The Celestial Meridian", cog._by_tier["Common"])
 
+    def test_pull_page_arrows_are_icon_only_on_phone_and_pc(self):
+        for phone_mode in (True, False):
+            with self.subTest(phone_mode=phone_mode):
+                with patch("museum.views._saved_phone_mode", return_value=phone_mode):
+                    view = PullBannerView(
+                        cog=None,
+                        user_id=123,
+                        results=[{"name": "Acheron", "game": "HSR", "rarity": "Mythic"}],
+                    )
+                arrows = [
+                    item for item in view.children
+                    if getattr(item, "_astrix_icon_only", False)
+                ]
+                self.assertEqual(len(arrows), 2)
+                self.assertEqual({str(item.emoji) for item in arrows}, {"◀️", "▶️"})
+                self.assertTrue(all(item.label is None for item in arrows))
+
     def test_phone_mode_shows_one_artwork_detail_per_page_without_extra_picker(self):
         with patch("museum.views._saved_phone_mode", return_value=True):
             view = PullBannerView(

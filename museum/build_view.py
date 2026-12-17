@@ -328,8 +328,11 @@ class BuildGuideView(discord.ui.View):
                 button.callback = select_tab
                 self.add_item(button)
         if self.archive_mode == "build":
-            back = discord.ui.Button(label="Previous", emoji="◀", style=discord.ButtonStyle.secondary, row=1, disabled=self.tab == 0)
-            nxt = discord.ui.Button(label="Next", emoji="▶", style=discord.ButtonStyle.primary, row=1, disabled=self.tab == 3)
+            # Page arrows are self-explanatory; keep the visible controls compact.
+            back = discord.ui.Button(label=None, emoji="◀", style=discord.ButtonStyle.secondary, row=1, disabled=self.tab == 0)
+            nxt = discord.ui.Button(label=None, emoji="▶", style=discord.ButtonStyle.primary, row=1, disabled=self.tab == 3)
+            back._astrix_icon_only = True
+            nxt._astrix_icon_only = True
             search_character = discord.ui.Button(
                 label="Search Character", emoji="🔎",
                 style=discord.ButtonStyle.success, row=2,
