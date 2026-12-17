@@ -17,7 +17,7 @@ from museum.arcade_progression import (
     season_for_week, weekly_ap_remaining,
 )
 from museum.i18n import localize_view, normalize_language, ui_text
-from museum.phone_mode import is_phone_mode
+from museum.phone_mode import is_phone_mode, set_phone_mode
 from museum.community_timezone import get_timezone
 from museum.player_progression import (
     EXPLORER_ROLE_NAMES, LEGACY_EXPLORER_ROLE_ID, MAIN_ROLE_LADDER,
@@ -962,7 +962,7 @@ class ActivitiesHub(discord.ui.View):
                             ("exchange", "Resource Exchange", "💱"), ("cosmetics", "Cosmetics", "✨"),
                             ("season", "Season Rewards", "🏅"), ("history", "History", "📜"))]
         menu_select = discord.ui.Select(placeholder=ui_text(language, "More options"),
-                                        min_values=1, max_values=1, options=menu_options, row=1)
+                                        min_values=1, max_values=1, options=menu_options, row=2 if self.phone_mode else 1)
         menu_select.callback = self._select_menu
         self.add_item(menu_select)
         localize_view(self, language)
@@ -1009,7 +1009,7 @@ class ActivitiesHub(discord.ui.View):
                     saved = game._get_player(str(interaction.user.id), data)
                     current = is_phone_mode(saved)
                     mode = not current
-                    saved["phone_mode"] = mode
+                    set_phone_mode(saved, mode)
                     await game._save_data(data)
                 # Re-render the actual Activities hub immediately in the
                 # newly selected layout instead of replying with a bare status
@@ -1200,7 +1200,7 @@ class ActivityDifficultyView(discord.ui.View):
         selector.callback = self._select_difficulty
         self.add_item(selector)
         back = discord.ui.Button(label=ui_text(language, "Back to Hub"),
-                                 style=discord.ButtonStyle.secondary, row=1 if self.phone_mode else 0)
+                                 style=discord.ButtonStyle.secondary, row=2 if self.phone_mode else 1)
         back.callback = self._back
         self.add_item(back)
         localize_view(self, language)
@@ -2769,7 +2769,7 @@ class AstralActivities(commands.Cog):
              f"{len(available)}/4 RUNS LEFT"],
             phone_mode, language,
         )
-        view = ActivitiesHub(self, ctx.author.id, language)
+        view = ActivitiesHub(self, ctx.author.id, language, phone_mode=phone_mode)
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
 
