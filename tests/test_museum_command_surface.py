@@ -80,14 +80,14 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             "def _rebuild", 1
         )[0]
         self.assertLess(
-            refresh.index("interaction.response.defer"),
+            refresh.index("defer_interaction(interaction)"),
             refresh.index("asyncio.to_thread(self.build_payload)"),
         )
         picker = source.split("async def choose_character", 1)[1].split(
             "character_select.callback", 1
         )[0]
         self.assertLess(
-            picker.index("interaction.response.defer"),
+            picker.index("defer_interaction(interaction)"),
             picker.index("get_recommendations"),
         )
         self.assertIn("asyncio.to_thread(guide.build_payload)", picker)
@@ -284,7 +284,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("if not character.strip()", command)
         self.assertLess(
             command.index("if not character.strip()"),
-            command.index("ctx.interaction.response.defer"),
+            command.index("ctx.defer_interaction(interaction)"),
         )
 
         # Source-linked Build Data lookups remain restricted to their own
