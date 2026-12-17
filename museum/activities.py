@@ -851,6 +851,16 @@ _RAID_WEAKPOINT_RANK_COPY = {
     ),
 }
 
+_RAID_PHASE_SHIFT_COPY = {
+    "en": "The Warden's initial shield order is {cycle}. Apply these changes IN ORDER: {operations}. After all changes, which sector is unshielded at phase {phase}? The order repeats every four phases.",
+    "vi": "Thứ tự khiên ban đầu của Hộ Vệ là {cycle}. Áp dụng các thay đổi THEO ĐÚNG THỨ TỰ: {operations}. Sau tất cả thay đổi, khu vực nào mất khiên ở pha {phase}? Chu kỳ lặp lại sau mỗi bốn pha.",
+    "ja": "守護者の初期シールド順は {cycle}。次の変更を記載順に適用せよ：{operations}。すべて適用した後、フェーズ{phase}で無防備な区域は？順序は4フェーズごとに繰り返す。",
+    "zh-CN": "守卫的初始护盾顺序为{cycle}。请按顺序应用以下变化：{operations}。全部应用后，第{phase}阶段哪个区域没有护盾？顺序每四阶段循环一次。",
+    "hi": "रक्षक का प्रारंभिक ढाल क्रम {cycle} है। इन बदलावों को दिए गए क्रम में लागू करें: {operations}। सभी बदलावों के बाद चरण {phase} में कौन-सा क्षेत्र असुरक्षित है? क्रम हर चार चरण में दोहरता है।",
+    "ko": "수호자의 초기 보호막 순서는 {cycle}이다. 다음 변경을 순서대로 적용하라: {operations}. 모든 변경 후 {phase}단계에서 보호막이 없는 구역은? 순서는 네 단계마다 반복된다.",
+}
+
+
 _RAID_SECTORS = {
     "en": ("North", "East", "South", "West"),
     "vi": ("Bắc", "Đông", "Nam", "Tây"),
@@ -868,6 +878,8 @@ def _generate_raid_challenge_raw(language, difficulty="medium"):
     locale = language if language in _RAID_COPY else "en"
     sectors = _RAID_SECTORS[locale]
     mode, prompt_template, explanation_template = random.choice(_RAID_COPY[locale]["modes"])
+    if difficulty in {"hard", "impossible"} and random.random() < 0.55:
+        mode = "phase_shift"
     answer = random.choice(sectors)
 
     if mode == "weakpoint":
@@ -908,6 +920,60 @@ def _generate_raid_challenge_raw(language, difficulty="medium"):
         answer = cycle[(phase - 1) % len(cycle)]
         displayed_cycle = _repeat_cycle_to_phase(cycle, phase)
         values = {"cycle": " → ".join(displayed_cycle), "phase": phase, "sector": answer}
+    elif mode == "phase_shift":
+        initial = list(sectors)
+        random.shuffle(initial)
+        current = initial.copy()
+        operation_count = 2 if difficulty == "hard" else 4
+        operations = []
+        for _ in range(operation_count):
+            if random.choice(("rotate", "swap")) == "rotate":
+                shift = random.choice((1, 2, 3))
+                current = current[shift:] + current[:shift]
+                if locale == "vi":
+                    description = f"xoay trái {shift} vị trí"
+                elif locale == "ja":
+                    description = f"左へ{shift}位置回転"
+                elif locale == "zh-CN":
+                    description = f"向左轮换{shift}位"
+                elif locale == "hi":
+                    description = f"{shift} स्थान बाईं ओर घुमाएँ"
+                elif locale == "ko":
+                    description = f"왼쪽으로 {shift}칸 회전"
+                else:
+                    description = f"rotate left {shift} position(s)"
+            else:
+                first, second = random.sample(range(4), 2)
+                current[first], current[second] = current[second], current[first]
+                if locale == "vi":
+                    description = f"đổi chỗ vị trí {first + 1} và {second + 1}"
+                elif locale == "ja":
+                    description = f"{first + 1}番目と{second + 1}番目を交換"
+                elif locale == "zh-CN":
+                    description = f"交换第{first + 1}位和第{second + 1}位"
+                elif locale == "hi":
+                    description = f"स्थान {first + 1} और {second + 1} को बदलें"
+                elif locale == "ko":
+                    description = f"{first + 1}번과 {second + 1}번 위치 교환"
+                else:
+                    description = f"swap positions {first + 1} and {second + 1}"
+            operations.append(description)
+        phase = random.randint(5, 16 if difficulty == "hard" else 28)
+        answer = current[(phase - 1) % len(current)]
+        template = _RAID_PHASE_SHIFT_COPY.get(locale, _RAID_PHASE_SHIFT_COPY["en"])
+        values = {
+            "cycle": " → ".join(initial),
+            "operations": "; ".join(operations),
+            "phase": phase,
+        }
+        prompt = template.format(**values)
+        explanation = (
+            f"{answer} is at the vulnerable position after applying all {operation_count} "
+            f"shield-order transformations; phase {phase} maps to slot {(phase - 1) % 4 + 1}."
+        )
+        options = list(sectors)
+        random.shuffle(options)
+        return prompt, answer, options, explanation
     elif mode == "power":
         target = random.randint(*{"easy": (8, 20), "medium": (35, 90), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (35, 90)))
         if difficulty == "impossible":
