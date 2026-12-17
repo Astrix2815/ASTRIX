@@ -19,6 +19,7 @@ from museum.arcade_progression import (
 from museum.i18n import localize_view, normalize_language, ui_text
 from museum.phone_mode import is_phone_mode, set_phone_mode
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
+from museum.activities_telemetry import record_activity_event, telemetry_summary
 from museum.community_timezone import get_timezone
 async def _disable_activity_view_on_timeout(view):
     """Disable expired activity controls and update the visible message."""
@@ -962,6 +963,8 @@ class ActivitiesHub(discord.ui.View):
         super().__init__(timeout=1800)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.phone_mode = bool(phone_mode)
+        self.message = None
+        self.transitioning = False
         self._layout_toggle_processing = False
         game_options = [discord.SelectOption(label=_activity_label(language, key)[:100], value=key, emoji=emoji)
                         for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️"))]
@@ -988,6 +991,12 @@ class ActivitiesHub(discord.ui.View):
                 ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
         key = interaction.data.get("values", [None])[0]
         if key in LABELS:
+            if self.transitioning:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This action is already being processed."), ephemeral=True
+                )
+            self.transitioning = True
+            self.stop()
             await self.cog.open_intro(interaction, key)
 
     async def _select_menu(self, interaction):
@@ -1026,6 +1035,7 @@ class ActivitiesHub(discord.ui.View):
                         set_phone_mode(saved, not current)
                         await game._save_data(data)
                     # Re-render the actual hub after the preference is persisted.
+                    self.stop()
                     await self.cog.open_hub(interaction, edit=True)
                 finally:
                     self._layout_toggle_processing = False
@@ -1156,6 +1166,19 @@ class ActivitiesHub(discord.ui.View):
             await self.cog.open_intro(interaction, key)
         return callback
 
+    async def on_error(self, interaction, error, item):
+        message = ui_text(
+            self.language,
+            "This Arcade screen hit an error. Please return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
+
     async def on_timeout(self):
         await _disable_activity_view_on_timeout(self)
 
@@ -1165,6 +1188,8 @@ class ActivityIntroView(discord.ui.View):
         super().__init__(timeout=900)
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.phone_mode = bool(phone_mode)
+        self.message = None
+        self.transitioning = False
         start = discord.ui.Button(
             label=ui_text(language, "Choose Difficulty"),
             style=discord.ButtonStyle.primary, row=0,
@@ -1185,6 +1210,12 @@ class ActivityIntroView(discord.ui.View):
             return
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
+        self.transitioning = True
+        self.stop()
         await self.cog.open_difficulty(interaction, self.key)
 
     async def _back(self, interaction):
@@ -1192,7 +1223,26 @@ class ActivityIntroView(discord.ui.View):
             return
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
+        self.transitioning = True
+        self.stop()
         await self.cog.open_hub(interaction)
+
+    async def on_error(self, interaction, error, item):
+        message = ui_text(
+            self.language,
+            "This Arcade screen hit an error. Please return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
 
     async def on_timeout(self):
         await _disable_activity_view_on_timeout(self)
@@ -1205,6 +1255,8 @@ class ActivityDifficultyView(discord.ui.View):
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.reward_eligible = bool(reward_eligible)
         self.phone_mode = bool(phone_mode)
+        self.message = None
+        self.transitioning = False
         options = []
         for difficulty, label, emoji in (("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"), ("hard", "Hard", "🟠"), ("impossible", "Impossible", "🔴")):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
@@ -1233,6 +1285,12 @@ class ActivityDifficultyView(discord.ui.View):
                 return await interaction.response.send_message(
                     ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True
                 )
+            if self.transitioning:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This action is already being processed."), ephemeral=True
+                )
+            self.transitioning = True
+            self.stop()
             await self.cog.open_game(interaction, self.key, difficulty=difficulty)
         return callback
 
@@ -1243,7 +1301,30 @@ class ActivityDifficultyView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True
             )
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
+        self.transitioning = True
+        self.stop()
         await self.cog.open_hub(interaction)
+
+    async def on_error(self, interaction, error, item):
+        try:
+            await self.cog.record_activity_error(self.owner_id, self.key)
+        except Exception:
+            pass
+        message = ui_text(
+            self.language,
+            "This Arcade screen hit an error. Please return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
 
     async def on_timeout(self):
         await _disable_activity_view_on_timeout(self)
@@ -1264,9 +1345,25 @@ class ActivityAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
+        self.parent.modal_open = False
         await defer_interaction(interaction, update_source=True)
         await self.parent._resolve_answer(interaction, str(self.answer_input.value), modal_submit=True)
 
+    async def on_timeout(self):
+        self.parent.modal_open = False
+
+    async def on_error(self, interaction, error):
+        try:
+            await self.parent.cog.record_activity_error(self.parent.owner_id, self.parent.key)
+        except Exception:
+            pass
+        try:
+            await interaction.followup.send(
+                ui_text(self.parent.language, "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again."),
+                ephemeral=True,
+            )
+        except discord.HTTPException:
+            pass
 
 class ActivityGameView(discord.ui.View):
     def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation,
@@ -1278,6 +1375,7 @@ class ActivityGameView(discord.ui.View):
         self.difficulty, self.phone_mode = str(difficulty), bool(phone_mode)
         self.explanation, self.finished = explanation, False
         self.message = None
+        self.modal_open = False
         self.options = [str(option) for option in options]
         if self.difficulty == "impossible":
             enter = discord.ui.Button(
@@ -1312,7 +1410,15 @@ class ActivityGameView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True
+            )
         self.finished = True
+        self.stop()
+        await defer_interaction(interaction, update_source=True)
+        if hasattr(self.cog, "record_activity_abandon"):
+            await self.cog.record_activity_abandon(self.owner_id, self.key)
         await self.cog.open_hub(interaction)
 
     async def _enter_answer(self, interaction):
@@ -1326,6 +1432,11 @@ class ActivityGameView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
+        if self.modal_open:
+            return await interaction.response.send_message(
+                ui_text(self.language, "The answer form is already open."), ephemeral=True
+            )
+        self.modal_open = True
         await interaction.response.send_modal(ActivityAnswerModal(self))
 
     async def _resolve_answer(self, interaction, choice, modal_submit=False):
@@ -1339,9 +1450,12 @@ class ActivityGameView(discord.ui.View):
             return
         if self.finished:
             return
+        # Claim the answer before the first await so rapid double-clicks cannot
+        # submit two scored results for the same Activity run.
+        self.finished = True
+        self.stop()
         if not modal_submit:
             await _defer_component(interaction, update_source=True)
-        self.finished = True
         for item in self.children:
             item.disabled = True
         correct = _normalize_activity_answer(choice) == _normalize_activity_answer(self.answer)
@@ -1352,6 +1466,8 @@ class ActivityGameView(discord.ui.View):
                 guild_id=getattr(interaction, "guild_id", None),
             )
         else:
+            if hasattr(self.cog, "record_practice_result"):
+                await self.cog.record_practice_result(interaction.user.id, self.key, correct)
             result = (
                 "Practice run complete — no Astral Points, Coins or resources were awarded. "
                 "Your daily reward eligibility is unchanged."
@@ -1390,7 +1506,7 @@ class ActivityGameView(discord.ui.View):
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
         if modal_submit and self.message is not None:
-            await self.message.edit(
+            result_view.message = await self.message.edit(
                 embed=embed, view=result_view,
                 attachments=[visual] if visual is not None else [],
             )
@@ -1398,14 +1514,42 @@ class ActivityGameView(discord.ui.View):
             await interaction.edit_original_response(
                 embed=embed, view=result_view, attachments=[visual] if visual is not None else [],
             )
+            try:
+                result_view.message = await interaction.original_response()
+            except (discord.NotFound, discord.HTTPException, AttributeError):
+                pass
 
     def _choose(self, choice):
         async def callback(interaction):
             await self._resolve_answer(interaction, choice)
         return callback
 
+    async def on_error(self, interaction, error, item):
+        try:
+            await self.cog.record_activity_error(self.owner_id, self.key)
+        except Exception:
+            pass
+        message = ui_text(
+            self.language,
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
+
     async def on_timeout(self):
+        was_active = not self.finished
         self.finished = True
+        self.stop()
+        if was_active and hasattr(self.cog, "record_activity_timeout"):
+            try:
+                await self.cog.record_activity_timeout(self.owner_id, self.key)
+            except Exception:
+                pass
         await _disable_activity_view_on_timeout(self)
 
 class ActivityResultView(discord.ui.View):
@@ -1416,6 +1560,8 @@ class ActivityResultView(discord.ui.View):
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.difficulty = key, difficulty
         self.phone_mode = bool(phone_mode)
+        self.message = None
+        self.transitioning = False
         again = discord.ui.Button(
             label=ui_text(language, "Practice Again"),
             style=discord.ButtonStyle.primary, row=0,
@@ -1438,6 +1584,15 @@ class ActivityResultView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
+        self.transitioning = True
+        self.stop()
+        await defer_interaction(interaction, update_source=True)
+        if hasattr(self.cog, "record_activity_replay"):
+            await self.cog.record_activity_replay(self.owner_id, self.key, self.difficulty, self.phone_mode)
         await self.cog.open_game(interaction, self.key, self.difficulty, force_practice=True)
 
     async def _hub(self, interaction):
@@ -1447,7 +1602,30 @@ class ActivityResultView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
+        self.transitioning = True
+        self.stop()
         await self.cog.open_hub(interaction)
+
+    async def on_error(self, interaction, error, item):
+        try:
+            await self.cog.record_activity_error(self.owner_id, self.key)
+        except Exception:
+            pass
+        message = ui_text(
+            self.language,
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
 
     async def on_timeout(self):
         await _disable_activity_view_on_timeout(self)
@@ -1468,9 +1646,25 @@ class RaidAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
+        self.parent.modal_open = False
         await defer_interaction(interaction, update_source=True)
         await self.parent._resolve_target(interaction, str(self.answer_input.value), modal_submit=True)
 
+    async def on_timeout(self):
+        self.parent.modal_open = False
+
+    async def on_error(self, interaction, error):
+        try:
+            await self.parent.cog.record_activity_error(self.parent.owner_id, 'raid')
+        except Exception:
+            pass
+        try:
+            await interaction.followup.send(
+                ui_text(self.parent.language, "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again."),
+                ephemeral=True,
+            )
+        except discord.HTTPException:
+            pass
 
 class RaidBattleView(discord.ui.View):
     """Three-turn solo Raid. A single final result is persisted after turn three."""
@@ -1492,6 +1686,7 @@ class RaidBattleView(discord.ui.View):
         self.finished = False
         self._resolving = False
         self.message = None
+        self.modal_open = False
         self._build_buttons()
 
     def _build_buttons(self):
@@ -1531,7 +1726,15 @@ class RaidBattleView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
+        if self.finished or self._resolving:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge is already being processed."), ephemeral=True
+            )
         self.finished = True
+        self.stop()
+        await defer_interaction(interaction, update_source=True)
+        if hasattr(self.cog, "record_activity_abandon"):
+            await self.cog.record_activity_abandon(self.owner_id, "raid")
         await self.cog.open_hub(interaction)
 
     def _screen(self):
@@ -1589,6 +1792,11 @@ class RaidBattleView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
+        if self.modal_open:
+            return await interaction.response.send_message(
+                ui_text(self.language, "The answer form is already open."), ephemeral=True
+            )
+        self.modal_open = True
         await interaction.response.send_modal(RaidAnswerModal(self))
 
     async def _resolve_target(self, interaction, choice, modal_submit=False):
@@ -1633,6 +1841,7 @@ class RaidBattleView(discord.ui.View):
             return
 
         self.finished = True
+        self.stop()
         for item in self.children:
             item.disabled = True
         if self.reward_eligible:
@@ -1645,6 +1854,10 @@ class RaidBattleView(discord.ui.View):
             )
         else:
             score = 0
+            if hasattr(self.cog, "record_practice_result"):
+                await self.cog.record_practice_result(
+                    interaction.user.id, "raid", self.correct_count == 3,
+                )
             result = ui_text(
                 self.language,
                 "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.",
@@ -1689,17 +1902,45 @@ class RaidBattleView(discord.ui.View):
         kwargs = {"embed": embed, "view": result_view,
                   "attachments": [visual] if visual is not None else []}
         if modal_submit and self.message is not None:
-            self.message = await self.message.edit(**kwargs)
+            result_view.message = await self.message.edit(**kwargs)
         else:
             await interaction.edit_original_response(**kwargs)
+            try:
+                result_view.message = await interaction.original_response()
+            except (discord.NotFound, discord.HTTPException, AttributeError):
+                pass
 
     def _choose(self, choice):
         async def callback(interaction):
             await self._resolve_target(interaction, choice)
         return callback
 
+    async def on_error(self, interaction, error, item):
+        try:
+            await self.cog.record_activity_error(self.owner_id, 'raid')
+        except Exception:
+            pass
+        message = ui_text(
+            self.language,
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
+
     async def on_timeout(self):
+        was_active = not self.finished
         self.finished = True
+        self.stop()
+        if was_active and hasattr(self.cog, "record_activity_timeout"):
+            try:
+                await self.cog.record_activity_timeout(self.owner_id, "raid")
+            except Exception:
+                pass
         await _disable_activity_view_on_timeout(self)
 
 class MemoryReadyView(discord.ui.View):
@@ -1729,7 +1970,15 @@ class MemoryReadyView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True
+            )
         self.finished = True
+        self.stop()
+        await defer_interaction(interaction, update_source=True)
+        if hasattr(self.cog, "record_activity_abandon"):
+            await self.cog.record_activity_abandon(self.owner_id, "memory")
         await self.cog.open_hub(interaction)
 
     async def _ready(self, interaction):
@@ -1744,8 +1993,9 @@ class MemoryReadyView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
-        await _defer_component(interaction, update_source=True)
         self.finished = True
+        self.stop()
+        await defer_interaction(interaction, update_source=True)
         embed = discord.Embed(
             title=ui_text(self.language, LABELS["memory"]),
             description=self.question,
@@ -1777,7 +2027,32 @@ class MemoryReadyView(discord.ui.View):
         except (discord.NotFound, discord.HTTPException):
             pass
 
+    async def on_error(self, interaction, error, item):
+        try:
+            await self.cog.record_activity_error(self.owner_id, 'memory')
+        except Exception:
+            pass
+        message = ui_text(
+            self.language,
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
+
     async def on_timeout(self):
+        was_active = not self.finished
+        self.finished = True
+        self.stop()
+        if was_active and hasattr(self.cog, "record_activity_timeout"):
+            try:
+                await self.cog.record_activity_timeout(self.owner_id, "memory")
+            except Exception:
+                pass
         await _disable_activity_view_on_timeout(self)
 
 class AstralActivities(commands.Cog):
@@ -2476,13 +2751,16 @@ class AstralActivities(commands.Cog):
         )
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-        await interaction.edit_original_response(
-            embed=embed,
-            view=ActivityIntroView(
-                self, interaction.user.id, language, key, phone_mode=phone_mode,
-            ),
-            attachments=[visual] if visual is not None else [],
+        view = ActivityIntroView(
+            self, interaction.user.id, language, key, phone_mode=phone_mode,
         )
+        await interaction.edit_original_response(
+            embed=embed, view=view, attachments=[visual] if visual is not None else [],
+        )
+        try:
+            view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException, AttributeError):
+            pass
 
     async def open_difficulty(self, interaction, key):
         if not await self._interaction_allowed(interaction):
@@ -2520,11 +2798,16 @@ class AstralActivities(commands.Cog):
         )
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-        await interaction.edit_original_response(
-            embed=embed,
-            view=ActivityDifficultyView(self, interaction.user.id, language, key, reward_eligible, phone_mode=phone_mode),
-            attachments=[visual] if visual is not None else [],
+        view = ActivityDifficultyView(
+            self, interaction.user.id, language, key, reward_eligible, phone_mode=phone_mode,
         )
+        await interaction.edit_original_response(
+            embed=embed, view=view, attachments=[visual] if visual is not None else [],
+        )
+        try:
+            view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException, AttributeError):
+            pass
 
     async def open_game(self, interaction, key, difficulty="medium", force_practice=False):
         # Defense in depth: every entry point must enforce the category allowlist.
@@ -2549,6 +2832,9 @@ class AstralActivities(commands.Cog):
         # A completed daily reward, a full daily cap or an explicit Practice Again
         # action switches this run to practice mode and can never award AP.
         reward_eligible = _reward_eligible(record, key) and not force_practice
+        await self.record_activity_start(
+            interaction.user.id, key, difficulty, phone_mode, reward_eligible,
+        )
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge(language, difficulty)
             options = _difficulty_options(answer, options, difficulty, language)
@@ -2648,6 +2934,46 @@ class AstralActivities(commands.Cog):
             if member is not None:
                 await self._sync_progression_role(member, player=player)
 
+    async def _record_activity_event(self, uid, event, key, **values):
+        """Best-effort telemetry must never block a playable Activity transition."""
+        game = self._game()
+        if game is None:
+            return 0
+        try:
+            async with game._user_lock(uid):
+                data = await asyncio.to_thread(game._load_saves)
+                player = game._get_player(str(uid), data)
+                duration = record_activity_event(player, event, key, **values)
+                await game._save_data(data)
+            return duration
+        except Exception:
+            return 0
+
+    async def record_activity_start(self, uid, key, difficulty, phone_mode, reward_eligible):
+        return await self._record_activity_event(
+            uid, "started", key, difficulty=difficulty, phone_mode=phone_mode,
+            reward_eligible=reward_eligible,
+        )
+
+    async def record_activity_replay(self, uid, key, difficulty, phone_mode):
+        return await self._record_activity_event(
+            uid, "replay", key, difficulty=difficulty, phone_mode=phone_mode,
+        )
+
+    async def record_activity_abandon(self, uid, key):
+        return await self._record_activity_event(uid, "abandoned", key)
+
+    async def record_activity_timeout(self, uid, key):
+        return await self._record_activity_event(uid, "timeout", key)
+
+    async def record_activity_error(self, uid, key):
+        return await self._record_activity_event(uid, "error", key)
+
+    async def record_practice_result(self, uid, key, correct):
+        return await self._record_activity_event(
+            uid, "completed", key, success=correct, score=0, reward=0,
+        )
+
     async def record_result(self, uid, key, score, correct, guild_id=None):
         import asyncio
         game = self._game()
@@ -2674,6 +3000,13 @@ class AstralActivities(commands.Cog):
                 week = {"week": _week(), "points": 0}
                 player["astral_activity_week"] = week
             week["points"] = int(week.get("points", 0)) + awarded
+            try:
+                record_activity_event(
+                    player, "completed", key, reward_eligible=True,
+                    success=correct, score=awarded, reward=awarded,
+                )
+            except Exception:
+                pass
             await game._save_data(data)
         await self._sync_roles_for_user(uid)
         result_template = (
@@ -2751,7 +3084,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Choose a challenge"),
-            ui_text(language, "4 GAMES · 3 DIFFICULTIES"),
+            ui_text(language, "4 GAMES · 4 DIFFICULTIES"),
             ui_text(language, "One scored attempt per game daily · unlimited practice"),
             [f"{int(record.get('points', 0))}/{DAILY_CAP} AP",
              f"{len(available)}/4 RUNS LEFT"],
@@ -2767,11 +3100,24 @@ class AstralActivities(commands.Cog):
             )
             return
 
-        # Prefix command remains a public channel panel; controls are requester-locked.
-        if visual is not None:
-            await ctx.send(embed=embed, view=view, file=visual)
-        else:
-            await ctx.send(embed=embed, view=view)
+        # Message commands cannot create ephemeral responses. Deliver the
+        # owner-locked panel by DM so the activity itself remains private.
+        try:
+            if visual is not None:
+                view.message = await ctx.author.send(embed=embed, view=view, file=visual)
+            else:
+                view.message = await ctx.author.send(embed=embed, view=view)
+        except discord.Forbidden:
+            await ctx.send(
+                ui_text(language, "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again."),
+                delete_after=12,
+            )
+            return
+        if ctx.guild is not None:
+            await ctx.send(
+                ui_text(language, "I've sent your private Astral Arcade panel in direct messages."),
+                delete_after=8,
+            )
 
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
     async def activities_admin(self, ctx):
@@ -2818,7 +3164,7 @@ class AstralActivities(commands.Cog):
                     f"{LABELS[key]}: {REWARDS[key]} AP max"
                     for key in LABELS
                 )
-                + "\nDifficulty: Easy 50% · Medium 75% · Hard 100%"
+                + "\nDifficulty: Easy 50% · Medium 75% · Hard / Impossible 100%"
             ),
             inline=False,
         )
@@ -2832,10 +3178,80 @@ class AstralActivities(commands.Cog):
             value=(
                 "`a activities admin player @user` · "
                 "`a activities admin reset @user [game|all]` · "
-                "`a activities admin preview [game] [difficulty]`"
+                "`a activities admin preview [game] [difficulty]` · "
+                "`a activities admin telemetry [game|all]`"
             ),
             inline=False,
         )
+        await ctx.send(embed=embed)
+
+    @activities_admin.command(name="telemetry")
+    async def activities_admin_telemetry(self, ctx, game_key: str = "all"):
+        """Inspect aggregate completion, abandonment, replay, duration and device metrics."""
+        if not await _is_progression_owner(ctx):
+            return await ctx.send("Owner only.")
+        language = await self._language(ctx.author.id)
+        if self._game() is None:
+            return await ctx.send("Mini-game telemetry unavailable: MuseumGame is not loaded.")
+        key = str(game_key or "all").strip().lower()
+        if key not in {"all", *LABELS.keys()}:
+            return await ctx.send("Invalid game. Use memory, cipher, expedition, raid or all.")
+        data = await asyncio.to_thread(self._game()._load_saves)
+        players = [
+            player for uid, player in data.items()
+            if not str(uid).startswith("_") and isinstance(player, dict)
+        ]
+        summary = telemetry_summary(players)
+        selected = LABELS if key == "all" else {key: LABELS[key]}
+        lines = []
+        totals = {"starts": 0, "completed": 0, "scored_completed": 0,
+                  "practice_completed": 0, "abandoned": 0, "timeouts": 0,
+                  "replays": 0, "successes": 0, "errors": 0,
+                  "score_total": 0, "reward_total": 0,
+                  "duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0}
+        for game_name, label in selected.items():
+            stats = summary[game_name]
+            for field in totals:
+                totals[field] += stats[field]
+            starts = stats["starts"]
+            completed = stats["completed"]
+            completion_rate = completed / starts * 100 if starts else 0.0
+            abandon_rate = stats["abandoned"] / starts * 100 if starts else 0.0
+            replay_rate = stats["replays"] / completed * 100 if completed else 0.0
+            error_rate = stats["errors"] / starts * 100 if starts else 0.0
+            average_seconds = stats["duration_ms_total"] / completed / 1000 if completed else 0.0
+            phone_share = stats["phone_starts"] / max(1, stats["phone_starts"] + stats["pc_starts"]) * 100
+            scored = stats["scored_completed"]
+            average_score = stats["score_total"] / scored if scored else 0.0
+            average_reward = stats["reward_total"] / scored if scored else 0.0
+            samples = sorted(stats["score_samples"])
+            score_p50 = samples[len(samples) // 2] if samples else 0
+            score_range = f"Score p50 {score_p50} · range {samples[0]}–{samples[-1]}" if samples else "Score distribution: no scored samples"
+            tiers = stats["difficulty_counts"]
+            tier_line = " / ".join(
+                f"{tier.title()} {tiers[tier]}" for tier in ("easy", "medium", "hard", "impossible")
+            )
+            lines.append(
+                f"**{label}** — {completed}/{starts} completed ({completion_rate:.1f}%) · "
+                f"{scored} scored / {stats['practice_completed']} practice · "
+                f"{stats['abandoned']} abandoned ({abandon_rate:.1f}%) / {stats['timeouts']} timeouts · "
+                f"{stats['replays']} replays ({replay_rate:.1f}%)\n"
+                f"Avg {average_seconds:.1f}s · Avg score {average_score:.1f} · "
+                f"Avg AP {average_reward:.1f} · Errors {stats['errors']} ({error_rate:.1f}%) · Phone {phone_share:.1f}%\n"
+                f"{score_range}\nDifficulty runs: {tier_line}"
+            )
+        total_rate = totals["completed"] / totals["starts"] * 100 if totals["starts"] else 0.0
+        total_avg = totals["duration_ms_total"] / totals["completed"] / 1000 if totals["completed"] else 0.0
+        embed = discord.Embed(
+            title=ui_text(language, "✦  A S T R A L   A R C A D E  ✦"),
+            description=(
+                f"Aggregate player-save metrics · {totals['starts']:,} starts · "
+                f"{totals['completed']:,} completed · {total_rate:.1f}% completion · "
+                f"{total_avg:.1f}s average session\n\n" + "\n\n".join(lines)
+            )[:4000],
+            color=discord.Color.from_rgb(155, 123, 255),
+        )
+        embed.set_footer(text="Bounded event history · no answers, message content, channel or guild identifiers stored.")
         await ctx.send(embed=embed)
 
     @activities_admin.command(name="player")
@@ -2928,7 +3344,7 @@ class AstralActivities(commands.Cog):
         if key not in LABELS:
             return await ctx.send("Invalid game. Use memory, cipher, expedition, or raid.")
         if tier not in DIFFICULTY_MULTIPLIERS:
-            return await ctx.send("Invalid difficulty. Use easy, medium, or hard.")
+            return await ctx.send("Invalid difficulty. Use easy, medium, hard or impossible.")
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge("en", tier)
             prompt = f"{reveal}\n\n**Question:** {question}"

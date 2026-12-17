@@ -36,6 +36,44 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                 self.assertLessEqual(len(view.children), 2)
                 self.assertEqual(sum(type(item).__name__ == "Button" for item in view.children), 1)
 
+    def test_activity_views_keep_phone_and_pc_actions_on_separate_rows(self):
+        cog = SimpleNamespace()
+        for phone_mode in (False, True):
+            hub = activities.ActivitiesHub(cog, 42, "en", phone_mode=phone_mode)
+            intro = activities.ActivityIntroView(cog, 42, "en", "memory", phone_mode=phone_mode)
+            difficulty = activities.ActivityDifficultyView(
+                cog, 42, "en", "memory", phone_mode=phone_mode,
+            )
+            result = activities.ActivityResultView(
+                cog, 42, "en", "memory", "medium", phone_mode=phone_mode,
+            )
+            views = (hub, intro, difficulty, result)
+            with self.subTest(phone_mode=phone_mode):
+                for view in views:
+                    rows = [item.row for item in view.children if item.row is not None]
+                    self.assertTrue(all(0 <= row <= 4 for row in rows))
+                    self.assertLessEqual(len(view.children), 5)
+                self.assertEqual(intro.children[0].row, 0)
+                self.assertEqual(intro.children[1].row, 1 if phone_mode else 0)
+                self.assertEqual(difficulty.children[-1].row, 2 if phone_mode else 1)
+                self.assertEqual(result.children[-1].row, 1 if phone_mode else 0)
+                self.assertEqual(hub.children[1].row, 2 if phone_mode else 1)
+
+    def test_activity_recovery_and_private_dm_copy_is_localized(self):
+        phrases = (
+            "This action is already being processed.",
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+            "This Arcade screen hit an error. Please return to the hub and try again.",
+            "The answer form is already open.",
+            "I've sent your private Astral Arcade panel in direct messages.",
+            "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.",
+            "This challenge has already ended.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+
     def test_activity_selector_labels_are_localized_in_all_phone_languages(self):
         phrases = (
             "Choose an activity", "More options", "Choose your answer",
@@ -450,12 +488,12 @@ class ConstellationMemoryTests(unittest.TestCase):
 
     def test_difficulty_rewards_and_choice_pressure_stay_within_daily_cap(self):
         self.assertEqual(
-            [activities._difficulty_reward("memory", tier) for tier in ("easy", "medium", "hard")],
-            [15, 23, 30],
+            [activities._difficulty_reward("memory", tier) for tier in ("easy", "medium", "hard", "impossible")],
+            [15, 23, 30, 30],
         )
         self.assertEqual(
-            [activities._difficulty_reward("expedition", tier) for tier in ("easy", "medium", "hard")],
-            [10, 15, 20],
+            [activities._difficulty_reward("expedition", tier) for tier in ("easy", "medium", "hard", "impossible")],
+            [10, 15, 20, 20],
         )
         for tier, count in (("easy", 3), ("medium", 4), ("hard", 5)):
             candidates = ["correct", "wrong-1", "wrong-2", "wrong-3", "wrong-4"]
@@ -472,7 +510,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertEqual(hard_total, activities.DAILY_CAP)
 
     def test_selected_difficulty_keeps_all_four_games_answerable(self):
-        for difficulty in ("easy", "medium", "hard"):
+        for difficulty in ("easy", "medium", "hard", "impossible"):
             for _ in range(40):
                 with self.subTest(difficulty=difficulty):
                     memory = activities._make_memory_challenge("en", difficulty)
@@ -583,14 +621,14 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("is_phone_mode(player)", source)
         self.assertIn("render_activity_banner", source)
 
-    def test_prefix_activities_posts_the_panel_in_the_invoking_channel(self):
+    def test_prefix_activities_keeps_command_and_delivers_private_dm_panel(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         self.assertIn('@commands.hybrid_group(', source)
         self.assertIn('name="activities", aliases=["activity", "mini"]', source)
-        self.assertIn("await ctx.send(embed=embed, view=view", source)
-        self.assertNotIn("await ctx.author.send(embed=embed, view=view", source)
-        self.assertNotIn("Astral Arcade sent to your DMs.", source)
+        self.assertIn("view.message = await ctx.author.send(embed=embed, view=view", source)
+        self.assertIn("I've sent your private Astral Arcade panel in direct messages.", source)
+        self.assertIn("except discord.Forbidden:", source)
         self.assertIn('if getattr(ctx, "interaction", None) is not None:', source)
         self.assertIn("interaction.user.id != self.owner_id", source)
 
