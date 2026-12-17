@@ -116,20 +116,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="bg-surface-low border border-success rounded p-3 flex items-center justify-between">
           <div>
             <div class="font-mono text-mono-xs text-success uppercase">Mission Complete</div>
-            <div class="font-display text-display-lg-mobile text-on-surface">1,640 AP</div>
+            <div class="font-display text-display-lg-mobile text-on-surface">+30 AP</div>
           </div>
-          <span class="px-3 py-1 rounded bg-primary-dim border border-primary font-display text-headline-lg text-primary">S</span>
+          <span class="px-3 py-1 rounded bg-primary-dim border border-primary font-mono text-mono-xs text-primary">4,875 SCORE</span>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 font-mono text-mono-xs text-center tabular-nums">
-          <div class="bg-surface-low rounded p-2"><div class="text-on-muted">STAGES</div><div class="text-success">5 / 5</div></div>
-          <div class="bg-surface-low rounded p-2"><div class="text-on-muted">TIME</div><div class="text-secondary">06:42</div></div>
-          <div class="bg-surface-low rounded p-2"><div class="text-on-muted">ACC</div><div class="text-primary">91.6%</div></div>
+        <div class="grid grid-cols-2 gap-2 font-mono text-mono-xs text-center tabular-nums">
+          <div class="bg-surface-low rounded p-2"><div class="text-on-muted">ENCOUNTERS</div><div class="text-success">5 / 5</div></div>
+          <div class="bg-surface-low rounded p-2"><div class="text-on-muted">ATTEMPTS</div><div class="text-on-surface">6</div></div>
+          <div class="bg-surface-low rounded p-2"><div class="text-on-muted">HINT PENALTY</div><div class="text-warning">−25</div></div>
+          <div class="bg-surface-low rounded p-2"><div class="text-on-muted">ACCURACY</div><div class="text-primary">83.3%</div></div>
         </div>
 
         <details class="bg-surface-low border border-outline rounded p-2.5">
-          <summary class="font-label text-label-sm text-on-surface cursor-pointer">Encounter Breakdown (5 Stages)</summary>
-          <div class="font-mono text-mono-xs text-on-muted mt-1.5">S1: +340 • S2: +320 • S3: +290 • S4: +340 • S5: +350</div>
+          <summary class="font-label text-label-sm text-on-surface cursor-pointer">Performance Score Breakdown</summary>
+          <div class="font-mono text-mono-xs text-on-muted mt-1.5">Base 5,000 · Wrong answer −100 · Observation hint −25 · Final 4,875. AP reward is calculated separately.</div>
         </details>
       </div>
 
