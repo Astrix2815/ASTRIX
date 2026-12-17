@@ -10214,6 +10214,56 @@ for _locale, _message in _SINGLE_FLIGHT_COPY.items():
         "This action is already being processed. Please wait."
     ] = _message
 
+_ACTIVITY_STATUS_COPY = {
+    "vi": {
+        "This action is already being processed.": "Thao tác này đang được xử lý. Vui lòng chờ.",
+        "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.": "Hoạt động gặp lỗi. Quyền nhận thưởng của bạn vẫn được giữ nguyên; hãy quay lại sảnh và thử lại.",
+        "This Arcade screen hit an error. Please return to the hub and try again.": "Màn hình Arcade gặp lỗi. Vui lòng quay lại sảnh và thử lại.",
+        "The answer form is already open.": "Biểu mẫu trả lời đang mở.",
+        "I've sent your private Astral Arcade panel in direct messages.": "Mình đã gửi bảng Astral Arcade riêng cho bạn qua tin nhắn trực tiếp.",
+        "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.": "Mình không thể gửi bảng Arcade riêng. Hãy bật tin nhắn trực tiếp từ máy chủ này rồi thử lại.",
+        "This challenge has already ended.": "Thử thách này đã kết thúc.",
+    },
+    "ja": {
+        "This action is already being processed.": "この操作は処理中です。しばらくお待ちください。",
+        "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.": "このアクティビティでエラーが発生しました。報酬の受取資格は維持されています。ハブに戻ってもう一度お試しください。",
+        "This Arcade screen hit an error. Please return to the hub and try again.": "Arcade画面でエラーが発生しました。ハブに戻ってもう一度お試しください。",
+        "The answer form is already open.": "回答フォームはすでに開いています。",
+        "I've sent your private Astral Arcade panel in direct messages.": "専用のAstral Arcadeパネルをダイレクトメッセージに送信しました。",
+        "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.": "専用Arcadeパネルを送信できませんでした。このサーバーからのダイレクトメッセージを有効にして、もう一度お試しください。",
+        "This challenge has already ended.": "このチャレンジは終了しました。",
+    },
+    "zh-CN": {
+        "This action is already being processed.": "此操作正在处理中，请稍候。",
+        "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.": "此活动发生错误。你的奖励资格不会受到影响；请返回大厅后重试。",
+        "This Arcade screen hit an error. Please return to the hub and try again.": "Arcade界面发生错误。请返回大厅后重试。",
+        "The answer form is already open.": "答案表单已打开。",
+        "I've sent your private Astral Arcade panel in direct messages.": "已通过私信向你发送专属 Astral Arcade 面板。",
+        "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.": "无法向你发送专属 Arcade 面板。请启用此服务器的私信功能后重试。",
+        "This challenge has already ended.": "此挑战已结束。",
+    },
+    "hi": {
+        "This action is already being processed.": "यह कार्रवाई अभी संसाधित हो रही है। कृपया प्रतीक्षा करें।",
+        "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.": "इस गतिविधि में त्रुटि हुई। आपकी इनाम पात्रता बनी रहेगी; हब पर लौटें और फिर कोशिश करें।",
+        "This Arcade screen hit an error. Please return to the hub and try again.": "Arcade स्क्रीन में त्रुटि हुई। कृपया हब पर लौटकर फिर कोशिश करें।",
+        "The answer form is already open.": "उत्तर फ़ॉर्म पहले से खुला है।",
+        "I've sent your private Astral Arcade panel in direct messages.": "आपका निजी Astral Arcade पैनल डायरेक्ट मैसेज में भेज दिया गया है।",
+        "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.": "आपका निजी Arcade पैनल नहीं भेजा जा सका। इस सर्वर से डायरेक्ट मैसेज चालू करें और फिर कोशिश करें।",
+        "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
+    },
+    "ko": {
+        "This action is already being processed.": "이 작업을 처리 중입니다. 잠시 기다려 주세요.",
+        "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.": "활동 중 오류가 발생했습니다. 보상 자격은 유지됩니다. 허브로 돌아가 다시 시도하세요.",
+        "This Arcade screen hit an error. Please return to the hub and try again.": "Arcade 화면에 오류가 발생했습니다. 허브로 돌아가 다시 시도하세요.",
+        "The answer form is already open.": "답변 입력 양식이 이미 열려 있습니다.",
+        "I've sent your private Astral Arcade panel in direct messages.": "개인 Astral Arcade 패널을 DM으로 보냈습니다.",
+        "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.": "개인 Arcade 패널을 DM으로 보낼 수 없습니다. 이 서버의 DM을 허용한 후 다시 시도하세요.",
+        "This challenge has already ended.": "이 도전은 이미 종료되었습니다.",
+    },
+}
+for _locale, _phrases in _ACTIVITY_STATUS_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
 
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
