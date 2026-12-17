@@ -40,20 +40,16 @@ from museum.player_progression import (
     evaluate_player_roles, is_opt_in_membership_role, progression_sync_target_ids,
 )
 
-DAILY_CAP = 100
-REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
-DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 1.00, "initiate": 0.50, "adept": 0.75, "expert": 1.00, "master": 1.00, "nightmare": 1.00}
+DAILY_CAP = 400
+REWARDS = {"memory": 50, "cipher": 50, "expedition": 50, "raid": 50}
+DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 2.00, "initiate": 0.50, "adept": 0.75, "expert": 1.00, "master": 1.25, "nightmare": 1.50}
 
 
 def _difficulty_reward(key, difficulty):
     """Difficulty scales AP within each game's existing hard-tier ceiling."""
     cap = int(REWARDS[key])
     tier = str(difficulty or "adept").lower()
-    if tier in {"easy", "initiate"}:
-        return cap // 2
-    if tier in {"hard", "expert", "master", "nightmare", "impossible"}:
-        return cap
-    return (cap * 3 + 3) // 4
+    return max(0, int(cap * DIFFICULTY_MULTIPLIERS.get(tier, 0.75) + 0.5))
 
 
 def _difficulty_options(answer, options, difficulty, language="en"):
@@ -149,6 +145,7 @@ def _transaction_label(language, raw_item):
     resource_labels = {
         "coins": "Coins", "shards": "Astral Shards",
         "rough": "Rough Geode", "astral": "Astral Geode",
+        "mythic_fragments": "Mythic Fragments",
     }
     if raw in resource_labels:
         return ui_text(language, resource_labels[raw])
@@ -162,6 +159,10 @@ def _tr(language, template, **values):
 
 
 def _cosmetic_owned(player, item_id, item):
+    if item.get("seasonal"):
+        active_season = season_for_week(_week())
+        seasonal = player.get("astral_arcade_seasonal_cosmetics")
+        return isinstance(seasonal, dict) and item_id in (seasonal.get(active_season) or [])
     kind = item.get("kind")
     if kind == "item":
         return item_id in (player.get("owned_items") or [])
@@ -178,17 +179,33 @@ def _cosmetic_gallery_embeds(player, language):
     embeds = []
     for item_id, item in COSMETIC_CATALOG.items():
         owned = _cosmetic_owned(player, item_id, item)
-        equipped = (
-            player.get("astral_arcade_equipped_frame") == item_id if item.get("kind") == "frame"
+        equipped = owned and (
+            player.get(f"astral_arcade_seasonal_equipped_{item.get('kind')}") == item_id if item.get("seasonal")
+            else player.get("astral_arcade_equipped_frame") == item_id if item.get("kind") == "frame"
             else player.get("astral_arcade_primary_badge") == item_id if item.get("kind") == "badge"
             else player.get("equipped_title") == item.get("value") if item.get("kind") == "title"
             else False
         )
-        status = ui_text(language, "EQUIPPED") if equipped else ui_text(language, "OWNED") if owned else f"{item['cost']} AP"
+        season_record = player.get("astral_activity_season")
+        active_season = season_for_week(_week())
+        season_score = (
+            int(season_record.get("points", 0) or 0)
+            if isinstance(season_record, dict) and season_record.get("season") == active_season else 0
+        )
+        season_gate = int(item.get("season_score_required", 0) or 0)
+        status = (
+            ui_text(language, "EQUIPPED") if equipped else
+            ui_text(language, "OWNED") if owned else
+            f"{ui_text(language, 'LOCKED')} · {season_gate:,} {ui_text(language, 'Season Score')}"
+            if item.get("seasonal") and season_score < season_gate else
+            f"{item['cost']} AP"
+        )
         action = f"a arcade cosmetic_equip {item_id}" if owned else f"a arcade cosmetic_buy {item_id}"
         embed = discord.Embed(
             title=f"{item.get('icon', '✨')} {ui_text(language, item['name'])}",
-            description=f"**{ui_text(language, item.get('rarity', 'Rare'))}** · {ui_text(language, item.get('category', 'Cosmetics'))}\n**{status}**\n{action}",
+            description=f"**{ui_text(language, item.get('rarity', 'Rare'))}** · {ui_text(language, item.get('category', 'Cosmetics'))}"
+                        + (f" · {ui_text(language, 'Active season only')}" if item.get('seasonal') else "")
+                        + f"\n**{status}**\n{action}",
             color=discord.Color.from_rgb(35, 29, 69),
         )
         image_path = item.get("image")
@@ -249,12 +266,12 @@ _ACTIVITY_EXTRA_COPY = {
         "vi": "Bất khả thi", "ja": "不可能", "zh-CN": "不可能",
         "hi": "असंभव", "ko": "불가능",
     },
-    "Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP.": {
-        "vi": "Nhập Môn: 50% AP. Thuần Thục: 75% AP. Chuyên Gia, Bậc Thầy, Ác Mộng và Bất Khả Thi: 100% AP. Giới hạn hằng ngày vẫn là 100 AP.",
-        "ja": "入門：AP 50%。熟練：AP 75%。エキスパート、マスター、悪夢、不可能：AP 100%。1日の上限は100 APです。",
-        "zh-CN": "入门：50% AP。熟练：75% AP。专家、大师、噩梦和不可能：100% AP。每日上限仍为100 AP。",
-        "hi": "प्रारंभिक: 50% AP। कुशल: 75% AP। विशेषज्ञ, मास्टर, दुःस्वप्न और असंभव: 100% AP। दैनिक सीमा 100 AP ही रहेगी।",
-        "ko": "입문: AP 50%. 숙련: AP 75%. 전문가, 마스터, 악몽, 불가능: AP 100%. 일일 한도는 100 AP로 유지됩니다.",
+    "Initiate: 50% AP. Adept: 75% AP. Expert: 100% AP. Master: 125% AP. Nightmare: 150% AP. Impossible: 200% AP. Daily cap: 400 AP.": {
+        "vi": "Nhập Môn: 50% AP. Thuần Thục: 75% AP. Chuyên Gia: 100%. Bậc Thầy: 125%. Ác Mộng: 150%. Bất Khả Thi: 200%. Giới hạn ngày: 400 AP.",
+        "ja": "入門：AP 50%。熟練：75%。エキスパート：100%。マスター：125%。悪夢：150%。不可能：200%。1日の上限は400 APです。",
+        "zh-CN": "入门：50% AP。熟练：75%。专家：100%。大师：125%。噩梦：150%。不可能：200%。每日上限：400 AP。",
+        "hi": "प्रारंभिक: 50% AP। कुशल: 75%। विशेषज्ञ: 100%। मास्टर: 125%। दुःस्वप्न: 150%। असंभव: 200%। दैनिक सीमा: 400 AP।",
+        "ko": "입문: AP 50%. 숙련: 75%. 전문가: 100%. 마스터: 125%. 악몽: 150%. 불가능: 200%. 일일 한도: 400 AP.",
     },
     "Enter Answer": {
         "vi": "Nhập đáp án", "ja": "答えを入力", "zh-CN": "输入答案",
@@ -270,7 +287,7 @@ _ACTIVITY_EXTRA_COPY = {
         "zh-CN": "在此输入答案", "hi": "यहाँ अपना उत्तर लिखें",
         "ko": "여기에 정답 입력",
     },
-    "Impossible mode removes multiple-choice hints. Enter the exact answer.": {
+    "Impossible mode disables hints and requires a rigorous written proof on applicable puzzles.": {
         "vi": "Chế độ Bất khả thi loại bỏ toàn bộ gợi ý trắc nghiệm. Hãy tự nhập đáp án chính xác.",
         "ja": "不可能モードでは選択肢のヒントがありません。正確な答えを入力してください。",
         "zh-CN": "不可能模式移除所有选择题提示，请直接输入准确答案。",
@@ -288,12 +305,20 @@ _ACTIVITY_EXTRA_COPY["Choose one of four games, then select one of six difficult
 }
 
 
-_ACTIVITY_EXTRA_COPY["Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP."] = {
-    "vi": "Nhập Môn: 50% AP. Thuần Thục: 75% AP. Chuyên Gia, Bậc Thầy, Ác Mộng và Bất Khả Thi: 100% AP. Giới hạn mỗi ngày vẫn là 100 AP.",
-    "ja": "入門：APの50%。熟練：75%。エキスパート、マスター、悪夢、不可能：100%。1日の上限は100 APです。",
-    "zh-CN": "入门：50% AP。熟练：75%。专家、大师、噩梦和不可能：100% AP。每日上限仍为 100 AP。",
-    "hi": "प्रारंभिक: 50% AP। कुशल: 75% AP। विशेषज्ञ, मास्टर, दुःस्वप्न और असंभव: 100% AP। दैनिक सीमा 100 AP ही है।",
-    "ko": "입문: AP 50%. 숙련: 75%. 전문가, 마스터, 악몽, 불가능: 100%. 일일 최대치는 100 AP입니다.",
+_ACTIVITY_EXTRA_COPY["Initiate: 50% AP. Adept: 75% AP. Expert: 100% AP. Master: 125% AP. Nightmare: 150% AP. Impossible: 200% AP. Daily cap: 400 AP."] = {
+    "vi": "Nhập Môn: 50% AP. Thuần Thục: 75%. Chuyên Gia: 100%. Bậc Thầy: 125%. Ác Mộng: 150%. Bất Khả Thi: 200%. Giới hạn ngày: 400 AP.",
+    "ja": "入門：AP 50%。熟練：75%。エキスパート：100%。マスター：125%。悪夢：150%。不可能：200%。1日の上限は400 APです。",
+    "zh-CN": "入门：50% AP。熟练：75%。专家：100%。大师：125%。噩梦：150%。不可能：200%。每日上限：400 AP。",
+    "hi": "प्रारंभिक: 50% AP। कुशल: 75%। विशेषज्ञ: 100%। मास्टर: 125%। दुःस्वप्न: 150%। असंभव: 200%। दैनिक सीमा: 400 AP।",
+    "ko": "입문: AP 50%. 숙련: 75%. 전문가: 100%. 마스터: 125%. 악몽: 150%. 불가능: 200%. 일일 한도: 400 AP.",
+}
+
+_ACTIVITY_EXTRA_COPY["Impossible mode disables hints and requires a rigorous written proof on applicable puzzles."] = {
+    "vi": "Cấp Bất Khả Thi tắt toàn bộ gợi ý và yêu cầu bài chứng minh chặt chẽ bằng văn bản ở những câu phù hợp.",
+    "ja": "不可能難易度ではヒントが無効になり、対象パズルでは厳密な文章による証明が必要です。",
+    "zh-CN": "不可能难度会禁用提示，并要求对适用谜题提交严谨的书面证明。",
+    "hi": "असंभव कठिनाई में संकेत बंद रहते हैं और संबंधित पहेलियों के लिए कठोर लिखित प्रमाण देना आवश्यक है।",
+    "ko": "불가능 난이도에서는 힌트가 비활성화되며 해당 퍼즐은 엄밀한 서면 증명을 요구합니다.",
 }
 
 
@@ -1363,7 +1388,7 @@ class ActivitiesHub(discord.ui.View):
                         for key, label, emoji in (
                             ("layout", "Phone / PC Layout", "📱"), ("statistics", "Statistics", "📊"),
                             ("exchange", "Resource Exchange", "💱"), ("cosmetics", "Cosmetics", "✨"),
-                            ("season", "Season Rewards", "🏅"), ("history", "History", "📜"))]
+                            ("season", "Season Rewards", "🏅"), ("achievements", "Achievements", "🏆"), ("history", "History", "📜"))]
         menu_select = discord.ui.Select(placeholder=ui_text(language, "More options"),
                                         min_values=1, max_values=1, options=menu_options, row=1)
         menu_select.callback = self._select_menu
@@ -1393,7 +1418,7 @@ class ActivitiesHub(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
         key = interaction.data.get("values", [None])[0]
-        if key in {"layout", "statistics", "exchange", "cosmetics", "season", "history"}:
+        if key in {"layout", "statistics", "exchange", "cosmetics", "season", "achievements", "history"}:
             await self._menu_callback(key)(interaction)
 
     def _menu_callback(self, key):
@@ -1470,18 +1495,64 @@ class ActivitiesHub(discord.ui.View):
                     [f"{lifetime:,} LIFETIME AP", f"{spendable:,} SPENDABLE AP"],
                     phone_mode, self.language,
                 )
+            elif key == "achievements":
+                unlocked = {
+                    value for value in (player.get("achievements") or [])
+                    if isinstance(value, str) and value.startswith("arcade_")
+                }
+                game_names = {
+                    "memory": "Paradox", "expedition": "Fracture",
+                    "cipher": "Cipher", "raid": "Raid",
+                }
+                tier_names = {
+                    "first": "First Clear", "veteran": "Veteran",
+                    "master": "Master", "legend": "Legend",
+                }
+                general_names = {
+                    "arcade_all_four": "All Four Games",
+                    "arcade_50_wins": "50 Total Wins",
+                    "arcade_100_wins": "100 Total Wins",
+                    "arcade_250_wins": "250 Total Wins",
+                    "arcade_1000_ap": "1,000 Lifetime AP",
+                    "arcade_10000_ap": "10,000 Lifetime AP",
+                    "arcade_25000_ap": "25,000 Lifetime AP",
+                }
+                labels = []
+                for achievement in sorted(unlocked):
+                    if achievement in general_names:
+                        labels.append(ui_text(self.language, general_names[achievement]))
+                        continue
+                    parts = achievement.removeprefix("arcade_").rsplit("_", 1)
+                    if len(parts) == 2 and parts[0] in game_names and parts[1] in tier_names:
+                        labels.append(
+                            f"{ui_text(self.language, game_names[parts[0]])} · "
+                            f"{ui_text(self.language, tier_names[parts[1]])}"
+                        )
+                lines = [f"✦ {label}" for label in labels]
+                if not lines:
+                    lines = [ui_text(self.language, "No Arcade achievements unlocked yet. Complete games and climb the season ladder.")]
+                embed = discord.Embed(
+                    title=ui_text(self.language, "✦ ASTRAL ARCADE · ACHIEVEMENTS"),
+                    description=(
+                        f"**{len(unlocked)} / 23 {ui_text(self.language, 'Achievements Unlocked')}**\\n\\n"
+                        + "\\n".join(lines)
+                    ),
+                    color=discord.Color.from_rgb(35, 29, 69),
+                )
             elif key == "exchange":
                 remaining = weekly_ap_remaining(player, _week())
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ RESOURCE EXCHANGE"),
                     description=(
                         f"{ui_text(self.language, 'Spendable AP')}: **{int(player.get('astral_activity_spendable_ap', 0)):,}**\n"
+                        f"{ui_text(self.language, 'Mythic Fragments')}: **{int(player.get('mythic_fragments', 0) or 0):,}**\n"
                         f"{ui_text(self.language, 'Weekly resource budget')}: **{WEEKLY_RESOURCE_AP_CAP - remaining}/{WEEKLY_RESOURCE_AP_CAP} AP used**\n\n"
-                        + ui_text(self.language, "Coins — 10 AP → 100 Coins (2,000 Coins/week)") + "\n"
-                        + ui_text(self.language, "Target Fragment — 60 AP each (2/week)") + "\n"
-                        + ui_text(self.language, "Astral Shard — 80 AP (1/week)") + "\n"
-                        + ui_text(self.language, "Rough Geode — 70 AP (1/week)") + "\n"
-                        + ui_text(self.language, "Astral Geode — 180 AP (1/week)") + "\n\n"
+                        + ui_text(self.language, "Coins — 10 AP → 100 Coins (10,000 Coins/week)") + "\n"
+                        + ui_text(self.language, "Target Fragment — 60 AP each (6/week)") + "\n"
+                        + ui_text(self.language, "Astral Shard — 80 AP (3/week)") + "\n"
+                        + ui_text(self.language, "Rough Geode — 70 AP (6/week)") + "\n"
+                         + ui_text(self.language, "Astral Geode — 180 AP (3/week)") + "\n"
+                        + ui_text(self.language, "Mythic Fragment — 250 AP (1/week)") + "\n\n"
                         + ui_text(self.language, "Examples: a arcade exchange coins 5 · a arcade exchange fragments 1 Kafka")
                     ),
                     color=discord.Color.from_rgb(35, 29, 69),
@@ -1509,12 +1580,12 @@ class ActivitiesHub(discord.ui.View):
                         else ui_text(self.language, "LOCKED")
                     )
                     lines.append(
-                        f"• **{milestone['points']} AP** — {ui_text(self.language, milestone['value'])} · {status}"
+                        f"• **{milestone['points']} Season Score** — {ui_text(self.language, milestone['value'])} · {status}"
                     )
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ ASTRAL ARCADE SEASON"),
                     description=(
-                        f"**{season_id}** · {ui_text(self.language, 'AP earned this season')}: {points}\n\n"
+                        f"**{season_id}** · {ui_text(self.language, 'Season Score')}: {points} · {ui_text(self.language, 'AP earned')}: {int(season.get('ap_earned', 0) or 0)}\n\n"
                         + "\n".join(lines)
                         + "\n\n" + ui_text(self.language, "Use a arcade season claim to collect reached milestones.")
                     ),
@@ -1894,7 +1965,7 @@ class ActivityGameView(discord.ui.View):
             ),
             description=(
                 ui_text(self.language, self.explanation)
-                + "\\n\\n"
+                + "\n\n"
                 + ui_text(self.language, result)
             ),
             color=(
@@ -2173,9 +2244,9 @@ class RaidBattleView(discord.ui.View):
             title=_activity_title(self.language, "raid"),
             description=(
                 _activity_banner(self.language, "raid", not self.reward_eligible)
-                + "\\n\\n"
+                + "\n\n"
                 + _tr(self.language, "Turn {turn}/3", turn=turn)
-                + "\\n"
+                + "\n"
                 + prompt
             ),
             color=_ACTIVITY_COLORS["raid"],
@@ -2303,7 +2374,7 @@ class RaidBattleView(discord.ui.View):
                 self.language,
                 "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.",
             )
-        detail = "\\n".join(
+        detail = "\n".join(
             f"{_tr(self.language, 'Turn {turn}/3', turn=index + 1)} — "
             f"{ui_text(self.language, 'Correct!' if won else 'Not quite!')} "
             f"{ui_text(self.language, explanation)}"
@@ -2316,7 +2387,7 @@ class RaidBattleView(discord.ui.View):
         )
         embed = discord.Embed(
             title=ui_text(self.language, "✦ RAID COMPLETE"),
-            description=detail + "\\n\\n" + summary,
+            description=detail + "\n\n" + summary,
             color=discord.Color.from_rgb(52, 211, 153) if self.correct_count == 3
             else discord.Color.from_rgb(91, 96, 130),
         )
@@ -3236,14 +3307,14 @@ class AstralActivities(commands.Cog):
         embed = discord.Embed(
             title=ui_text(language, "✦  A S T R A L   A R C A D E  ✦"),
             description=(
-                f"**{ui_text(language, 'Private Ephemeral Session · Solo Mode')}**\\n"
+                f"**{ui_text(language, 'Private Ephemeral Session · Solo Mode')}**\n"
                 + _tr(language, "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.",
                       points=record.get("points", 0), cap=DAILY_CAP,
                       available=", ".join(_activity_label(language, key) for key in LABELS if key not in played)
                       or ui_text(language, "All daily challenges completed"))
-                + f"\\n\\n{ui_text(language, 'DAILY AP BALANCE')}: {remaining}/{DAILY_CAP}"
-                + f"\\n{ui_text(language, 'LIFETIME AP')}: {int(record.get('lifetime_ap', 0)):,}"
-                + f"\\n{ui_text(language, 'SPENDABLE AP')}: {int(record.get('spendable_ap', 0)):,}"
+                + f"\n\n{ui_text(language, 'DAILY AP BALANCE')}: {remaining}/{DAILY_CAP}"
+                + f"\n{ui_text(language, 'LIFETIME AP')}: {int(record.get('lifetime_ap', 0)):,}"
+                + f"\n{ui_text(language, 'SPENDABLE AP')}: {int(record.get('spendable_ap', 0)):,}"
             ),
             color=discord.Color.from_rgb(16, 17, 27),
         )
@@ -3288,7 +3359,7 @@ class AstralActivities(commands.Cog):
         status = ui_text(language, "SCORE RUN") if eligible else ui_text(language, "PRACTICE MODE · NO REWARDS")
         embed = discord.Embed(
             title=ui_text(language, "Game Briefing") + f" · {title}",
-            description=briefings.get(key, title) + "\\n\\n" + detail,
+            description=briefings.get(key, title) + "\n\n" + detail,
             color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
         )
         embed.set_footer(text=_activity_footer(language, not eligible))
@@ -3329,12 +3400,12 @@ class AstralActivities(commands.Cog):
             percent = int(DIFFICULTY_MULTIPLIERS[tier] * 100)
             tier_lines.append(f"**{_activity_text(language, tier.title()) if tier == 'impossible' else ui_text(language, tier.title())}** · {percent}% · **{amount} AP**")
         status = ui_text(language, "SCORE RUN") if reward_eligible else ui_text(language, "PRACTICE MODE · NO REWARDS")
-        detail = "\\n".join(tier_lines)
+        detail = "\n".join(tier_lines)
         embed = discord.Embed(
             title=ui_text(language, "Choose Your Difficulty"),
             description=(
-                f"**{title}** · {status}\\n\\n" + detail + "\\n\\n"
-                + ui_text(language, "The selected tier changes both challenge complexity and AP payout.") + "\\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer.")
+                f"**{title}** · {status}\n\n" + detail + "\n\n"
+                + ui_text(language, "The selected tier changes both challenge complexity and AP payout.") + "\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer.")
             ),
             color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
         )
@@ -3342,7 +3413,7 @@ class AstralActivities(commands.Cog):
             "difficulty", "SELECT", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
             detail,
-            _activity_text(language, "Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP."),
+            _activity_text(language, "Initiate: 50% AP. Adept: 75% AP. Expert: 100% AP. Master: 125% AP. Nightmare: 150% AP. Impossible: 200% AP. Daily cap: 400 AP."),
             [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
         )
         if visual is not None:
@@ -3357,6 +3428,39 @@ class AstralActivities(commands.Cog):
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException, AttributeError):
             pass
+
+    async def _build_unique_arcade_session(
+        self, uid, game_id, difficulty, language, record_key,
+        phone_mode, reward_eligible,
+    ):
+        """Build and persist question history and start telemetry in one save."""
+        import asyncio
+        from museum.arcade_session import build_session, question_fingerprint
+
+        game = self._game()
+        if game is None:
+            raise RuntimeError("Arcade data service is unavailable")
+        async with game._user_lock(uid):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(uid), data)
+            history = player.get("arcade_question_history_v1")
+            if not isinstance(history, list):
+                history = []
+            session_seed = secrets.token_hex(16)
+            session = build_session(
+                game_id, difficulty, session_seed, language=language,
+                seen_fingerprints=history,
+            )
+            fingerprints = [question_fingerprint(item) for item in session.encounters]
+            # Keep the latest 100,000 unique question fingerprints per player.
+            # Compact 64-bit digests keep this history much smaller than storing prompts.
+            player["arcade_question_history_v1"] = list(dict.fromkeys([*history, *fingerprints]))[-100000:]
+            record_activity_event(
+                player, "started", record_key, difficulty=difficulty,
+                phone_mode=phone_mode, reward_eligible=reward_eligible,
+            )
+            await game._save_data(data)
+        return session
 
     async def open_game(self, interaction, key, difficulty="adept", force_practice=False):
         """Start a validated multi-encounter Arcade session."""
@@ -3385,18 +3489,11 @@ class AstralActivities(commands.Cog):
         game_id = {"memory": "paradox", "expedition": "fracture"}.get(key, key)
 
         try:
-            from museum.arcade_session import build_session
             from museum.arcade_discord import ArcadeSessionView
 
-            session_seed = secrets.token_hex(8)
-            session = build_session(
-                game_id,
-                difficulty,
-                session_seed,
-                language=language,
-            )
-            await self.record_activity_start(
-                interaction.user.id, key, difficulty, phone_mode, reward_eligible,
+            session = await self._build_unique_arcade_session(
+                interaction.user.id, game_id, difficulty, language,
+                key, phone_mode, reward_eligible,
             )
             view = ArcadeSessionView(
                 self,
@@ -3483,7 +3580,7 @@ class AstralActivities(commands.Cog):
             uid, "completed", key, success=correct, score=0, reward=0,
         )
 
-    async def record_result(self, uid, key, score, correct, guild_id=None):
+    async def record_result(self, uid, key, score, correct, guild_id=None, season_points=None):
         import asyncio
         game = self._game()
         async with game._user_lock(uid):
@@ -3503,7 +3600,7 @@ class AstralActivities(commands.Cog):
             record["played"].append(key)
             record["points"] = int(record.get("points", 0)) + awarded
             record["wins"] = int(record.get("wins", 0)) + int(correct)
-            record_arcade_result(player, key, awarded, correct)
+            record_arcade_result(player, key, awarded, correct, season_points=season_points)
             week = player.get("astral_activity_week")
             if not isinstance(week, dict) or week.get("week") != _week():
                 week = {"week": _week(), "points": 0}
@@ -3666,7 +3763,7 @@ class AstralActivities(commands.Cog):
                     f"{LABELS[key]}: {REWARDS[key]} AP max"
                     for key in LABELS
                 )
-                + "\nDifficulty: Easy 50% · Medium 75% · Hard / Impossible 100%"
+                + "\nDifficulty: Initiate 50% · Adept 75% · Expert 100% · Master 125% · Nightmare 150% · Impossible 200%"
             ),
             inline=False,
         )
@@ -3890,7 +3987,7 @@ class AstralActivities(commands.Cog):
         embed.set_footer(text="Preview only — no attempt, AP, Coins or player data changed.")
         await ctx.send(embed=embed)
 
-    @activities.command(name="exchange", description="Exchange spendable AP for limited weekly resources")
+    @activities.command(name="exchange", aliases=["exch"], description="Exchange spendable AP for limited weekly resources")
     async def activities_exchange(self, ctx, resource: str, amount: int = 1, *, target: str = ""):
         """Exchange AP for resources; fragments are targeted to one collection entry."""
         game = self._game()
@@ -3903,10 +4000,11 @@ class AstralActivities(commands.Cog):
             "shard": "shards", "shards": "shards",
             "geode": "rough", "rough": "rough", "rough_geode": "rough",
             "astral": "astral", "astral_geode": "astral",
+            "mythic": "mythic_fragments", "mythic_fragment": "mythic_fragments", "mythic_fragments": "mythic_fragments",
         }
         resource_key = aliases.get(str(resource or "").strip().lower(), "")
-        if resource_key not in {"coins", "fragments", "shards", "rough", "astral"}:
-            return await ctx.send(ui_text(language, "Choose coins, fragments, shards, rough or astral."))
+        if resource_key not in {"coins", "fragments", "shards", "rough", "astral", "mythic_fragments"}:
+            return await ctx.send(ui_text(language, "Choose coins, fragments, shards, rough, astral or mythic."))
         amount = max(1, min(100, int(amount)))
         target_name = None
         required = 9999
@@ -3966,6 +4064,7 @@ class AstralActivities(commands.Cog):
             ui_text(language, {
                 "coins": "Coins", "shards": "Astral Shards",
                 "rough": "Rough Geode", "astral": "Astral Geode",
+                "mythic_fragments": "Mythic Fragments",
             }[resource_key])
         )
         completion = ui_text(language, " · Collection entry restored!") if result.get("completed") else ""
@@ -3986,7 +4085,7 @@ class AstralActivities(commands.Cog):
         _, player = await self._load_player(ctx.author.id)
         embeds = _cosmetic_gallery_embeds(player, language)
         for embed in embeds:
-            embed.set_footer(text=ui_text(language, "Permanent cosmetics · use a arcade cosmetic_equip <item> to equip owned items."))
+            embed.set_footer(text=ui_text(language, "Permanent and seasonal cosmetics · seasonal items expire at season end. Use a arcade cosmetic_equip <item> to equip owned items."))
         await ctx.send(embeds=embeds[:10])
         if len(embeds) > 10:
             await ctx.send(embeds=embeds[10:])
@@ -4012,6 +4111,11 @@ class AstralActivities(commands.Cog):
                 return await ctx.send(_tr(
                     language, "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
                     cost=result.get("cost"), balance=result.get("balance"),
+                ))
+            if reason == "season_rank_required":
+                return await ctx.send(_tr(
+                    language, "This seasonal cosmetic requires {required} Season Score. Your current score is {score}.",
+                    required=result.get("required"), score=result.get("score"),
                 ))
             return await ctx.send(ui_text(language, "Unknown cosmetic item. Check a arcade cosmetics."))
         await ctx.send(_tr(
@@ -4063,6 +4167,28 @@ class AstralActivities(commands.Cog):
         if game is None:
             return await ctx.send("The Museum systems are still loading. Please try again.")
         language = await self._language(ctx.author.id)
+        if str(action).strip().lower() == "top":
+            data = await asyncio.to_thread(game._load_saves)
+            season_id = season_for_week(_week())
+            rows = []
+            for uid, player in data.items():
+                if str(uid).startswith("_") or not isinstance(player, dict):
+                    continue
+                season_record = player.get("astral_activity_season")
+                if isinstance(season_record, dict) and season_record.get("season") == season_id:
+                    score = max(0, int(season_record.get("points", 0) or 0))
+                    if score:
+                        rows.append((score, str(uid)))
+            rows.sort(reverse=True)
+            lines = [f"**{rank}.** <@{uid}> — **{score:,} Season Score**"
+                     for rank, (score, uid) in enumerate(rows[:10], 1)]
+            embed = discord.Embed(
+                title=ui_text(language, "✦ ASTRAL ARCADE · SEASON RANKING"),
+                description=(f"**{season_id}**\n\n" + "\n".join(lines)
+                             if lines else f"**{season_id}**\n\nNo ranked runs yet."),
+                color=discord.Color.from_rgb(35, 29, 69),
+            )
+            return await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
         async with game._user_lock(ctx.author.id):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(ctx.author.id), data)
@@ -4081,7 +4207,7 @@ class AstralActivities(commands.Cog):
             if not rewards:
                 return await ctx.send(ui_text(language, "No new seasonal rewards are ready to claim."))
             await self._sync_roles_for_user(ctx.author.id)
-            lines = [f"• {ui_text(language, item['value'])} — {item['points']} {ui_text(language, 'AP milestone')} ({item.get('season', 'Season')})" for item in rewards]
+            lines = [f"• {ui_text(language, item['value'])} — {item['points']} {ui_text(language, 'Season Score milestone')} ({item.get('season', 'Season')})" for item in rewards]
             return await ctx.send(_tr(language, "Season rewards claimed for {season}:\n{rewards}", season=season_id, rewards="\n".join(lines)))
         claimed = set(season.get("claimed") or [])
         lines = []
@@ -4089,10 +4215,10 @@ class AstralActivities(commands.Cog):
             done = milestone["id"] in claimed
             ready = points >= milestone["points"] and not done
             status = ui_text(language, "CLAIMED") if done else (ui_text(language, "READY TO CLAIM") if ready else ui_text(language, "LOCKED"))
-            lines.append(f"• **{milestone['points']} AP** — {ui_text(language, milestone['value'])} ({ui_text(language, milestone['kind'])}) · {status}")
+            lines.append(f"• **{milestone['points']} Season Score** — {ui_text(language, milestone['value'])} ({ui_text(language, milestone['kind'])}) · {status}")
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL ARCADE SEASON"),
-            description=_tr(language, "Season {season} · Earned {points} AP this season.\n\n{rewards}\n\nUse a arcade season claim to collect reached milestones.", season=season_id, points=points, rewards="\n".join(lines)),
+            description=_tr(language, "Season {season} · Season Score: {points} · AP earned: {ap_earned}.\n\n{rewards}\n\nUse a arcade season claim to collect reached milestones. Use a arcade season top to view the ranking.", season=season_id, points=points, ap_earned=int(season.get("ap_earned", 0) or 0), rewards="\n".join(lines)),
             color=discord.Color.from_rgb(35, 29, 69),
         )
         await ctx.send(embed=embed)
