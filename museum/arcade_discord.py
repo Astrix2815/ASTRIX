@@ -34,8 +34,8 @@ class ArcadeAnswerModal(discord.ui.Modal):
             placeholder=ui_text(view.language, "Write your conclusion and reasoning")[:100],
             required=True,
             min_length=1,
-            max_length=200,
-            style=discord.TextStyle.short,
+            max_length=1000,
+            style=discord.TextStyle.paragraph,
         )
         self.add_item(discord.ui.Label(
             text=ui_text(view.language, "Your answer")[:45],
