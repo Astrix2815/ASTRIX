@@ -2952,12 +2952,17 @@ class AstralActivities(commands.Cog):
             scored = stats["scored_completed"]
             average_score = stats["score_total"] / scored if scored else 0.0
             average_reward = stats["reward_total"] / scored if scored else 0.0
+            tiers = stats["difficulty_counts"]
+            tier_line = " / ".join(
+                f"{tier.title()} {tiers[tier]}" for tier in ("easy", "medium", "hard", "impossible")
+            )
             lines.append(
                 f"**{label}** — {completed}/{starts} completed ({completion_rate:.1f}%) · "
                 f"{scored} scored / {stats['practice_completed']} practice · "
                 f"{stats['abandoned']} abandoned / {stats['timeouts']} timeouts · {stats['replays']} replays\n"
                 f"Avg {average_seconds:.1f}s · Avg score {average_score:.1f} · "
-                f"Avg AP {average_reward:.1f} · Phone {phone_share:.1f}% · Errors {stats['errors']}"
+                f"Avg AP {average_reward:.1f} · Phone {phone_share:.1f}%\n"
+                f"Difficulty runs: {tier_line}"
             )
         total_rate = totals["completed"] / totals["starts"] * 100 if totals["starts"] else 0.0
         total_avg = totals["duration_ms_total"] / totals["completed"] / 1000 if totals["completed"] else 0.0
