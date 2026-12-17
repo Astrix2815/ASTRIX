@@ -21,6 +21,10 @@ class MuseumUpgradeLocalizationTests(unittest.TestCase):
             "Auto-Upgrade Engine: OFF",
         )
         self.assertNotEqual(ui_text(locale, "Reset filters"), "Reset filters")
+        self.assertNotEqual(
+            ui_text(locale, "Open More Actions to manage automation passes."),
+            "Open More Actions to manage automation passes.",
+        )
 
 
 class MuseumViewFilteringTests(unittest.TestCase):
@@ -365,6 +369,12 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertFalse(embed.fields[0].inline)
     self.assertFalse(embed.fields[1].inline)
     self.assertIn("No Coins are spent", embed.footer.text)
+    bulk_embed = build_upgrade_confirmation_embed(
+        "en", "museum", 4, 7, 18000, 50000
+    )
+    self.assertEqual(bulk_embed.title, "Confirm Bulk Museum Upgrade")
+    self.assertIn("Lv. 7", bulk_embed.description)
+    self.assertIn("9 Curios", bulk_embed.fields[2].value)
 
     excavation_embed = build_upgrade_confirmation_embed(
         "en", "excavation", 1, 2, 800, 1200
