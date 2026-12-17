@@ -744,3 +744,17 @@ class ExplicitModePreferenceTests(unittest.TestCase):
         self.assertIn("self.phone_mode = bool(phone_mode)", difficulty)
         self.assertIn("set_phone_mode(saved, mode)", hub)
 
+    def test_all_primary_render_modules_use_the_canonical_mode_reader(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        for relative in (
+            "museum/views.py", "museum/cog.py", "museum/activities.py",
+            "museum/build_view.py",
+        ):
+            source = (root / relative).read_text(encoding="utf-8")
+            self.assertNotIn('bool(player.get("phone_mode"))', source, relative)
+            self.assertNotIn('bool(self.player.get("phone_mode"))', source, relative)
+            self.assertNotIn('bool(latest.get("phone_mode"))', source, relative)
+            self.assertNotIn('bool(saved_player.get("phone_mode"))', source, relative)
+
