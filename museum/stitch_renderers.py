@@ -542,7 +542,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver, 
     chips.append((f"PAGE  {page+1}/{max(1,total_pages)}", ui.SECONDARY))
     image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
                   ("Two enlarged entries • artwork beside readable details • select an entry below" if phone_mode else "Eight archive entries • artwork beside concise details • select an entry below"),
-                  chips=chips)
+                  chips=chips, phone_mode=phone_mode)
     draw = ImageDraw.Draw(image, "RGBA")
 
     if phone_mode:
@@ -550,7 +550,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver, 
         # artwork and copy too far to remain readable on narrow Discord clients.
         image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
                       "Two entries • artwork beside readable details • select an entry below",
-                      chips=chips)
+                      chips=chips, phone_mode=True)
         draw = ImageDraw.Draw(image, "RGBA")
         left, card_w, card_h, gap_y = 38, 1124, 268, 12
         top, art_w = CONTENT_TOP + 2, 238
@@ -762,14 +762,14 @@ def render_unlock_grid(
     image = _base(width, height, heading,
                   f"{str(title or 'CURATOR').upper()}'S {str(heading).upper()}",
                   subtitle,
-                  chips=chips)
+                  chips=chips, phone_mode=phone_mode)
     draw = ImageDraw.Draw(image, "RGBA")
     if phone_mode:
         # Phone uses a single-column stack of two full-width collection cards.
         height = 850
         image = _base(width, height, heading,
                       f"{str(title or 'CURATOR').upper()}'S {str(heading).upper()}",
-                      subtitle, chips=chips)
+                      subtitle, chips=chips, phone_mode=True)
         draw = ImageDraw.Draw(image, "RGBA")
         left, card_w, card_h, gap_y, top = 38, 1124, 312, 14, CONTENT_TOP
         for i in range(2):
@@ -1188,6 +1188,65 @@ def render_team_banner(entries, image_loader, team_buffs=None, phone_mode=False)
                          ("EDIT WITH DISCORD CONTROLS", ui.SECONDARY)],
                   phone_mode=phone_mode)
     draw = ImageDraw.Draw(image, "RGBA")
+    if phone_mode:
+        # Phone mode is a genuinely compact composition: four stacked rows,
+        # artwork remains visible, and per-character passive prose is omitted.
+        height = 1120
+        image = _base(width, height, "ACTIVE TEAM", "YOUR ACTIVE TEAM",
+                      "Four compact character cards • artwork + armament • team-wide bonuses",
+                      chips=[(f"ACTIVE SLOTS  {active_count}/4", ui.SUCCESS),
+                             ("TEAM SUMMARY", ui.PRIMARY),
+                             ("EDIT WITH DISCORD CONTROLS", ui.SECONDARY)],
+                      phone_mode=True)
+        draw = ImageDraw.Draw(image, "RGBA")
+        left, card_w, card_h, gap_y = 38, 1124, 174, 10
+        top = CONTENT_TOP + 2
+        for index in range(4):
+            entry = entries[index] if index < len(entries) else {"empty": True}
+            x, y = left, top + index * (card_h + gap_y)
+            empty = bool(entry.get("empty"))
+            rarity = str(entry.get("rarity") or "Common")
+            accent = ui.OUTLINE if empty else RARITY.get(rarity, ui.PRIMARY)
+            ui.corner_frame(draw, (x, y, x + card_w, y + card_h),
+                            accent=accent, corner=12)
+            art_box = (x + 10, y + 10, x + 176, y + card_h - 10)
+            if empty:
+                _placeholder(draw, art_box, "EMPTY SLOT", accent)
+                _text(draw, (x + 198, y + 48), f"SLOT 0{index + 1}  •  NO CHARACTER ASSIGNED",
+                      21, ui.ON_MUTED, True, True)
+                continue
+            if not _paste_loaded_art(
+                image, image_loader, entry,
+                entry.get("image_path") or entry.get("local_image"),
+                art_box, bottom_align=True
+            ):
+                _placeholder(draw, art_box, "NO ART", accent)
+            tx, tw = x + 198, card_w - 226
+            _text(draw, (tx, y + 14), f"SLOT 0{index + 1}  •  {str(entry.get('game') or '—').upper()}",
+                  16, ui.SECONDARY, True, True)
+            name = str(entry.get("name") or "Unknown")
+            _draw_lines(draw, tx, y + 42, _wrap(draw, name, _font(26, True), tw, 2),
+                        26, ui.ON_SURFACE, True, leading=31)
+            _text(draw, (tx, y + 112),
+                  _fit_text(draw, f"{rarity.upper()}  •  ARMAMENT  {entry.get('armament') or 'No Armament'}",
+                            _font(17, True), tw),
+                  17, accent, True, True)
+
+        buffs = team_buffs if isinstance(team_buffs, dict) else {}
+        panel = (38, top + 4 * card_h + 3 * gap_y + 12, width - 38, height - 22)
+        _panel(draw, panel, "TEAM-WIDE BONUSES", ui.SECONDARY)
+        rows = [
+            ("COINS", f"+{float(buffs.get('coin_mult', 0) or 0)*100:.1f}%", ui.PRIMARY),
+            ("DROP LUCK", f"+{float(buffs.get('luck_mult', 0) or 0)*100:.1f}%", ui.MYTHIC),
+            ("SYNERGY", f"+{float(buffs.get('synergy_flat', 0) or 0):.2f}×", ui.SECONDARY),
+            ("EXTRA DROP", f"+{int(buffs.get('extra_drop', 0) or 0)}", ui.SUCCESS),
+        ]
+        col_w = (panel[2] - panel[0] - 40 - 3 * 16) // 4
+        for i, (label, value, color) in enumerate(rows):
+            _stat_row(draw, panel[0] + 20 + i * (col_w + 16), panel[1] + 42,
+                      col_w, "gem", label, value, color, size=17, height=44,
+                      divider=False)
+        return image.convert("RGB")
     card_y, card_h, card_w, gap = CONTENT_TOP, 590, 270, 14
     for index in range(4):
         entry = entries[index] if index < len(entries) else {"empty": True}
@@ -1280,7 +1339,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
     chips += [(g, ui.SECONDARY) for g in games[:3]]
     eyebrow = {"overview": "CURATOR PROFILE", "team": "PROFILE  ·  TEAM",
                "resources": "PROFILE  ·  RESOURCES", "progression": "PROFILE  ·  PROGRESSION"}[tab]
-    image = _base(width, height, eyebrow, name, f"Title  •  {title}", chips=chips)
+    image = _base(width, height, eyebrow, name, f"Title  •  {title}", chips=chips, phone_mode=phone_mode)
     draw = ImageDraw.Draw(image, "RGBA")
 
     resource_rows = [
@@ -1726,7 +1785,8 @@ def render_quest_banner(quests, progress, claimed, quest_date, phone_mode=False,
     image = _base(width, height, "DAILY QUESTS", "ASTRIX QUEST LOG",
                   f"Daily objectives • {quest_date} • progress updates as you play",
                   chips=[(f"QUESTS  {len(quests)}", ui.SECONDARY),
-                         (f"CLAIMED  {len(claimed)}", ui.SUCCESS)])
+                         (f"CLAIMED  {len(claimed)}", ui.SUCCESS)],
+                  phone_mode=phone_mode)
     draw = ImageDraw.Draw(image, "RGBA")
     if phone_mode:
         left, card_w, card_h, gap = 38, 1124, 350, 14

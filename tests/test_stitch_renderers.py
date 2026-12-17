@@ -457,7 +457,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda entry: None, phone_mode=True,
         )
         self.assertEqual(profile.size, (1200, 2010))
-        self.assertEqual(team.size, (1200, 920))
+        self.assertEqual(team.size, (1200, 1120))
         for tab in range(4):
             phone = render_build_page(
                 {"name": "Acheron", "game": "HSR", "role": "Burst Carry",
@@ -652,6 +652,20 @@ class StitchReadabilityTests(unittest.TestCase):
         default = render_profile_dashboard(
             {"team": []}, "A", None, {}, 1, 1, "astral_shards", lambda n, i: None)
         self.assertEqual(fallback.tobytes(), default.tobytes())
+
+    def test_phone_team_banner_uses_compact_rows_and_team_wide_summary(self):
+        from museum.stitch_renderers import render_team_banner
+        entries = [
+            {"name": f"Member {i}", "game": "HSR", "rarity": "Rare",
+             "ability_name": "Hidden passive", "ability_desc": "Long individual buff text",
+             "armament": "Test Armament"}
+            for i in range(4)
+        ]
+        desktop = render_team_banner(entries, lambda entry: None, phone_mode=False)
+        phone = render_team_banner(entries, lambda entry: None, phone_mode=True)
+        self.assertEqual(desktop.size, (1200, 920))
+        self.assertEqual(phone.size, (1200, 1120))
+        self.assertNotEqual(desktop.tobytes(), phone.tobytes())
 
     def test_team_art_is_contained_not_stretched(self):
         from museum.stitch_renderers import render_team_banner
