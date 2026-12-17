@@ -96,51 +96,61 @@ class ArcadeSessionView(discord.ui.View):
             return
 
         if self.record_key in {"memory", "expedition"}:
-            placeholder = (
-                "Select Event Record" if self.record_key == "memory"
-                else "Select Crystal Link"
-            )
-            selector = discord.ui.Select(
-                placeholder=ui_text(self.language, placeholder),
-                min_values=1,
-                max_values=1,
-                options=[
-                    discord.SelectOption(
-                        label=ui_text(self.language, option)[:100],
-                        value=str(index),
-                    )
-                    for index, option in enumerate(encounter.options)
-                ],
-                row=0,
-            )
-            selector.callback = self._select_answer
-            self.add_item(selector)
-
-            if self.record_key == "memory":
-                self._add_button("Timeline", self._show_timeline, row=1)
-                self._add_button("Inspect", self._inspect_selected, row=1)
-                self._add_button(
-                    "Pin Fact", self._pin_fact, row=1,
-                    disabled=self.selected_option_index is None,
+            if self.record_key == "memory" and self.session.difficulty == "impossible":
+                answer = discord.ui.Button(
+                    label=ui_text(self.language, "Enter Answer"),
+                    style=discord.ButtonStyle.primary,
+                    row=0,
                 )
-                if len(self.pinned_indices) == 2:
-                    self._add_button("Compare", self._compare_facts, row=1)
-                if self.selected_option_index is not None:
-                    self._add_button("Submit", self._submit_selected, row=1)
+                answer.callback = self._open_answer_modal
+                self.add_item(answer)
+                self._add_button("Timeline", self._show_timeline, row=1)
             else:
-                self._add_button("Inspect Crystal", self._inspect_selected, row=1)
-                self._add_button("Rotate", self._rotate_crystal, row=1,
-                                 disabled=self.fracture_selected_index is None)
-                self._add_button("Connect", self._connect_crystal, row=1,
-                                 disabled=self.fracture_selected_index is None)
-                self._add_button("Isolate", self._isolate_crystal, row=1,
-                                 disabled=self.fracture_selected_index is None)
-                self._add_button("Undo", self._undo_fracture, row=1,
-                                 disabled=not self.fracture_history)
-                self._add_button("Simulate", self._simulate_fracture, row=2)
-                if self.fracture_simulation_passed:
-                    self._add_button("Execute", self._execute_fracture, row=2,
-                                     style=discord.ButtonStyle.success)
+                placeholder = (
+                    "Select Event Record" if self.record_key == "memory"
+                    else "Select Crystal Link"
+                )
+                selector = discord.ui.Select(
+                    placeholder=ui_text(self.language, placeholder),
+                    min_values=1,
+                    max_values=1,
+                    options=[
+                        discord.SelectOption(
+                            label=ui_text(self.language, option)[:100],
+                            value=str(index),
+                        )
+                        for index, option in enumerate(encounter.options)
+                    ],
+                    row=0,
+                )
+                selector.callback = self._select_answer
+                self.add_item(selector)
+
+                if self.record_key == "memory":
+                    self._add_button("Timeline", self._show_timeline, row=1)
+                    self._add_button("Inspect", self._inspect_selected, row=1)
+                    self._add_button(
+                        "Pin Fact", self._pin_fact, row=1,
+                        disabled=self.selected_option_index is None,
+                    )
+                    if len(self.pinned_indices) == 2:
+                        self._add_button("Compare", self._compare_facts, row=1)
+                    if self.selected_option_index is not None:
+                        self._add_button("Submit", self._submit_selected, row=1)
+                else:
+                    self._add_button("Inspect Crystal", self._inspect_selected, row=1)
+                    self._add_button("Rotate", self._rotate_crystal, row=1,
+                                     disabled=self.fracture_selected_index is None)
+                    self._add_button("Connect", self._connect_crystal, row=1,
+                                     disabled=self.fracture_selected_index is None)
+                    self._add_button("Isolate", self._isolate_crystal, row=1,
+                                     disabled=self.fracture_selected_index is None)
+                    self._add_button("Undo", self._undo_fracture, row=1,
+                                     disabled=not self.fracture_history)
+                    self._add_button("Simulate", self._simulate_fracture, row=2)
+                    if self.fracture_simulation_passed:
+                        self._add_button("Execute", self._execute_fracture, row=2,
+                                         style=discord.ButtonStyle.success)
         elif self.session.difficulty == "impossible":
             answer = discord.ui.Button(
                 label=ui_text(self.language, "Enter Answer"),
