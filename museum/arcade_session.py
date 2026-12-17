@@ -226,6 +226,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\\n"
         f"{event_count} archive events · {edge_count} verified causal records · "
         f"{len(statements)} disputed claims (exactly one is false)\\n"
+        f"EVENT INDEX: {', '.join(events)}\\n"
         + "\\n".join(edge_lines)
         + "\\n\\nDISPUTED CLAIMS:\\n"
         + "\\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
