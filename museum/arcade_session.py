@@ -190,7 +190,7 @@ class ArcadeSession:
     attempts: int = 0
     wrong_answers: int = 0
     correct_answers: int = 0
-    hints_used: list[str] = field(default_factory=list)
+    hint_usage: dict[int, list[str]] = field(default_factory=dict)
     action_count: int = 0
     results: list[bool] = field(default_factory=list)
     finished: bool = False
@@ -247,15 +247,16 @@ class ArcadeSession:
             return {"accepted": False, "reason": "session_finished"}
         if tier not in {"observation", "reasoning", "guidance"}:
             return {"accepted": False, "reason": "invalid_hint"}
-        if tier in self.hints_used:
+        used = self.hint_usage.setdefault(self.current_index, [])
+        if tier in used:
             return {"accepted": False, "reason": "hint_already_used"}
-        self.hints_used.append(tier)
+        used.append(tier)
         self.action_count += 1
         return {
             "accepted": True,
             "tier": tier,
             "text": getattr(self.current, f"{tier}_hint"),
-            "hints_used": tuple(self.hints_used),
+            "hints_used": tuple(used),
         }
 
     def summary(self) -> dict:
@@ -268,8 +269,8 @@ class ArcadeSession:
             "attempts": self.attempts,
             "wrong_answers": self.wrong_answers,
             "correct_answers": self.correct_answers,
-            "hints_used": len(self.hints_used),
-            "hint_tiers": tuple(self.hints_used),
+            "hints_used": sum(len(items) for items in self.hint_usage.values()),
+            "hint_tiers": {index: tuple(items) for index, items in self.hint_usage.items()},
             "action_count": self.action_count,
             "finished": self.finished,
             "accuracy": (
