@@ -10,6 +10,7 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 
 import discord
+from museum.ui_policy import defer_interaction
 from discord.ext import commands, tasks
 
 from museum.community_nlu import detect_language
@@ -328,7 +329,7 @@ class GameRoleSelect(discord.ui.Select):
         if interaction.guild is None:
             return await interaction.response.send_message(ui_text(self.language, "Use this menu inside the server."), ephemeral=True)
         language = _guild_ui_language(interaction.guild)
-        await interaction.response.defer(ephemeral=True, thinking=True)
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         owned_names = {role.name for role in interaction.user.roles}
         owned = {key for key, (label, _) in GAME_ROLES.items() if label in owned_names}
         to_add, to_remove = _role_changes(set(self.values), owned, self.action)
@@ -436,7 +437,7 @@ class NotificationRoleButton(discord.ui.Button):
                     ui_text(self.language, 'The Explorer player role is missing. Ask an administrator to restore it.'),
                     ephemeral=True,
                 )
-            await interaction.response.defer(ephemeral=True, thinking=True)
+            await defer_interaction(interaction, ephemeral=True, thinking=True)
             try:
                 if role in interaction.user.roles:
                     await interaction.user.remove_roles(
@@ -475,7 +476,7 @@ class NotificationRoleButton(discord.ui.Button):
                 ephemeral=True,
             )
 
-        await interaction.response.defer(ephemeral=True, thinking=True)
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         try:
             if role in interaction.user.roles:
                 await interaction.user.remove_roles(
