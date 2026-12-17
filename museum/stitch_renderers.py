@@ -2550,9 +2550,9 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         metric_card((margin+card_w+summary_gap, top, width-margin, top+summary_h),
                     copy("DAILY ATTEMPTS"), metric_values[1], ui.SECONDARY)
         labels = [
-            ("memory", "✦", "CONSTELLATION MEMORY"),
+            ("memory", "◷", "ASTRAL PARADOX"),
             ("cipher", "⌘", "ASTRAL CIPHER"),
-            ("expedition", "◇", "GEODE EXPEDITION"),
+            ("expedition", "◇", "GEODE: FRACTURE PROTOCOL"),
             ("raid", "⚔", "ASTRAL RAID"),
         ]
         start_y = top + summary_h + gap
@@ -2614,44 +2614,46 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     if game_key == "difficulty":
         max_ap = 0
         for value in metric_values:
-            match = re.search(r"(\d+)\s*AP", value, re.I)
+            match = re.search(r"(\\d+)\\s*AP", value, re.I)
             if match:
                 max_ap = int(match.group(1))
                 break
         tiers = [
             (difficulty_labels[0], 50, max_ap // 2, ui.SUCCESS, difficulty_descriptions[0]),
             (difficulty_labels[1], 75, (max_ap * 3 + 3) // 4, ui.SECONDARY, difficulty_descriptions[1]),
-            (difficulty_labels[2], 100, max_ap, ui.LEGENDARY, difficulty_descriptions[2]),
-            (difficulty_labels[3], 100, max_ap, ui.PRIMARY, difficulty_descriptions[3]),
+            (difficulty_labels[2], 100, max_ap, ui.RARE, difficulty_descriptions[2]),
+            (difficulty_labels[3], 100, max_ap, ui.LEGENDARY, difficulty_descriptions[3]),
+            (difficulty_labels[4], 100, max_ap, ui.EPIC, difficulty_descriptions[4]),
+            (difficulty_labels[5], 100, max_ap, ui.PRIMARY, difficulty_descriptions[5]),
         ]
         if phone_mode:
-            # Four compact cards fit the saved Phone Mode canvas without
-            # pushing the final tier or its action label below the image.
-            card_h = 155
-            for idx,(name,pct,ap,color,desc) in enumerate(tiers):
-                y=top+idx*(card_h+gap)
-                box=(margin,y,width-margin,y+card_h)
-                _panel(draw,box,name,accent=color,fill=ui.SURFACE_CARD)
-                _text(draw,(box[0]+22,box[1]+50),f"{pct}%",31,color,True,True)
-                _text_right(draw,box[2]-20,box[1]+53,f"{ap} AP",25,ui.ON_SURFACE,True,True)
-                lines=_wrap_preserving_lines(draw,desc,_font(14),box[2]-box[0]-44,2)
-                _draw_lines(draw,box[0]+22,box[1]+91,lines,14,ui.ON_MUTED,leading=18)
-                _text(draw,(box[0]+22,box[3]-23),
-                      ui_text(locale,copy("SELECT THIS DIFFICULTY")),10,color,True,True)
+            card_h = 108
+            for idx, (name, pct, ap, color, desc) in enumerate(tiers):
+                y = top + idx * (card_h + gap)
+                box = (margin, y, width - margin, y + card_h)
+                _panel(draw, box, name, accent=color, fill=ui.SURFACE_CARD)
+                _text(draw, (box[0] + 18, box[1] + 37), f"{pct}%", 25, color, True, True)
+                _text_right(draw, box[2] - 18, box[1] + 39, f"{ap} AP", 20, ui.ON_SURFACE, True, True)
+                lines = _wrap_preserving_lines(draw, desc, _font(12), box[2] - box[0] - 36, 1)
+                _draw_lines(draw, box[0] + 18, box[1] + 66, lines, 12, ui.ON_MUTED, leading=15)
+                _text_right(draw, box[2] - 18, box[3] - 19,
+                            ui_text(locale, copy("SELECT THIS DIFFICULTY")), 9, color, True, True)
         else:
-            card_gap=14
-            card_w=(inner_w-card_gap*3)//4
-            card_h=height-top-38
-            for idx,(name,pct,ap,color,desc) in enumerate(tiers):
-                x=margin+idx*(card_w+card_gap)
-                box=(x,top,x+card_w,top+card_h)
-                _panel(draw,box,name,accent=color,fill=ui.SURFACE_CARD)
-                _text_center(draw,x+card_w//2,box[1]+100,f"{pct}%",42,color,True,True)
-                _text_center(draw,x+card_w//2,box[1]+164,f"{ap} AP",27,ui.ON_SURFACE,True,True)
-                lines=_wrap_preserving_lines(draw,desc,_font(16),card_w-36,4)
-                _draw_lines(draw,x+18,box[1]+225,lines,16,ui.ON_MUTED,leading=24)
-                _text_center(draw,x+card_w//2,box[3]-42,
-                             ui_text(locale,copy("SELECT THIS DIFFICULTY")),12,color,True,True)
+            card_gap = 14
+            card_w = (inner_w - card_gap * 2) // 3
+            card_h = (height - top - 38 - card_gap) // 2
+            for idx, (name, pct, ap, color, desc) in enumerate(tiers):
+                col, row = idx % 3, idx // 3
+                x = margin + col * (card_w + card_gap)
+                y = top + row * (card_h + card_gap)
+                box = (x, y, x + card_w, y + card_h)
+                _panel(draw, box, name, accent=color, fill=ui.SURFACE_CARD)
+                _text_center(draw, x + card_w // 2, box[1] + 66, f"{pct}%", 34, color, True, True)
+                _text_center(draw, x + card_w // 2, box[1] + 112, f"{ap} AP", 23, ui.ON_SURFACE, True, True)
+                lines = _wrap_preserving_lines(draw, desc, _font(14), card_w - 36, 3)
+                _draw_lines(draw, x + 18, box[1] + 152, lines, 14, ui.ON_MUTED, leading=19)
+                _text_center(draw, x + card_w // 2, box[3] - 26,
+                             ui_text(locale, copy("SELECT THIS DIFFICULTY")), 10, color, True, True)
         return image.convert("RGB")
 
     if is_intro:
