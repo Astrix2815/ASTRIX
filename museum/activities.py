@@ -122,6 +122,7 @@ async def _defer_component(interaction, *, update_source=False):
     await defer_interaction(
         interaction,
         ephemeral=not update_source,
+        thinking=True if not update_source else False,
         update_source=update_source,
     )
 
