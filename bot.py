@@ -975,13 +975,14 @@ class OwnerSecretView(AstrixView):
       return await interaction.response.send_message(
           "❌ Owner only.", ephemeral=True
       )
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
     ok, info = await bot.load_museum_extension()
     if ok:
-      await interaction.response.send_message(
+      await interaction.followup.send(
           f"✅ Successfully loaded/reloaded `{info}`!", ephemeral=True
       )
     else:
-      await interaction.response.send_message(
+      await interaction.followup.send(
           f"❌ Failed to reload museum extension: `{info}`", ephemeral=True
       )
 
