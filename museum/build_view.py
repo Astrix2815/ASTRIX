@@ -388,8 +388,25 @@ class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
         self.picker.search_query = str(self.query.component.value or "").strip()
         self.picker.page = 0
         self.picker._rebuild()
-        if self.picker.message:
-            await self.picker.message.edit(view=self.picker)
+        message = getattr(self.picker, "message", None)
+        if message is None:
+            return await interaction.followup.send(
+                build_text(
+                    self.picker.language,
+                    "The character picker is no longer available. Run `a build` again.",
+                ),
+                ephemeral=True,
+            )
+        try:
+            await message.edit(view=self.picker)
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            return await interaction.followup.send(
+                build_text(
+                    self.picker.language,
+                    "The character picker could not be refreshed. Run `a build` again.",
+                ),
+                ephemeral=True,
+            )
 
 
 class BuildCharacterPickerView(discord.ui.LayoutView):
