@@ -3381,10 +3381,22 @@ class AstralActivities(commands.Cog):
             samples = sorted(stats["score_samples"])
             score_p50 = samples[len(samples) // 2] if samples else 0
             score_range = f"Score p50 {score_p50} · range {samples[0]}–{samples[-1]}" if samples else "Score distribution: no scored samples"
-            tiers = stats["difficulty_counts"]
-            tier_line = " / ".join(
-                f"{tier.title()} {tiers[tier]}" for tier in ("easy", "medium", "hard", "impossible")
-            )
+            tier_stats = stats["difficulty_stats"]
+            tier_parts = []
+            for tier in ("easy", "medium", "hard", "impossible"):
+                tier_data = tier_stats[tier]
+                tier_starts = tier_data["starts"]
+                tier_completed = tier_data["completed"]
+                tier_win_rate = tier_data["successes"] / tier_completed * 100 if tier_completed else 0.0
+                tier_average_seconds = (
+                    tier_data["duration_ms_total"] / tier_completed / 1000
+                    if tier_completed else 0.0
+                )
+                tier_parts.append(
+                    f"{tier.title()} {tier_completed}/{tier_starts} · "
+                    f"win {tier_win_rate:.0f}% · {tier_average_seconds:.1f}s"
+                )
+            tier_line = " / ".join(tier_parts)
             lines.append(
                 f"**{label}** — {completed}/{starts} completed ({completion_rate:.1f}%) · "
                 f"{scored} scored / {stats['practice_completed']} practice · "
@@ -3392,7 +3404,7 @@ class AstralActivities(commands.Cog):
                 f"{stats['replays']} replays ({replay_rate:.1f}%)\n"
                 f"Avg {average_seconds:.1f}s · Avg score {average_score:.1f} · "
                 f"Avg AP {average_reward:.1f} · Errors {stats['errors']} ({error_rate:.1f}%) · Phone {phone_share:.1f}%\n"
-                f"{score_range}\nDifficulty runs: {tier_line}"
+                f"{score_range}\nDifficulty calibration (completed/started · win rate · avg time): {tier_line}"
             )
         total_rate = totals["completed"] / totals["starts"] * 100 if totals["starts"] else 0.0
         total_avg = totals["duration_ms_total"] / totals["completed"] / 1000 if totals["completed"] else 0.0
