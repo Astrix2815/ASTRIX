@@ -77,7 +77,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertIsNone(get_build_game_for_channel(999999999))
         self.assertIsNone(get_build_game_for_channel(None, None))
 
-    def test_all_supported_games_have_386_indexed_name_or_form_entries(self):
+    def test_all_supported_games_have_388_indexed_name_or_form_entries(self):
         self.assertEqual(set(GUIDE_ROSTERS), {"HSR", "GI", "WUWA", "ZZZ", "AE"})
         self.assertGreaterEqual(len(GUIDE_ROSTERS["GI"]), 131)
         self.assertIn("Anastasya", GUIDE_ROSTERS["GI"])
@@ -98,7 +98,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
 
     def test_every_index_entry_has_character_specific_source_searches(self):
         records = get_all_build_records()
-        self.assertEqual(len(records), 386)
+        self.assertEqual(len(records), 388)
         for record in records:
             with self.subTest(game=record["game"], name=record["name"]):
                 self.assertGreaterEqual(len(record["sources"]), 3)
