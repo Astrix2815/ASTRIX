@@ -10298,6 +10298,9 @@ _ACTIVITY_STATUS_COPY = {
         "CAUSAL COMPARISON VERIFIED": "ĐÃ XÁC MINH SO SÁNH NHÂN QUẢ",
         "Neither pinned record resolves the contradiction. Unpin one and inspect another record.": "Hai bản ghi đã ghim không giải quyết được mâu thuẫn. Hãy bỏ ghim một bản ghi và kiểm tra bản ghi khác.",
         "Target the Warden only during GUARD.": "Chỉ khóa mục tiêu Warden trong lượt GUARD.",
+        "Performance Score": "Điểm hiệu suất",
+        "Hint Penalty": "Điểm trừ gợi ý",
+        "Hints reduce performance score; AP rewards are unchanged.": "Gợi ý làm giảm điểm hiệu suất; phần thưởng AP không thay đổi.",
     },
     "ja": {
         "Choose one of four games, then select one of six difficulty tiers.": "4つのゲームから1つ選び、6段階の難易度から選択してください。",
@@ -10356,6 +10359,9 @@ _ACTIVITY_STATUS_COPY = {
         "CAUSAL COMPARISON VERIFIED": "因果関係の比較を確認しました",
         "Neither pinned record resolves the contradiction. Unpin one and inspect another record.": "固定した2件の記録では矛盾を解決できません。1件の固定を解除して別の記録を調べてください。",
         "Target the Warden only during GUARD.": "Wardenのターゲット指定はGUARD中のみ可能です。",
+        "Performance Score": "パフォーマンススコア",
+        "Hint Penalty": "ヒント減点",
+        "Hints reduce performance score; AP rewards are unchanged.": "ヒントはパフォーマンススコアを下げますが、AP報酬は変わりません。",
     },
     "zh-CN": {
         "Choose one of four games, then select one of six difficulty tiers.": "从四款游戏中选择一款，然后选择六个难度等级之一。",
@@ -10414,6 +10420,9 @@ _ACTIVITY_STATUS_COPY = {
         "CAUSAL COMPARISON VERIFIED": "因果比较已验证",
         "Neither pinned record resolves the contradiction. Unpin one and inspect another record.": "固定的两条记录都无法解释矛盾。请取消固定其中一条并检查其他记录。",
         "Target the Warden only during GUARD.": "只能在 GUARD 阶段锁定守卫者目标。",
+        "Performance Score": "表现分数",
+        "Hint Penalty": "提示扣分",
+        "Hints reduce performance score; AP rewards are unchanged.": "提示会降低表现分数，但不会改变 AP 奖励。",
     },
     "hi": {
         "Choose one of four games, then select one of six difficulty tiers.": "चार खेलों में से एक चुनें, फिर छह कठिनाई स्तरों में से एक चुनें।",
@@ -10472,6 +10481,9 @@ _ACTIVITY_STATUS_COPY = {
         "CAUSAL COMPARISON VERIFIED": "कारणात्मक तुलना सत्यापित",
         "Neither pinned record resolves the contradiction. Unpin one and inspect another record.": "पिन किए गए दोनों रिकॉर्ड विरोधाभास का समाधान नहीं करते। एक रिकॉर्ड अनपिन करें और दूसरे की जाँच करें।",
         "Target the Warden only during GUARD.": "Warden को केवल GUARD के दौरान लक्ष्य बनाया जा सकता है।",
+        "Performance Score": "प्रदर्शन स्कोर",
+        "Hint Penalty": "संकेत कटौती",
+        "Hints reduce performance score; AP rewards are unchanged.": "संकेत प्रदर्शन स्कोर घटाते हैं; AP पुरस्कार अपरिवर्तित रहते हैं।",
     },
     "ko": {
         "Choose one of four games, then select one of six difficulty tiers.": "네 가지 게임 중 하나를 선택한 다음 여섯 가지 난이도 중 하나를 선택하세요。",
@@ -10530,6 +10542,9 @@ _ACTIVITY_STATUS_COPY = {
         "CAUSAL COMPARISON VERIFIED": "인과 관계 비교 확인 완료",
         "Neither pinned record resolves the contradiction. Unpin one and inspect another record.": "고정한 두 기록으로는 모순을 해결할 수 없습니다. 하나를 고정 해제하고 다른 기록을 조사하세요.",
         "Target the Warden only during GUARD.": "워든 지정은 GUARD 단계에서만 가능합니다。",
+        "Performance Score": "성능 점수",
+        "Hint Penalty": "힌트 감점",
+        "Hints reduce performance score; AP rewards are unchanged.": "힌트는 성능 점수를 낮추지만 AP 보상은 변경되지 않습니다.",
     },
 }
 for _locale, _phrases in _ACTIVITY_STATUS_COPY.items():
