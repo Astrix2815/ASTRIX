@@ -1295,7 +1295,7 @@ class PullBannerView(AstrixView):
       emb, fls = await asyncio.to_thread(self.build_payload)
       await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
-    cur_select.callback = _on_currency
+    cur_select.callback = single_flight_callback(self, _on_currency)
     self.add_item(cur_select)
 
     games = self._available_games(all_items)
@@ -1365,7 +1365,7 @@ class PullBannerView(AstrixView):
       emb, fls = await asyncio.to_thread(self.build_payload)
       await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
-    filter_select.callback = _on_filter
+    filter_select.callback = single_flight_callback(self, _on_filter)
     self.add_item(filter_select)
 
     if chunk and not self.phone_mode:
@@ -1404,7 +1404,7 @@ class PullBannerView(AstrixView):
         emb, fls = await asyncio.to_thread(self.build_payload)
         await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
-      entry_select.callback = _on_entry
+      entry_select.callback = single_flight_callback(self, _on_entry)
       self.add_item(entry_select)
 
     c_short = self._currency_short()
@@ -1480,8 +1480,8 @@ class PullBannerView(AstrixView):
     b1.callback = _on_p1
     b10.callback = _on_p10
     b50.callback = _on_p50
-    prev_btn.callback = _on_prev
-    next_btn.callback = _on_next
+    prev_btn.callback = single_flight_callback(self, _on_prev)
+    next_btn.callback = single_flight_callback(self, _on_next)
     for b in (b1, b10, b50, prev_btn, next_btn):
       self.add_item(b)
 
@@ -1971,8 +1971,8 @@ class MuseumProgressionView(AstrixView):
         disabled=(excavation_level >= 100 or balance < excavation_cost),
         row=action_rows["excavation"],
     )
-    museum_button.callback = self._open_museum_upgrade
-    excavation_button.callback = self._open_excavation_upgrade
+    museum_button.callback = single_flight_callback(self, self._open_museum_upgrade)
+    excavation_button.callback = single_flight_callback(self, self._open_excavation_upgrade)
     self.add_item(museum_button)
     self.add_item(excavation_button)
 
@@ -1988,8 +1988,8 @@ class MuseumProgressionView(AstrixView):
         style=discord.ButtonStyle.secondary,
         row=action_rows["close"],
     )
-    refresh_button.callback = self._refresh_panel
-    close_button.callback = self._close
+    refresh_button.callback = single_flight_callback(self, self._refresh_panel)
+    close_button.callback = single_flight_callback(self, self._close)
     self.add_item(refresh_button)
     self.add_item(close_button)
 
@@ -2605,7 +2605,7 @@ class MuseumView(AstrixView):
       embed, files = await asyncio.to_thread(self.build_payload)
       await self._update_gallery(interaction, embed, files)
 
-    category_select.callback = _on_category
+    category_select.callback = single_flight_callback(self, _on_category)
     self.add_item(category_select)
 
     sort_options = [
@@ -2638,7 +2638,7 @@ class MuseumView(AstrixView):
       embed, files = await asyncio.to_thread(self.build_payload)
       await self._update_gallery(interaction, embed, files)
 
-    sort_select.callback = _on_sort
+    sort_select.callback = single_flight_callback(self, _on_sort)
     self.add_item(sort_select)
 
     search_btn = discord.ui.Button(
@@ -2846,18 +2846,18 @@ class MuseumView(AstrixView):
       finally:
         release_view_interaction(self)
 
-    search_btn.callback = search
-    prev_btn.callback = lambda i: change_page(i, -1)
-    next_btn.callback = lambda i: change_page(i, 1)
-    progression_btn.callback = open_progression
-    refresh_btn.callback = refresh
+    search_btn.callback = single_flight_callback(self, search)
+    prev_btn.callback = single_flight_callback(self, lambda i: change_page(i, -1))
+    next_btn.callback = single_flight_callback(self, lambda i: change_page(i, 1))
+    progression_btn.callback = single_flight_callback(self, open_progression)
+    refresh_btn.callback = single_flight_callback(self, refresh)
     if auto_btn is not None:
       auto_btn.callback = auto_curate
     if curate_toggle_btn is not None:
       curate_toggle_btn.callback = lambda i: toggle_automation(i, "auto_curate")
     if upgrade_toggle_btn is not None:
       upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
-    clear_filters_btn.callback = clear_filters
+    clear_filters_btn.callback = single_flight_callback(self, clear_filters)
     gallery_buttons = (search_btn, prev_btn, next_btn, clear_filters_btn,
                        progression_btn, refresh_btn, auto_btn, curate_toggle_btn,
                        upgrade_toggle_btn)
@@ -3167,7 +3167,7 @@ class InventoryView(AstrixView):
         self._rebuild_controls()
         await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
-      combined_select.callback = _on_phone_category_sort
+      combined_select.callback = single_flight_callback(self, _on_phone_category_sort)
       self.add_item(combined_select)
     else:
       category_options = [
@@ -3198,7 +3198,7 @@ class InventoryView(AstrixView):
         self._rebuild_controls()
         await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
-      category_select.callback = _on_category
+      category_select.callback = single_flight_callback(self, _on_category)
       self.add_item(category_select)
 
       sort_options = [
@@ -3230,7 +3230,7 @@ class InventoryView(AstrixView):
         self._rebuild_controls()
         await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
-      sort_select.callback = _on_sort
+      sort_select.callback = single_flight_callback(self, _on_sort)
       self.add_item(sort_select)
 
     entries = self._get_category_entries()
@@ -3276,10 +3276,10 @@ class InventoryView(AstrixView):
       self._rebuild_controls()
       await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
-    search_btn.callback = _on_search
-    clear_btn.callback = _on_clear
-    prev_btn.callback = lambda i: _on_page(i, -1)
-    next_btn.callback = lambda i: _on_page(i, 1)
+    search_btn.callback = single_flight_callback(self, _on_search)
+    clear_btn.callback = single_flight_callback(self, _on_clear)
+    prev_btn.callback = single_flight_callback(self, lambda i: _on_page(i, -1))
+    next_btn.callback = single_flight_callback(self, lambda i: _on_page(i, 1))
     action_buttons = (search_btn, prev_btn, next_btn)
     if not self.phone_mode:
       action_buttons = (search_btn, clear_btn, prev_btn, next_btn)
@@ -3337,8 +3337,8 @@ class GeodeCrackResultsView(AstrixView):
         disabled=True,
         row=0,
     )
-    previous.callback = self._previous
-    next_button.callback = self._next
+    previous.callback = single_flight_callback(self, self._previous)
+    next_button.callback = single_flight_callback(self, self._next)
     self.add_item(previous)
     self.add_item(page_label)
     self.add_item(next_button)
@@ -4000,7 +4000,7 @@ class SectionedTeamView(AstrixLayoutView):
           emoji="✏️" if member else "➕",
           style=discord.ButtonStyle.primary,
       )
-      edit.callback = lambda interaction, slot=idx: self._edit_slot(interaction, slot)
+      edit.callback = single_flight_callback(self, lambda interaction, slot=idx: self._edit_slot(interaction, slot))
       self.add_item(discord.ui.Section(
           discord.ui.TextDisplay(body),
           accessory=edit,
@@ -4019,24 +4019,24 @@ class SectionedTeamView(AstrixLayoutView):
     clear = discord.ui.Button(label="Clear Team", emoji="🗑️", style=discord.ButtonStyle.danger)
     clear.callback = self._clear_team
     refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
-    refresh.callback = self._refresh_panel
+    refresh.callback = single_flight_callback(self, self._refresh_panel)
     if self.phone_mode:
       details_button = discord.ui.Button(
           label="Hide details" if self.show_details else "Show details",
           emoji="📖",
           style=discord.ButtonStyle.secondary,
       )
-      details_button.callback = self._toggle_details
+      details_button.callback = single_flight_callback(self, self._toggle_details)
       previous = discord.ui.Button(
           label=None, emoji="◀️", style=discord.ButtonStyle.secondary,
           disabled=self.slot_page <= 0,
       )
-      previous.callback = self._previous_slots
+      previous.callback = single_flight_callback(self, self._previous_slots)
       next_button = discord.ui.Button(
           label=None, emoji="▶️", style=discord.ButtonStyle.secondary,
           disabled=self.slot_page >= 1,
       )
-      next_button.callback = self._next_slots
+      next_button.callback = single_flight_callback(self, self._next_slots)
       self.add_item(discord.ui.ActionRow(details_button, previous, next_button))
       phone_actions = [clear, refresh]
       if owned_auto:
@@ -4374,7 +4374,7 @@ class _SectionedCatalogView(AstrixLayoutView):
         min_values=1,
         max_values=1,
     )
-    select.callback = callback
+    select.callback = single_flight_callback(self, callback)
     self.add_item(discord.ui.ActionRow(select))
 
   def _render(self):
@@ -4391,19 +4391,19 @@ class _SectionedCatalogView(AstrixLayoutView):
       # Keep the primary Search action full-width on phones. Reset is a
       # secondary action and lives in the combined filter menu below.
       search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
-      search.callback = self._search
+      search.callback = single_flight_callback(self, self._search)
       self.add_item(discord.ui.ActionRow(search))
     else:
       # Stitch-style action directory: explain each action on the left and put
       # its single, obvious button on the right instead of stacking a button bar.
       search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
-      search.callback = self._search
+      search.callback = single_flight_callback(self, self._search)
       self.add_item(discord.ui.Section(
           discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
           accessory=search,
       ))
       clear = discord.ui.Button(label="Reset filters", emoji="🔄", style=discord.ButtonStyle.secondary)
-      clear.callback = self._clear
+      clear.callback = single_flight_callback(self, self._clear)
       self.add_item(discord.ui.Section(
           discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
           accessory=clear,
@@ -4426,7 +4426,7 @@ class _SectionedCatalogView(AstrixLayoutView):
         status = "Restored" if selected.get("is_unlocked") else f"{fragments}/{required} Fragments"
         details += f"\nRestoration: **{status}**"
       back = discord.ui.Button(label="Back to List", emoji="↩️", style=discord.ButtonStyle.secondary)
-      back.callback = self._back_to_list
+      back.callback = single_flight_callback(self, self._back_to_list)
       self.add_item(discord.ui.Section(discord.ui.TextDisplay(details), accessory=back))
       image_url = None
       local_path = None
@@ -4459,7 +4459,7 @@ class _SectionedCatalogView(AstrixLayoutView):
         else:
           sub = f"{game} · {rarity} · {entry.get('section', 'Entry')}"
         button = discord.ui.Button(label="Details", emoji="↗️", style=discord.ButtonStyle.primary)
-        button.callback = lambda interaction, index=offset: self._show_detail(interaction, index)
+        button.callback = single_flight_callback(self, lambda interaction, index=offset: self._show_detail(interaction, index))
         self.add_item(discord.ui.Section(
             discord.ui.TextDisplay(f"**{name}**\n{sub}\n{entry.get('subtitle') or ''}"),
             accessory=button,
@@ -4517,7 +4517,7 @@ class _SectionedCatalogView(AstrixLayoutView):
           min_values=1,
           max_values=1,
       )
-      filter_select.callback = self._on_phone_filter
+      filter_select.callback = single_flight_callback(self, self._on_phone_filter)
       self.add_item(discord.ui.ActionRow(filter_select))
     else:
       if self.kind == "unlock":
@@ -4562,9 +4562,9 @@ class _SectionedCatalogView(AstrixLayoutView):
     # Discord requires selects and buttons to occupy separate ActionRows, so the
     # two arrows share one row rather than adding two full-width explanatory Sections.
     prev = discord.ui.Button(label=None, emoji="◀️", style=discord.ButtonStyle.secondary, disabled=self.logic.page <= 0)
-    prev.callback = self._previous
+    prev.callback = single_flight_callback(self, self._previous)
     next_button = discord.ui.Button(label=None, emoji="▶️", style=discord.ButtonStyle.secondary, disabled=self.logic.page >= total_pages - 1)
-    next_button.callback = self._next
+    next_button.callback = single_flight_callback(self, self._next)
     self.add_item(discord.ui.ActionRow(prev, next_button))
     localize_view(self, self.language)
 
@@ -5554,7 +5554,7 @@ class MuseumIndexView(AstrixView):
             ephemeral=True,
         )
 
-      category_select.callback = _on_category_select
+      category_select.callback = single_flight_callback(self, _on_category_select)
       self.add_item(category_select)
     else:
       for tab_key, label, emoji in self.CATEGORY_TABS:
@@ -5568,7 +5568,7 @@ class MuseumIndexView(AstrixView):
             ),
             row=0,
         )
-        btn.callback = lambda interaction, tk=tab_key: _switch_category(interaction, tk)
+        btn.callback = single_flight_callback(self, lambda interaction, tk=tab_key: _switch_category(interaction, tk))
         self.add_item(btn)
 
     games = self._available_games(cat_base)
@@ -5608,7 +5608,7 @@ class MuseumIndexView(AstrixView):
       emb, fls = await asyncio.to_thread(self.build_payload)
       await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
-    game_select.callback = _on_game_select
+    game_select.callback = single_flight_callback(self, _on_game_select)
     self.add_item(game_select)
 
     tier_options = []
@@ -5672,7 +5672,7 @@ class MuseumIndexView(AstrixView):
       emb, fls = await asyncio.to_thread(self.build_payload)
       await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
-    tier_select.callback = _on_tier_select
+    tier_select.callback = single_flight_callback(self, _on_tier_select)
     self.add_item(tier_select)
 
     if chunk:
@@ -5715,7 +5715,7 @@ class MuseumIndexView(AstrixView):
         emb, fls = await asyncio.to_thread(self.build_payload)
         await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
-      entry_select.callback = _on_entry_select
+      entry_select.callback = single_flight_callback(self, _on_entry_select)
       self.add_item(entry_select)
 
     prev_btn = discord.ui.Button(
@@ -5801,11 +5801,11 @@ class MuseumIndexView(AstrixView):
       emb, fls = await asyncio.to_thread(self.build_payload)
       await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
-    prev_btn.callback = _on_prev
-    next_btn.callback = _on_next
-    search_btn.callback = _on_search
-    detail_btn.callback = _on_detail
-    reset_btn.callback = _on_reset
+    prev_btn.callback = single_flight_callback(self, _on_prev)
+    next_btn.callback = single_flight_callback(self, _on_next)
+    search_btn.callback = single_flight_callback(self, _on_search)
+    detail_btn.callback = single_flight_callback(self, _on_detail)
+    reset_btn.callback = single_flight_callback(self, _on_reset)
 
     action_buttons = (prev_btn, next_btn, search_btn)
     if not self.phone_mode:
@@ -5948,8 +5948,8 @@ class AchievementsView(AstrixView):
         row=action_rows["next"], disabled=self.total_pages <= 1,
     )
     self.next_button._astrix_icon_only = True
-    self.prev_button.callback = self._on_prev
-    self.next_button.callback = self._on_next
+    self.prev_button.callback = single_flight_callback(self, self._on_prev)
+    self.next_button.callback = single_flight_callback(self, self._on_next)
     self.add_item(self.prev_button)
     self.add_item(self.next_button)
 
@@ -6599,11 +6599,11 @@ class TeamView(AstrixView):
       emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
 
-    guide_btn.callback = _on_guide
+    guide_btn.callback = single_flight_callback(self, _on_guide)
     clear_btn.callback = single_flight_callback(self, _on_clear)
     refresh_btn.callback = single_flight_callback(self, _on_refresh)
-    search_armament_btn.callback = _on_search_armament
-    search_character_btn.callback = _on_search_character
+    search_armament_btn.callback = single_flight_callback(self, _on_search_armament)
+    search_character_btn.callback = single_flight_callback(self, _on_search_character)
     self.add_item(guide_btn)
     self.add_item(clear_btn)
     self.add_item(refresh_btn)
@@ -6699,7 +6699,7 @@ class TeamView(AstrixView):
       )
       async def _page_callback(interaction: discord.Interaction, t=target, d=delta):
         await _on_roster_page(interaction, t, d)
-      page_btn.callback = _page_callback
+      page_btn.callback = single_flight_callback(self, _page_callback)
       self.add_item(page_btn)
 
     self.add_item(auto_equip_btn)
@@ -7126,7 +7126,7 @@ class UnlockedCollectionView(AstrixView):
             ephemeral=True,
         )
 
-      type_select.callback = _on_type_select
+      type_select.callback = single_flight_callback(self, _on_type_select)
       self.add_item(type_select)
     else:
       for t_key, t_label, t_emoji in self.TYPE_FILTERS:
@@ -7140,7 +7140,7 @@ class UnlockedCollectionView(AstrixView):
             ),
             row=0,
         )
-        btn.callback = lambda interaction, tk=t_key: _set_type_filter(interaction, tk)
+        btn.callback = single_flight_callback(self, lambda interaction, tk=t_key: _set_type_filter(interaction, tk))
         self.add_item(btn)
 
     status_options = [
@@ -7182,7 +7182,7 @@ class UnlockedCollectionView(AstrixView):
       emb, fls = await asyncio.to_thread(self.build_payload)
       await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
-    status_select.callback = _on_status
+    status_select.callback = single_flight_callback(self, _on_status)
     self.add_item(status_select)
 
     # Row 2: Game filter select
@@ -7222,7 +7222,7 @@ class UnlockedCollectionView(AstrixView):
       emb, fls = await asyncio.to_thread(self.build_payload)
       await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
-    game_select.callback = _on_game
+    game_select.callback = single_flight_callback(self, _on_game)
     self.add_item(game_select)
 
     # Row 2: Entry selector on current page
@@ -7261,7 +7261,7 @@ class UnlockedCollectionView(AstrixView):
         emb, fls = await asyncio.to_thread(self.build_payload)
         await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
-      entry_select.callback = _on_entry
+      entry_select.callback = single_flight_callback(self, _on_entry)
       self.add_item(entry_select)
 
     # Row 3: Navigation & Detail controls
@@ -7348,11 +7348,11 @@ class UnlockedCollectionView(AstrixView):
       emb, fls = await asyncio.to_thread(self.build_payload)
       await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
-    prev_btn.callback = _on_prev
-    next_btn.callback = _on_next
-    search_btn.callback = _on_search
-    detail_btn.callback = _on_detail
-    reset_btn.callback = _on_reset
+    prev_btn.callback = single_flight_callback(self, _on_prev)
+    next_btn.callback = single_flight_callback(self, _on_next)
+    search_btn.callback = single_flight_callback(self, _on_search)
+    detail_btn.callback = single_flight_callback(self, _on_detail)
+    reset_btn.callback = single_flight_callback(self, _on_reset)
 
     action_buttons = (prev_btn, next_btn, search_btn)
     if not self.phone_mode:
@@ -7989,7 +7989,7 @@ class CuratorProfileView(AstrixView):
           self.selected_details.append(self.active_section)
       await self._refresh_profile(interaction)
 
-    nav.callback = _on_section
+    nav.callback = single_flight_callback(self, _on_section)
     self.add_item(nav)
 
     # Phone uses one complete navigation menu to reduce nested controls and taps.
@@ -8018,7 +8018,7 @@ class CuratorProfileView(AstrixView):
       self.active_section = self._normalize_section(self.active_section)
       await self._refresh_profile(interaction)
 
-    select.callback = _select_details
+    select.callback = single_flight_callback(self, _select_details)
     self.add_item(select)
 
   async def on_timeout(self):
@@ -8078,7 +8078,7 @@ class LanguageSettingsView(AstrixView):
       await _localized_original_edit(interaction, _view_locale(self), embed=embed, view=self)
       self.message = interaction.message
 
-    select.callback = _select_language
+    select.callback = single_flight_callback(self, _select_language)
     self.add_item(select)
 
   def _rebuild_select(self):
@@ -8117,7 +8117,7 @@ class LanguageSettingsView(AstrixView):
           view=self,
       )
 
-    select.callback = _select_language
+    select.callback = single_flight_callback(self, _select_language)
     self.add_item(select)
 
   def build_embed(self, confirmation: str | None = None) -> discord.Embed:
@@ -8375,7 +8375,7 @@ class MuseumHubView(AstrixView):
             ephemeral=True,
         )
 
-    select.callback = _open_destination
+    select.callback = single_flight_callback(self, _open_destination)
     self.add_item(select)
 
     language_btn = discord.ui.Button(
@@ -8399,7 +8399,7 @@ class MuseumHubView(AstrixView):
           embed=language_view.build_embed(), view=language_view, ephemeral=True
       )
 
-    language_btn.callback = _open_language_settings
+    language_btn.callback = single_flight_callback(self, _open_language_settings)
     self.add_item(language_btn)
 
   def build_home_embed(self, player: dict) -> discord.Embed:
