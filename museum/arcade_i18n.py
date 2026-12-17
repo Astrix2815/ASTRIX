@@ -182,6 +182,35 @@ _EXTRA_PROMPT_COPY = {
  },
 }
 
+
+_WORD_LIMIT_TEMPLATES = {
+    "vi": {
+        "paradox": "Sau đó giải thích toàn bộ chuỗi trong {minimum}–140 từ và nêu tên mọi sự kiện trung gian.",
+        "fracture": "Viết phần chứng minh dài {minimum}–140 từ, nêu chính xác tải của liên kết quá tải và giới hạn lò phản ứng, đồng thời giải thích vì sao mọi liên kết khác đều an toàn.",
+        "cipher": "Sau đó viết phần chứng minh dài {minimum}–140 từ, giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng.",
+    },
+    "ja": {
+        "paradox": "続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum}～140語で説明してください。",
+        "fracture": "過負荷リンクの正確な負荷値とリアクター上限を示し、他のすべてのリンクが安全な理由を{minimum}～140語で証明してください。",
+        "cipher": "続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を{minimum}～140語で説明してください。",
+    },
+    "zh-CN": {
+        "paradox": "然后用{minimum}–140词解释完整因果链，并写出每一个中间事件。",
+        "fracture": "写出{minimum}–140词的证明，列明过载链路的准确负载和反应堆上限，并解释其他所有链路为何安全。",
+        "cipher": "然后用{minimum}–140词证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。",
+    },
+    "hi": {
+        "paradox": "इसके बाद हर मध्यवर्ती घटना का नाम लेते हुए पूरी शृंखला को {minimum}–140 शब्दों में समझाएँ।",
+        "fracture": "ओवरलोड लिंक का सटीक लोड और रिएक्टर सीमा बताते हुए {minimum}–140 शब्दों का प्रमाण दें और समझाएँ कि बाकी सभी लिंक सुरक्षित क्यों हैं।",
+        "cipher": "फिर प्राप्त कुंजी, Vigenère उलटने के बाद के मध्यवर्ती पाठ और अंतिम Caesar उलटाव को समझाते हुए {minimum}–140 शब्दों का प्रमाण दें।",
+    },
+    "ko": {
+        "paradox": "그다음 모든 중간 사건을 언급하며 전체 인과 사슬을 {minimum}~140단어로 설명하세요.",
+        "fracture": "과부하 링크의 정확한 부하량과 반응로 한계를 제시하고 다른 모든 링크가 안전한 이유를 {minimum}~140단어로 증명하세요.",
+        "cipher": "그런 다음 복구한 키, 비제네르 역변환 후의 중간 텍스트, 마지막 카이사르 역변환을 설명하는 {minimum}~140단어의 증명을 작성하세요.",
+    },
+}
+
 _COUNT_TEMPLATES = {
     "vi": "{events} sự kiện · {links} liên kết đã xác minh",
     "ja": "{events}件のイベント · 検証済みリンク {links} 件",
@@ -263,6 +292,23 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     source = str(value or "")
     if locale == "en":
         return source
+    word_templates = _WORD_LIMIT_TEMPLATES.get(locale)
+    if word_templates:
+        source = re.sub(
+            r"Then explain the full chain in ([0-9]+)–140 words, naming every intermediate event\\.",
+            lambda match: word_templates["paradox"].format(minimum=match.group(1)),
+            source,
+        )
+        source = re.sub(
+            r"Write a ([0-9]+)–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe\\.",
+            lambda match: word_templates["fracture"].format(minimum=match.group(1)),
+            source,
+        )
+        source = re.sub(
+            r"Then write a ([0-9]+)–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal\\.",
+            lambda match: word_templates["cipher"].format(minimum=match.group(1)),
+            source,
+        )
     for original, translated in _PROMPT_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
     for original, translated in _DYNAMIC_ARCADE_COPY.get(locale, {}).items():
