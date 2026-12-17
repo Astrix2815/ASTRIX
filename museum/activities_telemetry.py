@@ -141,7 +141,7 @@ def record_activity_event(
         "game": game,
         "difficulty": tier,
         "phone_mode": mode,
-        "reward_eligible": bool(session.get("reward_eligible", reward_eligible)),
+        "reward_eligible": bool(reward_eligible or session.get("reward_eligible", False)),
         "success": bool(success) if event == "completed" else None,
         "score": max(0, int(score or 0)) if event == "completed" else None,
         "reward": max(0, int(reward or 0)) if event == "completed" else None,
