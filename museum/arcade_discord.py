@@ -1,0 +1,459 @@
+"""Discord-native view adapter for multi-encounter ASTRAL ARCADE sessions."""
+from __future__ import annotations
+
+import asyncio
+import secrets
+
+import discord
+
+from museum.arcade_session import ArcadeSession
+from museum.i18n import localize_view, ui_text
+from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
+
+
+GAME_RULES = {
+    "memory": "Inspect the verified timeline constraints and identify the one contradictory archive record.",
+    "expedition": "Compare each crystal link's load with the reactor limit. Isolate only a connection that violates the stated constraint.",
+    "cipher": "Analyze the encrypted signal, identify its transformation and submit the validated plaintext.",
+    "raid": "Read the tactical situation carefully and choose the action that best satisfies the encounter objective.",
+}
+
+
+class ArcadeAnswerModal(discord.ui.Modal):
+    def __init__(self, view: "ArcadeSessionView"):
+        super().__init__(
+            title=ui_text(view.language, "Submit Answer")[:45],
+            custom_id=f"arcade-answer:{view.run_id}:{view.session.current_index}",
+            timeout=300,
+        )
+        self.session_view = view
+        self.run_id = view.run_id
+        self.encounter_index = view.session.current_index
+        self.answer = discord.ui.TextInput(
+            label=ui_text(view.language, "Your answer")[:45],
+            placeholder=ui_text(view.language, "Type your exact answer here")[:100],
+            required=True,
+            min_length=1,
+            max_length=200,
+            style=discord.TextStyle.short,
+        )
+        self.add_item(self.answer)
+
+    async def on_submit(self, interaction: discord.Interaction):
+        await self.session_view.submit_answer(
+            interaction,
+            str(self.answer.value),
+            modal_submit=True,
+            run_id=self.run_id,
+            expected_index=self.encounter_index,
+        )
+
+
+class ArcadeSessionView(discord.ui.View):
+    """One Discord message, one owner, many validated encounters."""
+
+    def __init__(
+        self,
+        cog,
+        owner_id: int,
+        language: str,
+        record_key: str,
+        session: ArcadeSession,
+        reward: int,
+        reward_eligible: bool = True,
+        phone_mode: bool = False,
+    ):
+        super().__init__(timeout=3600)
+        self.cog = cog
+        self.owner_id = int(owner_id)
+        self.language = language
+        self.record_key = str(record_key)
+        self.session = session
+        self.reward = int(reward)
+        self.reward_eligible = bool(reward_eligible)
+        self.phone_mode = bool(phone_mode)
+        self.run_id = secrets.token_hex(8)
+        self.message = None
+        self.finished = False
+        self._resolving = False
+        self._build_controls()
+
+    def _build_controls(self):
+        self.clear_items()
+        encounter = self.session.current
+        if encounter is None:
+            return
+        if self.session.difficulty == "impossible":
+            answer = discord.ui.Button(
+                label=ui_text(self.language, "Enter Answer"),
+                style=discord.ButtonStyle.primary,
+                row=0,
+            )
+            answer.callback = self._open_answer_modal
+            self.add_item(answer)
+        else:
+            selector = discord.ui.Select(
+                placeholder=ui_text(self.language, "Choose your answer"),
+                min_values=1,
+                max_values=1,
+                options=[
+                    discord.SelectOption(
+                        label=ui_text(self.language, option)[:100],
+                        value=option[:100],
+                    )
+                    for option in encounter.options
+                ],
+                row=0,
+            )
+            selector.callback = self._select_answer
+            self.add_item(selector)
+
+        hint = discord.ui.Button(
+            label=ui_text(self.language, "Hint"),
+            style=discord.ButtonStyle.secondary,
+            row=1,
+        )
+        hint.callback = self._show_hint
+        rules = discord.ui.Button(
+            label=ui_text(self.language, "Rules"),
+            style=discord.ButtonStyle.secondary,
+            row=1,
+        )
+        rules.callback = self._show_rules
+        back = discord.ui.Button(
+            label=ui_text(self.language, "Back to Hub"),
+            style=discord.ButtonStyle.secondary,
+            row=1,
+        )
+        back.callback = self._back_to_hub
+        self.add_item(hint)
+        self.add_item(rules)
+        self.add_item(back)
+        localize_view(self, self.language)
+
+    async def _authorized(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return False
+        if interaction.user.id != self.owner_id:
+            if not interaction.response.is_done():
+                await interaction.response.send_message(
+                    ui_text(self.language, "This challenge belongs to another player."),
+                    ephemeral=True,
+                )
+            return False
+        return True
+
+    async def _select_answer(self, interaction: discord.Interaction):
+        values = (interaction.data or {}).get("values") or []
+        if values:
+            await self.submit_answer(interaction, values[0])
+
+    async def _open_answer_modal(self, interaction: discord.Interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.finished or self.session.current is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
+        await interaction.response.send_modal(ArcadeAnswerModal(self))
+
+    def _embed(self, state_label: str | None = None):
+        encounter = self.session.current
+        current, total = self.session.progress
+        if encounter is None:
+            prompt = ui_text(self.language, "All encounters completed.")
+            title = ui_text(self.language, "MISSION COMPLETE")
+        else:
+            prompt = encounter.prompt
+            title = ui_text(self.language, {
+                "memory": "ASTRAL PARADOX",
+                "expedition": "GEODE: FRACTURE PROTOCOL",
+                "cipher": "ASTRAL CIPHER",
+                "raid": "ASTRAL RAID",
+            }.get(self.record_key, self.record_key.upper()))
+        summary = self.session.summary()
+        status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
+        embed = discord.Embed(
+            title=title,
+            description=(
+                f"**{self.session.difficulty.upper()}** · "
+                f"**{min(current + 1, total)}/{total}** ENCOUNTERS\n\n"
+                f"{prompt}\n\n"
+                f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
+                f"**{ui_text(self.language, 'Hints')}:** {summary['hints_used']} · "
+                f"**{ui_text(self.language, 'Correct')}:** {summary['correct_answers']}"
+            ),
+            color=discord.Color.from_rgb(155, 123, 255),
+        )
+        embed.set_footer(text=ui_text(self.language, status))
+        return embed
+
+    async def _visual(self, state_label: str | None = None):
+        encounter = self.session.current
+        current, total = self.session.progress
+        prompt = encounter.prompt if encounter is not None else ui_text(self.language, "Mission complete")
+        detail = (
+            f"Encounter {min(current + 1, total)}/{total} · "
+            f"Attempts {self.session.attempts} · "
+            f"Correct {self.session.correct_answers} · "
+            f"Hints {sum(len(items) for items in self.session.hint_usage.values())}"
+        )
+        return await self.cog._activity_file_async(
+            self.record_key,
+            self.session.difficulty.upper(),
+            state_label or ("PRACTICE" if not self.reward_eligible else "ENCOUNTER"),
+            ui_text(self.language, {
+                "memory": "ASTRAL PARADOX",
+                "expedition": "GEODE: FRACTURE PROTOCOL",
+                "cipher": "ASTRAL CIPHER",
+                "raid": "ASTRAL RAID",
+            }.get(self.record_key, self.record_key.upper())),
+            ui_text(self.language, "Private challenge · Only you can see this"),
+            prompt,
+            detail,
+            [
+                f"{min(current + 1, total)}/{total} ENCOUNTERS",
+                f"{self.session.attempts} ATTEMPTS",
+                "NO AP" if not self.reward_eligible else f"UP TO {self.reward} AP",
+            ],
+            self.phone_mode,
+            self.language,
+        )
+
+    async def start(self, interaction: discord.Interaction):
+        embed = self._embed()
+        visual = await self._visual()
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+        await interaction.edit_original_response(
+            embed=embed,
+            view=self,
+            attachments=[visual] if visual is not None else [],
+        )
+        try:
+            self.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException, AttributeError):
+            pass
+
+    async def submit_answer(
+        self,
+        interaction: discord.Interaction,
+        answer: str,
+        *,
+        modal_submit: bool = False,
+        run_id: str | None = None,
+        expected_index: int | None = None,
+    ):
+        if self._resolving:
+            if not interaction.response.is_done():
+                await interaction.response.send_message(
+                    ui_text(self.language, "This action is already being processed."),
+                    ephemeral=True,
+                )
+            return
+        if (
+            (run_id is not None and run_id != self.run_id)
+            or (expected_index is not None and expected_index != self.session.current_index)
+            or self.finished
+            or self.session.current is None
+        ):
+            if not interaction.response.is_done():
+                await interaction.response.send_message(
+                    ui_text(self.language, "This challenge has already ended."),
+                    ephemeral=True,
+                )
+            return
+        if not await self._authorized(interaction):
+            return
+
+        self._resolving = True
+        try:
+            await defer_interaction(interaction, update_source=True)
+            result = self.session.submit(answer)
+            if not result.get("accepted"):
+                return
+            if result.get("finished"):
+                await self._finish(interaction)
+                return
+            self._build_controls()
+            label = (
+                "CORRECT · NEXT ENCOUNTER"
+                if result.get("correct")
+                else "INCORRECT · RETRY AVAILABLE"
+            )
+            embed = self._embed(label)
+            visual = await self._visual(label)
+            if visual is not None:
+                embed.set_image(url="attachment://astral_arcade.png")
+            await interaction.edit_original_response(
+                embed=embed,
+                view=self,
+                attachments=[visual] if visual is not None else [],
+            )
+        finally:
+            self._resolving = self.finished
+
+    async def _finish(self, interaction):
+        self.finished = True
+        self.stop()
+        for item in self.children:
+            item.disabled = True
+        summary = self.session.summary()
+        perfect = summary["correct_answers"] == summary["encounters_total"]
+        score = (
+            round(self.reward * summary["correct_answers"] / summary["encounters_total"])
+            if self.reward_eligible else 0
+        )
+        if self.reward_eligible:
+            result_text = await self.cog.record_result(
+                interaction.user.id,
+                self.record_key,
+                score,
+                perfect,
+                guild_id=getattr(interaction, "guild_id", None),
+            )
+        else:
+            if hasattr(self.cog, "record_practice_result"):
+                await self.cog.record_practice_result(
+                    interaction.user.id, self.record_key, perfect,
+                )
+            result_text = ui_text(
+                self.language,
+                "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.",
+            )
+
+        detail = (
+            f"**{ui_text(self.language, 'Encounters completed')}:** "
+            f"{summary['encounters_completed']}/{summary['encounters_total']}\n"
+            f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}\n"
+            f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']}\n"
+            f"**{ui_text(self.language, 'Wrong answers')}:** {summary['wrong_answers']}\n"
+            f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']}\n"
+            f"**{ui_text(self.language, 'Accuracy')}:** {summary['accuracy']:.0%}\n\n"
+            f"{result_text}"
+        )
+        embed = discord.Embed(
+            title=ui_text(self.language, "✦ MISSION COMPLETE"),
+            description=detail,
+            color=discord.Color.from_rgb(52, 211, 153) if perfect else discord.Color.from_rgb(155, 123, 255),
+        )
+        embed.set_footer(text=ui_text(self.language, "SESSION RESULTS"))
+        from museum.activities import ActivityResultView
+        result_view = ActivityResultView(
+            self.cog,
+            self.owner_id,
+            self.language,
+            self.record_key,
+            self.session.difficulty,
+            self.phone_mode,
+        )
+        visual = await self.cog._activity_file_async(
+            "results",
+            self.session.difficulty.upper(),
+            "RESULT",
+            ui_text(self.language, "Mission Complete"),
+            ui_text(self.language, "Private challenge · Only you can see this"),
+            detail,
+            result_text,
+            [
+                f"{summary['correct_answers']}/{summary['encounters_total']} CORRECT",
+                f"{summary['attempts']} ATTEMPTS",
+                "NO AP" if not self.reward_eligible else f"{score} AP",
+            ],
+            self.phone_mode,
+            self.language,
+        )
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+        await interaction.edit_original_response(
+            embed=embed,
+            view=result_view,
+            attachments=[visual] if visual is not None else [],
+        )
+        try:
+            result_view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException, AttributeError):
+            pass
+
+    async def _show_hint(self, interaction: discord.Interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.finished or self.session.current is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
+        current = self.session.current_index
+        used = self.session.hint_usage.get(current, [])
+        tier = next(
+            (value for value in ("observation", "reasoning", "guidance") if value not in used),
+            None,
+        )
+        if tier is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "All hints for this encounter have been used."),
+                ephemeral=True,
+            )
+        result = self.session.use_hint(tier)
+        if not result.get("accepted"):
+            return await interaction.response.send_message(
+                ui_text(self.language, "This hint is not available."),
+                ephemeral=True,
+            )
+        await interaction.response.send_message(
+            f"**{tier.title()}**\n{ui_text(self.language, result['text'])}",
+            ephemeral=True,
+        )
+
+    async def _show_rules(self, interaction: discord.Interaction):
+        if not await self._authorized(interaction):
+            return
+        await interaction.response.send_message(
+            ui_text(self.language, GAME_RULES.get(self.record_key, "Solve the current encounter.")),
+            ephemeral=True,
+        )
+
+    async def _back_to_hub(self, interaction: discord.Interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.finished or self._resolving:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge is already being processed."),
+                ephemeral=True,
+            )
+        self.finished = True
+        self.stop()
+        await defer_interaction(interaction, update_source=True)
+        if hasattr(self.cog, "record_activity_abandon"):
+            await self.cog.record_activity_abandon(self.owner_id, self.record_key)
+        await self.cog.open_hub(interaction)
+
+    async def on_error(self, interaction, error, item):
+        message = ui_text(
+            self.language,
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
+
+    async def on_timeout(self):
+        if not self.finished and hasattr(self.cog, "record_activity_timeout"):
+            try:
+                await self.cog.record_activity_timeout(self.owner_id, self.record_key)
+            except Exception:
+                pass
+        self.finished = True
+        self.stop()
+        disable_view(self)
+        message = getattr(self, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
