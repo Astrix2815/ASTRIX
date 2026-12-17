@@ -3538,7 +3538,8 @@ class MuseumGame(commands.Cog):
               ctx, embed=embed, view=view, ephemeral=True
           )
         try:
-          await ctx.author.send(embed=embed, view=view)
+          message = await ctx.author.send(embed=embed, view=view)
+          view.message = message
           return await self._send_localized(
               ctx, "I've sent your private upgrade confirmation in DMs."
           )
