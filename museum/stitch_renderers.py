@@ -2287,7 +2287,9 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         "results": ui.SUCCESS, "statistics": ui.SECONDARY,
     }
     accent = accents.get(game_key, ui.PRIMARY)
-    width, height = (720, 960) if phone_mode else (1200, 770)
+    # Match the Stitch artboards: ~436px phone content (460px canvas)
+    # and a wide 1200x770 desktop banner.
+    width, height = (460, 960) if phone_mode else (1200, 770)
     metric_values = [str(x) for x in (metrics or []) if str(x).strip()]
     chip_labels = [str(mode).upper()]
     if difficulty and str(difficulty).upper() not in {"ALL", "SELECT", "BRIEFING"}:
