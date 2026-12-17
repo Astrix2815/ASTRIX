@@ -70,7 +70,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         help_view = source.split("class HelpMenuView", 1)[1].split(
             '@bot.hybrid_command(name="help"', 1
         )[0]
-        self.assertIn("discord.ui.LayoutView", source)
+        self.assertIn("class HelpMenuView(AstrixLayoutView):", source)
         self.assertIn("discord.ui.Section(", help_view)
         self.assertIn("accessory=button", help_view)
         self.assertIn("MUSEUM_CATEGORIES", help_view)
