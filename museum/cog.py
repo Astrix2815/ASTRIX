@@ -4742,9 +4742,10 @@ class MuseumGame(commands.Cog):
       hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
       return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
     # Do not enforce a channel/game match here: the Museum archive spans all games.
-    # Museum Build pages use dedicated Build artwork, never per-game character portraits.
-    from museum.build_view import _find_uploaded_build_art
-    art_path = _find_uploaded_build_art({
+    # Prefer a dedicated Build banner, then use the verified character portrait
+    # so every Build page has the same artwork fallback as Weapon / Index.
+    from museum.build_view import _resolve_build_artwork
+    art_path = _resolve_build_artwork({
         "name": data.get("name", character), "game": data.get("game")
     })
     player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
