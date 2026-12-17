@@ -367,28 +367,28 @@ def _paste_art(canvas, path, box, centering=(0.5, 0.15)):
 _ARCADE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _ARCADE_ART = {
     "memory": {
-        "pc": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_pc/images/01._arcade_hub_pc_1.png",
-        "phone": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_phone/images/01._arcade_hub_phone_1.png",
-        "brief_pc": "ASTRIX_STITCH_UI/arcade/03._mission_briefing_pc/images/03._mission_briefing_pc_1.png",
-        "brief_phone": "ASTRIX_STITCH_UI/arcade/03._mission_briefing_phone/images/03._mission_briefing_phone_1.png",
+        "pc": "assets/ui/arcade/paradox_observatory.png",
+        "phone": "assets/ui/arcade/paradox_observatory.png",
+        "brief_pc": "assets/ui/arcade/paradox_observatory.png",
+        "brief_phone": "assets/ui/arcade/paradox_observatory.png",
     },
     "expedition": {
-        "pc": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_pc/images/01._arcade_hub_pc_2.png",
-        "phone": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_phone/images/01._arcade_hub_phone_2.png",
-        "active_pc": "ASTRIX_STITCH_UI/arcade/06._geode_fracture_protocol_pc/images/06._geode_fracture_protocol_pc_1.png",
-        "active_phone": "ASTRIX_STITCH_UI/arcade/06._geode_fracture_protocol_phone/images/06._geode_fracture_protocol_phone_1.png",
-        "failure": "ASTRIX_STITCH_UI/arcade/12._geode_failure_recovery_pc/images/12._geode_failure_recovery_pc_1.png",
+        "pc": "assets/ui/arcade/geode_fracture.png",
+        "phone": "assets/ui/arcade/geode_fracture.png",
+        "active_pc": "assets/ui/arcade/geode_fracture.png",
+        "active_phone": "assets/ui/arcade/geode_fracture.png",
+        "failure": "assets/ui/arcade/geode_fracture.png",
     },
     "cipher": {
-        "pc": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_pc/images/01._arcade_hub_pc_3.png",
-        "phone": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_phone/images/01._arcade_hub_phone_3.png",
+        "pc": "assets/ui/arcade/cipher_workbench.png",
+        "phone": "assets/ui/arcade/cipher_workbench.png",
     },
     "raid": {
-        "pc": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_pc/images/01._arcade_hub_pc_4.png",
-        "phone": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_phone/images/01._arcade_hub_phone_4.png",
-        "active_pc": "ASTRIX_STITCH_UI/arcade/08._astral_raid_battle_hud_pc/images/08._astral_raid_battle_hud_pc_1.png",
-        "active_phone": "ASTRIX_STITCH_UI/arcade/08._astral_raid_battle_hud_phone/images/08._astral_raid_battle_hud_phone_1.png",
-        "phase": "ASTRIX_STITCH_UI/arcade/13._astral_raid_phase_transition_pc/images/13._astral_raid_phase_transition_pc_1.png",
+        "pc": "assets/ui/arcade/astral_raid.png",
+        "phone": "assets/ui/arcade/astral_raid.png",
+        "active_pc": "assets/ui/arcade/astral_raid.png",
+        "active_phone": "assets/ui/arcade/astral_raid.png",
+        "phase": "assets/ui/arcade/astral_raid.png",
     },
 }
 
