@@ -124,7 +124,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("Context.from_interaction", geode_view)
         self.assertIn("last_crack_at", geode_view)
         self.assertIn("effective_count = min(self.crack_count, owned)", geode_view)
-        self.assertIn("GeodeSectionView(self, ctx.author.id, player)", cog)
+        self.assertIn("GeodeSectionView(self, ctx.author.id, player, data=data)", cog)
 
     def test_unlock_places_entry_selection_before_pagination(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
