@@ -2695,12 +2695,9 @@ class MuseumView(discord.ui.View):
       progression_view = MuseumProgressionView(
           self.cog, interaction.user.id, player, parent_view=self
       )
-      message = await _localized_followup_send(
-          interaction,
-          _view_locale(self),
+      message = await interaction.edit_original_response(
           embed=progression_view.build_embed(),
           view=progression_view,
-          ephemeral=True,
       )
       progression_view.message = message
 
