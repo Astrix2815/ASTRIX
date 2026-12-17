@@ -334,3 +334,41 @@ EXTRA_UI_PHRASES["ko"].update({
     "Use a charged skill against CHARGE, strike during GUARD, and interrupt CHANNEL": "CHARGE에 충전 스킬을 사용하고 GUARD 중 공격한 뒤 CHANNEL을 차단하세요",
     "Defend against CHARGE, use a charged skill during GUARD, and interrupt CHANNEL": "CHARGE를 방어하고 GUARD 중 충전 스킬을 사용하며 CHANNEL을 차단하세요"
 })
+
+
+# ASTRAL ARCADE season economy and competitive ladder terminology.
+EXTRA_UI_PHRASES["vi"].update({
+    "Season Score": "Điểm mùa giải",
+    "Season Score milestone": "Mốc điểm mùa giải",
+    "Active season only": "Chỉ có hiệu lực trong mùa hiện tại",
+    "Mythic Fragments": "Mảnh Mythic",
+    "Mythic Fragment": "Mảnh Mythic",
+})
+EXTRA_UI_PHRASES["ja"].update({
+    "Season Score": "シーズンスコア",
+    "Season Score milestone": "シーズンスコア報酬",
+    "Active season only": "開催中のシーズン限定",
+    "Mythic Fragments": "ミシックの欠片",
+    "Mythic Fragment": "ミシックの欠片",
+})
+EXTRA_UI_PHRASES["zh-CN"].update({
+    "Season Score": "赛季积分",
+    "Season Score milestone": "赛季积分奖励",
+    "Active season only": "仅限当前赛季",
+    "Mythic Fragments": "神话碎片",
+    "Mythic Fragment": "神话碎片",
+})
+EXTRA_UI_PHRASES["hi"].update({
+    "Season Score": "सीज़न स्कोर",
+    "Season Score milestone": "सीज़न स्कोर माइलस्टोन",
+    "Active season only": "केवल मौजूदा सीज़न के लिए",
+    "Mythic Fragments": "मिथिक फ्रैगमेंट",
+    "Mythic Fragment": "मिथिक फ्रैगमेंट",
+})
+EXTRA_UI_PHRASES["ko"].update({
+    "Season Score": "시즌 점수",
+    "Season Score milestone": "시즌 점수 보상",
+    "Active season only": "현재 시즌 한정",
+    "Mythic Fragments": "미식 파편",
+    "Mythic Fragment": "미식 파편",
+})
