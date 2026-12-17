@@ -41,6 +41,41 @@ class StitchRendererTests(unittest.TestCase):
         self.assertEqual(result.size, (1200, 770))
 
 
+    def test_arcade_phone_long_prompts_expand_instead_of_truncating(self):
+        from museum import stitch_renderers as R
+        prompt = " ".join(f"questionfragment{i}" for i in range(180))
+        detail = " ".join(f"detailfragment{i}" for i in range(90))
+        original_log = R._TEXT_LOG
+        R._TEXT_LOG = []
+        try:
+            active = R.render_activity_banner(
+                "memory", title="Long phone prompt", prompt=prompt,
+                detail=detail, phone_mode=True,
+            )
+            rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
+            self.assertGreater(active.height, 960)
+            for token in ("questionfragment0", "questionfragment179",
+                          "detailfragment0", "detailfragment89"):
+                self.assertIn(token, rendered)
+            self.assertNotIn("…", " ".join(
+                entry[2] for entry in R._TEXT_LOG
+                if "questionfragment" in entry[2] or "detailfragment" in entry[2]
+            ))
+
+            intro = R.render_activity_banner(
+                "intro_memory", title="Long briefing", prompt=prompt,
+                detail=detail, phone_mode=True,
+            )
+            self.assertGreater(intro.height, 960)
+            result = R.render_activity_banner(
+                "results_memory", title="Long result", prompt=prompt,
+                detail=detail, phone_mode=True,
+            )
+            self.assertGreater(result.height, 960)
+        finally:
+            R._TEXT_LOG = original_log
+
+
     def test_arcade_art_cache_reuses_decodes(self):
         import tempfile
         from unittest import mock
