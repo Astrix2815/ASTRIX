@@ -977,6 +977,7 @@ class ActivitiesHub(discord.ui.View):
                 ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
         key = interaction.data.get("values", [None])[0]
         if key in LABELS:
+            self.stop()
             await self.cog.open_intro(interaction, key)
 
     async def _select_menu(self, interaction):
@@ -1016,6 +1017,7 @@ class ActivitiesHub(discord.ui.View):
                 # Re-render the actual Activities hub immediately in the
                 # newly selected layout instead of replying with a bare status
                 # embed and leaving the old controls on screen.
+                self.stop()
                 await self.cog.open_hub(interaction, edit=True)
                 return
             elif key == "statistics":
@@ -1136,6 +1138,7 @@ class ActivitiesHub(discord.ui.View):
                     ui_text(self.language, "This activity menu belongs to another player."),
                     ephemeral=True,
                 )
+            self.stop()
             await self.cog.open_intro(interaction, key)
         return callback
 
@@ -1176,6 +1179,7 @@ class ActivityIntroView(discord.ui.View):
             return
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        self.stop()
         await self.cog.open_difficulty(interaction, self.key)
 
     async def _back(self, interaction):
@@ -1183,6 +1187,9 @@ class ActivityIntroView(discord.ui.View):
             return
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        self.stop()
+        self.stop()
+        self.stop()
         await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
@@ -1232,6 +1239,7 @@ class ActivityDifficultyView(discord.ui.View):
                 return await interaction.response.send_message(
                     ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True
                 )
+            self.stop()
             await self.cog.open_game(interaction, self.key, difficulty=difficulty)
         return callback
 
@@ -1319,6 +1327,7 @@ class ActivityGameView(discord.ui.View):
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
         await _defer_component(interaction, update_source=True)
+        self.stop()
         if not self.finished and hasattr(self.cog, "record_activity_abandon"):
             await self.cog.record_activity_abandon(self.owner_id, self.key)
         self.finished = True
@@ -1351,6 +1360,7 @@ class ActivityGameView(discord.ui.View):
         if not modal_submit:
             await _defer_component(interaction, update_source=True)
         self.finished = True
+        self.stop()
         for item in self.children:
             item.disabled = True
         correct = _normalize_activity_answer(choice) == _normalize_activity_answer(self.answer)
@@ -1466,6 +1476,7 @@ class ActivityResultView(discord.ui.View):
         await _defer_component(interaction, update_source=True)
         if hasattr(self.cog, "record_activity_replay"):
             await self.cog.record_activity_replay(self.owner_id, self.key, self.difficulty, self.phone_mode)
+        self.stop()
         await self.cog.open_game(interaction, self.key, self.difficulty, force_practice=True)
 
     async def _hub(self, interaction):
@@ -1568,6 +1579,7 @@ class RaidBattleView(discord.ui.View):
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
         await _defer_component(interaction, update_source=True)
+        self.stop()
         if not self.finished and hasattr(self.cog, "record_activity_abandon"):
             await self.cog.record_activity_abandon(self.owner_id, "raid")
         self.finished = True
@@ -1672,6 +1684,7 @@ class RaidBattleView(discord.ui.View):
             return
 
         self.finished = True
+        self.stop()
         for item in self.children:
             item.disabled = True
         if self.reward_eligible:
@@ -1787,6 +1800,7 @@ class MemoryReadyView(discord.ui.View):
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
         await _defer_component(interaction, update_source=True)
+        self.stop()
         if not self.finished and hasattr(self.cog, "record_activity_abandon"):
             await self.cog.record_activity_abandon(self.owner_id, "memory")
         self.finished = True
@@ -1806,6 +1820,7 @@ class MemoryReadyView(discord.ui.View):
             )
         await _defer_component(interaction, update_source=True)
         self.finished = True
+        self.stop()
         embed = discord.Embed(
             title=ui_text(self.language, LABELS["memory"]),
             description=self.question,
