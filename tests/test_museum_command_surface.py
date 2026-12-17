@@ -46,6 +46,11 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )[0]
         self.assertIn("claim_view_interaction(self)", automation)
         self.assertIn("release_view_interaction(self)", automation)
+        curate = views.split("async def auto_curate", 1)[1].split(
+            "async def _toggle_automation_impl", 1
+        )[0]
+        self.assertIn("claim_view_interaction(self)", curate)
+        self.assertIn("release_view_interaction(self)", curate)
 
 
     def test_index_search_modal_edits_the_full_embed_list(self):
