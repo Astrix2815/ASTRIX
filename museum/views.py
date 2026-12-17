@@ -2275,6 +2275,12 @@ class MuseumView(discord.ui.View):
         label=f"Upgrade · {upgrade_cost:,} Coins", emoji="⬆️", style=discord.ButtonStyle.primary, row=3,
         disabled=int(self.player.get("museum_lv", 1) or 1) >= 100,
     )
+    excavation_cost = int(self.player.get("dig_lv", 1) or 1) * 800
+    excavation_upgrade_btn = discord.ui.Button(
+        label=f"Excavation · {excavation_cost:,} Coins",
+        emoji="⛏️", style=discord.ButtonStyle.primary, row=4,
+        disabled=int(self.player.get("dig_lv", 1) or 1) >= 100,
+    )
     refresh_btn = discord.ui.Button(
         label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=3
     )
@@ -2388,6 +2394,46 @@ class MuseumView(discord.ui.View):
           embed=embed, view=confirm_view, ephemeral=True,
       )
 
+    async def upgrade_excavation(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      data = await asyncio.to_thread(self.cog._load_saves)
+      player = self.cog._get_player(self.uid, data)
+      level = int(player.get("dig_lv", 1) or 1)
+      cost = level * 800
+      balance = int(player.get("coins", 0) or 0)
+      if level >= 100:
+        return await _localized_interaction_send(
+            interaction, _view_locale(self),
+            "Your Excavation has already reached the maximum level.",
+            ephemeral=True,
+        )
+      if balance < cost:
+        return await _localized_interaction_send(
+            interaction, _view_locale(self),
+            f"Insufficient Coins. Excavation upgrade requires {cost:,} Coins; "
+            f"your balance is {balance:,}.",
+            ephemeral=True,
+        )
+      embed = discord.Embed(
+          title=ui_text(_view_locale(self), "Confirm Upgrade"),
+          description=(
+              f"**Excavation Level:** {level} → **{level + 1}**\n"
+              f"**Cost:** {cost:,} Coins\n"
+              f"**Your balance:** {balance:,} → {balance - cost:,} Coins\n\n"
+              "**Benefit:** Improves Coin rewards from expeditions."
+          ),
+          color=discord.Color.from_rgb(*_ui.PRIMARY),
+      )
+      confirm_view = MuseumUpgradeConfirmView(
+          self.cog, interaction.user.id, _view_locale(self), self,
+          expected_level=level, upgrade_type="excavation",
+      )
+      await _localized_interaction_send(
+          interaction, _view_locale(self),
+          embed=embed, view=confirm_view, ephemeral=True,
+      )
+
     async def refresh(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
@@ -2441,6 +2487,7 @@ class MuseumView(discord.ui.View):
     next_btn.callback = lambda i: change_page(i, 1)
     auto_btn.callback = auto_curate
     upgrade_btn.callback = upgrade
+    excavation_upgrade_btn.callback = upgrade_excavation
     refresh_btn.callback = refresh
     curate_toggle_btn.callback = lambda i: toggle_automation(i, "auto_curate")
     upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
@@ -2448,7 +2495,7 @@ class MuseumView(discord.ui.View):
     for item in (
         search_btn, prev_btn, page_btn, next_btn, clear_filters_btn,
         auto_btn, upgrade_btn, refresh_btn, curate_toggle_btn,
-        upgrade_toggle_btn,
+        upgrade_toggle_btn, excavation_upgrade_btn,
     ):
       self.add_item(item)
 
