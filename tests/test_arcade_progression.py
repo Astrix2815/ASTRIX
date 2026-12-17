@@ -51,6 +51,15 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertIn("arcade_250_wins", player["achievements"])
         self.assertIn("arcade_cipher_legend", player["achievements"])
 
+    def test_exchange_never_changes_lifetime_or_season_competitive_score(self):
+        player = {}
+        arcade.record_arcade_result(player, "memory", 100, True, season_points=8000)
+        result = arcade.exchange_ap(player, "coins", 1, "2026-W50")
+        self.assertTrue(result["ok"])
+        self.assertEqual(player["astral_activity_points"], 100)
+        self.assertEqual(player["astral_activity_season"]["points"], 8000)
+        self.assertEqual(player["astral_activity_spendable_ap"], 90)
+
     def test_lifetime_only_ap_cannot_be_spent(self):
         player = {"astral_activity_points": 9999, "astral_activity_spendable_ap": 0}
         result = arcade.exchange_ap(player, "shards", 1, "2026-W50")
