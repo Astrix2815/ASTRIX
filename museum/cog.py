@@ -515,6 +515,11 @@ class MuseumGame(commands.Cog):
     return False
 
   async def cog_check(self, ctx: commands.Context) -> bool:
+    # Owner-only maintenance commands (e.g. economy audits) must remain
+    # usable outside gameplay categories and in DMs. Their own @is_owner
+    # command check still enforces the permission boundary.
+    if await self.bot.is_owner(ctx.author):
+      return True
     if is_allowed_gameplay_channel(ctx.channel):
       return True
     await ctx.send("🎮 Gameplay commands are only available in the designated ASTRIX game categories.")
