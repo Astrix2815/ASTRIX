@@ -2393,6 +2393,13 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
   original = getattr(error, "original", error)
   command = getattr(interaction, "command", None)
   command_name = getattr(command, "qualified_name", None) or getattr(command, "name", "unknown")
+  # Runtime telemetry can involve storage/network work. Acknowledge first so
+  # the user never sees "Interaction Failed" while error recording is pending.
+  if not interaction_is_done(interaction):
+    try:
+      await defer_interaction(interaction, ephemeral=True, thinking=True)
+    except (discord.HTTPException, AttributeError):
+      pass
   await _record_runtime_error(interaction.guild_id, command_name, type(original).__name__)
   print(f"[ASTRIX] Application command {command_name!r} failed: {type(original).__name__}")
   traceback.print_exception(type(original), original, original.__traceback__)
