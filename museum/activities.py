@@ -2462,7 +2462,7 @@ class AstralActivities(commands.Cog):
         )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
-        phone_mode = bool(player.get("phone_mode"))
+        phone_mode = is_phone_mode(player)
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
@@ -2504,7 +2504,7 @@ class AstralActivities(commands.Cog):
         )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
-        phone_mode = bool(player.get("phone_mode"))
+        phone_mode = is_phone_mode(player)
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         reward_eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
@@ -2552,7 +2552,7 @@ class AstralActivities(commands.Cog):
         )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
-        phone_mode = bool(player.get("phone_mode"))
+        phone_mode = is_phone_mode(player)
         difficulty = str(difficulty or "medium").lower()
         if difficulty not in {"easy", "medium", "hard", "impossible"}:
             difficulty = "medium"
@@ -2722,7 +2722,7 @@ class AstralActivities(commands.Cog):
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         practice_only = not available or remaining <= 0
         _, player = await self._load_player(ctx.author.id)
-        phone_mode = bool(player.get("phone_mode"))
+        phone_mode = is_phone_mode(player)
 
         # Match Index: let the banner carry the visual hierarchy; keep the
         # embed itself short, scannable and free of repeated rule paragraphs.
