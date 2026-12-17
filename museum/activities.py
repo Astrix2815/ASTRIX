@@ -962,6 +962,7 @@ class ActivitiesHub(discord.ui.View):
         super().__init__(timeout=1800)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.phone_mode = bool(phone_mode)
+        self._layout_toggle_processing = False
         game_options = [discord.SelectOption(label=_activity_label(language, key)[:100], value=key, emoji=emoji)
                         for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️"))]
         game_select = discord.ui.Select(placeholder=ui_text(language, "Choose an activity"),
@@ -1008,26 +1009,32 @@ class ActivitiesHub(discord.ui.View):
                     ui_text(self.language, "This activity menu belongs to another player."),
                     ephemeral=True,
                 )
+            if key == "layout":
+                if self._layout_toggle_processing:
+                    return await interaction.response.send_message(
+                        ui_text(self.language, "Your layout preference is already being updated."),
+                        ephemeral=True,
+                    )
+                self._layout_toggle_processing = True
+                try:
+                    await _defer_component(interaction, update_source=True)
+                    game = self.cog._game()
+                    async with game._user_lock(interaction.user.id):
+                        data = await asyncio.to_thread(game._load_saves)
+                        saved = game._get_player(str(interaction.user.id), data)
+                        current = is_phone_mode(saved)
+                        set_phone_mode(saved, not current)
+                        await game._save_data(data)
+                    # Re-render the actual hub after the preference is persisted.
+                    await self.cog.open_hub(interaction, edit=True)
+                finally:
+                    self._layout_toggle_processing = False
+                return
             await _defer_component(
-                interaction,
-                update_source=(key == "layout" or _interaction_message_is_ephemeral(interaction)),
+                interaction, update_source=_interaction_message_is_ephemeral(interaction),
             )
             _, player = await self.cog._load_player(interaction.user.id)
             visual = None
-            if key == "layout":
-                game = self.cog._game()
-                async with game._user_lock(interaction.user.id):
-                    data = await asyncio.to_thread(game._load_saves)
-                    saved = game._get_player(str(interaction.user.id), data)
-                    current = is_phone_mode(saved)
-                    mode = not current
-                    set_phone_mode(saved, mode)
-                    await game._save_data(data)
-                # Re-render the actual Activities hub immediately in the
-                # newly selected layout instead of replying with a bare status
-                # embed and leaving the old controls on screen.
-                await self.cog.open_hub(interaction, edit=True)
-                return
             elif key == "statistics":
                 stats_by_game = player.get("arcade_game_stats")
                 if not isinstance(stats_by_game, dict):
