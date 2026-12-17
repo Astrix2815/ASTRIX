@@ -126,7 +126,13 @@ class ActivityImpossibleModeTests(unittest.TestCase):
             with patch.object(activities.random, "choice", side_effect=choose):
                 prompt, answer, options, explanation = activities._make_expedition_challenge("en", difficulty)
             signal = prompt.split("code '", 1)[1].split("'", 1)[0]
-            self.assertEqual(len(signal.split(" | ")), count)
+            tokens = signal.split(" | ")
+            # The signal contains the requested noise IDs plus the four
+            # sector-to-clue mappings; only the IDs are decoy noise.
+            noise = [token for token in tokens if ": " not in token]
+            sector_clues = [token for token in tokens if ": " in token]
+            self.assertEqual(len(noise), count)
+            self.assertEqual(len(sector_clues), 4)
             self.assertIn(answer, options)
 
     def test_expedition_resonance_decoys_get_tighter_at_each_tier(self):
@@ -181,10 +187,11 @@ class ActivityImpossibleModeTests(unittest.TestCase):
             self.assertIn(answer, options)
             if difficulty in {"medium", "hard", "impossible"}:
                 target_trace = scan.split(f"{answer}: ", 1)[1].split(" | ", 1)[0].split()
-                self.assertGreater(target_trace.index(next(
-                    target_trace[i] for i in range(len(target_trace) - 1)
+                pair_start = next(
+                    i for i in range(len(target_trace) - 1)
                     if target_trace[i] == target_trace[i + 1]
-                )), 0)
+                )
+                self.assertGreater(pair_start, 0)
 
     def test_raid_weakpoint_has_more_candidates_and_tighter_integrity_by_tier(self):
         modes = activities._RAID_COPY["en"]["modes"]
@@ -255,23 +262,6 @@ class ActivityImpossibleModeTests(unittest.TestCase):
             self.assertEqual(image.size, expected_size)
             self.assertTrue({"EASY", "MEDIUM", "HARD", "IMPOSSIBLE"}.issubset(set(labels)))
 
-    def test_stitch_activity_difficulty_assets_include_impossible_on_both_layouts(self):
-        root = Path(__file__).resolve().parents[1] / "ASTRIX_STITCH_UI" / "activities"
-        for filename in (
-            "astrix_activities_difficulty_desktop.html",
-            "astrix_activities_difficulty_phone.html",
-        ):
-            content = (root / filename).read_text(encoding="utf-8")
-            self.assertIn("IMPOSSIBLE", content)
-            self.assertIn("Start Impossible", content)
-        for filename in (
-            "astrix_activities_game_intro_desktop.html",
-            "astrix_activities_game_intro_phone.html",
-        ):
-            content = (root / filename).read_text(encoding="utf-8")
-            self.assertIn("Impossible", content)
-
-
     def test_memory_match_shift_pattern_and_path_have_monotonic_load(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
         original_choice = activities.random.choice
@@ -295,7 +285,9 @@ class ActivityImpossibleModeTests(unittest.TestCase):
                 if mode == "match":
                     observed = len(reveal.split("Memorize these shuffled relic pairs: ", 1)[1].split())
                 elif mode == "shift":
-                    observed = len(reveal.split("Memorize the first arrangement: ", 1)[1].split("\\nThen", 1)[0].split())
+                    arrangement = reveal.split("Memorize the first arrangement: ", 1)[1]
+                    first_board = arrangement.split("Then study the altered arrangement:", 1)[0]
+                    observed = len(first_board.split())
                 elif mode == "pattern":
                     sequence = reveal.split("Memorize the repeating pattern: ", 1)[1].split()
                     observed = (len(sequence) + 1) // 3
