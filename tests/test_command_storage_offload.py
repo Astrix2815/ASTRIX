@@ -1,0 +1,125 @@
+import ast
+import pathlib
+import unittest
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def _parents(tree):
+    result = {}
+    for parent in ast.walk(tree):
+        for child in ast.iter_child_nodes(parent):
+            result[child] = parent
+    return result
+
+
+class CommandStorageOffloadTests(unittest.TestCase):
+    def test_async_museum_methods_do_not_call_sync_save_loader_directly(self):
+        source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        parents = _parents(tree)
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if not isinstance(func, ast.Attribute) or func.attr != "_load_saves":
+                continue
+            current = parents.get(node)
+            enclosing_function = None
+            while current is not None:
+                if isinstance(current, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                    enclosing_function = current
+                    break
+                current = parents.get(current)
+            if not isinstance(enclosing_function, ast.AsyncFunctionDef):
+                continue
+            # Quest claim is separately converted in the interaction-storage
+            # PR; this branch keeps that independent change isolated.
+            if enclosing_function.name == "_claim_all":
+                continue
+            violations.append(
+                f"{enclosing_function.name}:{node.lineno}"
+            )
+        self.assertEqual(violations, [])
+
+    def test_search_modals_reuse_parent_locale_without_storage_lookups(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        for class_name in (
+            "_MuseumSearchModal",
+            "_InventorySearchModal",
+            "_TeamArmamentSearchModal",
+            "_TeamCharacterSearchModal",
+        ):
+            modal = next(
+                node for node in ast.walk(tree)
+                if isinstance(node, ast.ClassDef) and node.name == class_name
+            )
+            init = next(
+                node for node in modal.body
+                if isinstance(node, ast.FunctionDef) and node.name == "__init__"
+            )
+            self.assertNotIn("_saved_locale", ast.unparse(init), class_name)
+        team = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.ClassDef) and node.name == "SectionedTeamView"
+        )
+        init = next(
+            node for node in team.body
+            if isinstance(node, ast.FunctionDef) and node.name == "__init__"
+        )
+        self.assertNotIn("_saved_locale", ast.unparse(init))
+
+    def test_geode_command_reuses_existing_snapshot_when_building_view(self):
+        views_source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        views_tree = ast.parse(views_source)
+        geode = next(
+            node for node in ast.walk(views_tree)
+            if isinstance(node, ast.ClassDef) and node.name == "GeodeSectionView"
+        )
+        init = next(
+            node for node in geode.body
+            if isinstance(node, ast.FunctionDef) and node.name == "__init__"
+        )
+        rendered = ast.unparse(init)
+        self.assertIn("self._render(data)", rendered)
+        self.assertIn("normalize_language(self.player.get('language', 'en'))", rendered)
+        self.assertNotIn("_saved_locale", rendered)
+        cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        self.assertEqual(cog_source.count("GeodeSectionView(self, ctx.author.id, player, data=data)"), 2)
+
+    def test_museum_hub_uses_loaded_locale_without_constructor_save_reads(self):
+        views_source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        views_tree = ast.parse(views_source)
+        hub = next(
+            node for node in ast.walk(views_tree)
+            if isinstance(node, ast.ClassDef) and node.name == "MuseumHubView"
+        )
+        rebuild = next(
+            node for node in ast.walk(hub)
+            if isinstance(node, ast.FunctionDef) and node.name == "_rebuild_controls"
+        )
+        self.assertNotIn("self.cog._load_saves()", ast.unparse(rebuild))
+        cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        self.assertIn("language=player.get(\"language\", \"en\")", cog_source)
+
+    def test_application_command_error_ack_precedes_runtime_telemetry(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        handler = next(
+            node for node in tree.body
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "on_app_command_error"
+        )
+        rendered = ast.unparse(handler)
+        self.assertLess(
+            rendered.index("await defer_interaction"),
+            rendered.index("await _record_runtime_error"),
+        )
+        self.assertIn("interaction.followup.send", rendered)
+
+
+if __name__ == "__main__":
+    unittest.main()

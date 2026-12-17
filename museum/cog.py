@@ -1980,7 +1980,7 @@ class MuseumGame(commands.Cog):
       print(f"[ASTRIX] auto_geode_event_task error: {type(e).__name__}: {e}")
 
   async def _run_auto_geode_event(self):
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     if self._get_active_event(data):
       return
     if random.random() < 0.45:
@@ -2124,7 +2124,7 @@ class MuseumGame(commands.Cog):
       await ctx.defer()
     """Cooldown dashboard lives in the core Museum cog, not the optional cog."""
     try:
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       uid = str(ctx.author.id)
       player = self._get_player(uid, data)
       lines = self.get_cooldowns_lines(uid, player, data)
@@ -2257,7 +2257,7 @@ class MuseumGame(commands.Cog):
       name: str = "Multiverse Fever",
       auto_triggered: bool = False,
   ) -> str:
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     if multiplier <= 1.0 or hours <= 0:
       data.pop("_global_event", None)
       await self._save_data(data)
@@ -2304,7 +2304,7 @@ class MuseumGame(commands.Cog):
       valid_ids = ", ".join(f"`{k}`" for k in SHOP_ITEMS)
       return f"❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}."
     it = SHOP_ITEMS[key]
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(uid, data)
     player["started"] = True
 
@@ -2355,7 +2355,7 @@ class MuseumGame(commands.Cog):
 
   async def grant_full_unlock(self, uid: str) -> str:
     self._sync_character_registry(force=True)
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(uid, data)
     shard_k = self._shard_key()
 
@@ -2417,7 +2417,7 @@ class MuseumGame(commands.Cog):
     await asyncio.to_thread(self._sync_character_registry)
     target = member or ctx.author
     async with self._user_lock(target.id):
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(target.id), data)
       before_ach = set(player.get("achievements", []))
       notes = self._evaluate_achievements(player)
@@ -2556,7 +2556,7 @@ class MuseumGame(commands.Cog):
       return await self._quest_cmd_locked(ctx, action)
 
   async def _quest_cmd_locked(self, ctx: commands.Context, action: str = ""):
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     player["started"] = True
     action_key = action.strip().lower().replace("-", "_")
@@ -2822,7 +2822,7 @@ class MuseumGame(commands.Cog):
     return f"**{display}** (revoked)" if had else f"*did not own {display}*"
 
   async def admin_reset_cooldowns(self, uid: str) -> str:
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(uid, data)
     player["last_daily"] = None
     player["last_vote"] = None
@@ -2878,7 +2878,7 @@ class MuseumGame(commands.Cog):
         )
       kind, key, display = target
 
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(user.id), data)
       player["started"] = True
       summary = self._admin_apply_give(player, kind, key, display, amount)
@@ -2914,7 +2914,7 @@ class MuseumGame(commands.Cog):
         return await self._send_localized(ctx, "❌ Amount must be positive.", delete_after=15)
       amount = min(amount, 1_000_000_000_000)
 
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(user.id), data)
       summary = self._admin_apply_take(player, kind, key, display, amount)
       await self._save_data(data)
@@ -2965,7 +2965,7 @@ class MuseumGame(commands.Cog):
       if path in ("museum_lv", "dig_lv"):
         val = max(1, min(val, 999))
 
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(user.id), data)
       player["started"] = True
       if path.startswith("stones:"):
@@ -3125,7 +3125,7 @@ class MuseumGame(commands.Cog):
   ):
     target = user or ctx.author
     self._sync_character_registry()
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(target.id), data)
     shard_k = self._shard_key()
     stones = player.get("stones") or {}
@@ -3187,7 +3187,7 @@ class MuseumGame(commands.Cog):
       return await self._send_localized(ctx, 
           f"❌ Unknown achievement `{name}`. IDs: {ids}", delete_after=20
       )
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(user.id), data)
     player["started"] = True
     have = player.setdefault("achievements", [])
@@ -3240,7 +3240,7 @@ class MuseumGame(commands.Cog):
       self, ctx: commands.Context, user: discord.Member = None
   ):
     target = user or ctx.author
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(target.id), data)
     past_iso = (datetime.now() - timedelta(hours=36)).isoformat()
     player["expedition_end"] = past_iso
@@ -3256,7 +3256,7 @@ class MuseumGame(commands.Cog):
   @commands.command(name="admin_reset", hidden=True)
   @commands.is_owner()
   async def admin_reset_cmd(self, ctx: commands.Context, user: discord.Member):
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     if str(user.id) in data:
       del data[str(user.id)]
       await self._save_data(data)
@@ -3278,7 +3278,7 @@ class MuseumGame(commands.Cog):
   ):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     act = action.strip().lower()
     raw_tail = item_id.strip()
@@ -3320,7 +3320,7 @@ class MuseumGame(commands.Cog):
         )
       async with self._user_lock(ctx.author.id):
         # Reload under the lock so a concurrent claim/pull is not overwritten.
-        data = self._load_saves()
+        data = await asyncio.to_thread(self._load_saves)
         player = self._get_player(str(ctx.author.id), data)
         if target_id not in player.get("owned_items", []):
           return await self._send_localized(ctx, 
@@ -3353,7 +3353,7 @@ class MuseumGame(commands.Cog):
         err = None
         async with self._global_lock():
           async with self._user_lock(ctx.author.id):
-            data = self._load_saves()
+            data = await asyncio.to_thread(self._load_saves)
             player = self._get_player(str(ctx.author.id), data)
             cnt = player.get("consumables", {}).get("fissure_beacon", 0)
             active_ev = self._get_active_event(data)
@@ -3406,7 +3406,7 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       selected = (mode or "").strip().lower()
       if selected in {"on", "enable", "phone", "mobile"}:
@@ -3444,7 +3444,7 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     await asyncio.to_thread(self._sync_character_registry)
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     if is_phone_mode(player):
       overview = PhoneOverviewView(
@@ -3454,7 +3454,10 @@ class MuseumGame(commands.Cog):
       message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
       overview.message = message
       return message
-    view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
+    view = MuseumHubView(
+        self, ctx.author.id, ctx.author.display_name,
+        language=player.get("language", "en"),
+    )
     message = await self._send_localized(ctx, embed=view.build_home_embed(player), view=view)
     view.message = message
 
@@ -3467,7 +3470,7 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       if player["started"]:
         return await self._send_localized(ctx, 
@@ -3490,7 +3493,7 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       player["started"] = True
       rest_left = self._get_dig_rest_left(player)
@@ -3526,7 +3529,7 @@ class MuseumGame(commands.Cog):
 
   async def _claim_cmd_locked(self, ctx: commands.Context):
     await asyncio.to_thread(self._sync_character_registry)
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     start_str = player.get("expedition_end") or player.get("dig_start")
     if not start_str:
@@ -3866,7 +3869,7 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await defer_interaction(ctx.interaction, thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     view = MuseumIndexView(self, ctx.author.id)
     if query:
@@ -3968,7 +3971,7 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     await asyncio.to_thread(self._sync_character_registry)
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     view = InventoryView(
         self,
@@ -3995,7 +3998,7 @@ class MuseumGame(commands.Cog):
       if not hasattr(channel, "send"):
         raise RuntimeError("Configured redeem announcement channel is not sendable")
       async with self._global_lock():
-        data = self._load_saves()
+        data = await asyncio.to_thread(self._load_saves)
         state = data.get("_redeem_announcement")
         if isinstance(state, dict) and state.get("message_id"):
           return
@@ -4071,7 +4074,7 @@ class MuseumGame(commands.Cog):
     reward = REDEEM_CODES.get(normalized)
     if reward is None:
       return await self._send_localized(ctx, "❌ Invalid or expired redeem code.")
-    announcement = self._load_saves().get("_redeem_announcement")
+    announcement = (await asyncio.to_thread(self._load_saves)).get("_redeem_announcement")
     expires_at_raw = announcement.get("expires_at") if isinstance(announcement, dict) else None
     try:
       expires_at = datetime.fromisoformat(str(expires_at_raw))
@@ -4083,7 +4086,7 @@ class MuseumGame(commands.Cog):
     # Serialize the shared ledger across different users and prevent double claims.
     async with self._global_lock():
       async with self._user_lock(uid):
-        data = self._load_saves()
+        data = await asyncio.to_thread(self._load_saves)
         redeemed = data.setdefault("_redeemed_codes", {})
         users = redeemed.setdefault(normalized, [])
         if uid in {str(value) for value in users}:
@@ -4174,16 +4177,21 @@ class MuseumGame(commands.Cog):
           results=[],
           currency=cur_type,
           description=res["error"],
+          phone_mode=is_phone_mode(player),
+          language=player.get("language", "en"),
       )
       emb, fls = await asyncio.to_thread(view.build_payload)
       return await self._send_localized(ctx, res["error"], embed=emb, files=fls, view=view)
 
+    player = res.get("player") or {}
     view = PullBannerView(
         self,
         ctx.author.id,
         results=res.get("entries") or res.get("results") or [],
         currency=cur_type,
         description=res.get("summary") or "",
+        phone_mode=is_phone_mode(player),
+        language=player.get("language", "en"),
     )
     emb, fls = await asyncio.to_thread(view.build_payload)
     await self._send_localized(ctx, embed=emb, files=fls, view=view)
@@ -4198,7 +4206,7 @@ class MuseumGame(commands.Cog):
       await ctx.defer()
     if buy_tier:
       async with self._user_lock(ctx.author.id):
-        data = self._load_saves()
+        data = await asyncio.to_thread(self._load_saves)
         player = self._get_player(str(ctx.author.id), data)
         ev = self._get_active_event(data)
         key = buy_tier.strip().lower()
@@ -4215,9 +4223,9 @@ class MuseumGame(commands.Cog):
       return await self._send_localized(ctx, f"🛍️ Purchased **1x {st['emoji']} {st['name']}**!")
 
     async with self._user_lock(ctx.author.id):
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
-    view = GeodeSectionView(self, ctx.author.id, player)
+    view = GeodeSectionView(self, ctx.author.id, player, data=data)
     message = await self._send_localized(ctx, view=view)
     view.message = message
     return message
@@ -4235,9 +4243,9 @@ class MuseumGame(commands.Cog):
       await ctx.defer()
     if not stone_type.strip():
       async with self._user_lock(ctx.author.id):
-        data = self._load_saves()
+        data = await asyncio.to_thread(self._load_saves)
         player = self._get_player(str(ctx.author.id), data)
-      view = GeodeSectionView(self, ctx.author.id, player)
+      view = GeodeSectionView(self, ctx.author.id, player, data=data)
       message = await self._send_localized(ctx, view=view)
       view.message = message
       return message
@@ -4252,7 +4260,7 @@ class MuseumGame(commands.Cog):
       self, ctx: commands.Context, stone_type: str = "", count: int = 1
   ):
     await asyncio.to_thread(self._sync_character_registry)
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     ev = self._get_active_event(data)
     shard_k = self._shard_key()
@@ -4449,7 +4457,7 @@ class MuseumGame(commands.Cog):
   async def event_cmd(self, ctx: commands.Context):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     ev = self._get_active_event(data)
     if not ev:
       return await self._send_localized(ctx, 
@@ -4473,7 +4481,7 @@ class MuseumGame(commands.Cog):
     from museum import progress as progress_lib
 
     async with self._user_lock(ctx.author.id):
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       restored = len({
           name for name in (player.get("completed") or [])
@@ -4546,7 +4554,7 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       before_ach = set(player.get("achievements", []))
       notes = self._evaluate_achievements(player)
@@ -4567,7 +4575,7 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       unlocked = list(dict.fromkeys([
           *[
@@ -4610,7 +4618,7 @@ class MuseumGame(commands.Cog):
   async def top_cmd(self, ctx: commands.Context):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     rows = []
     for uid, p in data.items():
       if uid.startswith("_") or not isinstance(p, dict):
@@ -4655,7 +4663,7 @@ class MuseumGame(commands.Cog):
   async def bal_cmd(self, ctx: commands.Context):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     st = player["stones"]
     streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
@@ -4682,7 +4690,7 @@ class MuseumGame(commands.Cog):
       return await self._daily_cmd_locked(ctx)
 
   async def _daily_cmd_locked(self, ctx: commands.Context):
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     today_date = player_local_date(player.get("timezone"))
     today = today_date.isoformat()
@@ -4716,7 +4724,7 @@ class MuseumGame(commands.Cog):
   async def vote_cmd(self, ctx: commands.Context):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     now = datetime.now()
     last_v = player.get("last_vote")
@@ -4759,7 +4767,7 @@ class MuseumGame(commands.Cog):
     if not character or not weapon:
       return await self._send_localized(ctx, "Please provide both a character and an armament.")
     async with self._user_lock(ctx.author.id):
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       char_match = self._find_pool_entry(character, {"characters"})
       if not char_match[0]:
@@ -4851,7 +4859,7 @@ class MuseumGame(commands.Cog):
     if not character.strip():
       return await self._send_localized(ctx, "Usage: `a unequipweapon <character>`.")
     async with self._user_lock(ctx.author.id):
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       char_match = self._find_pool_entry(character, {"characters"})
       if not char_match[0]:
@@ -4873,7 +4881,7 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       logs = self._auto_equip_best_armaments(player, team_only=True)
       await self._save_data(data)
@@ -4916,7 +4924,7 @@ class MuseumGame(commands.Cog):
     art_path = _resolve_build_artwork({
         "name": data.get("name", character), "game": data.get("game")
     })
-    player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
+    player_locale = self._get_player(str(ctx.author.id), await asyncio.to_thread(self._load_saves)).get("language", "en")
     view = BuildGuideView(
         data, owner_id=ctx.author.id, art_path=art_path,
         initial_tab=1, archive_mode="weapon", language=player_locale, cog=self,
@@ -4953,7 +4961,7 @@ class MuseumGame(commands.Cog):
     art_path = _resolve_build_artwork({
         "name": data.get("name", character), "game": data.get("game")
     })
-    player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
+    player_locale = self._get_player(str(ctx.author.id), await asyncio.to_thread(self._load_saves)).get("language", "en")
     view = BuildGuideView(data, owner_id=ctx.author.id, art_path=art_path, language=player_locale, cog=self)
     embed, file = await asyncio.to_thread(view.build_payload)
     await self._send_localized(ctx, embed=embed, file=file, view=view)
@@ -4966,7 +4974,7 @@ class MuseumGame(commands.Cog):
   async def recommend_cmd(self, ctx: commands.Context):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await defer_interaction(ctx.interaction, thinking=True)
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     owned = self.get_unlocked_armaments(player)
     owned_character_keys = []

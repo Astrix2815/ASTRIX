@@ -945,12 +945,18 @@ class PullBannerView(AstrixView):
       currency: str = "coins",
       title: str = "✨ Astral Pull Showcase",
       description: str = "",
+      phone_mode: bool | None = None,
+      language: str | None = None,
       **kwargs,
   ):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
-    self.language = _saved_locale(cog, self.uid) if cog is not None else "en"
+    self.language = (
+        normalize_language(language)
+        if language is not None
+        else (_saved_locale(cog, self.uid) if cog is not None else "en")
+    )
     raw_results = (
         results
         if results is not None
@@ -969,7 +975,11 @@ class PullBannerView(AstrixView):
     self.game_filter = "All"
     self.tier_filter = "All"
     self.page = 0
-    self.phone_mode = _saved_phone_mode(cog, self.uid)
+    self.phone_mode = (
+        bool(phone_mode)
+        if phone_mode is not None
+        else _saved_phone_mode(cog, self.uid)
+    )
     self.per_page = 1 if self.phone_mode else 4
     self.cursor = 0
     # Phone Mode opens each result directly, so no extra item-picker row is needed.
@@ -1754,8 +1764,9 @@ class _MuseumSearchModal(AstrixModal, title="Search your exhibition"):
   )
 
   def __init__(self, view):
-    super().__init__(title=ui_text(_saved_locale(view.cog, view.uid), "Search your exhibition"))
-    localize_modal(self, _saved_locale(view.cog, view.uid))
+    language = normalize_language(getattr(view, "language", "en"))
+    super().__init__(title=ui_text(language, "Search your exhibition"))
+    localize_modal(self, language)
     self.gallery_view = view
 
   async def on_submit(self, interaction: discord.Interaction):
@@ -2872,8 +2883,9 @@ class _InventorySearchModal(AstrixModal, title="Search Inventory"):
   )
 
   def __init__(self, inventory_view: "InventoryView"):
-    super().__init__(title=ui_text(_saved_locale(inventory_view.cog, inventory_view.uid), "Search Inventory"))
-    localize_modal(self, _saved_locale(inventory_view.cog, inventory_view.uid))
+    language = normalize_language(getattr(inventory_view, "language", "en"))
+    super().__init__(title=ui_text(language, "Search Inventory"))
+    localize_modal(self, language)
     self.inventory_view = inventory_view
     if inventory_view.search_query:
       self.query_input.component.default = inventory_view.search_query
@@ -3579,12 +3591,12 @@ class GeodeView(AstrixView):
 class GeodeSectionView(AstrixLayoutView):
   """Compact Geode panel with item descriptions and right-side purchase actions."""
 
-  def __init__(self, cog, user_id: int, player: dict):
+  def __init__(self, cog, user_id: int, player: dict, data: dict | None = None):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
     self.player = dict(player or {})
-    self.language = _saved_locale(cog, self.uid)
+    self.language = normalize_language(self.player.get("language", "en"))
     self.phone_mode = is_phone_mode(self.player)
     self.selected_stone = next(
         (key for key in ("primordial", "astral", "rough")
@@ -3594,7 +3606,7 @@ class GeodeSectionView(AstrixLayoutView):
     self.crack_count = 1
     self.last_crack_at = 0.0
     self.message = None
-    self._render()
+    self._render(data)
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
@@ -3905,7 +3917,7 @@ class SectionedTeamView(AstrixLayoutView):
     self.uid = str(user_id)
     self.player = dict(player or {})
     self.display_name = display_name
-    self.language = _saved_locale(cog, self.uid)
+    self.language = normalize_language(self.player.get("language", "en"))
     self.phone_mode = is_phone_mode(self.player)
     # Phone Mode starts with the useful team summary and keeps per-character
     # descriptions behind one explicit control. Artwork and edit actions remain.
@@ -6018,8 +6030,9 @@ class _TeamArmamentSearchModal(AstrixModal, title="Search Armaments"):
   )
 
   def __init__(self, team_view: "TeamView"):
-    super().__init__(title=ui_text(_saved_locale(team_view.cog, team_view.uid), "Search Armaments"))
-    localize_modal(self, _saved_locale(team_view.cog, team_view.uid))
+    language = normalize_language(getattr(team_view, "language", "en"))
+    super().__init__(title=ui_text(language, "Search Armaments"))
+    localize_modal(self, language)
     self.team_view = team_view
     if team_view.armament_search_query:
       self.query_input.component.default = team_view.armament_search_query
@@ -6054,8 +6067,9 @@ class _TeamCharacterSearchModal(AstrixModal, title="Search Characters"):
   )
 
   def __init__(self, team_view: "TeamView"):
-    super().__init__(title=ui_text(_saved_locale(team_view.cog, team_view.uid), "Search Characters"))
-    localize_modal(self, _saved_locale(team_view.cog, team_view.uid))
+    language = normalize_language(getattr(team_view, "language", "en"))
+    super().__init__(title=ui_text(language, "Search Characters"))
+    localize_modal(self, language)
     self.team_view = team_view
     if team_view.character_search_query:
       self.query_input.component.default = team_view.character_search_query
@@ -8143,11 +8157,13 @@ class MuseumHubView(AstrixView):
       ("achievements", "Achievements", "🏅", "Milestones and curator titles"),
   ]
 
-  def __init__(self, cog, user_id: int | str, display_name: str = "Curator"):
+  def __init__(self, cog, user_id: int | str, display_name: str = "Curator",
+               language: str = "en"):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
     self.display_name = display_name
+    self.language = normalize_language(language)
     self.message = None
     self._rebuild_controls()
 
@@ -8156,12 +8172,7 @@ class MuseumHubView(AstrixView):
 
   def _rebuild_controls(self):
     self.clear_items()
-    try:
-      hub_data = self.cog._load_saves()
-      hub_player = hub_data.get(self.uid, {}) if isinstance(hub_data, dict) else {}
-      self.language = normalize_language(hub_player.get("language") if isinstance(hub_player, dict) else "en")
-    except Exception:
-      self.language = "en"
+    self.language = normalize_language(getattr(self, "language", "en"))
     options = [
         discord.SelectOption(
             label=ui_text(self.language, label),
@@ -8367,16 +8378,8 @@ class MuseumHubView(AstrixView):
     select.callback = _open_destination
     self.add_item(select)
 
-    try:
-      hub_data = self.cog._load_saves()
-      hub_player = hub_data.get(self.uid, {}) if isinstance(hub_data, dict) else {}
-      hub_language = normalize_language(
-          hub_player.get("language") if isinstance(hub_player, dict) else "en"
-      )
-    except Exception:
-      hub_language = "en"
     language_btn = discord.ui.Button(
-        label=language_text(hub_language, "button"), emoji="🌐",
+        label=language_text(self.language, "button"), emoji="🌐",
         style=discord.ButtonStyle.secondary, row=1,
     )
 

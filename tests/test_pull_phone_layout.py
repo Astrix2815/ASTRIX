@@ -73,6 +73,25 @@ class PullPhoneLayoutTests(unittest.TestCase):
         self.assertTrue(view.show_detail)
         self.assertEqual(view.page, 0)
 
+    def test_pull_view_reuses_preferences_supplied_by_command(self):
+        class NoReadCog:
+            def _load_saves(self):
+                raise AssertionError("Pull constructor performed an unnecessary save read")
+
+            def _load_player_snapshot(self, user_id):
+                raise AssertionError("Pull constructor performed an unnecessary snapshot read")
+
+        view = PullBannerView(
+            cog=NoReadCog(),
+            user_id=123,
+            results=[{"name": "Acheron", "game": "HSR", "rarity": "Mythic"}],
+            phone_mode=True,
+            language="vi",
+        )
+        self.assertTrue(view.phone_mode)
+        self.assertEqual(view.language, "vi")
+        self.assertEqual(view.per_page, 1)
+
     def test_phone_mode_shows_one_artwork_detail_per_page_without_extra_picker(self):
         with patch("museum.views._saved_phone_mode", return_value=True):
             view = PullBannerView(

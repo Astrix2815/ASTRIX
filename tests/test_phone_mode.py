@@ -432,7 +432,7 @@ class PhoneCommandAcknowledgementCoverageTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         source = (root / "museum" / "cog.py").read_text(encoding="utf-8")
         commands = {
-            "cooldowns_cmd": "self._load_saves()",
+            "cooldowns_cmd": "await asyncio.to_thread(self._load_saves)",
             "profile_cmd": "await asyncio.to_thread(self._sync_character_registry)",
             "quest_cmd": "self._user_lock(ctx.author.id)",
             "menu_cmd": "await asyncio.to_thread(self._sync_character_registry)",
@@ -442,7 +442,7 @@ class PhoneCommandAcknowledgementCoverageTests(unittest.TestCase):
             "crack_cmd": "self._user_lock(ctx.author.id)",
             "collection_cmd": "self._user_lock(ctx.author.id)",
             "ach_cmd": "self._user_lock(ctx.author.id)",
-            "top_cmd": "self._load_saves()",
+            "top_cmd": "await asyncio.to_thread(self._load_saves)",
             "team_cmd": "self._user_lock(ctx.author.id)",
         }
         for name, expensive_call in commands.items():
@@ -519,17 +519,17 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         source = (root / "museum" / "cog.py").read_text(encoding="utf-8")
         commands = {
-            "shop_cmd": "self._load_saves()",
+            "shop_cmd": "await asyncio.to_thread(self._load_saves)",
             "start_cmd": "self._user_lock(ctx.author.id)",
             "dig_cmd": "self._user_lock(ctx.author.id)",
             "claim_cmd": "self._user_lock(ctx.author.id)",
             "language_cmd": "self._load_saves",
             "museum_cmd": "self._user_lock(ctx.author.id)",
-            "event_cmd": "self._load_saves()",
+            "event_cmd": "await asyncio.to_thread(self._load_saves)",
             "title_cmd": "self._user_lock(ctx.author.id)",
-            "bal_cmd": "self._load_saves()",
+            "bal_cmd": "await asyncio.to_thread(self._load_saves)",
             "daily_cmd": "self._user_lock(ctx.author.id)",
-            "vote_cmd": "self._load_saves()",
+            "vote_cmd": "await asyncio.to_thread(self._load_saves)",
             "equipweapon_cmd": "self._user_lock(ctx.author.id)",
             "unequipweapon_cmd": "self._user_lock(ctx.author.id)",
         }
