@@ -40,7 +40,7 @@ from museum.phone_mode import (
 )
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done, single_flight_view_callback
 from museum.automation import build_best_armament_loadout
-from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments, player_local_date
+from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments, player_local_date, geode_drop_weights
 from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, CODE_DURATION_DAYS)
 from museum.resonance import (
     build_recommendation_embed,
@@ -3421,11 +3421,8 @@ class MuseumGame(commands.Cog):
         max(0.0, 0.40 + float(team_buffs.get("geode_chance", 0.0))),
     )
     if ev or random.random() < geode_drop_chance:
-      s_key = random.choices(
-          ["rough", "astral", "primordial"],
-          weights=[60, 30, 10] if ev else [75, 22, 3],
-          k=1,
-      )[0]
+      geode_keys, geode_weights = geode_drop_weights(bool(ev))
+      s_key = random.choices(geode_keys, weights=geode_weights, k=1)[0]
       player["stones"][s_key] = player["stones"].get(s_key, 0) + 1
       stone_msg = (
           f"\n🎁 **Geode Drop:** +1x {GEODE_STONES[s_key]['emoji']}"
