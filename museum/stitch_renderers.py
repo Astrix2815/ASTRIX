@@ -1573,7 +1573,7 @@ def _render_build_phone_page(d: dict, tab: int, art_path: str | None,
                              subtitle: str, chips):
     """Vertical, phone-first counterpart to the four desktop Build pages."""
     width, height = 1200, 1960
-    image = _base(width, height, eyebrow, title, subtitle, chips=chips)
+    image = _base(width, height, eyebrow, title, subtitle, chips=chips, phone_mode=True)
     draw = ImageDraw.Draw(image, "RGBA")
     name = str(d.get("name") or "Character")
     game = str(d.get("game_name") or d.get("game") or "UNKNOWN").upper()
