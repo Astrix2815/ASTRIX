@@ -1006,6 +1006,7 @@ class ArcadeSessionView(discord.ui.View):
                 ap_reward,
                 perfect,
                 guild_id=getattr(interaction, "guild_id", None),
+                season_points=summary["performance_score"],
             )
         else:
             if hasattr(self.cog, "record_practice_result"):
