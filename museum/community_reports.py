@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime, timezone
 import discord
-from museum.ui_policy import defer_interaction
+from museum.ui_policy import defer_interaction, single_flight_view_callback
 from discord.ext import commands
 from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
 
@@ -476,6 +476,7 @@ class ReportModal(discord.ui.Modal):
             ))
         localize_modal(self, self.language)
 
+    @single_flight_view_callback
     async def on_submit(self, interaction: discord.Interaction):
         if interaction.guild is None:
             return await interaction.response.send_message(ui_text(self.language, "Reports can only be sent inside a server."),ephemeral=True)
