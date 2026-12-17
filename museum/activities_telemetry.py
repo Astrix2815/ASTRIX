@@ -148,6 +148,7 @@ def telemetry_summary(players):
             "duration_ms_total": 0, "abandoned_duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
             "phone_completed": 0, "pc_completed": 0,
             "difficulty_counts": {"easy": 0, "medium": 0, "hard": 0, "impossible": 0},
+            "score_samples": [],
         }
         for game in VALID_GAMES
     }
@@ -167,6 +168,11 @@ def telemetry_summary(players):
                     counts = source.get(key) if isinstance(source.get(key), dict) else {}
                     for tier in summary[game][key]:
                         summary[game][key][tier] += max(0, int(counts.get(tier, 0) or 0))
+                elif key == "score_samples":
+                    samples = source.get(key) if isinstance(source.get(key), list) else []
+                    summary[game][key].extend(
+                        max(0, int(value or 0)) for value in samples[-SCORE_SAMPLE_LIMIT:]
+                    )
                 else:
                     summary[game][key] += max(0, int(source.get(key, 0) or 0))
     return summary
