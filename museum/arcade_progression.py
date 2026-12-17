@@ -91,7 +91,15 @@ def _weekly_ledger(player: dict, week: str) -> dict:
             "mythic_fragments": 0,
         }
         player["astral_activity_exchange_week"] = ledger
-    ledger.setdefault("ap_spent", 0)
+    ledger["ap_spent"] = min(
+        WEEKLY_RESOURCE_AP_CAP,
+        max(0, _safe_int(ledger.get("ap_spent", 0))),
+    )
+    for resource, config in EXCHANGE_RATES.items():
+        ledger[resource] = min(
+            int(config["weekly_cap"]),
+            max(0, _safe_int(ledger.get(resource, 0))),
+        )
     return ledger
 
 
