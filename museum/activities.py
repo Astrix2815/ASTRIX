@@ -1166,6 +1166,19 @@ class ActivitiesHub(discord.ui.View):
             await self.cog.open_intro(interaction, key)
         return callback
 
+    async def on_error(self, interaction, error, item):
+        message = ui_text(
+            self.language,
+            "This Arcade screen hit an error. Please return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
+
     async def on_timeout(self):
         await _disable_activity_view_on_timeout(self)
 
@@ -1217,6 +1230,19 @@ class ActivityIntroView(discord.ui.View):
         self.transitioning = True
         self.stop()
         await self.cog.open_hub(interaction)
+
+    async def on_error(self, interaction, error, item):
+        message = ui_text(
+            self.language,
+            "This Arcade screen hit an error. Please return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
 
     async def on_timeout(self):
         await _disable_activity_view_on_timeout(self)
@@ -1282,6 +1308,19 @@ class ActivityDifficultyView(discord.ui.View):
         self.transitioning = True
         self.stop()
         await self.cog.open_hub(interaction)
+
+    async def on_error(self, interaction, error, item):
+        message = ui_text(
+            self.language,
+            "This Arcade screen hit an error. Please return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
 
     async def on_timeout(self):
         await _disable_activity_view_on_timeout(self)
