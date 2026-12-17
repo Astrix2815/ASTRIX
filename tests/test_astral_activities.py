@@ -1200,7 +1200,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             "expedition", "raid", "results", "statistics",
         )
         for phone_mode in (False, True):
-            expected = (720, 960) if phone_mode else (1200, 770)
+            expected = (460, 960) if phone_mode else (1200, 770)
             for screen in screens:
                 with self.subTest(phone_mode=phone_mode, screen=screen):
                     image = render_activity_banner(
