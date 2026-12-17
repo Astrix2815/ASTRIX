@@ -278,6 +278,26 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertTrue(bool({"Attack", "Defend"} & labels))
         self.assertFalse({"Scout", "Skill", "Coordinate"} & labels)
 
+    def test_phone_paradox_uses_compare_as_the_final_action(self):
+        session = build_session("paradox", "expert", "paradox-phone-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=True,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Timeline", "Inspect", "Pin Fact", "Hint", "Rules", "Back to Hub"} <= labels)
+        self.assertNotIn("Submit", labels)
+
+    def test_pc_fracture_keeps_the_full_engineering_sequence(self):
+        session = build_session("fracture", "expert", "fracture-pc-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "expedition", session, reward=20,
+            reward_eligible=True, phone_mode=False,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Inspect Crystal", "Rotate", "Connect", "Isolate", "Undo", "Stabilize", "Simulate"} <= labels)
+        self.assertNotIn("Execute", labels)
+
     def test_fracture_view_has_stabilize_gate(self):
         session = build_session("fracture", "expert", "fracture-ui")
         view = ArcadeSessionView(
@@ -285,7 +305,10 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             reward_eligible=True, phone_mode=True,
         )
         labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
-        self.assertIn("Stabilize", labels)
+        self.assertIn("Simulate", labels)
+        self.assertNotIn("Stabilize", labels)
+        self.assertNotIn("Inspect Crystal", labels)
+        self.assertNotIn("Undo", labels)
         self.assertNotIn("Execute", labels)
 
     def test_impossible_mode_uses_modal_instead_of_multiple_choice(self):
