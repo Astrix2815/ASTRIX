@@ -44,6 +44,24 @@ class CommandStorageOffloadTests(unittest.TestCase):
             )
         self.assertEqual(violations, [])
 
+    def test_geode_command_reuses_existing_snapshot_when_building_view(self):
+        views_source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        views_tree = ast.parse(views_source)
+        geode = next(
+            node for node in ast.walk(views_tree)
+            if isinstance(node, ast.ClassDef) and node.name == "GeodeSectionView"
+        )
+        init = next(
+            node for node in geode.body
+            if isinstance(node, ast.FunctionDef) and node.name == "__init__"
+        )
+        rendered = ast.unparse(init)
+        self.assertIn("self._render(data)", rendered)
+        self.assertIn("normalize_language(self.player.get('language', 'en'))", rendered)
+        self.assertNotIn("_saved_locale", rendered)
+        cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        self.assertEqual(cog_source.count("GeodeSectionView(self, ctx.author.id, player, data=data)"), 2)
+
     def test_museum_hub_uses_loaded_locale_without_constructor_save_reads(self):
         views_source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         views_tree = ast.parse(views_source)
