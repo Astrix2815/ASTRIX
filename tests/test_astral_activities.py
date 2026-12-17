@@ -461,6 +461,11 @@ class PuzzleValidationAndBalanceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_memory_answer_phase_banner_does_not_receive_solution(self):
         class FakeCog:
+            def _activity_file(self, *args):
+                # Presence of the synchronous renderer enables the async
+                # renderer path used by MemoryReadyView._ready.
+                return None
+
             async def _interaction_allowed(self, interaction):
                 return True
 
