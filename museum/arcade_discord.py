@@ -588,6 +588,7 @@ class ArcadeSessionView(discord.ui.View):
         self._snapshot_fracture()
         self.fracture_angles[index] = (self.fracture_angles[index] + 30) % 360
         self.fracture_simulation_passed = False
+        self.fracture_stabilized = False
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
         await self._refresh(interaction, "STRUCTURAL EDITING")
@@ -603,6 +604,7 @@ class ArcadeSessionView(discord.ui.View):
         self._snapshot_fracture()
         self.fracture_connected.add(index)
         self.fracture_simulation_passed = False
+        self.fracture_stabilized = False
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
         await self._refresh(interaction, "LINK CONNECTED")
@@ -619,6 +621,7 @@ class ArcadeSessionView(discord.ui.View):
         self.fracture_isolated_index = index
         self.fracture_connected.discard(index)
         self.fracture_simulation_passed = False
+        self.fracture_stabilized = False
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
         await self._refresh(interaction, "LINK ISOLATED")
@@ -743,6 +746,19 @@ class ArcadeSessionView(discord.ui.View):
                 f"Connected: {len(self.fracture_connected)}/3 · "
                 f"Isolated: {self.fracture_isolated_index is not None} · "
                 f"Simulation: {'PASSED' if self.fracture_simulation_passed else 'PENDING'}"
+            )
+        elif encounter is not None and self.record_key == "cipher":
+            state_detail = (
+                f"Key Lab: {'ACCEPTED' if self.cipher_candidate_key == encounter.metadata['key'] else 'PENDING'} · "
+                f"Transform: {'READY' if self.cipher_transform_ready else 'PENDING'} · "
+                f"Checksum: {'VERIFIED' if self.cipher_validated else 'PENDING'}"
+            )
+        elif encounter is not None and self.record_key == "raid":
+            intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
+            state_detail = (
+                f"Warden: {max(0, self.raid_boss_hp)} · Party: {max(0, self.raid_player_hp)} · "
+                f"Energy: {self.raid_energy} · Turn: {min(self.raid_turn + 1, 3)}/3 · "
+                f"Intent: {intent} · Order: {self.raid_action or 'UNSELECTED'}"
             )
         status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
         embed = discord.Embed(
