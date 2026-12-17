@@ -2690,9 +2690,8 @@ class AstralActivities(commands.Cog):
         # embed itself short, scannable and free of repeated rule paragraphs.
         embed = discord.Embed(
             title=ui_text(language, "✦  ASTRAL ARCADE  ✦"),
-            description=ui_text(
-                language,
-                "Choose one of four games, then select Easy, Medium or Hard."
+            description=_activity_text(
+                language, "Choose one of four games, then select Easy, Medium, Hard or Impossible"
             ),
             color=discord.Color.from_rgb(35, 29, 69),
         )
