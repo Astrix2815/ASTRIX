@@ -2594,7 +2594,7 @@ class MuseumView(discord.ui.View):
     )
     clear_filters_btn = discord.ui.Button(
         label=ui_text(self.language, "Reset"), emoji="🔄", style=discord.ButtonStyle.secondary,
-        row=2,
+        row=3 if self.phone_mode else 2,
         disabled=(
             self.category_filter == "All"
             and self.sort_order == "az"
