@@ -632,6 +632,16 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn('if getattr(ctx, "interaction", None) is not None:', source)
         self.assertIn("interaction.user.id != self.owner_id", source)
 
+    def test_activity_views_and_answer_modals_have_longer_idle_timeouts(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        # Hub: 2h; briefing/difficulty/result/raid: 1h; active game: 30m;
+        # memory-ready and exact-answer modals: 15m.
+        self.assertIn("super().__init__(timeout=7200)", source)
+        self.assertEqual(source.count("super().__init__(timeout=3600)"), 4)
+        self.assertIn("super().__init__(timeout=1800)", source)
+        self.assertEqual(source.count("super().__init__(timeout=900)"), 3)
+
     def test_activity_renderer_accepts_locale_metadata_from_the_cog(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "stitch_renderers.py").read_text(encoding="utf-8")
