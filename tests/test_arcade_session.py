@@ -207,7 +207,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         session = build_session("raid", "nightmare", "raid-ui")
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "raid", session, reward=20,
-            reward_eligible=True, phone_mode=True,
+            reward_eligible=True, phone_mode=False,
         )
         labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
         self.assertTrue({"Scout", "Target", "Attack", "Defend", "Skill", "Interrupt", "Coordinate", "Confirm Turn"} <= labels)
@@ -217,6 +217,27 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             row_counts[item.row] = row_counts.get(item.row, 0) + 1
         self.assertLessEqual(max(row_counts.values()), 5)
         self.assertLessEqual(len(view.children), 40)
+
+    def test_phone_cipher_uses_the_compact_modal_flow(self):
+        session = build_session("cipher", "expert", "cipher-phone-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "cipher", session, reward=30,
+            reward_eligible=True, phone_mode=True,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Key Lab", "Validate", "Submit"} <= labels)
+        self.assertFalse({"Frequency", "Pattern", "Transform", "Compare"} & labels)
+
+    def test_phone_raid_uses_only_compact_contextual_actions(self):
+        session = build_session("raid", "expert", "raid-phone-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "raid", session, reward=20,
+            reward_eligible=True, phone_mode=True,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Interrupt", "Target", "Confirm Turn"} <= labels)
+        self.assertTrue(bool({"Attack", "Defend"} & labels))
+        self.assertFalse({"Scout", "Skill", "Coordinate"} & labels)
 
     def test_fracture_view_has_stabilize_gate(self):
         session = build_session("fracture", "expert", "fracture-ui")
