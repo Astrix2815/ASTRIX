@@ -37786,3 +37786,159 @@ for _locale, _phrases in _UPGRADE_CONFIRMATION_ERRORS.items():
 for _locale, _phrases in _UPGRADE_CONFIRMATION_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+
+# Responsive private upgrade-center copy. These complete templates keep every
+# value (level, price, balance and reward) localized without translating player data.
+_UPGRADE_CENTER_PHRASES = {
+  "vi": {
+    "Upgrades": "Nâng cấp",
+    "Upgrade Center": "Trung tâm nâng cấp",
+    "Choose a system to upgrade. Review the next level and Coin cost before confirming.": "Chọn hệ thống cần nâng cấp. Kiểm tra cấp tiếp theo và chi phí Coins trước khi xác nhận.",
+    "Museum Upgrade": "Nâng cấp Bảo tàng",
+    "Excavation Upgrade": "Nâng cấp Khai quật",
+    "Coin Balance": "Số dư Coins",
+    "Level: **{current}** → **{next}**\nNext cost: **{cost} Coins**\nDisplay slots: **{current_slots}** → **{next_slots}** Curios": "Cấp: **{current}** → **{next}**\nChi phí tiếp theo: **{cost} Coins**\nÔ trưng bày: **{current_slots}** → **{next_slots}** Curio",
+    "Level: **{current}** → **{next}**\nNext cost: **{cost} Coins**\nEffect: Better Coin rewards from expeditions.": "Cấp: **{current}** → **{next}**\nChi phí tiếp theo: **{cost} Coins**\nHiệu quả: Tăng Coin nhận được từ các chuyến thám hiểm.",
+    "Short by {missing} Coins.": "Còn thiếu {missing} Coins.",
+    "MAX LEVEL — Fully upgraded.": "CẤP TỐI ĐA — Đã nâng cấp hoàn toàn.",
+    "Prices and balance are checked again before purchase.": "Giá và số dư sẽ được kiểm tra lại trước khi trừ Coins.",
+    "No Coins are spent until you confirm.": "Coins chỉ bị trừ sau khi bạn xác nhận.",
+    "Close": "Đóng",
+    "Upgrade Center closed.": "Đã đóng Trung tâm nâng cấp.",
+    "Your upgrade panel belongs to another player.": "Bảng nâng cấp này thuộc về người chơi khác.",
+    "Museum · {cost} Coins": "Bảo tàng · {cost} Coins",
+    "Museum · MAX": "Bảo tàng · TỐI ĐA",
+    "Confirm Excavation Upgrade": "Xác nhận nâng cấp Khai quật",
+  },
+  "ja": {
+    "Upgrades": "アップグレード",
+    "Upgrade Center": "アップグレードセンター",
+    "Choose a system to upgrade. Review the next level and Coin cost before confirming.": "強化するシステムを選択してください。確認前に次のレベルとCoins費用を確認できます。",
+    "Museum Upgrade": "博物館アップグレード",
+    "Excavation Upgrade": "発掘アップグレード",
+    "Coin Balance": "Coins残高",
+    "Level: **{current}** → **{next}**\nNext cost: **{cost} Coins**\nDisplay slots: **{current_slots}** → **{next_slots}** Curios": "レベル: **{current}** → **{next}**\n次の費用: **{cost} Coins**\n展示枠: **{current_slots}** → **{next_slots}** Curios",
+    "Level: **{current}** → **{next}**\nNext cost: **{cost} Coins**\nEffect: Better Coin rewards from expeditions.": "レベル: **{current}** → **{next}**\n次の費用: **{cost} Coins**\n効果: 遠征で獲得するCoins報酬が増加します。",
+    "Short by {missing} Coins.": "あと{missing} Coins不足しています。",
+    "MAX LEVEL — Fully upgraded.": "最大レベル — 完全に強化済みです。",
+    "Prices and balance are checked again before purchase.": "購入確定前に価格と残高を再確認します。",
+    "No Coins are spent until you confirm.": "確認するまでCoinsは消費されません。",
+    "Close": "閉じる",
+    "Upgrade Center closed.": "アップグレードセンターを閉じました。",
+    "Your upgrade panel belongs to another player.": "このアップグレード画面は別のプレイヤーのものです。",
+    "Museum · {cost} Coins": "博物館 · {cost} Coins",
+    "Museum · MAX": "博物館 · 最大",
+    "Confirm Excavation Upgrade": "発掘アップグレードを確認",
+  },
+  "zh-CN": {
+    "Upgrades": "升级",
+    "Upgrade Center": "升级中心",
+    "Choose a system to upgrade. Review the next level and Coin cost before confirming.": "选择要升级的系统。确认前请查看下一等级和 Coins 花费。",
+    "Museum Upgrade": "博物馆升级",
+    "Excavation Upgrade": "挖掘升级",
+    "Coin Balance": "Coins 余额",
+    "Level: **{current}** → **{next}**\nNext cost: **{cost} Coins**\nDisplay slots: **{current_slots}** → **{next_slots}** Curios": "等级：**{current}** → **{next}**\n下一级费用：**{cost} Coins**\n展示位：**{current_slots}** → **{next_slots}** 件古玩",
+    "Level: **{current}** → **{next}**\nNext cost: **{cost} Coins**\nEffect: Better Coin rewards from expeditions.": "等级：**{current}** → **{next}**\n下一级费用：**{cost} Coins**\n效果：提高远征获得的 Coins 奖励。",
+    "Short by {missing} Coins.": "还差 {missing} Coins。",
+    "MAX LEVEL — Fully upgraded.": "最高等级 — 已完全升级。",
+    "Prices and balance are checked again before purchase.": "确认购买前会再次检查价格和余额。",
+    "No Coins are spent until you confirm.": "确认前不会扣除 Coins。",
+    "Close": "关闭",
+    "Upgrade Center closed.": "已关闭升级中心。",
+    "Your upgrade panel belongs to another player.": "此升级面板属于其他玩家。",
+    "Museum · {cost} Coins": "博物馆 · {cost} Coins",
+    "Museum · MAX": "博物馆 · 已满级",
+    "Confirm Excavation Upgrade": "确认挖掘升级",
+  },
+  "hi": {
+    "Upgrades": "अपग्रेड",
+    "Upgrade Center": "अपग्रेड केंद्र",
+    "Choose a system to upgrade. Review the next level and Coin cost before confirming.": "अपग्रेड करने वाली प्रणाली चुनें। पुष्टि से पहले अगला स्तर और Coins लागत देखें।",
+    "Museum Upgrade": "संग्रहालय अपग्रेड",
+    "Excavation Upgrade": "खुदाई अपग्रेड",
+    "Coin Balance": "Coins शेष राशि",
+    "Level: **{current}** → **{next}**\nNext cost: **{cost} Coins**\nDisplay slots: **{current_slots}** → **{next_slots}** Curios": "स्तर: **{current}** → **{next}**\nअगली लागत: **{cost} Coins**\nप्रदर्शन स्लॉट: **{current_slots}** → **{next_slots}** Curios",
+    "Level: **{current}** → **{next}**\nNext cost: **{cost} Coins**\nEffect: Better Coin rewards from expeditions.": "स्तर: **{current}** → **{next}**\nअगली लागत: **{cost} Coins**\nलाभ: अभियानों से मिलने वाले Coins इनाम बढ़ेंगे।",
+    "Short by {missing} Coins.": "{missing} Coins कम हैं।",
+    "MAX LEVEL — Fully upgraded.": "अधिकतम स्तर — पूरी तरह अपग्रेड है।",
+    "Prices and balance are checked again before purchase.": "खरीद की पुष्टि से पहले कीमत और शेष राशि फिर जाँची जाएगी।",
+    "No Coins are spent until you confirm.": "आपकी पुष्टि से पहले Coins नहीं कटेंगे।",
+    "Close": "बंद करें",
+    "Upgrade Center closed.": "अपग्रेड केंद्र बंद कर दिया गया।",
+    "Your upgrade panel belongs to another player.": "यह अपग्रेड पैनल किसी अन्य खिलाड़ी का है।",
+    "Museum · {cost} Coins": "संग्रहालय · {cost} Coins",
+    "Museum · MAX": "संग्रहालय · अधिकतम",
+    "Confirm Excavation Upgrade": "खुदाई अपग्रेड की पुष्टि करें",
+  },
+  "ko": {
+    "Upgrades": "업그레이드",
+    "Upgrade Center": "업그레이드 센터",
+    "Choose a system to upgrade. Review the next level and Coin cost before confirming.": "업그레이드할 시스템을 선택하세요. 확인 전에 다음 레벨과 Coins 비용을 확인하세요.",
+    "Museum Upgrade": "박물관 업그레이드",
+    "Excavation Upgrade": "발굴 업그레이드",
+    "Coin Balance": "Coins 잔액",
+    "Level: **{current}** → **{next}**\nNext cost: **{cost} Coins**\nDisplay slots: **{current_slots}** → **{next_slots}** Curios": "레벨: **{current}** → **{next}**\n다음 비용: **{cost} Coins**\n전시 슬롯: **{current_slots}** → **{next_slots}**개 Curios",
+    "Level: **{current}** → **{next}**\nNext cost: **{cost} Coins**\nEffect: Better Coin rewards from expeditions.": "레벨: **{current}** → **{next}**\n다음 비용: **{cost} Coins**\n효과: 탐험에서 획득하는 Coins 보상이 증가합니다。",
+    "Short by {missing} Coins.": "{missing} Coins가 부족합니다。",
+    "MAX LEVEL — Fully upgraded.": "최대 레벨 — 업그레이드가 완료되었습니다。",
+    "Prices and balance are checked again before purchase.": "구매 확정 전에 가격과 잔액을 다시 확인합니다。",
+    "No Coins are spent until you confirm.": "확인하기 전에는 Coins가 차감되지 않습니다。",
+    "Close": "닫기",
+    "Upgrade Center closed.": "업그레이드 센터를 닫았습니다。",
+    "Your upgrade panel belongs to another player.": "이 업그레이드 패널은 다른 플레이어의 것입니다。",
+    "Museum · {cost} Coins": "박물관 · {cost} Coins",
+    "Museum · MAX": "박물관 · 최대",
+    "Confirm Excavation Upgrade": "발굴 업그레이드 확인",
+  },
+}
+for _locale, _phrases in _UPGRADE_CENTER_PHRASES.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+
+# The final state label is localized separately from priced upgrade actions.
+for _locale, _translation in {
+    "vi": "Khai quật · TỐI ĐA",
+    "ja": "発掘 · 最大",
+    "zh-CN": "挖掘 · 已满级",
+    "hi": "खुदाई · अधिकतम",
+    "ko": "발굴 · 최대",
+}.items():
+    PHRASES.setdefault(_locale, {})["Excavation · MAX"] = _translation
+
+
+# Action-first labels for the new upgrade-center controls.
+UPGRADE_ACTION_LABELS = {
+  "vi": {
+    "Upgrade Museum": "Nâng cấp Bảo tàng",
+    "Upgrade Excavation": "Nâng cấp Khai quật",
+    "Upgrade Museum · {cost} Coins": "Nâng cấp Bảo tàng · {cost} Coins",
+    "Upgrade Excavation · {cost} Coins": "Nâng cấp Khai quật · {cost} Coins",
+  },
+  "ja": {
+    "Upgrade Museum": "博物館をアップグレード",
+    "Upgrade Excavation": "発掘をアップグレード",
+    "Upgrade Museum · {cost} Coins": "博物館を強化 · {cost} Coins",
+    "Upgrade Excavation · {cost} Coins": "発掘を強化 · {cost} Coins",
+  },
+  "zh-CN": {
+    "Upgrade Museum": "升级博物馆",
+    "Upgrade Excavation": "升级挖掘",
+    "Upgrade Museum · {cost} Coins": "升级博物馆 · {cost} Coins",
+    "Upgrade Excavation · {cost} Coins": "升级挖掘 · {cost} Coins",
+  },
+  "hi": {
+    "Upgrade Museum": "संग्रहालय अपग्रेड करें",
+    "Upgrade Excavation": "खुदाई अपग्रेड करें",
+    "Upgrade Museum · {cost} Coins": "संग्रहालय अपग्रेड करें · {cost} Coins",
+    "Upgrade Excavation · {cost} Coins": "खुदाई अपग्रेड करें · {cost} Coins",
+  },
+  "ko": {
+    "Upgrade Museum": "박물관 업그레이드",
+    "Upgrade Excavation": "발굴 업그레이드",
+    "Upgrade Museum · {cost} Coins": "박물관 업그레이드 · {cost} Coins",
+    "Upgrade Excavation · {cost} Coins": "발굴 업그레이드 · {cost} Coins",
+  },
+}
+for _locale, _phrases in UPGRADE_ACTION_LABELS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
