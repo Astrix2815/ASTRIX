@@ -92,6 +92,16 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )
         self.assertIn("asyncio.to_thread(guide.build_payload)", picker)
 
+    def test_achievement_navigation_uses_phone_and_pc_action_row_plans(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        achievements = source.split("class AchievementsView", 1)[1].split(
+            "class _TeamArmamentSearchModal", 1
+        )[0]
+        self.assertIn('plan_action_rows(', achievements)
+        self.assertIn('("previous", "next"), phone_mode=self.phone_mode', achievements)
+        self.assertIn('row=action_rows["previous"]', achievements)
+        self.assertIn('row=action_rows["next"]', achievements)
+
     def test_economy_and_geode_mutations_are_single_flight_guarded(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         guarded = (
