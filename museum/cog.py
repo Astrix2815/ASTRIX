@@ -5367,7 +5367,7 @@ class DailyQuestView(AstrixView):
       return
     await defer_interaction(interaction)
     async with self.cog._user_lock(interaction.user.id):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.user_id, data)
       player["started"] = True
       state = self.cog._ensure_weekly_quests(player) if self.weekly else self.cog._ensure_daily_quests(player)

@@ -976,16 +976,17 @@ class PullBannerView(AstrixView):
     self.show_detail = self.phone_mode
     self._rebuild_controls()
 
-  def _refresh_saved_preferences(self) -> bool:
+  async def _refresh_saved_preferences(self) -> bool:
     """Apply the latest explicit Phone/PC and language choices before rebuilding."""
     if self.cog is None or not self.uid or self.uid == "0":
       return False
     try:
       loader = getattr(self.cog, "_load_player_snapshot", None)
       if callable(loader):
-        player = loader(self.uid)
+        player = await asyncio.to_thread(loader, self.uid)
       else:
-        player = self.cog._get_player(self.uid, self.cog._load_saves())
+        data = await asyncio.to_thread(self.cog._load_saves)
+        player = self.cog._get_player(self.uid, data)
       if not isinstance(player, dict):
         return False
       next_phone = is_phone_mode(player)
@@ -1013,7 +1014,6 @@ class PullBannerView(AstrixView):
           "❌ This pull banner belongs to another curator.", ephemeral=True
       )
       return False
-    self._refresh_saved_preferences()
     return True
 
   def _pack_cost(self, count: int) -> int:
@@ -1217,6 +1217,7 @@ class PullBannerView(AstrixView):
     # Respond inside Discord's 3 s window BEFORE the pull (load/save/RNG) runs.
     if not interaction_is_done(interaction):
       await defer_interaction(interaction)
+    await self._refresh_saved_preferences()
     if not self.cog or not hasattr(self.cog, "run_pull_action"):
       return await _localized_followup_send(interaction, _view_locale(self), 
           "❌ Pull handler unavailable.", ephemeral=True
@@ -1278,6 +1279,7 @@ class PullBannerView(AstrixView):
         return
       if not interaction_is_done(interaction):
         await defer_interaction(interaction)
+      await self._refresh_saved_preferences()
       self.currency = interaction.data["values"][0]
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
@@ -2134,7 +2136,7 @@ class MuseumUpgradeConfirmView(AstrixView):
     result_level = None
     cost = 0
     async with _player_lock(self.cog, self.uid):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       level_key = "dig_lv" if self.upgrade_type == "excavation" else "museum_lv"
       unit_cost = 800 if self.upgrade_type == "excavation" else 1000
@@ -2730,7 +2732,7 @@ class MuseumView(AstrixView):
         return
       await defer_interaction(interaction)
       async with _player_lock(self.cog, self.uid):
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         if hasattr(self.cog, "_auto_curate_displays"):
           self.cog._auto_curate_displays(player)
@@ -2761,7 +2763,7 @@ class MuseumView(AstrixView):
       if not await self._check_owner(interaction):
         return
       await defer_interaction(interaction)
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       self.player = self.cog._get_player(self.uid, data)
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
@@ -2787,7 +2789,7 @@ class MuseumView(AstrixView):
       await defer_interaction(interaction)
       action_logs = []
       async with _player_lock(self.cog, self.uid):
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         if item_id not in player.get("owned_items", []):
           return await _localized_followup_send(
@@ -3525,7 +3527,7 @@ class GeodeView(AstrixView):
     await defer_interaction(interaction)
     message = ''
     async with _player_lock(self.cog, self.uid):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       cfg = GEODE_STONES[self.selected_stone]
       event = self.cog._get_active_event(data) if hasattr(self.cog, '_get_active_event') else None
@@ -3604,17 +3606,18 @@ class GeodeSectionView(AstrixLayoutView):
       return False
     return True
 
-  def _load_player(self):
-    data = self.cog._load_saves()
+  def _load_player(self, data=None):
+    if data is None:
+      data = self.cog._load_saves()
     self.player = self.cog._get_player(self.uid, data)
     self.language = normalize_language(self.player.get("language"))
     # A saved device-mode change should take effect on the next render.
     self.phone_mode = is_phone_mode(self.player)
     return data
 
-  def _render(self):
+  def _render(self, data=None):
     self.clear_items()
-    data = self._load_player()
+    data = self._load_player(data)
     coins = int(self.player.get("coins", 0) or 0)
     self.add_item(discord.ui.TextDisplay(
         f"# 💎 ASTRIX / GEODE ARCHIVE\n"
@@ -3719,7 +3722,8 @@ class GeodeSectionView(AstrixLayoutView):
       return
     await defer_interaction(interaction)
     self.selected_stone = interaction.data["values"][0]
-    self._render()
+    data = await asyncio.to_thread(self.cog._load_saves)
+    self._render(data)
     await interaction.edit_original_response(view=self)
 
   @single_flight_view_callback
@@ -3729,7 +3733,7 @@ class GeodeSectionView(AstrixLayoutView):
     await defer_interaction(interaction)
     message = ""
     async with _player_lock(self.cog, self.uid):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       cfg = GEODE_STONES[stone_key]
       event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
@@ -3744,7 +3748,7 @@ class GeodeSectionView(AstrixLayoutView):
         self.selected_stone = stone_key
         message = f"Purchased 1x {cfg['name']}."
       self.player = player
-    self._render()
+    self._render(data)
     await interaction.edit_original_response(view=self)
     await _localized_followup_send(interaction, self.language, message, ephemeral=True)
 
@@ -3774,9 +3778,9 @@ class GeodeSectionView(AstrixLayoutView):
     ctx = _CrackInteractionContext()
     async with _player_lock(self.cog, self.uid):
       await self.cog._crack_cmd_locked(ctx, self.selected_stone, count)
-    data = self.cog._load_saves()
+    data = await asyncio.to_thread(self.cog._load_saves)
     self.player = self.cog._get_player(self.uid, data)
-    self._render()
+    self._render(data)
     await interaction.edit_original_response(view=self)
 
   async def on_timeout(self):
@@ -4873,8 +4877,9 @@ class MuseumShopView(AstrixView):
     # Keep the open Shop aligned with the latest explicit saved preference.
     self.phone_mode = is_phone_mode(self.player)
 
-  def build_embed(self) -> discord.Embed:
-    self._refresh_player()
+  def build_embed(self, *, refresh: bool = True) -> discord.Embed:
+    if refresh:
+      self._refresh_player()
     cfg = SHOP_ITEMS.get(self.selected_id, {})
     owned = self.selected_id in self.player.get("owned_items", [])
     cons_cnt = self.player.get("consumables", {}).get(self.selected_id, 0)
@@ -4977,10 +4982,11 @@ class MuseumShopView(AstrixView):
       return
     await defer_interaction(interaction)
     self.selected_id = interaction.data["values"][0]
-    self._refresh_player()
+    await asyncio.to_thread(self._refresh_player)
     self._rebuild_controls()
+    embed = self.build_embed(refresh=False)
     await _localized_original_edit(interaction, _view_locale(self),
-        embed=self.build_embed(), view=self
+        embed=embed, view=self
     )
 
   @single_flight_view_callback
@@ -4992,10 +4998,11 @@ class MuseumShopView(AstrixView):
         self.uid, self.selected_id, channel=interaction.channel
     )
     msg = ui_text(self.player.get("language"), msg)
-    self._refresh_player()
+    await asyncio.to_thread(self._refresh_player)
     self._rebuild_controls()
+    embed = self.build_embed(refresh=False)
     await _localized_original_edit(interaction, _view_locale(self), 
-        embed=self.build_embed(), view=self
+        embed=embed, view=self
     )
     await _localized_followup_send(interaction, _view_locale(self), msg, ephemeral=True)
 
@@ -5009,7 +5016,7 @@ class MuseumShopView(AstrixView):
     await defer_interaction(interaction)
     auto_logs = []
     async with _player_lock(self.cog, self.uid):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       if item_id not in player.get("owned_items", []):
         return await _localized_followup_send(interaction, _view_locale(self), 
@@ -5029,8 +5036,9 @@ class MuseumShopView(AstrixView):
     self.selected_id = item_id
     self.player = player
     self._rebuild_controls()
+    embed = self.build_embed(refresh=False)
     await _localized_original_edit(interaction, _view_locale(self), 
-        embed=self.build_embed(), view=self
+        embed=embed, view=self
     )
     state = "ON" if not cur else "OFF"
     message = ui_text(
@@ -5056,7 +5064,7 @@ class MuseumShopView(AstrixView):
     # the player lock (same order as the cog) so two players cannot both pass.
     async with _global_lock(self.cog):
       async with _player_lock(self.cog, self.uid):
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         cnt = player.get("consumables", {}).get("fissure_beacon", 0)
         if cnt <= 0:
@@ -5095,10 +5103,11 @@ class MuseumShopView(AstrixView):
         hours=2.0,
         name=f"{interaction.user.display_name}'s Geode Fissure",
     )
-    self._refresh_player()
+    await asyncio.to_thread(self._refresh_player)
     self._rebuild_controls()
+    embed = self.build_embed(refresh=False)
     await _localized_original_edit(interaction, _view_locale(self), 
-        embed=self.build_embed(), view=self
+        embed=embed, view=self
     )
     await _localized_followup_send(interaction, _view_locale(self), 
         ui_text(

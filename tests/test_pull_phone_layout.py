@@ -1,3 +1,4 @@
+import asyncio
 import unittest
 from unittest.mock import patch
 
@@ -65,7 +66,7 @@ class PullPhoneLayoutTests(unittest.TestCase):
         self.assertEqual(view.per_page, 4)
 
         cog.player.update({"phone_mode": True, "language": "vi"})
-        self.assertTrue(view._refresh_saved_preferences())
+        self.assertTrue(asyncio.run(view._refresh_saved_preferences()))
         self.assertTrue(view.phone_mode)
         self.assertEqual(view.per_page, 1)
         self.assertEqual(view.language, "vi")

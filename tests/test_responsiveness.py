@@ -204,7 +204,7 @@ class FissureBeaconRaceTests(unittest.IsolatedAsyncioTestCase):
       v = views.MuseumShopView.__new__(views.MuseumShopView)
       v.cog, v.uid, v.selected_id = Cog(), uid, "fissure_beacon"
       v._rebuild_controls = lambda: None
-      v.build_embed = lambda: None
+      v.build_embed = lambda **kwargs: None
       return v
 
     i1, i2 = _Order("1"), _Order("2")
