@@ -230,6 +230,23 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             lambda match: count_template.format(events=match.group(1), links=match.group(2)),
             source,
         )
+    link_templates = {
+        "vi": "LIÊN KẾT {left} → {right} · TẢI {load} / GIỚI HẠN {limit}",
+        "ja": "リンク {left} → {right} · 負荷 {load} / 上限 {limit}",
+        "zh-CN": "链路 {left} → {right} · 负载 {load} / 上限 {limit}",
+        "hi": "लिंक {left} → {right} · लोड {load} / सीमा {limit}",
+        "ko": "링크 {left} → {right} · 부하 {load} / 한도 {limit}",
+    }
+    link_template = link_templates.get(locale)
+    if link_template:
+        source = re.sub(
+            r"(?m)^LINK ([A-Z]) → ([A-Z]) · LOAD (\\d+) / LIMIT (\\d+)$",
+            lambda match: link_template.format(
+                left=match.group(1), right=match.group(2),
+                load=match.group(3), limit=match.group(4),
+            ),
+            source,
+        )
     relation_template = _RELATION_TEMPLATES.get(locale)
     if relation_template:
         source = re.sub(
