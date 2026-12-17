@@ -161,6 +161,144 @@ def generate_fracture_encounter(seed: int | str, index: int = 0) -> Encounter:
     return encounter
 
 
+_CIPHER_WORDS = (
+    "ASTRAL ARCHIVE", "SILENT NEBULA", "ORBITAL GATE", "LUNAR SIGNAL",
+    "CELESTIAL ENGINE", "QUANTUM HORIZON", "ECLIPSE PROTOCOL",
+    "STELLAR MEMORY", "VOID CARTOGRAPHY", "CHRONO RELAY",
+    "PHOTON CASCADE", "GRAVITY WELL", "DARK MATTER",
+)
+_CIPHER_KEYS = ("ORION", "LYRA", "VEGA", "SIRIUS", "ANDROMEDA", "PULSAR", "ZENITH")
+
+
+def _letters_only(value: str) -> str:
+    return "".join(char for char in value.upper() if "A" <= char <= "Z")
+
+
+def _vigenere_encrypt(text: str, key: str) -> str:
+    output = []
+    key = _letters_only(key)
+    cursor = 0
+    for char in text:
+        if "A" <= char <= "Z":
+            shift = ord(key[cursor % len(key)]) - 65
+            output.append(chr((ord(char) - 65 + shift) % 26 + 65))
+            cursor += 1
+        else:
+            output.append(char)
+    return "".join(output)
+
+
+def _caesar_encrypt(text: str, shift: int) -> str:
+    return "".join(
+        chr((ord(char) - 65 + shift) % 26 + 65) if "A" <= char <= "Z" else char
+        for char in text
+    )
+
+
+def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
+    """Generate a layered Vigenere/Caesar ciphertext with a reproducible key clue."""
+    rng = _stable_rng(seed, "cipher", index)
+    tier = normalize_difficulty(difficulty)
+    tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
+    phrase = rng.choice(_CIPHER_WORDS)
+    key = rng.choice(_CIPHER_KEYS)
+    shift = rng.randint(2, 9 + tier_rank)
+    plaintext = phrase.upper()
+    intermediate = _caesar_encrypt(plaintext, shift)
+    ciphertext = _vigenere_encrypt(intermediate, key)
+    key_clues = {
+        "ORION": "the hunter constellation",
+        "LYRA": "the constellation that contains Vega",
+        "VEGA": "the bright star in Lyra",
+        "SIRIUS": "the brightest star in the night sky",
+        "ANDROMEDA": "the chained princess constellation",
+        "PULSAR": "a rapidly rotating neutron star",
+        "ZENITH": "the point directly overhead",
+    }
+    key_length = len(key)
+    distractors = set()
+    while len(distractors) < 3:
+        candidate = rng.choice(_CIPHER_WORDS)
+        if candidate != plaintext:
+            distractors.add(candidate)
+    options = list(distractors) + [plaintext]
+    rng.shuffle(options)
+    answer = plaintext
+    prompt = (
+        "CIPHER WORKBENCH / LAYERED SIGNAL\n"
+        f"Ciphertext: {ciphertext}\n"
+        f"Key length: {key_length} letters.\n"
+        f"Key clue: {key_clues[key]}.\n"
+        f"Second layer: Caesar shift by {shift}.\n"
+        "Recover the key in Key Lab, reverse the Vigenere layer, then undo "
+        "the Caesar shift. Submit the exact archive phrase."
+    )
+    encounter = Encounter(
+        encounter_id=f"CIP-{index + 1:02d}",
+        game="cipher",
+        prompt=prompt,
+        answer=answer,
+        options=tuple(options),
+        explanation=f"The key is {key}; reverse the Vigenere layer, then reverse Caesar shift {shift}.",
+        observation_hint="Count only letters when aligning the repeating key; spaces do not advance the key.",
+        reasoning_hint="Reverse the Vigenere layer first. The Caesar layer is applied after it.",
+        guidance_hint=f"The key has {key_length} letters and is {key_clues[key]}.",
+        mechanic="layered_vigenere_caesar",
+        metadata={
+            "ciphertext": ciphertext, "key": key, "key_length": key_length,
+            "caesar_shift": shift, "plaintext": plaintext,
+            "tier_rank": tier_rank,
+        },
+    )
+    encounter.validate()
+    return encounter
+
+
+_RAID_INTENTS = ("CHARGE", "GUARD", "CHANNEL")
+
+
+def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
+    """Create a short tactical boss phase with a deterministic three-turn intent cycle."""
+    rng = _stable_rng(seed, "raid", index)
+    tier = normalize_difficulty(difficulty)
+    rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
+    intents = [rng.choice(_RAID_INTENTS) for _ in range(3)]
+    if "CHANNEL" not in intents:
+        intents[1] = "CHANNEL"
+    boss_hp = 62 + rank * 7 + rng.randint(0, 8)
+    player_hp = 100 - rank * 3
+    energy = 2 + (1 if rank >= 3 else 0)
+    encounter = Encounter(
+        encounter_id=f"RAID-{index + 1:02d}",
+        game="raid",
+        prompt=(
+            "ASTRAL RAID / WARDEN PHASE\n"
+            f"Warden integrity: {boss_hp}. Party integrity: {player_hp}.\n"
+            f"Skill energy: {energy}.\n"
+            "Three tactical turns remain. Read each telegraphed intent, interrupt "
+            "CHANNEL before it resolves, defend against CHARGE, and exploit GUARD "
+            "recovery windows. Coordinate and spend skill energy deliberately."
+        ),
+        answer="TACTICAL VICTORY",
+        options=("TACTICAL VICTORY", "TACTICAL FAILURE"),
+        explanation="The Warden was defeated while the party retained integrity.",
+        observation_hint="CHANNEL is the highest-priority interrupt threat; CHARGE deals direct party damage.",
+        reasoning_hint="Use Interrupt against CHANNEL, Defend against CHARGE, and Attack during GUARD.",
+        guidance_hint="The encounter provides three turns: one skill charge, one interrupt window, and one attack opportunity.",
+        mechanic="three_turn_boss_phase",
+        metadata={
+            "intents": intents,
+            "boss_hp": boss_hp,
+            "player_hp": player_hp,
+            "energy": energy,
+            "turns": 3,
+            "tier_rank": rank,
+        },
+    )
+    encounter.validate()
+    return encounter
+
+
 def adapt_legacy_encounter(game: str, payload: Iterable, index: int = 0) -> Encounter:
     """Wrap a legacy (prompt, answer, options, explanation) puzzle safely."""
     prompt, answer, options, explanation = payload
@@ -295,18 +433,10 @@ def build_session(game: str, difficulty: str, seed: int | str,
             encounter = generate_paradox_encounter(seed, index)
         elif game == "fracture":
             encounter = generate_fracture_encounter(seed, index)
-        elif game in {"cipher", "raid"}:
-            generator = (legacy_generators or {}).get(game)
-            if generator is None:
-                raise ValueError(f"Missing legacy generator for {game}")
-            legacy_tier = {
-                "initiate": "easy", "adept": "medium", "expert": "hard",
-                "master": "hard", "nightmare": "impossible",
-                "impossible": "impossible",
-            }[tier]
-            encounter = adapt_legacy_encounter(
-                game, generator(language, legacy_tier), index,
-            )
+        elif game == "cipher":
+            encounter = generate_cipher_encounter(seed, index, tier)
+        elif game == "raid":
+            encounter = generate_raid_encounter(seed, index, tier)
         else:
             raise ValueError(f"Unknown Arcade game: {game}")
         encounters.append(encounter)
