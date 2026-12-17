@@ -5438,7 +5438,7 @@ class MuseumIndexView(discord.ui.View):
   def _build_detail_banner(self, detail_item: dict) -> discord.File:
     self.language = _saved_locale(self.cog, self.uid)
     image = _stitch_renderers.render_index_detail_banner(
-        detail_item, detail_resolver=self._resolve_index_art, _locale=self.language)
+        detail_item, detail_resolver=self._resolve_index_art, phone_mode=self.phone_mode, _locale=self.language)
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
     return discord.File(io.BytesIO(buffer.getvalue()), filename="astrix_index_detail.jpg")
