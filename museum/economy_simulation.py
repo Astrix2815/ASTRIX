@@ -189,3 +189,86 @@ def target_share_from_pool(
     currency = "shards" if str(currency).lower() in {"shards", "astral_shards"} else "coins"
     target_weight = 1.25 if currency == "shards" and (is_character or is_armament) else 1.0
     return target_weight / total_weight
+
+
+def build_worst_case_pool_report(
+    artifact_pool: dict[str, dict],
+    fragment_requirements: dict[str, int],
+    *,
+    tier_weights_by_currency: dict[str, dict[str, float]],
+    pity_caps: dict[str, int] | None = None,
+    soft_pity: dict[str, Any] | None = None,
+    trials: int = 500,
+    seed: int = 2815,
+) -> dict[str, dict[str, Any]]:
+    """Simulate the hardest-to-restore eligible target in each rarity/currency.
+
+    The selected target maximizes fragments_required / target_share, so this
+    is a conservative representative, not an average-player forecast. Costs
+    use single-pull equivalents (500 Coins or 6 Shards per pull); discounted
+    10x/50x bundles, duplicates, Geodes, AP exchanges, events and inventory
+    are intentionally excluded.
+    """
+    if int(trials) < 1:
+        raise ValueError("trials must be positive")
+    eligible: dict[str, dict] = {}
+    armament_sections = {
+        "armaments", "weapons", "light cones", "lightcones",
+        "w-engines", "wengines", "signature", "signatures",
+    }
+    for name, info in (artifact_pool or {}).items():
+        if not isinstance(info, dict):
+            continue
+        section = str(info.get("section") or "").strip().lower()
+        game = str(info.get("game") or "").strip().upper()
+        is_character = section in {"character", "characters"}
+        is_armament = section in armament_sections
+        is_curio = (
+            game == "ASTRIX"
+            and section in {"curio", "curios"}
+            and str(info.get("id") or "").startswith("CUR-")
+        )
+        if (is_character or is_armament or is_curio) and name in fragment_requirements:
+            eligible[name] = info
+
+    report: dict[str, dict[str, Any]] = {}
+    currencies = ("coins", "shards")
+    for currency_index, currency in enumerate(currencies):
+        weights = tier_weights_by_currency[currency]
+        pool_summary = supply_pool_summary(eligible, currency)
+        for tier in pity.TIER_ORDER:
+            candidates = []
+            for name, info in eligible.items():
+                item_tier = info.get("rarity", "Common")
+                if item_tier not in pity.TIER_ORDER:
+                    item_tier = "Common"
+                if item_tier != tier:
+                    continue
+                required = int(fragment_requirements[name])
+                if required < 1:
+                    raise ValueError("fragment requirements must be positive")
+                share = target_share_from_pool(eligible, name, currency)
+                candidates.append((required / share, name, required, share))
+            if not candidates:
+                continue
+            _, target_name, required, share = max(candidates, key=lambda row: (row[0], row[1]))
+            simulation = simulate_target_completion(
+                tier_weights=weights,
+                target_tier=tier,
+                target_share=share,
+                fragments_required=required,
+                currency=currency,
+                pity_caps=pity_caps,
+                soft_pity=soft_pity if currency == "shards" else None,
+                trials=trials,
+                seed=int(seed) + currency_index * 1009 + pity.TIER_ORDER.index(tier),
+            )
+            report[f"{currency}:{tier}"] = {
+                "eligible_count": int(pool_summary[tier]["count"]),
+                "target": target_name,
+                "fragments_required": required,
+                "target_share": round(share, 8),
+                "target_odds_percent": round(share * 100, 5),
+                **simulation,
+            }
+    return report
