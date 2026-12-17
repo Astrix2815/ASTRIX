@@ -193,6 +193,17 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                 )
                 resolver.assert_not_called()
 
+    def test_build_view_refreshes_saved_phone_mode_before_rebuilding_controls(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "build_view.py").read_text(encoding="utf-8")
+        guide = source.split("class BuildGuideView", 1)[1].split(
+            "class _BuildSearchModal", 1
+        )[0]
+        self.assertIn('self.phone_mode = bool(latest.get("phone_mode"))', guide)
+        self.assertIn("self._rebuild()", guide.split("async def _refresh", 1)[1])
+
     def test_unknown_names_do_not_create_fabricated_guides(self):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))
 
