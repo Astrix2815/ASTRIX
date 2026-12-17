@@ -74,6 +74,21 @@ class BuildLocalizationTests(unittest.TestCase):
         self.assertIn("phá vỡ", translated)
         self.assertNotIn("Choose set effects", translated)
 
+    def test_generated_arcade_prompts_translate_into_vietnamese(self):
+        samples = (
+            "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION",
+            "Reconstruct the event order. Identify the contradictory relation and write it as",
+            "Prove the direction using the complete chain; no answer choices are provided.",
+            "FRACTURE / ENERGY ROUTING",
+            "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.",
+            "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.",
+            "ASTRAL RAID / TACTICAL INCIDENT",
+            "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.",
+        )
+        for phrase in samples:
+            with self.subTest(phrase=phrase):
+                self.assertNotEqual(build_text("vi", phrase), phrase)
+
     def test_canonical_character_names_are_not_translated(self):
         self.assertEqual(build_text("vi", "Acheron"), "Acheron")
 

@@ -2837,21 +2837,42 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     art_path = _arcade_art_path(game_key, phone_mode, art_state)
     if phone_mode:
         _paste_arcade_art(image, art_path,
-                          (prompt_box[0] + 14, prompt_box[1] + 48, prompt_box[2] - 14, prompt_box[1] + 226),
+                          (prompt_box[0] + 14, prompt_box[1] + 48,
+                           prompt_box[2] - 14, prompt_box[1] + 154),
                           radius=12)
-        prompt_lines = _wrap_preserving_lines(draw, prompt, _font(17, True),
-                                              prompt_box[2] - prompt_box[0] - 36, 11)
-        _draw_lines(draw, prompt_box[0] + 18, prompt_box[1] + 244,
-                    prompt_lines, 17, ui.ON_SURFACE, True, leading=24)
+        text_y = prompt_box[1] + 170
+        text_width = prompt_box[2] - prompt_box[0] - 36
+        available_h = prompt_box[3] - text_y - 16
+        prompt_size = 16
+        while prompt_size > 10:
+            prompt_font = _font(prompt_size, True)
+            prompt_lines = _wrap_preserving_lines(draw, prompt, prompt_font, text_width, 200)
+            leading = max(14, int(prompt_size * 1.34))
+            if len(prompt_lines) * leading <= available_h:
+                break
+            prompt_size -= 1
+        _draw_lines(draw, prompt_box[0] + 18, text_y,
+                    prompt_lines, prompt_size, ui.ON_SURFACE, True,
+                    leading=max(14, int(prompt_size * 1.34)))
     else:
         _paste_arcade_art(image, art_path,
                           (prompt_box[0] + 14, prompt_box[1] + 48,
-                           prompt_box[2] - 14, prompt_box[1] + 228),
+                           prompt_box[2] - 14, prompt_box[1] + 154),
                           radius=12)
-        prompt_lines = _wrap_preserving_lines(draw, prompt, _font(18, True),
-                                              prompt_box[2] - prompt_box[0] - 36, 12)
-        _draw_lines(draw, prompt_box[0] + 18, prompt_box[1] + 246,
-                    prompt_lines, 18, ui.ON_SURFACE, True, leading=25)
+        text_y = prompt_box[1] + 170
+        text_width = prompt_box[2] - prompt_box[0] - 36
+        available_h = prompt_box[3] - text_y - 16
+        prompt_size = 18
+        while prompt_size > 11:
+            prompt_font = _font(prompt_size, True)
+            prompt_lines = _wrap_preserving_lines(draw, prompt, prompt_font, text_width, 200)
+            leading = max(15, int(prompt_size * 1.34))
+            if len(prompt_lines) * leading <= available_h:
+                break
+            prompt_size -= 1
+        _draw_lines(draw, prompt_box[0] + 18, text_y,
+                    prompt_lines, prompt_size, ui.ON_SURFACE, True,
+                    leading=max(15, int(prompt_size * 1.34)))
     panel(detail_box,right_label,detail,ui.SECONDARY,
           18 if phone_mode else 17,18)
     if game_key=="raid":
