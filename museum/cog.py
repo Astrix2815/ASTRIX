@@ -4174,16 +4174,21 @@ class MuseumGame(commands.Cog):
           results=[],
           currency=cur_type,
           description=res["error"],
+          phone_mode=is_phone_mode(player),
+          language=player.get("language", "en"),
       )
       emb, fls = await asyncio.to_thread(view.build_payload)
       return await self._send_localized(ctx, res["error"], embed=emb, files=fls, view=view)
 
+    player = res.get("player") or {}
     view = PullBannerView(
         self,
         ctx.author.id,
         results=res.get("entries") or res.get("results") or [],
         currency=cur_type,
         description=res.get("summary") or "",
+        phone_mode=is_phone_mode(player),
+        language=player.get("language", "en"),
     )
     emb, fls = await asyncio.to_thread(view.build_payload)
     await self._send_localized(ctx, embed=emb, files=fls, view=view)
