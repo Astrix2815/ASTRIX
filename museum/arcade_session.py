@@ -506,7 +506,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     key_pool = [item for item in _CIPHER_KEYS if len(item) >= 3 + tier_rank]
     phrase = rng.choice(phrase_pool or list(_CIPHER_WORDS))
     key = rng.choice(key_pool or list(_CIPHER_KEYS))
-    shift_magnitude = rng.randint(2 + tier_rank, 9 + tier_rank)\n    shift = shift_magnitude if rng.choice((True, False)) else -shift_magnitude
+    shift_magnitude = rng.randint(2 + tier_rank, 9 + tier_rank)
+    shift = shift_magnitude if rng.choice((True, False)) else -shift_magnitude
     plaintext = phrase.upper()
     if tier_rank >= 3:
         plaintext += f"-{rng.randint(0, 99999):05d}"
