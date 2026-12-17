@@ -448,8 +448,17 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     relation_template = _RELATION_TEMPLATES.get(locale)
     if relation_template:
         source = re.sub(
+            r"(?m)^(\d+)\. (E-\d+) occurred before (E-\d+)$",
+            lambda match: f"{match.group(1)}. " + relation_template.format(
+                left=match.group(2), right=match.group(3)
+            ),
+            source,
+        )
+        source = re.sub(
             r"(?m)^• (E-\d+) precedes (E-\d+)$",
-            lambda match: "• " + relation_template.format(left=match.group(1), right=match.group(2)),
+            lambda match: "• " + relation_template.format(
+                left=match.group(1), right=match.group(2)
+            ),
             source,
         )
     return source
