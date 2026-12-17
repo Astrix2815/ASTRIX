@@ -715,7 +715,7 @@ class MuseumPhoneHeroTests(unittest.TestCase):
              "description": "A preserved map of vanished constellations."},
             None, 3, 0, 0, phone_mode=True,
         )
-        self.assertEqual(banner.size, (1200, 370))
+        self.assertEqual(banner.size, (1200, 420))
 
 
 class MuseumStitchLocalizationTests(unittest.TestCase):
