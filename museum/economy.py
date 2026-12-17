@@ -94,3 +94,10 @@ def player_local_date(timezone_name: str | None = None, *, now: datetime | None 
     except (ZoneInfoNotFoundError, ValueError, TypeError):
       pass
   return current.astimezone().date()
+
+
+def geode_drop_weights(event_active: bool) -> tuple[tuple[str, ...], tuple[int, ...]]:
+  """Return eligible expedition Geode drops; Primordial is event-exclusive."""
+  if event_active:
+    return ("rough", "astral", "primordial"), (60, 30, 10)
+  return ("rough", "astral"), (75, 25)
