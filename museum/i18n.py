@@ -10922,7 +10922,14 @@ def ui_text(language: str | None, value: str) -> str:
                 if token.startswith("{") and token.endswith("}")
             ]
             for placeholder, captured in zip(placeholders, match.groups()):
-                result = result.replace(placeholder, captured, 1)
+                localized_capture = next(
+                    (
+                        translated for source_phrase, translated in phrases.items()
+                        if captured.strip().casefold() == source_phrase.strip().casefold()
+                    ),
+                    captured,
+                )
+                result = result.replace(placeholder, localized_capture, 1)
             return result
 
     # Prefix translations are allowed only when the source phrase itself
