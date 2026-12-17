@@ -10,7 +10,7 @@ import discord
 import textwrap
 from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
 from museum.config import DAILY_QUESTS, SHARD_CURRENCY
-from museum.ui_policy import disable_view, defer_interaction
+from museum.ui_policy import disable_view, defer_interaction, single_flight_view_callback
 
 
 async def _disable_phone_view_on_timeout(view):
@@ -315,6 +315,7 @@ class PhoneTextPager(discord.ui.View):
         return content[:1997].rstrip() + "..." if len(content) > 2000 else content
 
     @discord.ui.button(label="◀", style=discord.ButtonStyle.secondary, row=0)
+    @single_flight_view_callback
     async def previous_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = max(0, self.page - 1)
         self._sync_buttons()
@@ -322,6 +323,7 @@ class PhoneTextPager(discord.ui.View):
         await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="▶", style=discord.ButtonStyle.secondary, row=0)
+    @single_flight_view_callback
     async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = min(self.total_pages - 1, self.page + 1)
         self._sync_buttons()
@@ -336,6 +338,7 @@ class PhoneTextPager(discord.ui.View):
         await _disable_phone_view_on_timeout(self)
 
     @discord.ui.button(label="Compact view", style=discord.ButtonStyle.primary, row=1)
+    @single_flight_view_callback
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.show_details = not self.show_details
         self._sync_buttons()
