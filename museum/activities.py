@@ -1306,6 +1306,19 @@ class ActivityAnswerModal(discord.ui.Modal):
         await self.parent._resolve_answer(interaction, str(self.answer_input.value), modal_submit=True)
 
 
+    async def on_error(self, interaction, error):
+        try:
+            await self.parent.cog.record_activity_error(self.parent.owner_id, self.parent.key)
+        except Exception:
+            pass
+        try:
+            await interaction.followup.send(
+                ui_text(self.parent.language, "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again."),
+                ephemeral=True,
+            )
+        except discord.HTTPException:
+            pass
+
 class ActivityGameView(discord.ui.View):
     def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation,
                  reward_eligible=True, difficulty="medium", phone_mode=False):
@@ -1457,6 +1470,23 @@ class ActivityGameView(discord.ui.View):
             await self._resolve_answer(interaction, choice)
         return callback
 
+    async def on_error(self, interaction, error, item):
+        try:
+            await self.cog.record_activity_error(self.owner_id, self.key)
+        except Exception:
+            pass
+        message = ui_text(
+            self.language,
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
+
     async def on_timeout(self):
         if not self.finished and hasattr(self.cog, "record_activity_timeout"):
             try:
@@ -1524,6 +1554,23 @@ class ActivityResultView(discord.ui.View):
         self.stop()
         await self.cog.open_hub(interaction)
 
+    async def on_error(self, interaction, error, item):
+        try:
+            await self.cog.record_activity_error(self.owner_id, self.key)
+        except Exception:
+            pass
+        message = ui_text(
+            self.language,
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
+
     async def on_timeout(self):
         await _disable_activity_view_on_timeout(self)
 
@@ -1546,6 +1593,19 @@ class RaidAnswerModal(discord.ui.Modal):
         await defer_interaction(interaction, update_source=True)
         await self.parent._resolve_target(interaction, str(self.answer_input.value), modal_submit=True)
 
+
+    async def on_error(self, interaction, error):
+        try:
+            await self.parent.cog.record_activity_error(self.parent.owner_id, 'raid')
+        except Exception:
+            pass
+        try:
+            await interaction.followup.send(
+                ui_text(self.parent.language, "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again."),
+                ephemeral=True,
+            )
+        except discord.HTTPException:
+            pass
 
 class RaidBattleView(discord.ui.View):
     """Three-turn solo Raid. A single final result is persisted after turn three."""
@@ -1790,6 +1850,23 @@ class RaidBattleView(discord.ui.View):
             await self._resolve_target(interaction, choice)
         return callback
 
+    async def on_error(self, interaction, error, item):
+        try:
+            await self.cog.record_activity_error(self.owner_id, 'raid')
+        except Exception:
+            pass
+        message = ui_text(
+            self.language,
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
+
     async def on_timeout(self):
         if not self.finished and hasattr(self.cog, "record_activity_timeout"):
             try:
@@ -1881,6 +1958,23 @@ class MemoryReadyView(discord.ui.View):
         try:
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException):
+            pass
+
+    async def on_error(self, interaction, error, item):
+        try:
+            await self.cog.record_activity_error(self.owner_id, 'memory')
+        except Exception:
+            pass
+        message = ui_text(
+            self.language,
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
             pass
 
     async def on_timeout(self):
