@@ -491,10 +491,10 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )[0]
         self.assertIn("is_build_game_channel", lookup)
 
-    def test_all_386_game_name_forms_have_multiple_source_links(self):
-        self.assertEqual(sum(len(names) for names in GUIDE_ROSTERS.values()), 386)
+    def test_all_388_game_name_forms_have_multiple_source_links(self):
+        self.assertEqual(sum(len(names) for names in GUIDE_ROSTERS.values()), 388)
         records = get_all_build_records()
-        self.assertEqual(len(records), 386)
+        self.assertEqual(len(records), 388)
         for game, sources in GAME_BUILD_SOURCES.items():
             self.assertGreaterEqual(len(sources), 3, game)
         self.assertTrue(all(len(record["sources"]) >= 3 for record in records))
