@@ -541,7 +541,7 @@ class ArcadeSessionView(discord.ui.View):
         self.raid_coordinate_bonus = True
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, "COORDINATION READY · NEXT STRIKE +8")
+        await self._refresh(interaction, "COORDINATION READY")
 
     async def _raid_target(self, interaction):
         if not await self._authorized(interaction):
