@@ -277,8 +277,6 @@ def exchange_ap(player: dict, resource: str, amount: int, week: str,
         stones[resource] = max(0, _safe_int(stones.get(resource, 0))) + reward
     elif resource == "mythic_fragments":
         player["mythic_fragments"] = max(0, _safe_int(player.get("mythic_fragments", 0))) + reward
-    elif resource == "mythic_fragments":
-        player["mythic_fragments"] = max(0, _safe_int(player.get("mythic_fragments", 0))) + reward
     else:
         fragments = player.setdefault("fragments", {})
         if not isinstance(fragments, dict):
