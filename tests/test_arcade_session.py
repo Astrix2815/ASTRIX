@@ -250,7 +250,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
     def test_impossible_prompts_explain_answer_proof_and_certificate_format(self):
         paradox = generate_paradox_encounter("answer-format", 0, "impossible")
-        self.assertIn("First line must be exactly", paradox.prompt)
+        self.assertIn("first line must state the false claim exactly", paradox.prompt)
         self.assertIn("80–140 words", paradox.prompt)
         self.assertIn("PATH: E-XX > E-XX > ... > E-XX", paradox.prompt)
         fracture = generate_fracture_encounter("answer-format", 0, "impossible")
@@ -298,7 +298,7 @@ class ArcadeLocalizationTests(unittest.TestCase):
     def test_generated_written_puzzles_are_localized(self):
         paradox = generate_paradox_encounter("locale-paradox", 0, "expert")
         translated = build_text("vi", paradox.prompt)
-        self.assertIn("KIỂM TRA TRÌNH TỰ THỜI GIAN", translated)
+        self.assertIn("ĐIỀU TRA ĐỒ THỊ NHÂN QUẢ", translated)
         self.assertNotIn("TEMPORAL ORDER AUDIT", translated)
 
         fracture = generate_fracture_encounter("locale-fracture", 0, "expert")
