@@ -82,6 +82,13 @@ def accessible_button_label(item) -> str | None:
     emoji vocabulary. Unknown artwork/game icons remain untouched rather than
     receiving a misleading generic label.
     """
+    # Some controls are intentionally icon-only because their meaning is
+    # immediately recognizable (for example, left/right page arrows). Discord
+    # has no separate aria-label property; their Unicode emoji is still exposed
+    # by supported clients. Views opt in explicitly so other icon-only actions
+    # continue to receive a visible semantic label.
+    if getattr(item, "_astrix_icon_only", False):
+        return None
     current_label = str(getattr(item, "label", None) or "").strip()
     if current_label:
         # Arrow-only labels are visually compact but not a meaningful action
