@@ -487,7 +487,11 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     if game == "paradox":
         events = 4 + rank * 2
-        return math.perm(99, events) * math.factorial(events)
+        minimum_gap = 2 + rank
+        pair_count = sum(events - gap for gap in range(minimum_gap, events))
+        # One ordered event chain, three sampled true relations, then a
+        # shuffle of the four displayed statements.
+        return math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4)
     if game == "fracture":
         links = 4 + rank * 2
         return 29 * (42 ** (links - 1)) * 32 * math.factorial(links)
@@ -502,9 +506,12 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         shift_variants = (9 + rank) - (2 + rank) + 1
         return max(1, len(phrases)) * suffix_variants * max(1, len(keys)) * shift_variants
     if game == "raid":
+        protocol_variants = 2 * 4 if rank == 5 else 1
+        boss_health_variants = 3
         return (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
-            * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES) * math.factorial(3) * 3
+            * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
+            * math.factorial(3) * boss_health_variants * protocol_variants
         )
     raise ValueError(f"Unknown Arcade game: {game}")
 
