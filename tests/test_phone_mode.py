@@ -742,7 +742,7 @@ class ExplicitModePreferenceTests(unittest.TestCase):
         self.assertIn("phone_mode=phone_mode", source.split("async def open_hub", 1)[1].split("async def open_intro", 1)[0])
         self.assertIn("phone_mode=phone_mode", source.split("async def open_difficulty", 1)[1].split("async def open_game", 1)[0])
         self.assertIn("self.phone_mode = bool(phone_mode)", difficulty)
-        self.assertIn("set_phone_mode(saved, mode)", hub)
+        self.assertIn("set_phone_mode(saved, not current)", hub)
 
     def test_all_primary_render_modules_use_the_canonical_mode_reader(self):
         from pathlib import Path
