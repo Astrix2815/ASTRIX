@@ -9,10 +9,17 @@ from museum.ui_policy import (
     release_view_interaction,
     resolve_phone_mode,
 )
+from museum.phone_mode import is_phone_mode, set_phone_mode
 
 
 class UiPolicyTests(unittest.TestCase):
     def test_phone_mode_is_explicit_and_string_false_is_false(self):
+        self.assertTrue(is_phone_mode({"phone_mode": True}))
+        self.assertFalse(is_phone_mode({"phone_mode": "false"}))
+        self.assertTrue(is_phone_mode({"phone_mode": "ON"}))
+        record = {}
+        self.assertFalse(set_phone_mode(record, "false"))
+        self.assertTrue(record["phone_mode_choice_v1"])
         self.assertTrue(resolve_phone_mode(player={"phone_mode": True}))
         self.assertTrue(resolve_phone_mode(player={"phone_mode": "on"}))
         self.assertFalse(resolve_phone_mode(player={"phone_mode": "false"}))
@@ -69,7 +76,7 @@ class UiPolicyTests(unittest.TestCase):
             self.assertTrue(await defer_interaction(interaction, ephemeral=True))
             self.assertFalse(await defer_interaction(interaction, ephemeral=True))
             self.assertEqual(len(response.calls), 1)
-            self.assertEqual(response.calls[0], {"ephemeral": True, "thinking": False})
+            self.assertEqual(response.calls[0], {"ephemeral": True, "thinking": True})
 
         import asyncio
         asyncio.run(run())
