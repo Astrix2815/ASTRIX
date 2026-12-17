@@ -68,7 +68,7 @@ _BUTTON_EMOJI_LABELS = {
     "🏠": "Home", "🔄": "Refresh", "❔": "Help", "❓": "Help",
     "🎁": "Claim", "📖": "Details", "📚": "Guide",
     "📦": "Inventory", "⏱": "Cooldown", "⏱️": "Cooldown",
-    "⚡": "Use", "🪨": "Geode", "🛠": "Tools", "🛠️": "Tools",
+    "⚡": "Use", "🪨": "Geode", "🛠": "Settings", "🛠️": "Settings",
 }
 
 
