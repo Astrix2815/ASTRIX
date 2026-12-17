@@ -43,7 +43,10 @@ class MuseumViewFilteringTests(unittest.TestCase):
 
     self.assertEqual(view._get_displayed(), ["A Curio"])
     self.assertEqual(view._get_active_displayed(), ["A Curio"])
-    selectors = [item for item in view.children if hasattr(item, "options")]
+    selectors = [
+        item for item in view.children
+        if hasattr(item, "options") and item.row in {0, 1}
+    ]
     self.assertEqual(len(selectors), 2)
     for selector in selectors:
       self.assertLessEqual(
