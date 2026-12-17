@@ -520,6 +520,12 @@ class MuseumGame(commands.Cog):
     return False
 
   async def cog_check(self, ctx: commands.Context) -> bool:
+    # Only explicitly owner-only admin commands bypass the gameplay
+    # category gate. Regular gameplay commands remain category-restricted
+    # even when invoked by the configured bot owner.
+    command_name = str(getattr(getattr(ctx, "command", None), "name", "") or "")
+    if command_name.startswith("admin_") and await self.bot.is_owner(ctx.author):
+      return True
     if is_allowed_gameplay_channel(ctx.channel):
       return True
     await ctx.send("🎮 Gameplay commands are only available in the designated ASTRIX game categories.")
