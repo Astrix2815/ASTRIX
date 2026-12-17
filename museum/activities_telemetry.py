@@ -247,8 +247,8 @@ def telemetry_summary(players):
                     for tier in DIFFICULTY_TIERS:
                         source_tier = tier_data.get(tier) if isinstance(tier_data.get(tier), dict) else {}
                         for counter in _TIER_COUNTERS:
-                            summary[game][key][tier][counter] += max(
-                                0, int(source_tier.get(counter, 0) or 0)
+                            summary[game][key][tier][counter] += _safe_nonnegative_int(
+                                source_tier.get(counter, 0)
                             )
                 elif key == "score_samples":
                     samples = source.get(key) if isinstance(source.get(key), list) else []
