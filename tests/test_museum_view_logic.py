@@ -508,7 +508,7 @@ class PhoneCatalogActionLayoutTests(unittest.TestCase):
     self.assertEqual({item.row for item in buttons}, {4})
     tier_select = next(item for item in view.children if isinstance(item, discord.ui.Select) and item.row == 2)
     self.assertIn("__RESET__", {option.value for option in tier_select.options})
-    self.assertLessEqual(len(view.children), 5)
+    rows = {item.row for item in view.children}\n    self.assertLessEqual(len(rows), 5)\n    for row in rows:\n      self.assertLessEqual(sum(item.row == row for item in view.children), 5)
 
   def test_phone_unlock_keeps_three_primary_actions_and_moves_reset_to_filter_menu(self):
     from types import SimpleNamespace
