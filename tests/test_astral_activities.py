@@ -85,6 +85,96 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                     self.assertNotEqual(ui_text(locale, phrase), phrase)
 
 
+class AnswerModalLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    async def test_activity_modal_can_be_opened_repeatedly_after_dismissal(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+        class FakeResponse:
+            def __init__(self):
+                self.modals = []
+
+            async def send_modal(self, modal):
+                self.modals.append(modal)
+
+            async def send_message(self, *args, **kwargs):
+                raise AssertionError("The answer modal should be allowed to open")
+
+        interaction = SimpleNamespace(user=SimpleNamespace(id=42), response=FakeResponse())
+        view = activities.ActivityGameView(
+            FakeCog(), 42, "en", "cipher", "19", ["19", "20", "21"],
+            30, "Solution: 19", difficulty="impossible",
+        )
+        await view._enter_answer(interaction)
+        await view._enter_answer(interaction)
+
+        self.assertEqual(len(interaction.response.modals), 2)
+        self.assertNotIn("modal_open", vars(view))
+        self.assertEqual(
+            interaction.response.modals[0].custom_id,
+            interaction.response.modals[1].custom_id,
+        )
+
+    async def test_raid_modal_can_be_reopened_and_old_turn_modal_is_rejected(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+        class FakeResponse:
+            def __init__(self):
+                self.modals = []
+                self.messages = []
+
+            async def send_modal(self, modal):
+                self.modals.append(modal)
+
+            async def send_message(self, *args, **kwargs):
+                self.messages.append((args, kwargs))
+
+        encounters = [
+            ("Turn one prompt", "North", ["North", "East", "South", "West"], "Turn one solution"),
+            ("Turn two prompt", "East", ["North", "East", "South", "West"], "Turn two solution"),
+            ("Turn three prompt", "West", ["North", "East", "South", "West"], "Turn three solution"),
+        ]
+        interaction = SimpleNamespace(user=SimpleNamespace(id=42), response=FakeResponse())
+        view = activities.RaidBattleView(
+            FakeCog(), 42, "en", encounters, difficulty="impossible",
+        )
+        await view._enter_target(interaction)
+        await view._enter_target(interaction)
+        self.assertEqual(len(interaction.response.modals), 2)
+
+        stale_modal = interaction.response.modals[0]
+        view.turn_index = 1
+        await stale_modal.on_submit(interaction)
+        self.assertEqual(len(interaction.response.messages), 1)
+        self.assertIn("already ended", interaction.response.messages[0][0][0])
+        self.assertEqual(view.correct_count, 0)
+
+    def test_raid_active_banner_never_receives_the_solution(self):
+        class FakeCog:
+            def __init__(self):
+                self.render_args = None
+
+            def _activity_file(self, *args):
+                self.render_args = args
+                return None
+
+        secret = "SECRET SOLUTION MUST NOT BE RENDERED"
+        cog = FakeCog()
+        encounters = [
+            ("Visible tactical prompt", "North", ["North", "East", "South", "West"], secret),
+            ("Second prompt", "East", ["North", "East", "South", "West"], "Second secret"),
+            ("Third prompt", "West", ["North", "East", "South", "West"], "Third secret"),
+        ]
+        view = activities.RaidBattleView(cog, 42, "en", encounters)
+        view._screen()
+
+        self.assertIn("Visible tactical prompt", cog.render_args[5])
+        self.assertNotIn(secret, cog.render_args[6])
+
+
 class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
     def test_daily_rewards_expire_without_disabling_practice(self):
         for game in activities.LABELS:
