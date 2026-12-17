@@ -29,8 +29,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("@single_flight_view_callback\n    async def _save", timezone)
         self.assertIn("@single_flight_view_callback\n    async def _clear", timezone)
 
-        self.assertIn("@single_flight_view_callback\\n    async def _open_search", timezone)
-        self.assertIn("@single_flight_view_callback\\n    async def on_submit", timezone.split(
+        self.assertIn("@single_flight_view_callback\n    async def _open_search", timezone)
+        self.assertIn("@single_flight_view_callback\n    async def on_submit", timezone.split(
             "class TimezoneSearchModal", 1
         )[1])
 
