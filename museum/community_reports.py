@@ -593,10 +593,14 @@ class CommunityReportsCog(commands.Cog):
             content = ui_text(language, content)
         if kwargs.get("embed") is not None:
             kwargs["embed"] = localize_embed(kwargs["embed"], language)
-        if kwargs.get("view") is not None:
-            kwargs["view"].language = language
-            localize_view(kwargs["view"], language)
-        return await ctx.send(content, **kwargs)
+        view = kwargs.get("view")
+        if view is not None:
+            view.language = language
+            localize_view(view, language)
+        sent = await ctx.send(content, **kwargs)
+        if view is not None:
+            view.message = sent
+        return sent
 
     async def cog_load(self):
         if not self.store.available:
