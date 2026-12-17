@@ -2290,6 +2290,7 @@ class MuseumView(discord.ui.View):
     self.page = getattr(self, "page", 0)
     self.player = getattr(self, "player", {}) or {}
     self.language = getattr(self, "language", "en")
+    self.phone_mode = bool(getattr(self, "phone_mode", False))
     self.clear_items()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     categories = sorted(
@@ -2427,27 +2428,6 @@ class MuseumView(discord.ui.View):
         row=3,
     )
     more_actions_select = None
-    if self.phone_mode:
-      more_options = [
-          discord.SelectOption(
-              label=ui_text(self.language, "Refresh"),
-              value="refresh",
-              emoji="🔄",
-          )
-      ]
-      if curate_active:
-        more_options.insert(0, discord.SelectOption(
-            label=ui_text(self.language, "Curate Now"),
-            value="curate",
-            emoji="✨",
-        ))
-      more_actions_select = discord.ui.Select(
-          placeholder=ui_text(self.language, "More Actions"),
-          options=more_options,
-          min_values=1,
-          max_values=1,
-          row=4,
-      )
     auto_curate_owned = "auto_curate" in self.player.get("owned_items", [])
     auto_curate_enabled = bool(self.player.get("item_toggles", {}).get("auto_curate", False))
     curate_toggle_btn = discord.ui.Button(
@@ -2482,6 +2462,44 @@ class MuseumView(discord.ui.View):
         disabled=not auto_upgrade_owned,
         row=4,
     )
+    if self.phone_mode:
+      more_options = []
+      if auto_curate_owned:
+        more_options.append(discord.SelectOption(
+            label=ui_text(
+                self.language,
+                f"Auto-Curate: {'ON' if auto_curate_enabled else 'OFF'}",
+            ),
+            value="toggle_auto_curate",
+            emoji="🖼️",
+        ))
+      if auto_upgrade_owned:
+        more_options.append(discord.SelectOption(
+            label=ui_text(
+                self.language,
+                f"Auto-Upgrade Engine: {'ON' if auto_upgrade_enabled else 'OFF'}",
+            ),
+            value="toggle_auto_upgrade",
+            emoji="⚙️",
+        ))
+      if curate_active:
+        more_options.append(discord.SelectOption(
+            label=ui_text(self.language, "Curate Now"),
+            value="curate",
+            emoji="✨",
+        ))
+      more_options.append(discord.SelectOption(
+          label=ui_text(self.language, "Refresh"),
+          value="refresh",
+          emoji="🔄",
+      ))
+      more_actions_select = discord.ui.Select(
+          placeholder=ui_text(self.language, "More Actions"),
+          options=more_options,
+          min_values=1,
+          max_values=1,
+          row=4,
+      )
 
     async def search(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2617,6 +2635,10 @@ class MuseumView(discord.ui.View):
       action = str(interaction.data.get("values", ["refresh"])[0])
       if action == "curate" and curate_active:
         await auto_curate(interaction)
+      elif action == "toggle_auto_curate" and auto_curate_owned:
+        await toggle_automation(interaction, "auto_curate")
+      elif action == "toggle_auto_upgrade" and auto_upgrade_owned:
+        await toggle_automation(interaction, "auto_upgrade")
       else:
         await refresh(interaction)
 
@@ -2673,10 +2695,7 @@ class MuseumView(discord.ui.View):
     ):
       self.add_item(item)
     if self.phone_mode:
-      for item in (
-          upgrade_btn, excavation_upgrade_btn,
-          curate_toggle_btn, upgrade_toggle_btn, more_actions_select,
-      ):
+      for item in (upgrade_btn, excavation_upgrade_btn, more_actions_select):
         self.add_item(item)
       more_actions_select.callback = more_actions
     else:
