@@ -69,7 +69,10 @@ class CipherKeyModal(discord.ui.Modal):
             min_length=2,
             max_length=16,
         )
-        self.add_item(self.key)
+        self.add_item(discord.ui.Label(
+            text=ui_text(view.language, "Candidate key")[:45],
+            component=self.key,
+        ))
 
     async def on_submit(self, interaction: discord.Interaction):
         view = self.session_view
@@ -566,6 +569,7 @@ class ArcadeSessionView(discord.ui.View):
             "isolated": self.fracture_isolated_index,
             "angles": list(self.fracture_angles),
             "passed": self.fracture_simulation_passed,
+            "stabilized": self.fracture_stabilized,
         })
 
     async def _rotate_crystal(self, interaction):
@@ -627,9 +631,31 @@ class ArcadeSessionView(discord.ui.View):
         self.fracture_isolated_index = snapshot["isolated"]
         self.fracture_angles = list(snapshot["angles"])
         self.fracture_simulation_passed = bool(snapshot["passed"])
+        self.fracture_stabilized = bool(snapshot["stabilized"])
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
         await self._refresh(interaction, "LAST ACTION UNDONE")
+
+    async def _stabilize_crystal(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        metadata = self.session.current.metadata
+        overloaded = metadata["overloaded_index"]
+        rotate_index = metadata["rotate_index"]
+        required_connections = set(range(len(metadata["loads"]))) - {overloaded}
+        self._snapshot_fracture()
+        self.fracture_stabilized = (
+            self.fracture_isolated_index == overloaded
+            and self.fracture_connected == required_connections
+            and self.fracture_angles[rotate_index] == metadata["target_angle"]
+        )
+        self.fracture_simulation_passed = False
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(
+            interaction,
+            "RESONANCE STABILIZED" if self.fracture_stabilized else "STABILIZATION FAILED",
+        )
 
     async def _simulate_fracture(self, interaction):
         if not await self._authorized(interaction):
@@ -643,6 +669,7 @@ class ArcadeSessionView(discord.ui.View):
             self.fracture_isolated_index == overloaded
             and self.fracture_connected == required_connections
             and self.fracture_angles[rotate_index] == metadata["target_angle"]
+            and self.fracture_stabilized
         )
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
@@ -668,6 +695,11 @@ class ArcadeSessionView(discord.ui.View):
         if self.finished or self.session.current is None:
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
+        if self.record_key == "cipher" and not self.cipher_validated:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Validate the decoded phrase before submitting it."),
                 ephemeral=True,
             )
         await interaction.response.send_modal(ArcadeAnswerModal(self))
