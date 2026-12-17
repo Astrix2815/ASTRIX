@@ -117,6 +117,40 @@ class AnswerModalLifecycleTests(unittest.IsolatedAsyncioTestCase):
             interaction.response.modals[1].custom_id,
         )
 
+    async def test_failed_modal_launch_can_be_retried_without_stale_lock(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+        class FakeResponse:
+            def __init__(self):
+                self.calls = 0
+                self.modals = []
+
+            async def send_modal(self, modal):
+                self.calls += 1
+                if self.calls == 1:
+                    raise RuntimeError("Discord rejected the modal response")
+                self.modals.append(modal)
+
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            response=FakeResponse(),
+        )
+        view = activities.ActivityGameView(
+            FakeCog(), 42, "en", "cipher", "SIGIL",
+            ["SIGIL", "ORBIT"], 30, "The signal is decoded.",
+            difficulty="impossible",
+        )
+
+        with self.assertRaisesRegex(RuntimeError, "rejected the modal"):
+            await view._enter_answer(interaction)
+        await view._enter_answer(interaction)
+
+        self.assertEqual(interaction.response.calls, 2)
+        self.assertEqual(len(interaction.response.modals), 1)
+        self.assertNotIn("modal_open", vars(view))
+
     async def test_raid_modal_can_be_reopened_and_old_turn_modal_is_rejected(self):
         class FakeCog:
             async def _interaction_allowed(self, interaction):
