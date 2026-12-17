@@ -511,7 +511,7 @@ class PhoneCatalogActionLayoutTests(unittest.TestCase):
     buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
     self.assertEqual(
         [(item.label, str(item.emoji)) for item in buttons],
-        [(None, "◀"), (None, "▶"), ("Name", "🔎")],
+        [(None, "◀️"), (None, "▶️"), ("Name", "🔎")],
     )
     self.assertEqual({item.row for item in buttons}, {4})
     tier_select = next(item for item in view.children if isinstance(item, discord.ui.Select) and item.row == 2)
@@ -530,7 +530,7 @@ class PhoneCatalogActionLayoutTests(unittest.TestCase):
     buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
     self.assertEqual(
         [(item.label, str(item.emoji)) for item in buttons],
-        [(None, "◀"), (None, "▶"), ("Search", "🔎")],
+        [(None, "◀️"), (None, "▶️"), ("Search", "🔎")],
     )
     self.assertEqual({item.row for item in buttons}, {4})
     status_select = next(item for item in view.children if isinstance(item, discord.ui.Select) and item.row == 1)
