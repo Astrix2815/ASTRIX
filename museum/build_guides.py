@@ -6,6 +6,7 @@ pairings remain in museum.catalog.KNOWN_CHAR_DATA until individually reviewed.
 """
 from __future__ import annotations
 
+import os
 import re
 import unicodedata
 from urllib.parse import quote_plus
@@ -102,6 +103,60 @@ def _key(value: str) -> str:
     value = unicodedata.normalize("NFKD", str(value or ""))
     value = "".join(ch for ch in value if not unicodedata.combining(ch))
     return re.sub(r"[^a-z0-9]", "", value.lower())
+
+
+def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[str, ...]]:
+    """Discover new character portraits from top-level game folders.
+
+    Upload <game-code>/<character-name>.png (or jpg/webp) and the name is
+    added to the Build Guide directory on the next bot start. Unverified
+    weapon families remain blocked from compatibility recommendations.
+    """
+    root = root or os.path.dirname(os.path.dirname(__file__))
+    extensions = {".png", ".jpg", ".jpeg", ".webp"}
+    aliases = {
+        "anemotraveler": "Traveler Anemo",
+        "cryotraveler": "Traveler Cryo",
+        "dendrotraveler": "Traveler Dendro",
+        "electrotraveler": "Traveler Electro",
+        "geotraveler": "Traveler Geo",
+        "hydrotraveler": "Traveler Hydro",
+        "pyrotraveler": "Traveler Pyro",
+    }
+    discovered: dict[str, tuple[str, ...]] = {}
+    for game, names in GUIDE_ROSTERS.items():
+        folder = os.path.join(root, game.lower())
+        try:
+            filenames = os.listdir(folder)
+        except OSError:
+            continue
+        known = {_key(name) for name in names}
+        additions = {}
+        for filename in filenames:
+            stem, extension = os.path.splitext(filename)
+            if extension.lower() not in extensions:
+                continue
+            key = _key(stem)
+            if not key or key in known:
+                continue
+            name = aliases.get(key)
+            if not name:
+                readable = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", stem)
+                readable = re.sub(r"[_-]+", " ", readable).strip()
+                name = " ".join(part.capitalize() for part in readable.split())
+            if name and _key(name) not in known:
+                additions[_key(name)] = name
+        if additions:
+            discovered[game] = tuple(sorted(additions.values(), key=str.casefold))
+    return discovered
+
+
+# The game folders are the roster manifest. New portrait files are indexed
+# at startup; unknown weapon families remain safely unverified.
+for _game, _new_names in discover_uploaded_roster_names().items():
+    GUIDE_ROSTERS[_game] = tuple(
+        sorted({*GUIDE_ROSTERS[_game], *_new_names}, key=str.casefold)
+    )
 
 
 def get_game_source(game: str) -> dict | None:
