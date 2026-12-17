@@ -8,6 +8,7 @@ from museum.views import (
     AchievementsView, GeodeSectionView, InventoryView, MuseumProgressionView,
     MuseumShopView, MuseumUpgradeConfirmView, MuseumView,
     MuseumIndexView, UnlockedCollectionView, SectionedIndexView, SectionedUnlockView,
+    SectionedTeamView, TeamView,
     build_upgrade_confirmation_embed,
 )
 
@@ -632,6 +633,40 @@ class PhoneInventoryMuseumActionTests(unittest.TestCase):
               "owned_items": [], "item_toggles": {}, "coins": 0}
     view = MuseumView(FakeCog(), 123, player, display_name="Tester")
     self.assertTrue(any(item.label == "1/1" for item in view.children if isinstance(item, discord.ui.Button)))
+class PhoneTeamNavigationTests(unittest.TestCase):
+  def test_phone_team_uses_three_controls_and_moves_page_count_into_header(self):
+    from unittest.mock import patch
+
+    class FakeCog:
+      artifact_pool = {}
+      def _load_player_snapshot(self, user_id):
+        return {"phone_mode": True, "language": "en"}
+
+    player = {"phone_mode": True, "team": [], "equipped_armaments": {},
+              "owned_items": [], "item_toggles": {}, "museum_lv": 1}
+    with patch.object(TeamView, "_get_team_slots", return_value=["", "", "", ""]), \\
+         patch.object(TeamView, "build_payload", return_value=(None, [])):
+      view = SectionedTeamView(FakeCog(), 123, player, display_name="Tester")
+    rows = [child for child in view.children if isinstance(child, discord.ui.ActionRow)]
+    self.assertEqual(len(rows), 2)
+    first_row_labels = {item.label for item in rows[0].children if isinstance(item, discord.ui.Button)}
+    self.assertEqual(first_row_labels, {"Show details", "Previous", "Next"})
+    self.assertNotIn("1/2", first_row_labels)
+
+  def test_pc_team_layout_does_not_add_phone_pagination_controls(self):
+    from unittest.mock import patch
+
+    class FakeCog:
+      artifact_pool = {}
+      def _load_player_snapshot(self, user_id):
+        return {"phone_mode": False, "language": "en"}
+
+    player = {"phone_mode": False, "team": [], "equipped_armaments": {},
+              "owned_items": [], "item_toggles": {}, "museum_lv": 1}
+    with patch.object(TeamView, "_get_team_slots", return_value=["", "", "", ""]), \\
+         patch.object(TeamView, "build_payload", return_value=(None, [])):
+      view = SectionedTeamView(FakeCog(), 123, player, display_name="Tester")
+    self.assertFalse(any(isinstance(child, discord.ui.ActionRow) for child in view.children))
 
 if __name__ == "__main__":
   unittest.main()
