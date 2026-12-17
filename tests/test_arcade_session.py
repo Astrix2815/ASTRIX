@@ -105,6 +105,29 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         complete = f"{encounter.answer} because every adjacent constraint establishes the causal order through {' '.join(events)}.\n{certificate}\n{filler}"
         self.assertTrue(session.submit(complete, require_explanation=True)["correct"])
 
+    def test_cjk_locales_use_character_budgets_for_written_proofs(self):
+        for locale, body in (
+            ("ja", "因果関係を記録から検証し、各リンクが示す順序を確認する。" * 9),
+            ("zh-CN", "根据档案记录核对因果顺序，逐一验证每条连接所证明的关系。" * 10),
+        ):
+            with self.subTest(locale=locale):
+                encounter = generate_paradox_encounter(f"cjk-proof-{locale}", 0, "impossible")
+                events = encounter.metadata["required_intermediate_events"]
+                proof = body + " " + " ".join(events)
+                certificate = "PATH: " + " > ".join(encounter.metadata["proof_path"])
+                encounters = (
+                    encounter,
+                    *(generate_paradox_encounter(f"cjk-proof-{locale}", index, "impossible")
+                      for index in range(1, 8)),
+                )
+                session = ArcadeSession("paradox", "impossible", f"cjk-proof-{locale}", encounters)
+                result = session.submit(
+                    f"{encounter.answer}\\n{proof}\\n{certificate}",
+                    require_explanation=True,
+                    proof_locale=locale,
+                )
+                self.assertTrue(result["correct"])
+
     def test_impossible_fracture_requires_both_numeric_evidence_values(self):
         encounter = generate_fracture_encounter("complete-fracture-proof", 0, "impossible")
         letter = chr(65 + encounter.metadata["overloaded_index"])
