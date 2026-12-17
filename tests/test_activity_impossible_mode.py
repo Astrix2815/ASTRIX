@@ -266,7 +266,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
         original_panel = stitch_renderers._panel
         for phone_mode, expected_size in (
             (False, (1200, 770)),
-            (True, (720, 960)),
+            (True, (460, 960)),
         ):
             labels = []
 
