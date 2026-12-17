@@ -444,6 +444,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     warden = rng.choice(_RAID_WARDENS)
     arena = rng.choice(_RAID_ARENAS)
     anomaly = rng.choice(_RAID_ANOMALIES)
+    sequence = " → ".join(intents)
     encounter = Encounter(
         encounter_id=f"RAID-{index + 1:02d}",
         game="raid",
@@ -452,7 +453,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             f"Hostile: {warden}. Arena: {arena}.\n"
             f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
             f"Environmental anomaly: {anomaly}.\n"
-            f"Telegraphed sequence: {' → '.join(intents)}.\n"
+            f"Telegraphed sequence: {sequence}.\n"
             "Build a three-turn response plan from the telegraphed intents. Interrupt "
             "CHANNEL before it resolves, defend against CHARGE, and exploit GUARD "
             "recovery windows. Coordinate and spend skill energy deliberately."
