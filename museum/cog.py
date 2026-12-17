@@ -3534,14 +3534,9 @@ class MuseumGame(commands.Cog):
 
       async def send_upgrade_confirmation(embed, view):
         if ctx.interaction:
-          sent = await self._send_localized(
+          return await self._send_localized(
               ctx, embed=embed, view=view, ephemeral=True
           )
-          try:
-            view.message = await ctx.interaction.original_response()
-          except (AttributeError, discord.HTTPException):
-            pass
-          return sent
         try:
           view.message = await ctx.author.send(embed=embed, view=view)
           return await self._send_localized(
