@@ -924,7 +924,7 @@ class ArcadeSession:
             # Japanese and Chinese do not delimit words with spaces. Count
             # meaningful CJK characters and convert the English word budget
             # to a language-appropriate character budget.
-            cjk_pattern = r"[\\u3040-\\u30ff\\u3400-\\u9fff]" if locale == "ja" else r"[\\u4e00-\\u9fff]"
+            cjk_pattern = r"[\u3040-\u30ff\u3400-\u9fff]" if locale == "ja" else r"[\u4e00-\u9fff]"
             cjk_count = len(re.findall(cjk_pattern, proof_body))
             latin_words = len(re.findall(r"[a-z0-9]+", proof_body, re.IGNORECASE))
             proof_length = cjk_count + latin_words * (2 if locale == "ja" else 3)
