@@ -6,6 +6,8 @@ import asyncio
 import io
 import secrets
 import unicodedata
+import hashlib
+import json
 from datetime import datetime, timezone
 
 import discord
@@ -355,7 +357,7 @@ def _memory_options(answer, mode, symbols, count=5):
 
 
 
-def _make_cipher_challenge(language, difficulty=None):
+def _generate_cipher_challenge_raw(language, difficulty=None):
     """Generate a cipher puzzle whose numeric complexity follows the selected tier."""
     mode = random.choice(("equation", "sequence", "binary", "caesar"))
     tiers = {"easy": "I", "medium": "II", "hard": "III", "impossible": "IV"}
@@ -483,7 +485,7 @@ _EXPEDITION_HARD_COPY = {
 }
 
 
-def _make_expedition_challenge(language, difficulty="medium"):
+def _generate_expedition_challenge_raw(language, difficulty="medium"):
     """Generate one of four scanner-led encounters scaled to the selected tier."""
     difficulty = str(difficulty or "medium").lower()
     sectors = ("North", "East", "South", "West")
@@ -726,7 +728,7 @@ _RAID_SECTORS = {
 }
 
 
-def _make_raid_challenge(language, difficulty="medium"):
+def _generate_raid_challenge_raw(language, difficulty="medium"):
     """Generate a tactical encounter scaled to the selected difficulty."""
     difficulty = str(difficulty or "medium").lower()
     language = normalize_language(language)
@@ -771,7 +773,7 @@ def _make_raid_challenge(language, difficulty="medium"):
         random.shuffle(cycle)
         phase = random.randint(1, {"easy": 4, "medium": 10, "hard": 16, "impossible": 28}.get(difficulty, 10))
         answer = cycle[(phase - 1) % len(cycle)]
-        displayed_cycle = (cycle * 2)[:phase]
+        displayed_cycle = (cycle * ((phase + len(cycle) - 1) // len(cycle)))[:phase]
         values = {"cycle": " → ".join(displayed_cycle), "phase": phase, "sector": answer}
     elif mode == "power":
         target = random.randint(*{"easy": (8, 20), "medium": (35, 90), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (35, 90)))
@@ -817,7 +819,7 @@ def _make_raid_challenge(language, difficulty="medium"):
     return prompt, answer, options, explanation
 
 
-def _make_memory_challenge(language, difficulty="medium"):
+def _generate_memory_challenge_raw(language, difficulty="medium"):
     """Generate one of eight memory mechanics with tier-scaled recall load."""
     difficulty = str(difficulty or "medium").lower()
     sequence_lengths = {"easy": (4, 5), "medium": (10, 12), "hard": (14, 17), "impossible": (20, 26)}.get(difficulty, (6, 8))
@@ -1994,6 +1996,100 @@ class RaidBattleView(discord.ui.View):
                 pass
         await _disable_activity_view_on_timeout(self)
 
+
+# Shared validation boundary for all four Activities. The generators remain
+# intentionally lightweight; every generated payload must pass this contract
+# before it can reach a Discord view or scoring callback.
+_ACTIVITY_DIFFICULTIES = frozenset({"easy", "medium", "hard", "impossible"})
+
+
+def _activity_fingerprint(game, difficulty, prompt, answer, options):
+    payload = {
+        "game": str(game),
+        "difficulty": str(difficulty).lower(),
+        "prompt": str(prompt),
+        "answer": _normalize_activity_answer(answer),
+        "options": sorted(_normalize_activity_answer(item) for item in options),
+    }
+    encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _validate_activity_payload(game, payload, difficulty):
+    expected_size = 5 if game == "memory" else 4
+    if not isinstance(payload, (tuple, list)) or len(payload) != expected_size:
+        raise ValueError(f"{game}: invalid generator tuple")
+    if game == "memory":
+        reveal, question, answer, options, explanation = payload
+        prompt = f"{reveal}\\n{question}"
+    else:
+        prompt, answer, options, explanation = payload
+    if not all(str(value or "").strip() for value in (prompt, answer, explanation)):
+        raise ValueError(f"{game}: prompt, answer and explanation are required")
+    if not isinstance(options, (tuple, list)):
+        raise ValueError(f"{game}: options must be a sequence")
+    answer_text = str(answer).strip()
+    answer_key = _normalize_activity_answer(answer_text)
+    clean_options = []
+    seen = set()
+    for option in options:
+        value = str(option).strip()
+        key = _normalize_activity_answer(value)
+        if value and key not in seen:
+            seen.add(key)
+            clean_options.append(value)
+    if answer_key not in seen:
+        clean_options.insert(0, answer_text)
+        seen.add(answer_key)
+    if len(clean_options) < 2:
+        raise ValueError(f"{game}: at least two distinct choices are required")
+    if sum(_normalize_activity_answer(item) == answer_key for item in clean_options) != 1:
+        raise ValueError(f"{game}: answer must occur exactly once")
+    # A fixed upper bound protects Discord Select limits and malformed data.
+    clean_options = clean_options[:25]
+    if game == "memory":
+        return str(reveal), str(question), answer_text, clean_options, str(explanation)
+    return str(prompt), answer_text, clean_options, str(explanation)
+
+
+def _generate_valid_activity(game, generator, language, difficulty):
+    tier = str(difficulty or "medium").lower()
+    if tier not in _ACTIVITY_DIFFICULTIES:
+        tier = "medium"
+    last_error = None
+    for _ in range(8):
+        payload = generator(language, tier)
+        try:
+            return _validate_activity_payload(game, payload, tier)
+        except (TypeError, ValueError) as exc:
+            last_error = exc
+    raise RuntimeError(f"{game} generator failed validation after 8 attempts") from last_error
+
+
+def _make_memory_challenge(language, difficulty="medium"):
+    return _generate_valid_activity(
+        "memory", _generate_memory_challenge_raw, language, difficulty,
+    )
+
+
+def _make_cipher_challenge(language, difficulty=None):
+    return _generate_valid_activity(
+        "cipher", _generate_cipher_challenge_raw, language, difficulty,
+    )
+
+
+def _make_expedition_challenge(language, difficulty="medium"):
+    return _generate_valid_activity(
+        "expedition", _generate_expedition_challenge_raw, language, difficulty,
+    )
+
+
+def _make_raid_challenge(language, difficulty="medium"):
+    return _generate_valid_activity(
+        "raid", _generate_raid_challenge_raw, language, difficulty,
+    )
+
+
 class MemoryReadyView(discord.ui.View):
     def __init__(self, cog, owner_id, language, question, answer, options, explanation,
                  reward_eligible=True, difficulty="medium", reward=30, phone_mode=False):
@@ -2064,7 +2160,7 @@ class MemoryReadyView(discord.ui.View):
                 "memory", self.difficulty.upper(), "ANSWER PHASE",
                 _activity_label(self.language, "memory"),
                 ui_text(self.language, "Private challenge · Only you can see this"),
-                self.question, self.explanation,
+                self.question, ui_text(self.language, "Private challenge · Only you can see this"),
                 [self.difficulty.upper(), "NO AP" if not self.reward_eligible else f"UP TO {REWARDS['memory']} AP"],
                 self.phone_mode, self.language,
             )
