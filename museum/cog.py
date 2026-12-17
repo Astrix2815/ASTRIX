@@ -3522,6 +3522,21 @@ class MuseumGame(commands.Cog):
       player = self._get_player(str(ctx.author.id), data)
       act = action.strip().lower()
 
+      async def send_upgrade_confirmation(embed, view):
+        if ctx.interaction:
+          return await self._send_localized(
+              ctx, embed=embed, view=view, ephemeral=True
+          )
+        try:
+          await ctx.author.send(embed=embed, view=view)
+          return await self._send_localized(
+              ctx, "I've sent your private upgrade confirmation in DMs."
+          )
+        except discord.Forbidden:
+          return await self._send_localized(
+              ctx, "I couldn't DM you. Enable server-member DMs and try again; no Coins were spent."
+          )
+
       if act == "upgrade":
         level = int(player.get("museum_lv", 1) or 1)
         cost = level * 1000
@@ -3548,10 +3563,7 @@ class MuseumGame(commands.Cog):
             self, ctx.author.id, player.get("language", "en"),
             expected_level=level,
         )
-        return await self._send_localized(
-            ctx, embed=embed, view=confirm_view,
-            ephemeral=bool(ctx.interaction),
-        )
+        return await send_upgrade_confirmation(embed, confirm_view)
 
       if act == "max":
           level = int(player.get("museum_lv", 1) or 1)
