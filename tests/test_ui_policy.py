@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from museum.ui_policy import (
     claim_view_interaction,
     defer_interaction,
+    interaction_is_done,
     disable_view,
     plan_action_rows,
     release_view_interaction,
@@ -117,6 +118,15 @@ class UiPolicyTests(unittest.TestCase):
         )
         self.assertEqual(disable_view(view), 1)
         self.assertTrue(nested.disabled)
+
+    def test_interaction_is_done_tolerates_missing_or_broken_response_checker(self):
+        self.assertFalse(interaction_is_done(SimpleNamespace(response=object())))
+        self.assertFalse(interaction_is_done(SimpleNamespace(response=None)))
+        self.assertFalse(interaction_is_done(SimpleNamespace()))
+        broken = SimpleNamespace(is_done=lambda: (_ for _ in ()).throw(RuntimeError("mock")))
+        self.assertFalse(interaction_is_done(SimpleNamespace(response=broken)))
+        completed = SimpleNamespace(is_done=lambda: True)
+        self.assertTrue(interaction_is_done(SimpleNamespace(response=completed)))
 
     def test_defer_acknowledges_once(self):
         class Response:
