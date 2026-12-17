@@ -12,6 +12,36 @@ from museum.i18n import normalize_language, ui_text, localize_embed, localize_vi
 from museum.config import DAILY_QUESTS, SHARD_CURRENCY
 
 
+def is_phone_mode(player: dict | None) -> bool:
+    """Return the explicit saved Phone Mode preference; never infer a device."""
+    return bool(player.get("phone_mode")) if isinstance(player, dict) else False
+
+
+def set_phone_mode(player: dict, enabled: bool) -> bool:
+    """Persist an explicit layout choice in the canonical player record."""
+    if not isinstance(player, dict):
+        raise TypeError("player must be a dictionary")
+    player["phone_mode"] = bool(enabled)
+    player["phone_mode_choice_v1"] = True
+    return player["phone_mode"]
+
+
+def get_saved_phone_mode(cog, user_id: int | str) -> bool:
+    """Read the saved preference through the lightweight player snapshot API."""
+    if cog is None:
+        return False
+    try:
+        loader = getattr(cog, "_load_player_snapshot", None)
+        if callable(loader):
+            player = loader(str(user_id))
+        else:
+            data = cog._load_saves()
+            player = cog._get_player(str(user_id), data)
+        return is_phone_mode(player)
+    except Exception:
+        return False
+
+
 class PhonePagerSearchModal(discord.ui.Modal):
     """Small search dialog for long phone lists."""
 
