@@ -10242,6 +10242,18 @@ for _locale, _message in _SINGLE_FLIGHT_COPY.items():
 
 _ACTIVITY_STATUS_COPY = {
     "vi": {
+        "Timeline": "Dòng thời gian",
+        "Pin Fact": "Ghim dữ kiện",
+        "Inspect Crystal": "Kiểm tra tinh thể",
+        "Rotate": "Xoay",
+        "Isolate": "Cô lập",
+        "Hint": "Gợi ý",
+        "Enter Answer": "Nhập đáp án",
+        "Submit Answer": "Gửi đáp án",
+        "Start Mission": "Bắt đầu nhiệm vụ",
+        "Mission Briefing": "Tóm tắt nhiệm vụ",
+        "Select an activity": "Chọn hoạt động",
+
         "Coordination is already prepared for this turn.": "Đã chuẩn bị phối hợp cho lượt này.",
         "COORDINATION READY": "ĐÃ SẴN SÀNG PHỐI HỢP",
 
@@ -10275,6 +10287,18 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "Thử thách này đã kết thúc.",
     },
     "ja": {
+        "Timeline": "タイムライン",
+        "Pin Fact": "事実を固定",
+        "Inspect Crystal": "クリスタルを調査",
+        "Rotate": "回転",
+        "Isolate": "隔離",
+        "Hint": "ヒント",
+        "Enter Answer": "回答を入力",
+        "Submit Answer": "回答を送信",
+        "Start Mission": "ミッション開始",
+        "Mission Briefing": "ミッション概要",
+        "Select an activity": "アクティビティを選択",
+
         "Coordination is already prepared for this turn.": "このターンの連携はすでに準備済みです。",
         "COORDINATION READY": "連携準備完了",
 
@@ -10308,6 +10332,18 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "このチャレンジは終了しました。",
     },
     "zh-CN": {
+        "Timeline": "时间线",
+        "Pin Fact": "固定事实",
+        "Inspect Crystal": "检查晶体",
+        "Rotate": "旋转",
+        "Isolate": "隔离",
+        "Hint": "提示",
+        "Enter Answer": "输入答案",
+        "Submit Answer": "提交答案",
+        "Start Mission": "开始任务",
+        "Mission Briefing": "任务简报",
+        "Select an activity": "选择活动",
+
         "Coordination is already prepared for this turn.": "本回合的协同已准备就绪。",
         "COORDINATION READY": "协同准备就绪",
 
@@ -10341,6 +10377,18 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "此挑战已结束。",
     },
     "hi": {
+        "Timeline": "समयरेखा",
+        "Pin Fact": "तथ्य पिन करें",
+        "Inspect Crystal": "क्रिस्टल की जाँच करें",
+        "Rotate": "घुमाएँ",
+        "Isolate": "अलग करें",
+        "Hint": "संकेत",
+        "Enter Answer": "उत्तर दर्ज करें",
+        "Submit Answer": "उत्तर जमा करें",
+        "Start Mission": "मिशन शुरू करें",
+        "Mission Briefing": "मिशन विवरण",
+        "Select an activity": "गतिविधि चुनें",
+
         "Coordination is already prepared for this turn.": "इस टर्न के लिए समन्वय पहले से तैयार है।",
         "COORDINATION READY": "समन्वय तैयार",
 
@@ -10374,6 +10422,18 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
     },
     "ko": {
+        "Timeline": "타임라인",
+        "Pin Fact": "사실 고정",
+        "Inspect Crystal": "수정 조사",
+        "Rotate": "회전",
+        "Isolate": "격리",
+        "Hint": "힌트",
+        "Enter Answer": "정답 입력",
+        "Submit Answer": "답변 제출",
+        "Start Mission": "임무 시작",
+        "Mission Briefing": "임무 브리핑",
+        "Select an activity": "활동 선택",
+
         "Coordination is already prepared for this turn.": "이번 턴의 협동은 이미 준비되었습니다.",
         "COORDINATION READY": "협동 준비 완료",
 
