@@ -8,6 +8,7 @@ import discord
 
 from museum.community_timezone import validate_timezone
 from museum.i18n import normalize_language, ui_text, localize_view, localize_modal
+from museum.ui_policy import disable_view
 
 
 # 24 commonly used IANA zones across the world's major regions.
@@ -147,14 +148,12 @@ class TimezoneSelectView(discord.ui.View):
         )
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
+        disable_view(self)
         if self.message:
             try:
                 await self.message.edit(view=self)
             except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                 pass
-
 
 class TimezoneSearchModal(discord.ui.Modal, title="Find a timezone"):
     """Allow any valid IANA timezone, beyond the 24 quick picks."""
