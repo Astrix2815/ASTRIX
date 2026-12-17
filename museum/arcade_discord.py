@@ -803,7 +803,7 @@ class ArcadeSessionView(discord.ui.View):
             state_detail = (
                 f"Warden: {max(0, self.raid_boss_hp)} · Party: {max(0, self.raid_player_hp)} · "
                 f"Energy: {self.raid_energy} · Turn: {min(self.raid_turn + 1, 3)}/3 · "
-                f"Intent: {intent} · Order: {self.raid_action or 'UNSELECTED'}"
+                f"Intent: {intent} · Order: {self.raid_action or 'UNSELECTED'} · Coordinate: {'READY' if self.raid_coordinate_bonus else 'OFF'}"
             )
         status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
         embed = discord.Embed(
@@ -844,6 +844,7 @@ class ArcadeSessionView(discord.ui.View):
                 f"\nWARDEN {max(0, self.raid_boss_hp)} · PARTY {max(0, self.raid_player_hp)}"
                 f" · ENERGY {self.raid_energy} · TURN {min(self.raid_turn + 1, 3)}/3"
                 f" · INTENT {intent} · ORDER {self.raid_action or 'NONE'}"
+                f" · COORDINATE {'READY' if self.raid_coordinate_bonus else 'OFF'}"
             )
         elif encounter is not None and self.record_key == "memory":
             detail += f"\nEVIDENCE SELECTED: {self.selected_option_index is not None} · PINNED: {len(self.pinned_indices)}/2"
