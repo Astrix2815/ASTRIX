@@ -2814,16 +2814,8 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
 
 
   async def on_timeout(self):
-    """Disable expired controls and update the attached message when possible."""
-    for child in self.children:
-      if hasattr(child, "disabled"):
-        child.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await _localized_message_edit(message, _view_locale(self), view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
+    """Leave the parent view usable when this search modal expires."""
+    return
 
 class InventoryView(discord.ui.View):
   """Paginated list of a curator's owned Armaments, Curios, Geodes and items."""
@@ -5042,16 +5034,8 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
 
 
   async def on_timeout(self):
-    """Disable expired controls and update the attached message when possible."""
-    for child in self.children:
-      if hasattr(child, "disabled"):
-        child.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await _localized_message_edit(message, _view_locale(self), view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
+    """Leave the parent view usable when this search modal expires."""
+    return
 
 class MuseumIndexView(discord.ui.View):
 
@@ -5950,16 +5934,8 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
 
 
   async def on_timeout(self):
-    """Disable expired controls and update the attached message when possible."""
-    for child in self.children:
-      if hasattr(child, "disabled"):
-        child.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await _localized_message_edit(message, _view_locale(self), view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
+    """Leave the parent view usable when this search modal expires."""
+    return
 
 class TeamView(discord.ui.View):
 
@@ -6788,16 +6764,8 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
 
 
   async def on_timeout(self):
-    """Disable expired controls and update the attached message when possible."""
-    for child in self.children:
-      if hasattr(child, "disabled"):
-        child.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await _localized_message_edit(message, _view_locale(self), view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
+    """Leave the parent view usable when this search modal expires."""
+    return
 
 class UnlockedCollectionView(discord.ui.View):
 
