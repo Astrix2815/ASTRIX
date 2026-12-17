@@ -1105,7 +1105,10 @@ class PullBannerView(AstrixView):
     filled = min(10, full_counter // 100)
     progress_bar = "▰" * filled + "▱" * (10 - filled)
     full_status = "GUARANTEED" if full_counter >= 1000 else ("Soft pity active" if full_counter >= 900 else "Soft pity at 900")
-    full_line = f"\nFull Character Pity (Shards): **{full_counter:,}/1,000**\n{progress_bar} · {full_status}"
+    full_line = (f"\nFull Character Pity (Shards): **{full_counter:,}/1,000**\n{progress_bar} · {full_status}"
+                 "\nNatural full drop after a Character is rolled (Coins / Shards): "
+                 "C 1.80%/2.25% · R 1.00%/1.25% · E 0.40%/0.50% · "
+                 "L 0.18%/0.225% · M 0.08%/0.10%")
     soft = cfg.get("soft_pity") or {}
     soft_note = (
         f"\nSoft pity: {soft.get('tier', 'Mythic')} rate increases by {soft.get('step', 1):g}%"
