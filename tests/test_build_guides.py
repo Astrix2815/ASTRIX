@@ -204,7 +204,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         guide = source.split("class BuildGuideView", 1)[1].split(
             "class _BuildSearchModal", 1
         )[0]
-        self.assertIn('self.phone_mode = bool(latest.get("phone_mode"))', guide)
+        self.assertIn("self.phone_mode = is_phone_mode(latest)", guide)
         self.assertIn("self._rebuild()", guide.split("async def _refresh", 1)[1])
 
     def test_unknown_names_do_not_create_fabricated_guides(self):
