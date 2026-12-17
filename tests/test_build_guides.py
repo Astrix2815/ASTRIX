@@ -183,7 +183,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                         result = _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
         self.assertEqual(result, "/assets/hsr/acheron.webp")
         resolver.assert_called_once_with(
-            "Acheron", {"game": "HSR", "section": "Characters"}
+            "Acheron", {"game": "HSR", "name": "Acheron", "section": "Characters"}
         )
 
     def test_build_art_prefers_dedicated_build_asset(self):
