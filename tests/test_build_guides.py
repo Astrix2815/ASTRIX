@@ -18,6 +18,21 @@ from museum.build_view import _find_uploaded_build_art, _resolve_build_artwork
 
 
 class BuildGuideDirectoryTests(unittest.TestCase):
+    def test_build_picker_has_safe_pc_fallback_when_player_lookup_fails(self):
+        from museum.build_view import BuildCharacterPickerView
+
+        class BrokenCog:
+            def _get_player(self, user_id, data):
+                raise RuntimeError("temporary save read failure")
+
+            def _load_saves(self):
+                raise RuntimeError("temporary save read failure")
+
+        view = BuildCharacterPickerView(BrokenCog(), 123)
+        self.assertFalse(view.phone_mode)
+        self.assertEqual(view.PER_PAGE, 25)
+        self.assertLessEqual(len(view.children), 5)
+
     def test_per_game_build_data_modules_own_the_supplied_channel_ids(self):
         from museum.build_data import GAME_CHANNELS
         self.assertEqual(
