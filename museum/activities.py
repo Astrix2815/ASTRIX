@@ -18,8 +18,19 @@ from museum.arcade_progression import (
 )
 from museum.i18n import localize_view, normalize_language, ui_text
 from museum.phone_mode import is_phone_mode, set_phone_mode
-from museum.ui_policy import defer_interaction
+from museum.ui_policy import disable_view, defer_interaction
 from museum.community_timezone import get_timezone
+async def _disable_activity_view_on_timeout(view):
+    """Disable expired activity controls and update the visible message."""
+    disable_view(view)
+    message = getattr(view, "message", None)
+    if message is not None:
+        try:
+            await message.edit(view=view)
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            pass
+
+
 from museum.player_progression import (
     EXPLORER_ROLE_NAMES, LEGACY_EXPLORER_ROLE_ID, MAIN_ROLE_LADDER,
     evaluate_player_roles, is_opt_in_membership_role, progression_sync_target_ids,
@@ -1139,9 +1150,7 @@ class ActivitiesHub(discord.ui.View):
         return callback
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
-
+        await _disable_activity_view_on_timeout(self)
 
 class ActivityIntroView(discord.ui.View):
     """Game briefing screen before difficulty selection."""
@@ -1179,9 +1188,7 @@ class ActivityIntroView(discord.ui.View):
         await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
-
+        await _disable_activity_view_on_timeout(self)
 
 class ActivityDifficultyView(discord.ui.View):
     """Private Easy / Medium / Hard selector shown before each run."""
@@ -1232,9 +1239,7 @@ class ActivityDifficultyView(discord.ui.View):
         await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
-
+        await _disable_activity_view_on_timeout(self)
 
 class ActivityAnswerModal(discord.ui.Modal):
     """Exact-answer entry for Impossible mode; no answer choices are exposed."""
@@ -1252,7 +1257,7 @@ class ActivityAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
-        await interaction.response.defer(thinking=False)
+        await defer_interaction(interaction, update_source=True)
         await self.parent._resolve_answer(interaction, str(self.answer_input.value), modal_submit=True)
 
 
@@ -1394,14 +1399,7 @@ class ActivityGameView(discord.ui.View):
 
     async def on_timeout(self):
         self.finished = True
-        for item in self.children:
-            item.disabled = True
-        if self.message is not None:
-            try:
-                await self.message.edit(view=self)
-            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-                pass
-
+        await _disable_activity_view_on_timeout(self)
 
 class ActivityResultView(discord.ui.View):
     """Post-run actions: repeat only as Practice or return to the private Hub."""
@@ -1445,10 +1443,7 @@ class ActivityResultView(discord.ui.View):
         await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
-
-
+        await _disable_activity_view_on_timeout(self)
 
 class RaidAnswerModal(discord.ui.Modal):
     """Exact tactical target entry for Impossible Raid encounters."""
@@ -1466,7 +1461,7 @@ class RaidAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
-        await interaction.response.defer(thinking=False)
+        await defer_interaction(interaction, update_source=True)
         await self.parent._resolve_target(interaction, str(self.answer_input.value), modal_submit=True)
 
 
@@ -1612,7 +1607,7 @@ class RaidBattleView(discord.ui.View):
         if interaction.user.id != self.owner_id or self.finished:
             return
         if not modal_submit:
-            await interaction.response.defer(thinking=False)
+            await defer_interaction(interaction, update_source=True)
         prompt, answer, _, explanation = self.encounters[self.turn_index]
         correct = _normalize_activity_answer(choice) == _normalize_activity_answer(answer)
         self.correct_count += int(correct)
@@ -1698,15 +1693,7 @@ class RaidBattleView(discord.ui.View):
 
     async def on_timeout(self):
         self.finished = True
-        for item in self.children:
-            item.disabled = True
-        if self.message is not None:
-            try:
-                await self.message.edit(view=self)
-            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-                pass
-
-
+        await _disable_activity_view_on_timeout(self)
 
 class MemoryReadyView(discord.ui.View):
     def __init__(self, cog, owner_id, language, question, answer, options, explanation,
@@ -1784,14 +1771,7 @@ class MemoryReadyView(discord.ui.View):
             pass
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
-        if self.message is not None:
-            try:
-                await self.message.edit(view=self)
-            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-                pass
-
+        await _disable_activity_view_on_timeout(self)
 
 class AstralActivities(commands.Cog):
     """Four daily skill games with Dig-safe leaderboard rewards."""
@@ -2141,7 +2121,7 @@ class AstralActivities(commands.Cog):
         # Slash invocations must acknowledge within Discord's 3-second window.
         if getattr(ctx, "interaction", None) is not None:
             if not ctx.interaction.response.is_done():
-                await ctx.interaction.response.defer(ephemeral=True, thinking=True)
+                await defer_interaction(ctx.interaction, ephemeral=True, thinking=True)
 
         progress_message = await ctx.send(ui_text(language, "Preparing ASTRIX progression roles…"))
         print(
@@ -2715,7 +2695,7 @@ class AstralActivities(commands.Cog):
 
         interaction = getattr(ctx, "interaction", None)
         if interaction is not None and not interaction.response.is_done():
-            await interaction.response.defer(ephemeral=True, thinking=True)
+            await defer_interaction(interaction, ephemeral=True, thinking=True)
 
         record = await self._record(ctx.author.id, getattr(ctx.guild, "id", None))
         played = set(record.get("played", []))
