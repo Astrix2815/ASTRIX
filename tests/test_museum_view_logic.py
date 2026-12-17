@@ -5,8 +5,9 @@ import discord
 from museum.cog import MuseumGame
 from museum.i18n import ui_text
 from museum.views import (
-    AchievementsView, InventoryView, MuseumProgressionView, MuseumShopView,
-    MuseumUpgradeConfirmView, MuseumView, build_upgrade_confirmation_embed,
+    AchievementsView, GeodeSectionView, InventoryView, MuseumProgressionView,
+    MuseumShopView, MuseumUpgradeConfirmView, MuseumView,
+    build_upgrade_confirmation_embed,
 )
 
 
@@ -425,6 +426,64 @@ class ResponsiveSecondaryScreenTests(unittest.TestCase):
     phone = AchievementsView(123, [], None, phone_mode=True)
     self.assertEqual(desktop.PER_PAGE, 5)
     self.assertEqual(phone.PER_PAGE, 3)
+
+  def test_shop_hides_unowned_automation_switches(self):
+    class FakeCog:
+      def _item_toggle_default(self, item_id):
+        return False
+
+      def _shard_key(self):
+        return "astral_shards"
+
+    view = MuseumShopView(FakeCog(), 123, {
+        "owned_items": [],
+        "consumables": {},
+        "item_toggles": {},
+        "coins": 100000,
+        "astral_shards": 100000,
+        "language": "en",
+        "phone_mode": True,
+    })
+    labels = [
+        item.label for item in view.children
+        if isinstance(item, discord.ui.Button)
+    ]
+    self.assertFalse(any("LOCKED" in label for label in labels))
+    self.assertFalse(any(label.startswith(("Auto Curate:", "Auto Upgrade:", "Equip Best:")) for label in labels))
+
+  def test_geode_crack_five_requires_five_owned_stones(self):
+    class FakeCog:
+      def __init__(self, player):
+        self.player = player
+
+      def _load_saves(self):
+        return {"123": self.player}
+
+      def _get_player(self, uid, data):
+        return data[str(uid)]
+
+      def _get_active_event(self, data):
+        return None
+
+    def crack_five_button(count):
+      player = {
+          "coins": 100000,
+          "stones": {"rough": count, "astral": 0, "primordial": 0},
+          "language": "en",
+          "phone_mode": True,
+      }
+      view = GeodeSectionView(FakeCog(player), 123, player)
+      buttons = []
+      for child in view.children:
+        if isinstance(child, discord.ui.ActionRow):
+          buttons.extend(child.children)
+        elif isinstance(child, discord.ui.Button):
+          buttons.append(child)
+      return next(button for button in buttons if button.label == "Crack 5")
+
+    self.assertTrue(crack_five_button(1).disabled)
+    self.assertTrue(crack_five_button(4).disabled)
+    self.assertFalse(crack_five_button(5).disabled)
 
 
 if __name__ == "__main__":
