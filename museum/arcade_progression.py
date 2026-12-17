@@ -46,10 +46,10 @@ COSMETIC_CATALOG = {
 }
 
 SEASON_MILESTONES = (
-    {"id": "season_200", "points": 200, "kind": "title", "value": "Nebula Scout"},
-    {"id": "season_500", "points": 500, "kind": "badge", "value": "Season Pathfinder"},
-    {"id": "season_1000", "points": 1000, "kind": "title", "value": "Astral Vanguard"},
-    {"id": "season_2000", "points": 2000, "kind": "badge", "value": "Season Luminary"},
+    {"id": "season_6000", "points": 6000, "kind": "title", "value": "Nebula Scout"},
+    {"id": "season_12000", "points": 12000, "kind": "badge", "value": "Season Pathfinder"},
+    {"id": "season_20000", "points": 20000, "kind": "title", "value": "Astral Vanguard"},
+    {"id": "season_32000", "points": 32000, "kind": "badge", "value": "Season Luminary"},
 )
 
 
@@ -118,7 +118,7 @@ def _record_transaction(player: dict, *, kind: str, item: str, amount: int,
     del history[:-25]
 
 
-def record_arcade_result(player: dict, game: str, points: int, won: bool) -> list[str]:
+def record_arcade_result(player: dict, game: str, points: int, won: bool, season_points: int | None = None) -> list[str]:
     """Record a score, update both AP wallets, stats, achievements and season progress."""
     if not isinstance(player, dict) or game not in ARCADE_GAMES:
         return []
@@ -142,7 +142,7 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool) -> lis
     season = player.get("astral_activity_season")
     # Migrate a previously earned seasonal honor to its permanent flag before
     # any old season record can be archived and eventually pruned.
-    if isinstance(season, dict) and _safe_int(season.get("points", 0)) >= 2000:
+    if isinstance(season, dict) and _safe_int(season.get("points", 0)) >= 32000:
         player["astral_activity_season_champion"] = True
     if not isinstance(season, dict) or season.get("season") != season_id:
         if isinstance(season, dict) and season.get("season"):
@@ -155,8 +155,9 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool) -> lis
                 archive.pop(old_id, None)
         season = {"season": season_id, "points": 0, "claimed": []}
         player["astral_activity_season"] = season
-    season["points"] = max(0, _safe_int(season.get("points", 0))) + points
-    if season["points"] >= 2000:
+    season["points"] = max(0, _safe_int(season.get("points", 0))) + max(0, _safe_int(points if season_points is None else season_points))
+    season["ap_earned"] = max(0, _safe_int(season.get("ap_earned", 0))) + points
+    if season["points"] >= 32000:
         # Store the honor separately from the short-lived season archive so it
         # survives future season rollovers and archive pruning.
         player["astral_activity_season_champion"] = True
@@ -261,6 +262,8 @@ def exchange_ap(player: dict, resource: str, amount: int, week: str,
         if not isinstance(stones, dict):
             stones = player["stones"] = {}
         stones[resource] = max(0, _safe_int(stones.get(resource, 0))) + reward
+    elif resource == "mythic_fragments":
+        player["mythic_fragments"] = max(0, _safe_int(player.get("mythic_fragments", 0))) + reward
     elif resource == "mythic_fragments":
         player["mythic_fragments"] = max(0, _safe_int(player.get("mythic_fragments", 0))) + reward
     else:
@@ -428,7 +431,7 @@ def claim_season_rewards(player: dict, season_id: str | None = None) -> list[dic
         for milestone in SEASON_MILESTONES:
             if points < milestone["points"] or milestone["id"] in claimed:
                 continue
-            if milestone["points"] >= 2000:
+            if milestone["points"] >= 32000:
                 player["astral_activity_season_champion"] = True
             if milestone["kind"] == "title":
                 titles = player.get("astral_arcade_titles")
