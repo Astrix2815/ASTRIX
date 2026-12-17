@@ -82,6 +82,61 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             require_explanation=True,
         )["correct"])
 
+    def test_impossible_paradox_requires_the_complete_transitive_chain(self):
+        encounter = generate_paradox_encounter("complete-proof", 0, "impossible")
+        events = encounter.metadata["required_intermediate_events"]
+        self.assertGreaterEqual(len(events), 2)
+        encounters = (
+            encounter,
+            *(generate_paradox_encounter("complete-proof", index, "impossible")
+              for index in range(1, 8)),
+        )
+        session = ArcadeSession("paradox", "impossible", "complete-proof", encounters)
+        filler = " ".join(f"reasoning{index}" for index in range(80))
+        incomplete = f"{encounter.answer} because {events[0]} {filler}"
+        self.assertFalse(session.submit(incomplete, require_explanation=True)["correct"])
+        complete = f"{encounter.answer} because {'; '.join(events)} {filler}"
+        self.assertTrue(session.submit(complete, require_explanation=True)["correct"])
+
+    def test_impossible_fracture_requires_both_numeric_evidence_values(self):
+        encounter = generate_fracture_encounter("complete-fracture-proof", 0, "impossible")
+        letter = chr(65 + encounter.metadata["overloaded_index"])
+        load, limit = encounter.metadata["required_evidence"]
+        encounters = (
+            encounter,
+            *(generate_fracture_encounter("complete-fracture-proof", index, "impossible")
+              for index in range(1, 8)),
+        )
+        session = ArcadeSession("fracture", "impossible", "complete-fracture-proof", encounters)
+        filler = " ".join(f"analysis{index}" for index in range(70))
+        self.assertFalse(session.submit(
+            f"LINK {letter} IS OVERLOADED because load {load} exceeds capacity {limit} {filler.replace(str(limit), '')}",
+            require_explanation=True,
+        )["correct"])
+        self.assertTrue(session.submit(
+            f"LINK {letter} IS OVERLOADED because load {load} exceeds capacity {limit} {filler}",
+            require_explanation=True,
+        )["correct"])
+
+    def test_impossible_cipher_requires_key_and_shift_in_written_proof(self):
+        encounter = generate_cipher_encounter("complete-cipher-proof", 0, "impossible")
+        key, shift = encounter.metadata["required_evidence"]
+        encounters = (
+            encounter,
+            *(generate_cipher_encounter("complete-cipher-proof", index, "impossible")
+              for index in range(1, 8)),
+        )
+        session = ArcadeSession("cipher", "impossible", "complete-cipher-proof", encounters)
+        filler = " ".join(f"derivation{index}" for index in range(85))
+        self.assertFalse(session.submit(
+            f"{encounter.answer} because the recovered key is {key} {filler}",
+            require_explanation=True,
+        )["correct"])
+        self.assertTrue(session.submit(
+            f"{encounter.answer} because the recovered key is {key} and shift {shift} {filler}",
+            require_explanation=True,
+        )["correct"])
+
     def test_higher_tier_fracture_requires_load_and_limit_evidence(self):
         encounter = generate_fracture_encounter("fracture-evidence", 0, "expert")
         letter = chr(65 + encounter.metadata["overloaded_index"])
