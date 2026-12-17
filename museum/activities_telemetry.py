@@ -32,6 +32,14 @@ def _telemetry(player):
     return value
 
 
+def _safe_nonnegative_int(value):
+    """Read persisted counters defensively; malformed legacy data must not break reports."""
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
 def _new_tier_stats():
     return {key: 0 for key in _TIER_COUNTERS}
 
@@ -48,11 +56,26 @@ def _game_stats(telemetry, game):
             "phone_completed": 0, "pc_completed": 0, "score_samples": [],
         }
         games[game] = stats
-    stats.setdefault("score_samples", [])
+    samples = stats.get("score_samples")
+    if not isinstance(samples, list):
+        samples = []
+    stats["score_samples"] = [
+        _safe_nonnegative_int(value) for value in samples[-SCORE_SAMPLE_LIMIT:]
+    ]
+    for key in (
+        "starts", "completed", "scored_completed", "practice_completed",
+        "abandoned", "timeouts", "replays", "successes", "errors",
+        "score_total", "reward_total", "duration_ms_total",
+        "abandoned_duration_ms_total", "phone_starts", "pc_starts",
+        "phone_completed", "pc_completed",
+    ):
+        stats[key] = _safe_nonnegative_int(stats.get(key, 0))
     if not isinstance(stats.get("difficulty_counts"), dict):
         stats["difficulty_counts"] = {}
     for tier in DIFFICULTY_TIERS:
-        stats["difficulty_counts"].setdefault(tier, 0)
+        stats["difficulty_counts"][tier] = _safe_nonnegative_int(
+            stats["difficulty_counts"].get(tier, 0)
+        )
     if not isinstance(stats.get("difficulty_stats"), dict):
         stats["difficulty_stats"] = {}
     for tier in DIFFICULTY_TIERS:
@@ -61,7 +84,7 @@ def _game_stats(telemetry, game):
             existing = _new_tier_stats()
             stats["difficulty_stats"][tier] = existing
         for counter in _TIER_COUNTERS:
-            existing.setdefault(counter, 0)
+            existing[counter] = _safe_nonnegative_int(existing.get(counter, 0))
     return stats
 
 
@@ -218,7 +241,7 @@ def telemetry_summary(players):
                 if key == "difficulty_counts":
                     counts = source.get(key) if isinstance(source.get(key), dict) else {}
                     for tier in DIFFICULTY_TIERS:
-                        summary[game][key][tier] += max(0, int(counts.get(tier, 0) or 0))
+                        summary[game][key][tier] += _safe_nonnegative_int(counts.get(tier, 0))
                 elif key == "difficulty_stats":
                     tier_data = source.get(key) if isinstance(source.get(key), dict) else {}
                     for tier in DIFFICULTY_TIERS:
@@ -230,8 +253,8 @@ def telemetry_summary(players):
                 elif key == "score_samples":
                     samples = source.get(key) if isinstance(source.get(key), list) else []
                     summary[game][key].extend(
-                        max(0, int(value or 0)) for value in samples[-SCORE_SAMPLE_LIMIT:]
+                        _safe_nonnegative_int(value) for value in samples[-SCORE_SAMPLE_LIMIT:]
                     )
                 else:
-                    summary[game][key] += max(0, int(source.get(key, 0) or 0))
+                    summary[game][key] += _safe_nonnegative_int(source.get(key, 0))
     return summary
