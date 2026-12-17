@@ -272,6 +272,27 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertFalse(any(label.startswith("Excavation ·") for label in gallery_labels))
     self.assertFalse(any(label.startswith("Upgrade ·") for label in gallery_labels))
     self.assertFalse(any("LOCKED" in label for label in gallery_labels))
+    gallery_buttons = {
+        item.label: item
+        for item in gallery.children
+        if isinstance(item, discord.ui.Button)
+    }
+    self.assertEqual(gallery_buttons["Upgrades"].row, 3)
+    self.assertEqual(gallery_buttons["Reset"].row, 2)
+
+    phone_gallery = MuseumView(
+        FakeCog(), 123, {**player, "phone_mode": True}, display_name="Tester"
+    )
+    phone_gallery_buttons = {
+        item.label: item
+        for item in phone_gallery.children
+        if isinstance(item, discord.ui.Button)
+    }
+    self.assertEqual(phone_gallery_buttons["Search"].row, 2)
+    self.assertEqual(phone_gallery_buttons["Next"].row, 2)
+    self.assertEqual(phone_gallery_buttons["Reset"].row, 3)
+    self.assertEqual(phone_gallery_buttons["Upgrades"].row, 3)
+    self.assertEqual(phone_gallery_buttons["Refresh"].row, 4)
 
     pc = MuseumProgressionView(FakeCog(), 123, player)
     pc_buttons = {item.label: item for item in pc.children if isinstance(item, discord.ui.Button)}
