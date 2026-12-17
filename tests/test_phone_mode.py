@@ -564,7 +564,7 @@ class PhoneComponentRenderAcknowledgementTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         source = (root / "museum" / "views.py").read_text(encoding="utf-8")
         checks = [
-            ("async def _select_stone(self, interaction: discord.Interaction):", "self._render()"),
+            ("async def _select_stone(self, interaction: discord.Interaction):", "await asyncio.to_thread(self.cog._load_saves)"),
             ("async def _previous_slots(self, interaction):", "self._render()"),
             ("async def _next_slots(self, interaction):", "self._render()"),
             ("async def _toggle_details(self, interaction):", "self._render()"),
