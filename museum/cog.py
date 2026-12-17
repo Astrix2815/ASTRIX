@@ -38,7 +38,7 @@ from museum.phone_mode import (
     PhoneTextPager, PhoneOverviewView, is_phone_mode, set_phone_mode,
     build_phone_overview_embed, build_phone_overview_content,
 )
-from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
+from museum.ui_policy import disable_view, defer_interaction, interaction_is_done, single_flight_view_callback
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, CODE_DURATION_DAYS)
@@ -5145,6 +5145,7 @@ class DailyQuestView(discord.ui.View):
     self.show_details = not self.show_details
     await self._refresh(interaction)
 
+  @single_flight_view_callback
   async def _claim_all(self, interaction):
     if not await self._owner(interaction):
       return
