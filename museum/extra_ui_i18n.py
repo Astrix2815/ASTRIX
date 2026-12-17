@@ -372,3 +372,44 @@ EXTRA_UI_PHRASES["ko"].update({
     "Mythic Fragments": "미식 파편",
     "Mythic Fragment": "미식 파편",
 })
+
+
+# Exact templates for the expanded Impossible-tier proof prompts.
+_ARCADE_IMPOSSIBLE_SUFFIXES = {
+    "vi": {
+        "paradox": " CẤP BẤT KHẢ THI: hãy nộp chứng minh chặt chẽ tối thiểu 79 từ, nêu đầy đủ đường suy luận bắc cầu và giải thích vì sao thứ tự ngược là bất khả thi.",
+        "fracture": " CẤP BẤT KHẢ THI: viết ít nhất 64 từ chứng minh, nêu chính xác tải và giới hạn, đồng thời giải thích vì sao mọi liên kết còn lại đều thỏa điều kiện.",
+        "cipher": " CẤP BẤT KHẢ THI: viết ít nhất 79 từ giải thích khóa đã tìm, phép biến đổi trung gian và lý do cụm từ giải mã là chính xác.",
+    },
+    "ja": {
+        "paradox": " 不可能難易度：79語以上の厳密な証明を提出し、推移的な推論経路全体と逆順が不可能な理由を説明してください。",
+        "fracture": " 不可能難易度：64語以上で証明し、正確な負荷と上限、他の全リンクが制約を満たす理由を説明してください。",
+        "cipher": " 不可能難易度：79語以上で、復元した鍵、中間変換、復号文が正しい理由を説明してください。",
+    },
+    "zh-CN": {
+        "paradox": " 不可能难度：提交至少79词的严谨证明，列出完整的传递推理路径，并解释为何反向顺序不可能成立。",
+        "fracture": " 不可能难度：提交至少64词的证明，指出准确负载与上限，并解释其他所有链路为何都满足容量约束。",
+        "cipher": " 不可能难度：用至少79词解释恢复的密钥、中间变换，以及解码短语成立的原因。",
+    },
+    "hi": {
+        "paradox": " असंभव स्तर: कम-से-कम 79 शब्दों का कठोर प्रमाण दें, पूरी ट्रांज़िटिव तर्क-श्रृंखला बताएँ और उल्टा क्रम असंभव क्यों है यह समझाएँ।",
+        "fracture": " असंभव स्तर: कम-से-कम 64 शब्दों में प्रमाण दें, सटीक लोड और सीमा बताएँ तथा समझाएँ कि बाकी सभी लिंक बाधा का पालन क्यों करते हैं।",
+        "cipher": " असंभव स्तर: कम-से-कम 79 शब्दों में मिली हुई कुंजी, मध्यवर्ती रूपांतरण और डिकोड किया गया वाक्य सही क्यों है, समझाएँ।",
+    },
+    "ko": {
+        "paradox": " 불가능 난이도: 최소 79단어의 엄밀한 증명을 제출하고 전체 추이적 추론 경로와 역순이 불가능한 이유를 설명하세요.",
+        "fracture": " 불가능 난이도: 최소 64단어로 증명하고 정확한 부하와 한계, 나머지 모든 링크가 제약을 만족하는 이유를 설명하세요.",
+        "cipher": " 불가능 난이도: 최소 79단어로 복구한 키, 중간 변환, 해독 문구가 유효한 이유를 설명하세요.",
+    },
+}
+_ARCADE_PROMPT_BASES = {
+    "paradox": "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION\\n{count} events · {links} verified links\\n{constraints}\\n\\nReconstruct the event order. Identify the contradictory relation and write it as E-XX occurred before E-YY. Prove the direction using the complete chain; no answer choices are provided. Include a short justification naming an intermediate event.",
+    "fracture": "FRACTURE / ENERGY ROUTING\\nActive links: {links} · Reactor limit: {limit} units per link.\\nInspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.\\n\\nWrite the overloaded link identifier and explain why its load violates the reactor limit. You may inspect the crystal controls to validate your diagnosis.",
+    "cipher": "CIPHER WORKBENCH / LAYERED SIGNAL\\nCiphertext: {ciphertext}\\nKey length: {length} letters.\\nKey clue: {clue}.\\nSecond layer: Caesar shift by {shift}.\\nRecover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.",
+}
+for (const_locale, suffixes) in _ARCADE_IMPOSSIBLE_SUFFIXES.items():
+    for game, suffix in suffixes.items():
+        base = _ARCADE_PROMPT_BASES[game]
+        translated = EXTRA_UI_PHRASES[const_locale].get(base)
+        if translated:
+            EXTRA_UI_PHRASES[const_locale][base + suffix] = translated + suffix
