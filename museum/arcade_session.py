@@ -600,7 +600,7 @@ class ArcadeSession:
     def progress(self) -> tuple[int, int]:
         return (self.current_index, len(self.encounters))
 
-    def submit(self, answer: object) -> dict:
+    def submit(self, answer: object, *, require_explanation: bool = False) -> dict:
         """Record one attempt; incorrect answers preserve the current encounter."""
         if self.finished or self.current is None:
             return {"accepted": False, "reason": "session_finished", "finished": True}
@@ -615,7 +615,9 @@ class ArcadeSession:
             or candidate.startswith(normalize_answer(item) + " ")
         ), None)
         explanation = candidate[len(matched_core):].strip() if matched_core else ""
-        requires_explanation = bool(self.current.metadata.get("requires_explanation"))
+        requires_explanation = (
+            require_explanation and bool(self.current.metadata.get("requires_explanation"))
+        )
         correct = matched_core is not None and (
             not requires_explanation or len(explanation.split()) >= 4
         )
