@@ -393,7 +393,7 @@ class ResponsiveSecondaryScreenTests(unittest.TestCase):
         return "astral_shards"
 
     player = {
-        "owned_items": ["auto_curate", "auto_upgrade", "auto_equip_best"],
+        "owned_items": ["afk_radar", "auto_curate", "auto_upgrade", "auto_equip_best"],
         "consumables": {},
         "item_toggles": {},
         "coins": 100000,
