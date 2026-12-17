@@ -138,6 +138,32 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     )
                 self.assertTrue(state["victory"], (tier, seed, encounter.metadata, state))
 
+    def test_phone_raid_has_a_winning_route_at_every_tier(self):
+        for tier in DIFFICULTY_ENCOUNTERS:
+            for seed in range(100):
+                encounter = generate_raid_encounter(seed, seed % 8, tier)
+                state = {
+                    "boss_hp": encounter.metadata["boss_hp"],
+                    "player_hp": encounter.metadata["player_hp"],
+                    "energy": encounter.metadata["energy"],
+                    "turn": 0,
+                    "coordinate_bonus": True,
+                    "log": [],
+                }
+                for intent in encounter.metadata["intents"]:
+                    action = {
+                        "CHARGE": "defend",
+                        "CHANNEL": "interrupt",
+                        "GUARD": "attack",
+                    }[intent]
+                    state = resolve_raid_turn(
+                        encounter,
+                        state,
+                        action,
+                        targeted=(action == "attack"),
+                    )
+                self.assertTrue(state["victory"], (tier, seed, encounter.metadata, state))
+
     def test_raid_missed_telegraph_damage_scales_by_tier(self):
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             encounter = generate_raid_encounter("raid-punishment", rank, tier)
@@ -373,15 +399,14 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
             labels = {item.label for item in buttons}
             self.assertIn(expected[intent], labels)
-            self.assertIn("Target", labels)
+            self.assertIn("Coordinate", labels)
             self.assertIn("Confirm Turn", labels)
             self.assertEqual(
                 {item.label for item in buttons if item.label in {"Attack", "Defend", "Interrupt"}},
                 {expected[intent]},
             )
-            target = next(item for item in buttons if item.label == "Target")
-            self.assertEqual(target.disabled, intent != "GUARD")
-            self.assertFalse({"Scout", "Skill", "Coordinate"} & labels)
+            self.assertEqual("Target" in labels, intent == "GUARD")
+            self.assertFalse({"Scout", "Skill"} & labels)
 
     def test_phone_paradox_uses_compare_as_the_final_action(self):
         session = build_session("paradox", "expert", "paradox-phone-ui")
