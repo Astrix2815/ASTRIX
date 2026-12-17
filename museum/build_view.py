@@ -671,5 +671,10 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
         clear_button.callback = clear_search
         previous.callback = lambda interaction: change_page(interaction, -1)
         next_button.callback = lambda interaction: change_page(interaction, 1)
-        self.add_item(discord.ui.ActionRow(search_button, clear_button, previous, next_button))
+        if self.phone_mode:
+            # Keep touch actions comfortably separated on narrow Discord clients.
+            self.add_item(discord.ui.ActionRow(search_button, clear_button))
+            self.add_item(discord.ui.ActionRow(previous, next_button))
+        else:
+            self.add_item(discord.ui.ActionRow(search_button, clear_button, previous, next_button))
         localize_view(self, self.language)
