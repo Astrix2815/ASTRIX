@@ -44,6 +44,34 @@ class CommandStorageOffloadTests(unittest.TestCase):
             )
         self.assertEqual(violations, [])
 
+    def test_search_modals_reuse_parent_locale_without_storage_lookups(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        for class_name in (
+            "_MuseumSearchModal",
+            "_InventorySearchModal",
+            "_TeamArmamentSearchModal",
+            "_TeamCharacterSearchModal",
+        ):
+            modal = next(
+                node for node in ast.walk(tree)
+                if isinstance(node, ast.ClassDef) and node.name == class_name
+            )
+            init = next(
+                node for node in modal.body
+                if isinstance(node, ast.FunctionDef) and node.name == "__init__"
+            )
+            self.assertNotIn("_saved_locale", ast.unparse(init), class_name)
+        team = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.ClassDef) and node.name == "SectionedTeamView"
+        )
+        init = next(
+            node for node in team.body
+            if isinstance(node, ast.FunctionDef) and node.name == "__init__"
+        )
+        self.assertNotIn("_saved_locale", ast.unparse(init))
+
     def test_geode_command_reuses_existing_snapshot_when_building_view(self):
         views_source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         views_tree = ast.parse(views_source)
