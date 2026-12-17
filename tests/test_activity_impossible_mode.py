@@ -325,7 +325,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
                     with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
                         prompt, answer, options, explanation = activities._make_cipher_challenge("en", difficulty)
                 if mode == "equation":
-                    match = re.search(r"Sun = (\\d+), Diamond = (\\d+)", prompt)
+                    match = re.search(r"Sun = (\d+), Diamond = (\d+)", prompt)
                     observed = max(int(match.group(1)), int(match.group(2)))
                 elif mode == "sequence":
                     raw = prompt.split("sequence: ", 1)[1].split(", ?", 1)[0]
@@ -334,7 +334,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
                     raw = prompt.split("rune ", 1)[1].split(" ", 1)[0]
                     observed = len(raw)
                 else:
-                    observed = int(re.search(r"shifted forward by (\\d+) letters", prompt).group(1))
+                    observed = int(re.search(r"shifted forward by (\d+) letters", prompt).group(1))
                 self.assertEqual(observed, expected_value, (mode, difficulty))
                 self.assertIn(answer, options)
 
@@ -354,7 +354,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
             with patch.object(activities.random, "choice", side_effect=choose_shield):
                 with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
                     prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
-            phase = int(re.search(r"phase (\\d+)", prompt).group(1))
+            phase = int(re.search(r"phase (\d+)", prompt).group(1))
             self.assertEqual(phase, expected_phase[difficulty])
             self.assertIn(answer, options)
 
