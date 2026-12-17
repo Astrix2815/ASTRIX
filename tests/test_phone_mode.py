@@ -599,6 +599,7 @@ class PhoneComponentRenderAcknowledgementTests(unittest.TestCase):
             "class ", 1
         )[0]
         self.assertIn("phone_mode=self.phone_mode", index)
+        self.assertIn("self.per_page = 2 if self.phone_mode else 8", index)
         self.assertIn("self.phone_mode", index.split("cache_key =", 1)[1].split("\n", 1)[0])
         unlock = source.split("class UnlockedCollectionView", 1)[1].split(
             "class RestorationProgressView", 1
