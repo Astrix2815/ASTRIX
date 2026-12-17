@@ -78,7 +78,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("paradox", "expert", "reasoning-required", encounters)
         self.assertFalse(session.submit(f"{first} precedes {second}", require_explanation=True)["correct"])
         intermediate = encounter.metadata["required_intermediate_events"][0]
-        filler = " ".join(["because"] * 35)
+        filler = " ".join(["because"] * 45)
         self.assertTrue(session.submit(
             f"{first} precedes {second} because {intermediate} is between them in the verified chain {filler}",
             require_explanation=True,
