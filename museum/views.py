@@ -1740,7 +1740,7 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
 class MuseumUpgradeConfirmView(discord.ui.View):
   """Private, owner-only confirmation for Museum level purchases."""
 
-  def __init__(self, cog, user_id: int, language: str, parent_view=None, target_level: int | None = None, expected_level: int | None = None):
+  def __init__(self, cog, user_id: int, language: str, parent_view=None, target_level: int | None = None, expected_level: int | None = None, upgrade_type: str = "museum"):
     super().__init__(timeout=600)
     self.cog = cog
     self.uid = str(user_id)
@@ -1748,7 +1748,7 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     self.parent_view = parent_view
     self.target_level = target_level
     self.expected_level = expected_level
-    self.confirmed = False
+    self.upgrade_type = "excavation" if upgrade_type == "excavation" else "museum"
 
   async def interaction_check(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) == self.uid:
@@ -1781,21 +1781,24 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     async with _player_lock(self.cog, self.uid):
       data = self.cog._load_saves()
       player = self.cog._get_player(self.uid, data)
-      level = int(player.get("museum_lv", 1) or 1)
+      level_key = "dig_lv" if self.upgrade_type == "excavation" else "museum_lv"
+      unit_cost = 800 if self.upgrade_type == "excavation" else 1000
+      level = int(player.get(level_key, 1) or 1)
       target_level = min(100, max(level + 1, int(self.target_level or (level + 1))))
+      label = "Excavation" if self.upgrade_type == "excavation" else "Museum"
       if self.expected_level is not None and level != self.expected_level:
-        error = "Your Museum level changed after this prompt was opened. Please reopen the upgrade screen."
+        error = f"Your {label} level changed after this prompt was opened. Please reopen the upgrade screen."
       elif level >= 100:
-        error = "Your Museum has already reached the maximum level."
+        error = f"Your {label} has already reached the maximum level."
       else:
-        cost = sum(range(level, target_level)) * 1000
+        cost = sum(range(level, target_level)) * unit_cost
         balance = int(player.get("coins", 0) or 0)
         if balance < cost:
           error = f"Insufficient Coins. You need {cost:,}, but have {balance:,}."
         else:
           player["coins"] = balance - cost
-          player["museum_lv"] = target_level
-          if hasattr(self.cog, "_auto_curate_displays"):
+          player[level_key] = target_level
+          if self.upgrade_type == "museum" and hasattr(self.cog, "_auto_curate_displays"):
             self.cog._auto_curate_displays(player)
           await self.cog._save_data(data)
           result_level = target_level
@@ -1809,8 +1812,13 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     await interaction.edit_original_response(
         content=ui_text(
             self.language,
-            f"Upgrade complete! Museum Lv.{result_level} unlocked. "
-            f"Spent {cost:,} Coins. Your display capacity is now {result_level + 2}."
+            (
+                f"Upgrade complete! Excavation Lv.{result_level} unlocked. "
+                f"Spent {cost:,} Coins. Expedition Coin rewards are now improved."
+                if self.upgrade_type == "excavation"
+                else f"Upgrade complete! Museum Lv.{result_level} unlocked. "
+                     f"Spent {cost:,} Coins. Your display capacity is now {result_level + 2}."
+            )
         ),
         view=self,
     )
