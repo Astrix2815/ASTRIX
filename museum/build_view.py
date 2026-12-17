@@ -436,6 +436,8 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
             self.PER_PAGE = 5 if self.phone_mode else type(self).PER_PAGE
         except Exception:
             self.language = "en"
+            self.phone_mode = False
+            self.PER_PAGE = type(self).PER_PAGE
         requested_game = str(locked_game or "").strip().upper()
         self.locked_game = requested_game if requested_game in self.GAME_LABELS and requested_game != "All" else None
         self.game_filter = self.locked_game or "All"
