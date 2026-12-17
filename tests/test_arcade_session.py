@@ -385,26 +385,39 @@ class ArcadeDifficultyTests(unittest.TestCase):
 
 
 class ArcadePuzzleValidationTests(unittest.TestCase):
-    def test_paradox_has_exactly_one_contradictory_record(self):
+    def test_paradox_has_one_false_claim_and_a_real_branching_proof(self):
+        def reachable(graph, start, goal):
+            pending = [start]
+            seen = set()
+            while pending:
+                node = pending.pop()
+                if node == goal:
+                    return True
+                if node in seen:
+                    continue
+                seen.add(node)
+                pending.extend(graph.get(node, ()))
+            return False
+
         for seed in range(250):
             encounter = generate_paradox_encounter(seed, seed % 8)
             encounter.validate()
             self.assertEqual(len(encounter.options), 4)
-            self.assertEqual(
-                sum(option == encounter.answer for option in encounter.options),
-                1,
-            )
-            true_pairs = encounter.metadata["verified_pairs"]
-            candidate_pairs = encounter.metadata["candidate_true_pairs"]
-            order = [true_pairs[0][0], *(right for _, right in true_pairs)]
-            positions = {event: position for position, event in enumerate(order)}
-            self.assertTrue(all(positions[left] < positions[right] for left, right in candidate_pairs))
-            self.assertEqual(
-                encounter.answer,
-                f"{candidate_pairs[0][1]} occurred before {candidate_pairs[0][0]}",
-            )
-            self.assertEqual(len(encounter.metadata["events"]), 6)
-            self.assertEqual(len(true_pairs), 5)
+            graph = encounter.metadata["graph"]
+            false_claims = []
+            for statement in encounter.options:
+                left, right = statement.replace(" occurred before ", "|").split("|")
+                if reachable(graph, right, left):
+                    false_claims.append(statement)
+                else:
+                    self.assertTrue(reachable(graph, left, right))
+            self.assertEqual(false_claims, [encounter.answer])
+            path = encounter.metadata["proof_path"]
+            self.assertGreaterEqual(len(path), 3)
+            self.assertEqual(encounter.answer, f"{path[-1]} occurred before {path[0]}")
+            self.assertTrue(all(right in graph[left] for left, right in zip(path, path[1:])))
+            self.assertTrue(set(path[1:-1]).issubset(set(encounter.metadata["required_intermediate_events"])))
+            self.assertEqual(encounter.metadata["variant"], "branching_dag")
 
     def test_fracture_has_exactly_one_overloaded_link(self):
         for seed in range(250):
@@ -424,8 +437,9 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             paradox = generate_paradox_encounter("tier-scale", rank, tier)
             fracture = generate_fracture_encounter("tier-scale", rank, tier)
-            self.assertEqual(len(paradox.metadata["events"]), 4 + rank * 2)
-            self.assertEqual(len(paradox.metadata["verified_pairs"]), 3 + rank * 2)
+            self.assertEqual(len(paradox.metadata["events"]), 6 + rank * 2)
+            self.assertEqual(paradox.metadata["witness_depth"], 2 + rank)
+            self.assertEqual(paradox.metadata["variant"], "branching_dag")
             self.assertEqual(len(fracture.metadata["loads"]), 4 + rank * 2)
             self.assertEqual(len(fracture.options), 4 + rank * 2)
             self.assertEqual(sum(load > fracture.metadata["capacity"] for load in fracture.metadata["loads"]), 1)
