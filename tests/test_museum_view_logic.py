@@ -295,7 +295,7 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertEqual([field.name for field in embed.fields], [
         "Upgrade Cost", "Balance After", "Upgrade Benefit",
     ])
-    self.assertIn("5 Curios", embed.fields[2].value)
+    self.assertIn("7 Curios", embed.fields[2].value)
     self.assertIn("No Coins are spent", embed.footer.text)
 
     excavation_embed = build_upgrade_confirmation_embed(
