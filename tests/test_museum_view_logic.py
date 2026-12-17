@@ -5,8 +5,8 @@ import discord
 from museum.cog import MuseumGame
 from museum.i18n import ui_text
 from museum.views import (
-    InventoryView, MuseumProgressionView, MuseumUpgradeConfirmView, MuseumView,
-    build_upgrade_confirmation_embed,
+    AchievementsView, InventoryView, MuseumProgressionView, MuseumShopView,
+    MuseumUpgradeConfirmView, MuseumView, build_upgrade_confirmation_embed,
 )
 
 
@@ -380,6 +380,51 @@ class MuseumViewFilteringTests(unittest.TestCase):
         FakeCog(), 123, "en", expected_level=2, upgrade_type="excavation"
     )
     self.assertEqual(excavation.upgrade_type, "excavation")
+
+
+class ResponsiveSecondaryScreenTests(unittest.TestCase):
+  def test_shop_actions_use_distinct_pc_and_phone_rows(self):
+    class FakeCog:
+      def _item_toggle_default(self, item_id):
+        return False
+
+      def _shard_key(self):
+        return "astral_shards"
+
+    player = {
+        "owned_items": ["auto_curate", "auto_upgrade", "auto_equip_best"],
+        "consumables": {},
+        "item_toggles": {},
+        "coins": 100000,
+        "astral_shards": 100000,
+        "language": "en",
+    }
+    pc = MuseumShopView(FakeCog(), 123, player)
+    phone = MuseumShopView(FakeCog(), 123, {**player, "phone_mode": True})
+
+    def rows(view):
+      return {
+          item.label: item.row
+          for item in view.children
+          if isinstance(item, discord.ui.Button)
+      }
+
+    pc_rows = rows(pc)
+    phone_rows = rows(phone)
+    pc_automation = [label for label in pc_rows if label.startswith(("Auto Curate:", "Auto Upgrade:", "Equip Best:"))]
+    phone_automation = [label for label in phone_rows if label.startswith(("Auto Curate:", "Auto Upgrade:", "Equip Best:"))]
+    self.assertEqual(len(pc_automation), 3)
+    self.assertEqual(len(phone_automation), 3)
+    self.assertEqual({pc_rows[label] for label in pc_automation}, {2})
+    self.assertEqual({phone_rows[label] for label in phone_automation}, {3})
+    self.assertEqual(phone_rows[next(label for label in phone_rows if label.startswith("Buy ("))], 1)
+    self.assertTrue(any(row == 2 for label, row in phone_rows.items() if label.startswith(("Toggle:", "Use Item"))))
+
+  def test_achievements_phone_layout_uses_compact_page_size(self):
+    desktop = AchievementsView(123, [], None)
+    phone = AchievementsView(123, [], None, phone_mode=True)
+    self.assertEqual(desktop.PER_PAGE, 5)
+    self.assertEqual(phone.PER_PAGE, 3)
 
 
 if __name__ == "__main__":
