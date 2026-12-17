@@ -119,6 +119,18 @@ def single_flight_view_callback(callback):
     return guarded
 
 
+def interaction_is_done(interaction) -> bool:
+    """Return whether an interaction was acknowledged, tolerating lightweight mocks."""
+    response = getattr(interaction, "response", None)
+    is_done = getattr(response, "is_done", None)
+    if not callable(is_done):
+        return False
+    try:
+        return bool(is_done())
+    except Exception:
+        return False
+
+
 async def defer_interaction(interaction, *, ephemeral: bool = False,
                             thinking: bool | None = None,
                             update_source: bool = False) -> bool:
