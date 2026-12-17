@@ -111,6 +111,24 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn('row=action_rows["previous"]', achievements)
         self.assertIn('row=action_rows["next"]', achievements)
 
+    def test_index_and_unlock_use_full_width_phone_category_selectors(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        index = source.split("class MuseumIndexView", 1)[1].split(
+            "class AchievementsView", 1
+        )[0]
+        unlock = source.split("class UnlockedCollectionView", 1)[1].split(
+            "class RestorationProgressView", 1
+        )[0]
+        self.assertIn("if self.phone_mode:", index)
+        self.assertIn('placeholder="Choose Index category..."', index)
+        self.assertIn("options=category_options", index)
+        self.assertIn("else:", index)
+        self.assertIn("for tab_key, label, emoji in self.CATEGORY_TABS", index)
+        self.assertIn("if self.phone_mode:", unlock)
+        self.assertIn('placeholder="Choose collection type..."', unlock)
+        self.assertIn("options=type_options", unlock)
+        self.assertIn("for t_key, t_label, t_emoji in self.TYPE_FILTERS", unlock)
+
     def test_economy_and_geode_mutations_are_single_flight_guarded(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         guarded = (
