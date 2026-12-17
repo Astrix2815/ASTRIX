@@ -4225,7 +4225,7 @@ class MuseumGame(commands.Cog):
     async with self._user_lock(ctx.author.id):
       data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
-    view = GeodeSectionView(self, ctx.author.id, player)
+    view = GeodeSectionView(self, ctx.author.id, player, data=data)
     message = await self._send_localized(ctx, view=view)
     view.message = message
     return message
@@ -4245,7 +4245,7 @@ class MuseumGame(commands.Cog):
       async with self._user_lock(ctx.author.id):
         data = await asyncio.to_thread(self._load_saves)
         player = self._get_player(str(ctx.author.id), data)
-      view = GeodeSectionView(self, ctx.author.id, player)
+      view = GeodeSectionView(self, ctx.author.id, player, data=data)
       message = await self._send_localized(ctx, view=view)
       view.message = message
       return message
