@@ -523,6 +523,22 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     anomaly = rng.choice(_RAID_ANOMALIES)
     sequence = " → ".join(intents)
     doctrine_name, solution, directive = rng.choice(_RAID_DOCTRINES)
+    doctrine_directive = directive
+    encoded_protocol = None
+    if rank == 5:
+        action_codes = {"attack": 0, "defend": 1, "skill": 2, "interrupt": 3}
+        multiplier = rng.choice((1, 3))
+        offset = rng.randrange(4)
+        encoded_protocol = {
+            intent: (multiplier * action_codes[solution[intent]] + offset) % 4
+            for intent in ("CHARGE", "GUARD", "CHANNEL")
+        }
+        doctrine_directive = (
+            f"Encoded doctrine protocol: CHARGE={encoded_protocol['CHARGE']}, "
+            f"GUARD={encoded_protocol['GUARD']}, CHANNEL={encoded_protocol['CHANNEL']}. "
+            f"Decode each value with x = {multiplier} × (y - {offset}) mod 4. "
+            "Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT."
+        )
     encounter = Encounter(
         encounter_id=f"RAID-{index + 1:02d}",
         game="raid",
@@ -532,7 +548,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
             f"Environmental anomaly: {anomaly}.\n"
             f"Telegraphed sequence: {sequence}.\n"
-            f"Doctrine: {doctrine_name}. {directive}.\n"
+            f"Doctrine: {doctrine_name}. {doctrine_directive}.\n"
             "Build a three-turn response plan by applying the doctrine to each "
             "telegraphed intent. Coordinate and spend skill energy deliberately."
         ),
@@ -549,6 +565,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
         metadata={
             "intents": intents,
             "incident_code": incident_code,
+            "encoded_protocol": encoded_protocol,
             "warden": warden,
             "arena": arena,
             "anomaly": anomaly,
