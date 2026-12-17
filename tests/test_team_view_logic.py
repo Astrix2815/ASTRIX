@@ -110,6 +110,26 @@ class TeamViewLogicTests(unittest.TestCase):
     )
     self.assertEqual(results, ["Gamma W-Engine"])
 
+  def test_team_view_serializes_slot_selection_and_team_mutations(self):
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "museum" / "views.py").read_text(
+        encoding="utf-8"
+    )
+    team_view = source.split("class TeamView(", 1)[1].split(
+        "class _UnlockNameSearchModal", 1
+    )[0]
+    for assignment in (
+        "slot_select.callback = single_flight_callback(self, _on_slot_select)",
+        "char_select.callback = single_flight_callback(self, _on_char_select)",
+        "arm_select.callback = single_flight_callback(self, _on_arm_select)",
+        "clear_btn.callback = single_flight_callback(self, _on_clear)",
+        "refresh_btn.callback = single_flight_callback(self, _on_refresh)",
+    ):
+        with self.subTest(assignment=assignment):
+            self.assertIn(assignment, team_view)
+
+
 if __name__ == "__main__":
   unittest.main()
 
