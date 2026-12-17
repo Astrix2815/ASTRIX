@@ -265,6 +265,11 @@ class MuseumViewFilteringTests(unittest.TestCase):
         if getattr(item, "label", "").startswith("Upgrade")
     )
     self.assertIn("4,000 Coins", upgrade.label)
+    excavation = next(
+        item for item in gallery.children
+        if getattr(item, "label", "").startswith("Excavation")
+    )
+    self.assertIn("800 Coins", excavation.label)
 
     confirmation = MuseumUpgradeConfirmView(
         FakeCog(), 123, "en", expected_level=4
@@ -275,6 +280,10 @@ class MuseumViewFilteringTests(unittest.TestCase):
         {"Confirm Upgrade", "Cancel"},
     )
     self.assertEqual(confirmation.expected_level, 4)
+    excavation_confirmation = MuseumUpgradeConfirmView(
+        FakeCog(), 123, "en", expected_level=2, upgrade_type="excavation"
+    )
+    self.assertEqual(excavation_confirmation.upgrade_type, "excavation")
 
 if __name__ == "__main__":
   unittest.main()
