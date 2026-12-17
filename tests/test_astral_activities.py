@@ -85,6 +85,18 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                 with self.subTest(locale=locale, title=title):
                     self.assertNotEqual(activities._activity_text(locale, title), title)
 
+    def test_arcade_mission_briefings_are_localized_in_all_supported_languages(self):
+        briefings = (
+            "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.",
+            "Recover the repeating key, reverse the Vigenere layer, undo the Caesar shift, and verify the checksum.",
+            "Audit crystal loads, isolate the overloaded link, connect every stable link, and align the misdirected node.",
+            "Read each Warden telegraph: defend against CHARGE, interrupt CHANNEL, and strike during GUARD.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in briefings:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+
     def test_activity_selector_labels_are_localized_in_all_phone_languages(self):
         phrases = (
             "Choose an activity", "More options", "Choose your answer",
