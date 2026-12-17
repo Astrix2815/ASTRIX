@@ -1,5 +1,5 @@
 import unittest
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from _loader import load
 
@@ -81,6 +81,19 @@ class PullArgumentTests(unittest.TestCase):
 
   def test_count_is_capped_at_one_hundred(self):
     self.assertEqual(economy.parse_pull_arguments("500", "coins"), (100, "coins"))
+
+
+class PlayerLocalDateTests(unittest.TestCase):
+
+  def test_uses_players_timezone_for_calendar_day(self):
+    now = datetime(2026, 12, 17, 15, 30, tzinfo=timezone.utc)
+    self.assertEqual(economy.player_local_date("Asia/Tokyo", now=now), date(2026, 12, 18))
+    self.assertEqual(economy.player_local_date("America/Los_Angeles", now=now), date(2026, 12, 17))
+
+  def test_invalid_or_missing_timezone_falls_back_safely(self):
+    now = datetime(2026, 12, 17, 15, 30, tzinfo=timezone.utc)
+    self.assertEqual(economy.player_local_date("not/a-zone", now=now), now.astimezone().date())
+    self.assertEqual(economy.player_local_date(None, now=now), now.astimezone().date())
 
 
 class DailyStreakTests(unittest.TestCase):

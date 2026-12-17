@@ -39,7 +39,7 @@ from museum.phone_mode import (
     build_phone_overview_embed, build_phone_overview_content,
 )
 from museum.automation import build_best_armament_loadout
-from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
+from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments, player_local_date
 from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, CODE_DURATION_DAYS)
 from museum.resonance import (
     build_recommendation_embed,
@@ -1106,7 +1106,7 @@ class MuseumGame(commands.Cog):
     return SHARD_CURRENCY.get("key", "astral_shards")
 
   def _ensure_daily_quests(self, player: dict) -> dict:
-    today_str = datetime.now().date().isoformat()
+    today_str = player_local_date(player.get("timezone")).isoformat()
     dq = player.get("daily_quests")
     if not isinstance(dq, dict) or dq.get("date") != today_str:
       dq = {
@@ -1762,9 +1762,10 @@ class MuseumGame(commands.Cog):
     cur_cfg_p = PULL_CONFIG.get(cur_type, PULL_CONFIG["coins"])
     soft_cfg = pity_lib.clean_soft(cur_cfg_p.get("soft_pity"), pity_caps)
     tw = cur_cfg_p.get("tier_weights") or {}
-    tw_total = sum(float(v) for v in tw.values()) or 100.0
-    soft_base = float(tw.get(soft_cfg["tier"], 0.0)) / tw_total if soft_cfg else 0.0
     base_probabilities = pity_lib.adjusted_tier_probabilities(tw, luck_mult)
+    # Soft pity must use the same luck-adjusted baseline as _roll_item().
+    # Using raw config weights here over-forces Mythic when Luck/Event buffs are active.
+    soft_base = base_probabilities.get(soft_cfg["tier"], 0.0) if soft_cfg else 0.0
     rare_plus_base = sum(
         base_probabilities.get(tier, 0.0)
         for tier in ("Rare", "Epic", "Legendary", "Mythic")
@@ -2368,7 +2369,7 @@ class MuseumGame(commands.Cog):
   ):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     target = member or ctx.author
     async with self._user_lock(target.id):
       data = self._load_saves()
@@ -3219,7 +3220,7 @@ class MuseumGame(commands.Cog):
   async def menu_cmd(self, ctx: commands.Context):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     if is_phone_mode(player):
@@ -3301,7 +3302,7 @@ class MuseumGame(commands.Cog):
       return await self._claim_cmd_locked(ctx)
 
   async def _claim_cmd_locked(self, ctx: commands.Context):
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     start_str = player.get("expedition_end") or player.get("dig_start")
@@ -3746,7 +3747,7 @@ class MuseumGame(commands.Cog):
   async def inv_cmd(self, ctx: commands.Context):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     view = InventoryView(
@@ -4030,7 +4031,7 @@ class MuseumGame(commands.Cog):
   async def _crack_cmd_locked(
       self, ctx: commands.Context, stone_type: str = "", count: int = 1
   ):
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     ev = self._get_active_event(data)
@@ -4463,7 +4464,7 @@ class MuseumGame(commands.Cog):
   async def _daily_cmd_locked(self, ctx: commands.Context):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    today_date = datetime.now().date()
+    today_date = player_local_date(player.get("timezone"))
     today = today_date.isoformat()
     if player.get("last_daily") == today:
       return await self._send_localized(ctx, 
