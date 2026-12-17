@@ -421,6 +421,42 @@ class PuzzleValidationAndBalanceTests(unittest.IsolatedAsyncioTestCase):
         finally:
             activities.random.setstate(state)
 
+    def test_vigenere_cipher_reverses_repeating_key_across_all_locales(self):
+        original_choice = activities.random.choice
+        state = activities.random.getstate()
+        try:
+            for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko"):
+                def force_vigenere(values):
+                    if isinstance(values, tuple) and "vigenere" in values:
+                        return "vigenere"
+                    return original_choice(values)
+
+                with patch.object(activities.random, "choice", side_effect=force_vigenere):
+                    prompt, answer, options, explanation = activities._generate_cipher_challenge_raw(
+                        locale, "impossible",
+                    )
+                with self.subTest(locale=locale):
+                    self.assertIn(answer, options)
+                    self.assertEqual(options.count(answer), 1)
+                    self.assertEqual(len(options), 5)
+                    self.assertNotRegex(prompt, r"\\{(?:ciphertext|key|answer)\\}")
+                    self.assertNotRegex(explanation, r"\\{(?:ciphertext|key|answer)\\}")
+                    if locale == "en":
+                        match = re.search(
+                            r"Decrypt ([A-Z]+) using the repeating key ([A-Z]+)",
+                            prompt,
+                        )
+                        self.assertIsNotNone(match)
+                        ciphertext, key = match.groups()
+                        decoded = "".join(
+                            chr((ord(char) - 65 - (ord(key[index % len(key)]) - 65)) % 26 + 65)
+                            for index, char in enumerate(ciphertext)
+                        )
+                        self.assertEqual(decoded, answer)
+                        self.assertGreaterEqual(len(key), 3)
+        finally:
+            activities.random.setstate(state)
+
     def test_memory_grid_uses_numeric_cell_distractors(self):
         original_choice = activities.random.choice
 
