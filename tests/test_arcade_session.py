@@ -265,16 +265,28 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertTrue({"Key Lab", "Validate", "Submit"} <= labels)
         self.assertFalse({"Frequency", "Pattern", "Transform", "Compare"} & labels)
 
-    def test_phone_raid_uses_only_compact_contextual_actions(self):
+    def test_phone_raid_uses_only_the_action_matching_each_intent(self):
         session = build_session("raid", "expert", "raid-phone-ui")
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "raid", session, reward=20,
             reward_eligible=True, phone_mode=True,
         )
-        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
-        self.assertTrue({"Interrupt", "Target", "Confirm Turn"} <= labels)
-        self.assertTrue(bool({"Attack", "Defend"} & labels))
-        self.assertFalse({"Scout", "Skill", "Coordinate"} & labels)
+        expected = {"CHARGE": "Defend", "GUARD": "Attack", "CHANNEL": "Interrupt"}
+        for turn, intent in enumerate(session.current.metadata["intents"]):
+            view.raid_turn = turn
+            view._build_controls()
+            buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
+            labels = {item.label for item in buttons}
+            self.assertIn(expected[intent], labels)
+            self.assertIn("Target", labels)
+            self.assertIn("Confirm Turn", labels)
+            self.assertEqual(
+                {item.label for item in buttons if item.label in {"Attack", "Defend", "Interrupt"}},
+                {expected[intent]},
+            )
+            target = next(item for item in buttons if item.label == "Target")
+            self.assertEqual(target.disabled, intent != "GUARD")
+            self.assertFalse({"Scout", "Skill", "Coordinate"} & labels)
 
     def test_phone_paradox_uses_compare_as_the_final_action(self):
         session = build_session("paradox", "expert", "paradox-phone-ui")
