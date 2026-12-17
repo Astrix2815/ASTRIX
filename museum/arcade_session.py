@@ -458,9 +458,9 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     intents = list(_RAID_INTENTS)
     rng.shuffle(intents)
-    # Every intent must be answered: any two offensive windows deal at most
-    # 72 damage, while the three correct responses deal at least 90.
-    boss_hp = 74 + rank * 2 + rng.randint(0, 2)
+    # Two correct actions can deal at most 86 damage; all three doctrine
+    # responses deal at least 110, so the full tactical sequence is required.
+    boss_hp = 96 + rank * 2 + rng.randint(0, 2)
     player_hp = 100 - rank * 3
     energy = 2 + (1 if rank >= 3 else 0)
     warden = rng.choice(_RAID_WARDENS)
@@ -543,10 +543,10 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
         current["energy"] -= 1
     if action == expected_action:
         strike_damage = {
-            "attack": 36,
-            "defend": 24,
-            "skill": 42,
-            "interrupt": 32,
+            "attack": 40,
+            "defend": 28,
+            "skill": 46,
+            "interrupt": 36,
         }[action] + bonus
         current["boss_hp"] -= strike_damage
         current["log"].append(
