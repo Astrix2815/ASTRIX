@@ -433,11 +433,11 @@ def localize_arcade_prompt(language: str, value: object) -> str:
         return word_templates[name].format(minimum=minimum)
     if word_templates:
         source = re.sub(
-        source = re.sub(
             r"Write a ([0-9]+)–140-word explanation; focus on the causal proof, not a retelling\.",
             lambda match: format_word_template("paradox", match),
             source,
         )
+        source = re.sub(
             r"Then explain the full chain in ([0-9]+)–140 words, naming every intermediate event\.",
             lambda match: format_word_template("paradox", match),
             source,
