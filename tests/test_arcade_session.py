@@ -132,6 +132,9 @@ class ArcadeLocalizationTests(unittest.TestCase):
         hi = build_text("hi", raid.prompt)
         self.assertIn("घटना कोड", hi)
         self.assertNotIn("Incident ", hi)
+        ko = build_text("ko", raid.prompt)
+        self.assertIn("암호화된 교리 프로토콜", ko)
+        self.assertNotIn("Encoded doctrine protocol", ko)
 
     def test_raid_doctrine_and_directive_are_localized_inside_template(self):
         raid = generate_raid_encounter("locale-raid", 0, "expert")
