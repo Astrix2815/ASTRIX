@@ -622,5 +622,50 @@ class ParadoxComparisonCallbackTests(unittest.IsolatedAsyncioTestCase):
 
 
 
+
+class ArcadeResultRewardSeparationTests(unittest.IsolatedAsyncioTestCase):
+    class FakeCog:
+        def __init__(self):
+            self.recorded = None
+
+        async def record_result(self, *args, **kwargs):
+            self.recorded = (args, kwargs)
+            return "AP reward recorded."
+
+        async def _activity_file_async(self, *args, **kwargs):
+            return None
+
+    async def test_hint_penalty_changes_performance_score_not_ap_reward(self):
+        session = build_session("paradox", "initiate", "hint-does-not-reduce-ap")
+        cog = self.FakeCog()
+        view = ArcadeSessionView(
+            cog, 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=True,
+        )
+        session.use_hint("observation")
+        for encounter in session.encounters:
+            session.submit(encounter.answer)
+
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=123),
+            guild_id=456,
+        )
+
+        async def edit_original_response(**kwargs):
+            interaction.edited = kwargs
+
+        interaction.edit_original_response = edit_original_response
+        await view._finish(interaction)
+
+        self.assertEqual(cog.recorded[0][2], 30)
+        description = interaction.edited["embed"].description
+        self.assertIn("Performance Score", description)
+        self.assertIn("Hint Penalty", description)
+        self.assertIn("AP rewards are unchanged", description)
+        self.assertEqual(session.summary()["hint_penalty"], 25)
+
+
+
+
 if __name__ == "__main__":
     unittest.main()
