@@ -398,6 +398,28 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
 
 
 _RAID_INTENTS = ("CHARGE", "GUARD", "CHANNEL")
+_RAID_DOCTRINES = (
+    (
+        "Fortress Counter",
+        {"CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill"},
+        "Brace against CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill",
+    ),
+    (
+        "Disruption Breach",
+        {"CHARGE": "interrupt", "GUARD": "attack", "CHANNEL": "skill"},
+        "Interrupt CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill",
+    ),
+    (
+        "Overload Reversal",
+        {"CHARGE": "skill", "GUARD": "attack", "CHANNEL": "interrupt"},
+        "Use a charged skill against CHARGE, strike during GUARD, and interrupt CHANNEL",
+    ),
+    (
+        "Precision Guard",
+        {"CHARGE": "defend", "GUARD": "skill", "CHANNEL": "interrupt"},
+        "Defend against CHARGE, use a charged skill during GUARD, and interrupt CHANNEL",
+    ),
+)
 _RAID_WARDENS = (
     "The Hollow Regent", "Vesper-9", "The Glass Sovereign", "Null Archivist",
     "The Ashen Executor", "Chronos Warden", "The Pale Cartographer",
@@ -445,6 +467,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     arena = rng.choice(_RAID_ARENAS)
     anomaly = rng.choice(_RAID_ANOMALIES)
     sequence = " → ".join(intents)
+    doctrine_name, solution, directive = rng.choice(_RAID_DOCTRINES)
     encounter = Encounter(
         encounter_id=f"RAID-{index + 1:02d}",
         game="raid",
@@ -454,7 +477,8 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
             f"Environmental anomaly: {anomaly}.\n"
             f"Telegraphed sequence: {sequence}.\n"
-            "Build a three-turn response plan from the telegraphed intents. Interrupt "
+            f"Doctrine: {doctrine_name}. {directive}.\n"
+            "Build a three-turn response plan from the telegraphed intents. "
             "CHANNEL before it resolves, defend against CHARGE, and exploit GUARD "
             "recovery windows. Coordinate and spend skill energy deliberately."
         ),
@@ -470,6 +494,8 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "warden": warden,
             "arena": arena,
             "anomaly": anomaly,
+            "doctrine": doctrine_name,
+            "solution": solution,
             "boss_hp": boss_hp,
             "player_hp": player_hp,
             "energy": energy,
