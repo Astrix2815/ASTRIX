@@ -2370,7 +2370,9 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
 
     raw_key = str(game or "hub").lower()
     is_intro = raw_key.startswith("intro_")
-    game_key = raw_key.removeprefix("intro_")
+    is_results = raw_key.startswith("results_")
+    result_game_key = raw_key.removeprefix("results_") if is_results else ""
+    game_key = "results" if is_results else raw_key.removeprefix("intro_")
     game_titles = {
         "memory": "Astral Paradox",
         "cipher": "Astral Cipher",
@@ -2670,14 +2672,12 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 color = accents[key]
                 box = (margin, y, width - margin, y + card_h)
                 _panel(draw, box, label, accent=color, fill=ui.SURFACE_CARD)
-                cx, cy = box[0] + 48, y + card_h // 2
-                draw.ellipse((cx-31, cy-31, cx+31, cy+31),
-                             fill=(*color, 28), outline=(*color, 185), width=2)
-                _text_center(draw, cx, cy-20, symbol, 34, color, True)
-                tx = box[0] + 94
-                lines = _wrap_preserving_lines(draw, copy(game_descriptions[key]), _font(13, True), box[2] - tx - 16, 2)
-                _draw_lines(draw, tx, y + 38, lines, 13, ui.ON_MUTED, True, leading=16)
-                _text(draw, (tx, y + 76),
+                art_box = (box[0] + 10, y + 12, box[0] + 170, y + 102)
+                _paste_arcade_art(image, _arcade_art_path(key, True), art_box, radius=10)
+                tx = box[0] + 184
+                lines = _wrap_preserving_lines(draw, copy(game_descriptions[key]), _font(13, True), box[2] - tx - 14, 3)
+                _draw_lines(draw, tx, y + 34, lines, 13, ui.ON_SURFACE, True, leading=17)
+                _text(draw, (tx, y + card_h - 31),
                       f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP",
                       11, color, True, True)
         else:
@@ -2691,20 +2691,14 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 color = accents[key]
                 box = (x,y,x+card_w,y+card_h)
                 _panel(draw, box, label, accent=color, fill=ui.SURFACE_CARD)
-                # Desktop uses a larger artwork-like emblem panel beside
-                # concise copy, matching the Index card rhythm.
-                emblem_cx, emblem_cy = x+82, y+card_h//2+8
-                draw.ellipse((emblem_cx-48,emblem_cy-48,emblem_cx+48,emblem_cy+48),
-                             fill=(*color,28), outline=(*color,190), width=2)
-                draw.ellipse((emblem_cx-36,emblem_cy-36,emblem_cx+36,emblem_cy+36),
-                             outline=(*color,100), width=1)
-                _text_center(draw, emblem_cx, emblem_cy-30, symbol, 54, color, True)
-                tx = x+154
-                _text(draw, (tx,y+card_h//2-18),
-                      copy(game_descriptions[key]), 19, ui.ON_SURFACE, True)
-                _text(draw, (tx,y+card_h//2+18),
+                art_box = (x + 16, y + 42, x + 236, y + 166)
+                _paste_arcade_art(image, _arcade_art_path(key, False), art_box, radius=12)
+                tx = x + 256
+                desc_lines = _wrap_preserving_lines(draw, copy(game_descriptions[key]), _font(19, True), card_w - 274, 2)
+                _draw_lines(draw, tx, y + card_h // 2 - 22, desc_lines, 19, ui.ON_SURFACE, True, leading=24)
+                _text(draw, (tx,y+card_h//2+34),
                       f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP  ·  {ui_text(locale, 'Available').upper()}", 13, color, True, True)
-                _text(draw, (x+24,y+card_h-38),
+                _text(draw, (tx,y+card_h-38),
                       ui_text(locale, "ASTRAL ARCADE"), 12, ui.ON_SUBTLE, True, True)
         return image.convert("RGB")
 
@@ -2762,8 +2756,17 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             left_w=int((inner_w-gap)*.58)
             first=(margin,top,margin+left_w,height-34)
             second=(margin+left_w+gap,top,width-margin,height-34)
-        panel(first, copy("MISSION BRIEFING"), brief, accent,
+        panel(first, copy("MISSION BRIEFING"), "", accent,
               16 if phone_mode else 20, 4 if phone_mode else 9)
+        art_path = _arcade_art_path(game_key, phone_mode, "brief")
+        if phone_mode:
+            _paste_arcade_art(image, art_path, (first[0] + 12, first[1] + 46, first[2] - 12, first[1] + 204), radius=12)
+            brief_lines = _wrap_preserving_lines(draw, brief, _font(15, True), first[2] - first[0] - 36, 6)
+            _draw_lines(draw, first[0] + 18, first[1] + 220, brief_lines, 15, ui.ON_SURFACE, True, leading=21)
+        else:
+            _paste_arcade_art(image, art_path, (first[0] + 14, first[1] + 48, first[2] - 14, first[1] + 248), radius=12)
+            brief_lines = _wrap_preserving_lines(draw, brief, _font(18, True), first[2] - first[0] - 36, 12)
+            _draw_lines(draw, first[0] + 18, first[1] + 268, brief_lines, 18, ui.ON_SURFACE, True, leading=25)
         panel(second, copy("RULES / REWARD INTELLIGENCE"), detail, ui.SECONDARY,
               15 if phone_mode else 17, 5 if phone_mode else 10)
         return image.convert("RGB")
@@ -2795,7 +2798,16 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             left_w=int((inner_w-gap)*.52)
             first=(margin,top,margin+left_w,height-34)
             second=(margin+left_w+gap,top,width-margin,height-34)
-        panel(first,copy("RUN RESULT"),prompt,ui.SUCCESS,21 if phone_mode else 19,12)
+        panel(first,copy("RUN RESULT"),"",ui.SUCCESS,21 if phone_mode else 19,12)
+        result_art = _arcade_art_path(result_game_key, phone_mode, "active")
+        if phone_mode:
+            _paste_arcade_art(image, result_art, (first[0] + 14, first[1] + 48, first[2] - 14, first[1] + 174), radius=12)
+            result_lines = _wrap_preserving_lines(draw, prompt, _font(15, True), first[2] - first[0] - 32, 7)
+            _draw_lines(draw, first[0] + 16, first[1] + 190, result_lines, 15, ui.ON_SURFACE, True, leading=21)
+        else:
+            _paste_arcade_art(image, result_art, (first[0] + 14, first[1] + 48, first[2] - 14, first[1] + 220), radius=12)
+            result_lines = _wrap_preserving_lines(draw, prompt, _font(17, True), first[2] - first[0] - 36, 10)
+            _draw_lines(draw, first[0] + 18, first[1] + 238, result_lines, 17, ui.ON_SURFACE, True, leading=24)
         panel(second,copy("REWARD / SESSION SUMMARY"),detail,ui.SECONDARY,
               18 if phone_mode else 17,14)
         return image.convert("RGB")
@@ -2832,14 +2844,13 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         _draw_lines(draw, prompt_box[0] + 18, prompt_box[1] + 244,
                     prompt_lines, 17, ui.ON_SURFACE, True, leading=24)
     else:
-        art_w = min(240, int((prompt_box[2] - prompt_box[0]) * 0.40))
         _paste_arcade_art(image, art_path,
                           (prompt_box[0] + 14, prompt_box[1] + 48,
-                           prompt_box[0] + 14 + art_w, prompt_box[3] - 18),
+                           prompt_box[2] - 14, prompt_box[1] + 228),
                           radius=12)
         prompt_lines = _wrap_preserving_lines(draw, prompt, _font(18, True),
-                                              prompt_box[2] - prompt_box[0] - art_w - 56, 16)
-        _draw_lines(draw, prompt_box[0] + art_w + 34, prompt_box[1] + 58,
+                                              prompt_box[2] - prompt_box[0] - 36, 12)
+        _draw_lines(draw, prompt_box[0] + 18, prompt_box[1] + 246,
                     prompt_lines, 18, ui.ON_SURFACE, True, leading=25)
     panel(detail_box,right_label,detail,ui.SECONDARY,
           18 if phone_mode else 17,18)
