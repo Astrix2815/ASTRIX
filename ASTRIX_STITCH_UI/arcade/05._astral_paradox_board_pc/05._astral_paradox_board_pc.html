@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>05. Astral Paradox Board (PC) — ASTRAL ARCADE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#10111B',
+        'on-surface': '#F3F1FF',
+        'surface-low': '#191B2B',
+        'on-surface-low': '#F3F1FF',
+        'surface-elevated': '#202238',
+        'on-surface-elevated': '#F3F1FF',
+        'primary': '#9B7BFF',
+        'on-primary': '#10111B',
+        'primary-dim': '#2B254A',
+        'on-primary-dim': '#E2D9FF',
+        'secondary': '#55C8E8',
+        'on-secondary': '#10111B',
+        'secondary-dim': '#1A3342',
+        'on-secondary-dim': '#BCEEFF',
+        'on-muted': '#A7A9C2',
+        'outline': '#323554',
+        'outline-subtle': '#252842',
+        'success': '#34D399',
+        'on-success': '#0B1F17',
+        'warning': '#FBBF24',
+        'on-warning': '#1F1605',
+        'error': '#F87171',
+        'on-error': '#260B0B',
+        'discord-canvas': '#1E1F22',
+        'discord-message': '#313338',
+        'on-discord-message': '#F2F3F5',
+        'discord-embed': '#2B2D31',
+        'on-discord-embed': '#DBDEE1',
+        'discord-primary': '#5865F2',
+        'on-discord-primary': '#FFFFFF',
+        'discord-secondary': '#4E5058',
+        'on-discord-secondary': '#FFFFFF',
+        'discord-success': '#248046',
+        'on-discord-success': '#FFFFFF',
+        'discord-danger': '#DA373C',
+        'on-discord-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-discord-canvas text-on-surface font-body antialiased m-0 p-6">
+  <div class="w-full max-w-[1240px] mx-auto flex flex-col gap-5">
+    <section class="bg-discord-message border border-outline rounded-lg p-5 flex flex-col gap-4">
+      <header class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="font-title text-title-sm text-on-discord-message">ASTRIX</span>
+          <span class="px-1.5 py-0.5 rounded-sm bg-discord-primary text-on-discord-primary font-mono text-mono-xs">APP</span>
+          <span class="font-body text-body-sm text-on-muted">Astral Paradox • State: Two Events Selected (Compare Unlocked)</span>
+        </div>
+        <span class="font-mono text-mono-xs text-secondary">PC MODE</span>
+      </header>
+
+      <!-- LAYER A: 1200px PARADOX TIMELINE BOARD -->
+      <div class="w-full max-w-[1200px] bg-surface border border-outline rounded-md p-6 flex flex-col gap-5">
+        <div class="flex items-center justify-between border-b border-outline-subtle pb-3">
+          <div>
+            <span class="font-mono text-mono-xs text-primary uppercase">Expert • Encounter 2 / 5 • Two Events Selected</span>
+            <h1 class="font-headline text-headline-lg text-on-surface">ASTRAL PARADOX — EPOCH IV FRACTURE</h1>
+          </div>
+          <div class="flex items-center gap-4 font-mono text-mono-md tabular-nums">
+            <span class="text-primary">1,240 AP</span>
+            <span class="text-success">3/3 Tries</span>
+            <span class="text-on-muted">Hints: 0/3</span>
+          </div>
+        </div>
+
+        <!-- PAST / PRESENT / FUTURE TIMELINE -->
+        <div class="grid grid-cols-3 gap-4">
+          <div class="bg-surface-low border border-outline rounded-md p-4 flex flex-col gap-3">
+            <div class="font-mono text-mono-xs text-secondary uppercase border-b border-outline-subtle pb-2">Past • T-42 Cycles</div>
+            <div class="bg-primary-dim border-2 border-primary rounded p-3 flex flex-col gap-1">
+              <div class="flex items-center justify-between"><span class="font-title text-title-sm text-on-primary-dim">E-01: Vault Seal</span><span class="font-mono text-mono-xs text-primary">SELECTED #1</span></div>
+              <p class="font-body text-body-sm text-on-muted">Chronometer logged 04:12 before eclipse.</p>
+            </div>
+            <div class="bg-surface-elevated border border-success rounded p-3 flex flex-col gap-1">
+              <div class="flex items-center justify-between"><span class="font-title text-title-sm text-on-surface">E-02: Starlight Surge</span><span class="font-mono text-mono-xs text-success">CONFIRMED</span></div>
+              <p class="font-body text-body-sm text-on-muted">Confirmed by Observatory telemetry.</p>
+            </div>
+          </div>
+
+          <div class="bg-surface-low border border-outline rounded-md p-4 flex flex-col gap-3">
+            <div class="font-mono text-mono-xs text-primary uppercase border-b border-outline-subtle pb-2">Present • T-00 Anchor</div>
+            <div class="bg-surface-elevated border border-warning rounded p-3 flex flex-col gap-1">
+              <div class="flex items-center justify-between"><span class="font-title text-title-sm text-on-surface">E-03: Prism Drift</span><span class="font-mono text-mono-xs text-warning">SUSPECTED</span></div>
+              <p class="font-body text-body-sm text-on-muted">Timestamp mismatch of +18 minutes.</p>
+            </div>
+            <div class="bg-primary-dim border-2 border-primary rounded p-3 flex flex-col gap-1">
+              <div class="flex items-center justify-between"><span class="font-title text-title-sm text-on-primary-dim">E-04: Mirror Echo</span><span class="font-mono text-mono-xs text-primary">SELECTED #2</span></div>
+              <p class="font-body text-body-sm text-on-muted">Logs identical signature to E-01.</p>
+            </div>
+          </div>
+
+          <div class="bg-surface-low border border-outline rounded-md p-4 flex flex-col gap-3">
+            <div class="font-mono text-mono-xs text-secondary uppercase border-b border-outline-subtle pb-2">Future • T+19 Cycles</div>
+            <div class="bg-surface-elevated border border-error rounded p-3 flex flex-col gap-1">
+              <div class="flex items-center justify-between"><span class="font-title text-title-sm text-on-surface">E-05: Core Collapse</span><span class="font-mono text-mono-xs text-error">CONTRADICTED</span></div>
+              <p class="font-body text-body-sm text-on-muted">Impossible if E-02 holds true.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- EVIDENCE + RELATIONSHIP + STATE STRIP -->
+        <div class="grid grid-cols-12 gap-4">
+          <div class="col-span-7 bg-surface-low border border-outline rounded-md p-4">
+            <div class="font-mono text-mono-xs text-secondary uppercase mb-1">Evidence &amp; Causal Link (E-01 ↔ E-04)</div>
+            <p class="font-body text-body-md text-on-surface">Both E-01 and E-04 share the same quantum signature, proving a temporal loop. Ready to Compare or Reconstruct.</p>
+          </div>
+          <div class="col-span-5 bg-surface-low border border-outline rounded-md p-4">
+            <div class="font-mono text-mono-xs text-primary uppercase mb-1.5">Encounter State Progression</div>
+            <div class="flex flex-wrap gap-1.5 font-mono text-mono-xs">
+              <span class="px-2 py-0.5 rounded-sm bg-surface-elevated text-on-muted">Initial</span>
+              <span class="px-2 py-0.5 rounded-sm bg-surface-elevated text-on-muted">Selected</span>
+              <span class="px-2 py-0.5 rounded-sm bg-surface-elevated text-on-muted">Evidence</span>
+              <span class="px-2 py-0.5 rounded-sm bg-primary text-on-primary">2 Selected</span>
+              <span class="px-2 py-0.5 rounded-sm bg-surface-elevated text-on-muted">Submitted</span>
+              <span class="px-2 py-0.5 rounded-sm bg-surface-elevated text-error">Incorrect</span>
+              <span class="px-2 py-0.5 rounded-sm bg-surface-elevated text-success">Complete</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYER C: REAL DISCORD CONTROLS -->
+      <div class="flex flex-col gap-2">
+        <div class="max-w-md bg-discord-canvas border border-outline rounded-sm px-3 py-2 flex items-center justify-between text-body-sm text-on-discord-message">
+          <span>Select Event Node (E-01 Selected, E-04 Selected)</span>
+          <span class="material-symbols-outlined text-on-muted text-base">expand_more</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Timeline</button>
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Inspect</button>
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Pin Fact</button>
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Compare</button>
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-success text-on-discord-success font-label text-label-md">Submit</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="bg-surface-low border border-outline rounded-md p-4 grid grid-cols-4 gap-4 text-body-sm">
+      <div><div class="font-mono text-mono-xs text-primary uppercase mb-1">Banner</div><p class="text-on-muted">Past/Present/Future columns, event states, evidence panel.</p></div>
+      <div><div class="font-mono text-mono-xs text-secondary uppercase mb-1">Components</div><p class="text-on-muted">Row 1: Event Select. Row 2: Timeline, Inspect, Pin Fact, Compare, Submit.</p></div>
+      <div><div class="font-mono text-mono-xs text-primary uppercase mb-1">Availability</div><p class="text-on-muted">Compare shown ONLY when 2 events selected; Reconstruct ONLY when facts pinned.</p></div>
+      <div><div class="font-mono text-mono-xs text-success uppercase mb-1">Transition</div><p class="text-on-muted">Compare → Contradiction/Link reveal; Submit → Encounter Complete or Wrong Answer.</p></div>
+    </aside>
+  </div>
+
+
+</body></html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>11. Global States, Modals &amp; Errors (PC) — ASTRAL ARCADE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#10111B',
+        'on-surface': '#F3F1FF',
+        'surface-low': '#191B2B',
+        'on-surface-low': '#F3F1FF',
+        'surface-elevated': '#202238',
+        'on-surface-elevated': '#F3F1FF',
+        'primary': '#9B7BFF',
+        'on-primary': '#10111B',
+        'primary-dim': '#2B254A',
+        'on-primary-dim': '#E2D9FF',
+        'secondary': '#55C8E8',
+        'on-secondary': '#10111B',
+        'secondary-dim': '#1A3342',
+        'on-secondary-dim': '#BCEEFF',
+        'on-muted': '#A7A9C2',
+        'outline': '#323554',
+        'outline-subtle': '#252842',
+        'success': '#34D399',
+        'on-success': '#0B1F17',
+        'warning': '#FBBF24',
+        'on-warning': '#1F1605',
+        'error': '#F87171',
+        'on-error': '#260B0B',
+        'discord-canvas': '#1E1F22',
+        'discord-message': '#313338',
+        'on-discord-message': '#F2F3F5',
+        'discord-embed': '#2B2D31',
+        'on-discord-embed': '#DBDEE1',
+        'discord-primary': '#5865F2',
+        'on-discord-primary': '#FFFFFF',
+        'discord-secondary': '#4E5058',
+        'on-discord-secondary': '#FFFFFF',
+        'discord-success': '#248046',
+        'on-discord-success': '#FFFFFF',
+        'discord-danger': '#DA373C',
+        'on-discord-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-discord-canvas text-on-surface font-body antialiased m-0 p-6">
+  <div class="w-full max-w-[1240px] mx-auto flex flex-col gap-5">
+    <div class="bg-surface border border-outline rounded-lg p-6 flex flex-col gap-6">
+      <header class="border-b border-outline-subtle pb-3 flex items-center justify-between">
+        <div>
+          <span class="font-mono text-mono-xs text-secondary uppercase">System Reference • Deliverables 5, 6 &amp; 7</span>
+          <h1 class="font-display text-display-lg text-on-surface">STATES, MODALS, ERRORS &amp; LOCALIZATION</h1>
+        </div>
+        <span class="font-mono text-mono-xs text-primary">PC REFERENCE</span>
+      </header>
+
+      <!-- 1. GLOBAL COMPONENT STATES (ICON + LABEL, NEVER COLOR ALONE) -->
+      <section class="flex flex-col gap-2.5">
+        <h2 class="font-headline text-headline-md text-on-surface">Global Component States (8 Variants)</h2>
+        <div class="grid grid-cols-4 gap-3 font-mono text-mono-xs">
+          <div class="bg-surface-low border border-outline rounded p-3 flex items-center gap-2"><span class="material-symbols-outlined text-base text-on-muted">radio_button_unchecked</span><span>DEFAULT</span></div>
+          <div class="bg-primary-dim border-2 border-primary rounded p-3 flex items-center gap-2 text-primary"><span class="material-symbols-outlined text-base">check_circle</span><span>SELECTED</span></div>
+          <div class="bg-surface border border-outline-subtle rounded p-3 flex items-center gap-2"><span class="material-symbols-outlined text-base">block</span><span>DISABLED</span></div>
+          <div class="bg-secondary-dim border border-secondary rounded p-3 flex items-center gap-2 text-secondary"><span class="material-symbols-outlined text-base">sync</span><span>LOADING</span></div>
+          <div class="bg-surface-low border border-success rounded p-3 flex items-center gap-2 text-success"><span class="material-symbols-outlined text-base">verified</span><span>SUCCESS</span></div>
+          <div class="bg-surface-low border border-error rounded p-3 flex items-center gap-2 text-error"><span class="material-symbols-outlined text-base">error</span><span>FAILED</span></div>
+          <div class="bg-surface border border-outline-subtle rounded p-3 flex items-center gap-2"><span class="material-symbols-outlined text-base">lock</span><span>LOCKED</span></div>
+          <div class="bg-surface-low border border-success rounded p-3 flex items-center gap-2 text-success"><span class="material-symbols-outlined text-base">task_alt</span><span>COMPLETED</span></div>
+        </div>
+      </section>
+
+      <!-- 2. REAL DISCORD MODALS (4 CIPHER / PARAMETER MODALS) -->
+      <section class="flex flex-col gap-2.5">
+        <h2 class="font-headline text-headline-md text-on-surface">Discord Native Modal Designs</h2>
+        <div class="grid grid-cols-4 gap-3">
+          <div class="bg-discord-message border border-outline rounded-md p-3.5 flex flex-col gap-2">
+            <div class="font-title text-title-sm text-on-discord-message">1. Enter Key</div>
+            <div class="bg-discord-canvas border border-outline rounded-sm px-2.5 py-1.5 font-mono text-mono-xs text-secondary">SOLARIS-07</div>
+            <div class="flex justify-end gap-1.5 pt-1"><span class="px-2 py-1 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-sm">Apply Key</span></div>
+          </div>
+          <div class="bg-discord-message border border-outline rounded-md p-3.5 flex flex-col gap-2">
+            <div class="font-title text-title-sm text-on-discord-message">2. Predicted Plaintext</div>
+            <div class="bg-discord-canvas border border-outline rounded-sm px-2.5 py-1.5 font-mono text-mono-xs text-on-surface">SECTOR SEVEN...</div>
+            <div class="flex justify-end gap-1.5 pt-1"><span class="px-2 py-1 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-sm">Test Match</span></div>
+          </div>
+          <div class="bg-discord-message border border-outline rounded-md p-3.5 flex flex-col gap-2">
+            <div class="font-title text-title-sm text-on-discord-message">3. Submit Decoded</div>
+            <div class="bg-discord-canvas border border-outline rounded-sm px-2.5 py-1.5 font-mono text-mono-xs text-success">HELLO ASTRIX</div>
+            <div class="flex justify-end gap-1.5 pt-1"><span class="px-2 py-1 rounded-sm bg-discord-success text-on-discord-success font-label text-label-sm">Submit Final</span></div>
+          </div>
+          <div class="bg-discord-message border border-outline rounded-md p-3.5 flex flex-col gap-2">
+            <div class="font-title text-title-sm text-on-discord-message">4. Transform Params</div>
+            <div class="bg-discord-canvas border border-outline rounded-sm px-2.5 py-1.5 font-mono text-mono-xs text-primary">Shift: -3 | Rot: 1</div>
+            <div class="flex justify-end gap-1.5 pt-1"><span class="px-2 py-1 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-sm">Confirm</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ERROR & EDGE CASE STATES (12 STATES) -->
+      <section class="flex flex-col gap-2.5">
+        <h2 class="font-headline text-headline-md text-on-surface">Error, Recovery &amp; Edge Case States (12 States)</h2>
+        <div class="grid grid-cols-4 gap-2.5 text-body-sm">
+          <div class="bg-surface-low border border-secondary rounded p-2.5"><div class="font-mono text-mono-xs text-secondary">LOADING</div><p class="text-on-muted">Processing observatory telemetry...</p></div>
+          <div class="bg-surface-low border border-error rounded p-2.5"><div class="font-mono text-mono-xs text-error">WRONG ANSWER</div><p class="text-on-muted">2/3 attempts left. Progress kept.</p></div>
+          <div class="bg-surface-low border border-success rounded p-2.5"><div class="font-mono text-mono-xs text-success">CORRECT ANSWER</div><p class="text-on-muted">+340 AP verified.</p></div>
+          <div class="bg-surface-low border border-success rounded p-2.5"><div class="font-mono text-mono-xs text-success">ENCOUNTER COMPLETE</div><p class="text-on-muted">Advancing to Stage 3/5.</p></div>
+          <div class="bg-surface-low border border-success rounded p-2.5"><div class="font-mono text-mono-xs text-success">MISSION COMPLETE</div><p class="text-on-muted">Rank S • Rewards auto-granted.</p></div>
+          <div class="bg-surface-low border border-error rounded p-2.5"><div class="font-mono text-mono-xs text-error">MISSION FAILED</div><p class="text-on-muted">0 attempts left. Partial AP kept.</p></div>
+          <div class="bg-surface-low border border-warning rounded p-2.5"><div class="font-mono text-mono-xs text-warning">SESSION EXPIRED</div><p class="text-on-muted">Run /arcade to resume.</p></div>
+          <div class="bg-surface-low border border-warning rounded p-2.5"><div class="font-mono text-mono-xs text-warning">ALREADY SUBMITTED</div><p class="text-on-muted">Duplicate action ignored safely.</p></div>
+          <div class="bg-surface-low border border-error rounded p-2.5"><div class="font-mono text-mono-xs text-error">UNAUTHORIZED USER</div><p class="text-on-muted">Only invoking player can interact.</p></div>
+          <div class="bg-surface-low border border-error rounded p-2.5"><div class="font-mono text-mono-xs text-error">INVALID ACTION</div><p class="text-on-muted">Action unavailable in current phase.</p></div>
+          <div class="bg-surface-low border border-error rounded p-2.5"><div class="font-mono text-mono-xs text-error">MODAL VALIDATION ERROR</div><p class="text-on-muted">Key must be 4–16 chars.</p></div>
+          <div class="bg-surface-low border border-outline rounded p-2.5"><div class="font-mono text-mono-xs text-on-muted">LOCKED DIFFICULTY</div><p class="text-on-muted">Clear Master to unlock Nightmare.</p></div>
+        </div>
+      </section>
+
+      <!-- 4. LOCALIZATION READINESS -->
+      <footer class="bg-surface-low border border-outline-subtle rounded p-3 flex items-center justify-between font-body text-body-sm text-on-muted">
+        <span>Unicode Localization Ready:</span>
+        <span class="text-on-surface">EN • Tiếng Việt • 日本語 • 简体中文 • हिन्दी • 한국어</span>
+      </footer>
+    </div>
+  </div>
+
+
+</body></html>

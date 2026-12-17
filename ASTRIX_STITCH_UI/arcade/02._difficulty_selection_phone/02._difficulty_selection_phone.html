@@ -1,0 +1,166 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>02. Difficulty Selection (Phone) — ASTRAL ARCADE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#10111B',
+        'on-surface': '#F3F1FF',
+        'surface-low': '#191B2B',
+        'on-surface-low': '#F3F1FF',
+        'surface-elevated': '#202238',
+        'on-surface-elevated': '#F3F1FF',
+        'primary': '#9B7BFF',
+        'on-primary': '#10111B',
+        'primary-dim': '#2B254A',
+        'on-primary-dim': '#E2D9FF',
+        'secondary': '#55C8E8',
+        'on-secondary': '#10111B',
+        'secondary-dim': '#1A3342',
+        'on-secondary-dim': '#BCEEFF',
+        'on-muted': '#A7A9C2',
+        'outline': '#323554',
+        'outline-subtle': '#252842',
+        'success': '#34D399',
+        'on-success': '#0B1F17',
+        'warning': '#FBBF24',
+        'on-warning': '#1F1605',
+        'error': '#F87171',
+        'on-error': '#260B0B',
+        'discord-canvas': '#1E1F22',
+        'discord-message': '#313338',
+        'on-discord-message': '#F2F3F5',
+        'discord-embed': '#2B2D31',
+        'on-discord-embed': '#DBDEE1',
+        'discord-primary': '#5865F2',
+        'on-discord-primary': '#FFFFFF',
+        'discord-secondary': '#4E5058',
+        'on-discord-secondary': '#FFFFFF',
+        'discord-success': '#248046',
+        'on-discord-success': '#FFFFFF',
+        'discord-danger': '#DA373C',
+        'on-discord-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-discord-canvas text-on-surface font-body antialiased m-0 p-3">
+  <div class="w-full max-w-[436px] mx-auto flex flex-col gap-3">
+    <section class="bg-discord-message border border-outline rounded-md p-3.5 flex flex-col gap-3">
+      <header class="flex items-center justify-between">
+        <span class="font-title text-title-sm text-on-discord-message">ASTRIX • Astral Paradox</span>
+        <span class="font-mono text-mono-xs text-secondary">PHONE MODE</span>
+      </header>
+
+      <div class="bg-surface border border-outline rounded-md p-3.5 flex flex-col gap-2.5">
+        <h1 class="font-display text-display-lg-mobile text-on-surface">SELECT DIFFICULTY</h1>
+        <div class="flex flex-col gap-2">
+          <div class="bg-surface-low border border-success rounded px-3 py-2 flex items-center justify-between">
+            <div><div class="font-title text-title-sm text-on-surface">Initiate</div><div class="font-mono text-mono-xs text-on-muted">3 Encounters • 3–4 min</div></div>
+            <span class="font-mono text-mono-xs text-success">COMPLETED</span>
+          </div>
+          <div class="bg-surface-low border border-success rounded px-3 py-2 flex items-center justify-between">
+            <div><div class="font-title text-title-sm text-on-surface">Adept</div><div class="font-mono text-mono-xs text-on-muted">4 Encounters • 4–6 min</div></div>
+            <span class="font-mono text-mono-xs text-success">COMPLETED</span>
+          </div>
+          <div class="bg-primary-dim border-2 border-primary rounded px-3 py-2 flex items-center justify-between">
+            <div><div class="font-title text-title-sm text-on-primary-dim">Expert</div><div class="font-mono text-mono-xs text-secondary">5 Encounters • 6–8 min</div></div>
+            <span class="font-mono text-mono-xs text-primary">SELECTED</span>
+          </div>
+          <div class="bg-surface-low border border-outline rounded px-3 py-2 flex items-center justify-between">
+            <div><div class="font-title text-title-sm text-on-surface">Master</div><div class="font-mono text-mono-xs text-on-muted">6 Encounters • 8–10 min</div></div>
+            <span class="font-mono text-mono-xs text-on-muted">UNLOCKED</span>
+          </div>
+          <div class="bg-surface border border-outline-subtle rounded px-3 py-2 flex items-center justify-between">
+            <div><div class="font-title text-title-sm text-on-muted">Nightmare</div><div class="font-mono text-mono-xs text-on-muted">7 Encounters • 10–13 min</div></div>
+            <span class="font-mono text-mono-xs text-on-muted">LOCKED</span>
+          </div>
+          <div class="bg-surface border border-outline-subtle rounded px-3 py-2 flex items-center justify-between">
+            <div><div class="font-title text-title-sm text-on-muted">Impossible</div><div class="font-mono text-mono-xs text-on-muted">8 Encounters • 12–16 min</div></div>
+            <span class="font-mono text-mono-xs text-on-muted">LOCKED</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <div class="bg-discord-canvas border border-outline rounded-sm px-3 py-2 flex items-center justify-between text-body-sm text-on-discord-message">
+          <span>Expert — 5 Encounters</span>
+          <span class="material-symbols-outlined text-on-muted text-base">expand_more</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="px-3 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Continue</button>
+          <button type="button" class="px-3 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="bg-surface-low border border-outline rounded p-3 text-body-sm">
+      <span class="font-mono text-mono-xs text-secondary uppercase">Mapping:</span>
+      <span class="text-on-muted"> String Select + Continue/Back → Screen 03.</span>
+    </aside>
+  </div>
+
+
+</body></html>

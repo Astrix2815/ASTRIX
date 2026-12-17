@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>04. Shared Challenge HUD (PC) — ASTRAL ARCADE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#10111B',
+        'on-surface': '#F3F1FF',
+        'surface-low': '#191B2B',
+        'on-surface-low': '#F3F1FF',
+        'surface-elevated': '#202238',
+        'on-surface-elevated': '#F3F1FF',
+        'primary': '#9B7BFF',
+        'on-primary': '#10111B',
+        'primary-dim': '#2B254A',
+        'on-primary-dim': '#E2D9FF',
+        'secondary': '#55C8E8',
+        'on-secondary': '#10111B',
+        'secondary-dim': '#1A3342',
+        'on-secondary-dim': '#BCEEFF',
+        'on-muted': '#A7A9C2',
+        'outline': '#323554',
+        'outline-subtle': '#252842',
+        'success': '#34D399',
+        'on-success': '#0B1F17',
+        'warning': '#FBBF24',
+        'on-warning': '#1F1605',
+        'error': '#F87171',
+        'on-error': '#260B0B',
+        'discord-canvas': '#1E1F22',
+        'discord-message': '#313338',
+        'on-discord-message': '#F2F3F5',
+        'discord-embed': '#2B2D31',
+        'on-discord-embed': '#DBDEE1',
+        'discord-primary': '#5865F2',
+        'on-discord-primary': '#FFFFFF',
+        'discord-secondary': '#4E5058',
+        'on-discord-secondary': '#FFFFFF',
+        'discord-success': '#248046',
+        'on-discord-success': '#FFFFFF',
+        'discord-danger': '#DA373C',
+        'on-discord-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-discord-canvas text-on-surface font-body antialiased m-0 p-6">
+  <div class="w-full max-w-[1240px] mx-auto flex flex-col gap-5">
+    <section class="bg-discord-message border border-outline rounded-lg p-5 flex flex-col gap-4">
+      <header class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="font-title text-title-sm text-on-discord-message">ASTRIX</span>
+          <span class="px-1.5 py-0.5 rounded-sm bg-discord-primary text-on-discord-primary font-mono text-mono-xs">APP</span>
+          <span class="font-body text-body-sm text-on-muted">Shared Challenge HUD Framework • PC Mode</span>
+        </div>
+        <span class="font-mono text-mono-xs text-secondary uppercase">Reusable Telemetry + Dynamic Controls</span>
+      </header>
+
+      <!-- LAYER A: 1200x770 WIDE STRUCTURED HUD -->
+      <div class="w-full max-w-[1200px] min-h-[680px] bg-surface border border-outline rounded-md p-6 flex flex-col gap-5">
+        <!-- Top Bar -->
+        <div class="bg-surface-low border border-outline rounded-md px-5 py-3 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="px-2.5 py-1 rounded-sm bg-primary-dim text-primary font-mono text-mono-xs uppercase">Expert</span>
+            <h1 class="font-headline text-headline-lg text-on-surface">[GAME TITLE] — Encounter 3 / 5</h1>
+          </div>
+          <div class="flex items-center gap-4 font-mono text-mono-md tabular-nums">
+            <span class="text-secondary">State: ACTIVE ANALYSIS</span>
+            <span class="text-on-muted">|</span>
+            <span class="text-primary">Score: 1,140 AP</span>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="flex items-center gap-3">
+          <span class="font-mono text-mono-xs text-on-muted uppercase">Mission Progress</span>
+          <div class="flex-1 h-2 bg-surface-low rounded-full overflow-hidden border border-outline-subtle">
+            <div class="w-3/5 h-full bg-primary"></div>
+          </div>
+          <span class="font-mono text-mono-xs text-primary tabular-nums">60%</span>
+        </div>
+
+        <!-- Main Area (8 cols) + Secondary Telemetry (4 cols) -->
+        <div class="grid grid-cols-12 gap-5 flex-1">
+          <div class="col-span-8 bg-surface-low border border-outline rounded-md p-6 flex flex-col justify-between">
+            <div>
+              <span class="font-mono text-mono-xs text-secondary uppercase">Primary Gameplay Canvas</span>
+              <h2 class="font-headline text-headline-md text-on-surface mt-1">Game-Specific Board / Workbench / Battle Arena</h2>
+              <p class="font-body text-body-md text-on-muted mt-2 text-pretty">This dominant 8-column viewport renders the active game state (Timeline, Crystal Lattice, Cipher Workbench, or Boss Arena) without any fake buttons.</p>
+            </div>
+            <div class="border border-dashed border-outline rounded p-8 text-center font-mono text-mono-md text-on-muted">
+              [ Dynamic Game Viewport Slot ]
+            </div>
+          </div>
+
+          <aside class="col-span-4 flex flex-col gap-4">
+            <div class="bg-surface-low border border-outline rounded-md p-4">
+              <div class="font-mono text-mono-xs text-primary uppercase mb-1">Current Objective</div>
+              <p class="font-body text-body-md text-on-surface text-pretty">Resolve the active encounter using valid state actions before attempts reach zero.</p>
+            </div>
+
+            <div class="bg-surface-low border border-outline rounded-md p-4 grid grid-cols-2 gap-3">
+              <div class="bg-surface-elevated rounded p-3">
+                <div class="font-label text-label-sm text-on-muted">Score</div>
+                <div class="font-mono text-mono-md text-primary tabular-nums">1,140</div>
+              </div>
+              <div class="bg-surface-elevated rounded p-3">
+                <div class="font-label text-label-sm text-on-muted">Attempts</div>
+                <div class="font-mono text-mono-md text-success tabular-nums">2 / 3 Left</div>
+              </div>
+              <div class="bg-surface-elevated rounded p-3">
+                <div class="font-label text-label-sm text-on-muted">Hints Used</div>
+                <div class="font-mono text-mono-md text-warning tabular-nums">1 / 3</div>
+              </div>
+              <div class="bg-surface-elevated rounded p-3">
+                <div class="font-label text-label-sm text-on-muted">Session</div>
+                <div class="font-mono text-mono-md text-secondary">Active</div>
+              </div>
+            </div>
+
+            <div class="bg-surface-low border border-outline rounded-md p-4 flex-1">
+              <div class="font-mono text-mono-xs text-secondary uppercase mb-1">State Feed</div>
+              <p class="font-body text-body-sm text-on-muted">Last action: Inspected Node B-02. Valid transitions unlocked in Discord Action Row below.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- LAYER C: DYNAMIC CONTROLS EXAMPLE -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="px-4 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">[Game Primary Action]</button>
+        <button type="button" class="px-4 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">[Contextual Action]</button>
+        <button type="button" class="px-4 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Hint / Rules</button>
+      </div>
+    </section>
+
+    <aside class="bg-surface-low border border-outline rounded-md p-4 grid grid-cols-4 gap-4 text-body-sm">
+      <div><div class="font-mono text-mono-xs text-primary uppercase mb-1">Banner</div><p class="text-on-muted">Always displays Title, Difficulty, Encounter X/Y, Progress, Objective, Score, Attempts, Hints, State.</p></div>
+      <div><div class="font-mono text-mono-xs text-secondary uppercase mb-1">Components</div><p class="text-on-muted">Action Rows change dynamically per game and current state; never identical static buttons.</p></div>
+      <div><div class="font-mono text-mono-xs text-primary uppercase mb-1">Availability</div><p class="text-on-muted">Only valid actions for the active state are shown.</p></div>
+      <div><div class="font-mono text-mono-xs text-success uppercase mb-1">Transition</div><p class="text-on-muted">Hint/Rules → Screen 10. Encounter Clear → Next Encounter or Screen 09.</p></div>
+    </aside>
+  </div>
+
+
+</body></html>

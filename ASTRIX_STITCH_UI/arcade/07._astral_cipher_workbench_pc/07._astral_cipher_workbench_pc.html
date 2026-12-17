@@ -1,0 +1,192 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>07. Astral Cipher Workbench (PC) — ASTRAL ARCADE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#10111B',
+        'on-surface': '#F3F1FF',
+        'surface-low': '#191B2B',
+        'on-surface-low': '#F3F1FF',
+        'surface-elevated': '#202238',
+        'on-surface-elevated': '#F3F1FF',
+        'primary': '#9B7BFF',
+        'on-primary': '#10111B',
+        'primary-dim': '#2B254A',
+        'on-primary-dim': '#E2D9FF',
+        'secondary': '#55C8E8',
+        'on-secondary': '#10111B',
+        'secondary-dim': '#1A3342',
+        'on-secondary-dim': '#BCEEFF',
+        'on-muted': '#A7A9C2',
+        'outline': '#323554',
+        'outline-subtle': '#252842',
+        'success': '#34D399',
+        'on-success': '#0B1F17',
+        'warning': '#FBBF24',
+        'on-warning': '#1F1605',
+        'error': '#F87171',
+        'on-error': '#260B0B',
+        'discord-canvas': '#1E1F22',
+        'discord-message': '#313338',
+        'on-discord-message': '#F2F3F5',
+        'discord-embed': '#2B2D31',
+        'on-discord-embed': '#DBDEE1',
+        'discord-primary': '#5865F2',
+        'on-discord-primary': '#FFFFFF',
+        'discord-secondary': '#4E5058',
+        'on-discord-secondary': '#FFFFFF',
+        'discord-success': '#248046',
+        'on-discord-success': '#FFFFFF',
+        'discord-danger': '#DA373C',
+        'on-discord-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-discord-canvas text-on-surface font-body antialiased m-0 p-6">
+  <div class="w-full max-w-[1240px] mx-auto flex flex-col gap-5">
+    <section class="bg-discord-message border border-outline rounded-lg p-5 flex flex-col gap-4">
+      <header class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="font-title text-title-sm text-on-discord-message">ASTRIX</span>
+          <span class="px-1.5 py-0.5 rounded-sm bg-discord-primary text-on-discord-primary font-mono text-mono-xs">APP</span>
+          <span class="font-body text-body-sm text-on-muted">Astral Cipher • State: Output Preview Ready for Validation</span>
+        </div>
+        <span class="font-mono text-mono-xs text-secondary">PC MODE</span>
+      </header>
+
+      <div class="w-full max-w-[1200px] bg-surface border border-outline rounded-md p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b border-outline-subtle pb-3">
+          <div>
+            <span class="font-mono text-mono-xs text-primary uppercase">Expert • Encounter 4 / 5 • Cryptanalysis</span>
+            <h1 class="font-headline text-headline-lg text-on-surface">ASTRAL CIPHER WORKBENCH</h1>
+          </div>
+          <div class="px-3 py-1 rounded-sm bg-secondary-dim text-secondary font-mono text-mono-xs">Verification: PENDING VALIDATE</div>
+        </div>
+
+        <!-- CIPHERTEXT PANEL -->
+        <div class="bg-surface-low border border-outline rounded-md p-4">
+          <div class="font-mono text-mono-xs text-secondary uppercase mb-1">Intercepted Ciphertext</div>
+          <div class="font-mono text-mono-md text-on-surface tracking-wider">KHOOR DVWULB — ZRUNEHQFK VHFWRU VHYHQ</div>
+        </div>
+
+        <!-- 4 WORKBENCH PANELS -->
+        <div class="grid grid-cols-12 gap-4">
+          <div class="col-span-4 bg-surface-low border border-outline rounded-md p-4 flex flex-col gap-2">
+            <div class="font-mono text-mono-xs text-primary uppercase">Frequency Analysis</div>
+            <div class="flex flex-col gap-1.5 font-mono text-mono-xs tabular-nums">
+              <div class="flex items-center gap-2"><span class="w-4 text-on-surface">H</span><div class="flex-1 h-2 bg-surface rounded"><div class="w-4/5 h-full bg-primary rounded"></div></div><span class="text-on-muted">18%</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 text-on-surface">K</span><div class="flex-1 h-2 bg-surface rounded"><div class="w-3/5 h-full bg-secondary rounded"></div></div><span class="text-on-muted">14%</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 text-on-surface">R</span><div class="flex-1 h-2 bg-surface rounded"><div class="w-2/5 h-full bg-primary rounded"></div></div><span class="text-on-muted">11%</span></div>
+            </div>
+          </div>
+
+          <div class="col-span-4 bg-surface-low border border-outline rounded-md p-4 flex flex-col gap-2">
+            <div class="font-mono text-mono-xs text-secondary uppercase">Pattern Explorer</div>
+            <p class="font-mono text-mono-xs text-on-surface">Digram &#34;KH&#34; repeats 3× • Trigram &#34;VHF&#34; aligns with sector prefix.</p>
+          </div>
+
+          <div class="col-span-4 bg-surface-low border border-outline rounded-md p-4 flex flex-col gap-2">
+            <div class="font-mono text-mono-xs text-primary uppercase">Key Laboratory</div>
+            <div class="font-mono text-mono-md text-secondary">Shift: -3 • Matrix: ASTRAL-07</div>
+            <p class="font-body text-body-sm text-on-muted">Entered via Discord Modal.</p>
+          </div>
+        </div>
+
+        <!-- DECODING OUTPUT -->
+        <div class="bg-surface-low border border-success rounded-md p-4 flex items-center justify-between">
+          <div>
+            <div class="font-mono text-mono-xs text-success uppercase">Decoding Output Preview</div>
+            <div class="font-mono text-mono-md text-on-surface mt-1">HELLO ASTRIX — WORKBENCH SECTOR SEVEN</div>
+          </div>
+          <span class="font-mono text-mono-xs text-success">Checksum Match: 100%</span>
+        </div>
+      </div>
+
+      <!-- LAYER C: MAX 5 BUTTONS PER ROW -->
+      <div class="flex flex-col gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Frequency</button>
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Pattern</button>
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Key Lab (Modal)</button>
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Transform</button>
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Compare</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Validate</button>
+          <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-success text-on-discord-success font-label text-label-md">Submit (Modal)</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="bg-surface-low border border-outline rounded-md p-4 grid grid-cols-4 gap-4 text-body-sm">
+      <div><div class="font-mono text-mono-xs text-primary uppercase mb-1">Banner</div><p class="text-on-muted">Ciphertext, Frequency, Pattern, Key Lab, Decoding Output &amp; Verification.</p></div>
+      <div><div class="font-mono text-mono-xs text-secondary uppercase mb-1">Modals</div><p class="text-on-muted">Key Lab &amp; Submit open real Discord Modals for key &amp; plaintext entry.</p></div>
+      <div><div class="font-mono text-mono-xs text-primary uppercase mb-1">Availability</div><p class="text-on-muted">Submit enabled after Validate passes or predicted plaintext is entered.</p></div>
+      <div><div class="font-mono text-mono-xs text-success uppercase mb-1">Transition</div><p class="text-on-muted">Submit → Validation Success / Failure → Next Encounter.</p></div>
+    </aside>
+  </div>
+
+
+</body></html>

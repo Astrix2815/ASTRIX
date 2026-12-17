@@ -1,0 +1,196 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>01. Arcade Hub (Phone) — ASTRAL ARCADE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#10111B',
+        'on-surface': '#F3F1FF',
+        'surface-low': '#191B2B',
+        'on-surface-low': '#F3F1FF',
+        'surface-elevated': '#202238',
+        'on-surface-elevated': '#F3F1FF',
+        'primary': '#9B7BFF',
+        'on-primary': '#10111B',
+        'primary-dim': '#2B254A',
+        'on-primary-dim': '#E2D9FF',
+        'secondary': '#55C8E8',
+        'on-secondary': '#10111B',
+        'secondary-dim': '#1A3342',
+        'on-secondary-dim': '#BCEEFF',
+        'on-muted': '#A7A9C2',
+        'outline': '#323554',
+        'outline-subtle': '#252842',
+        'success': '#34D399',
+        'on-success': '#0B1F17',
+        'warning': '#FBBF24',
+        'on-warning': '#1F1605',
+        'error': '#F87171',
+        'on-error': '#260B0B',
+        'discord-canvas': '#1E1F22',
+        'discord-message': '#313338',
+        'on-discord-message': '#F2F3F5',
+        'discord-embed': '#2B2D31',
+        'on-discord-embed': '#DBDEE1',
+        'discord-primary': '#5865F2',
+        'on-discord-primary': '#FFFFFF',
+        'discord-secondary': '#4E5058',
+        'on-discord-secondary': '#FFFFFF',
+        'discord-success': '#248046',
+        'on-discord-success': '#FFFFFF',
+        'discord-danger': '#DA373C',
+        'on-discord-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-discord-canvas text-on-surface font-body antialiased m-0 p-3">
+  <div class="w-full max-w-[436px] mx-auto flex flex-col gap-3">
+
+    <section class="bg-discord-message border border-outline rounded-md p-3.5 flex flex-col gap-3">
+      <header class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="font-title text-title-sm text-on-discord-message">ASTRIX</span>
+          <span class="px-1.5 py-0.5 rounded-sm bg-discord-primary text-on-discord-primary font-mono text-mono-xs">APP</span>
+        </div>
+        <span class="font-mono text-mono-xs text-secondary">PHONE MODE</span>
+      </header>
+
+      <!-- LAYER A: COMPACT PORTRAIT BANNER -->
+      <div class="bg-surface border border-outline rounded-md p-3.5 flex flex-col gap-3">
+        <div class="flex items-center justify-between border-b border-outline-subtle pb-2.5">
+          <div>
+            <div class="font-mono text-mono-xs text-secondary uppercase">Sector 01</div>
+            <h1 class="font-display text-display-lg-mobile text-on-surface">ASTRAL ARCADE</h1>
+          </div>
+          <div class="text-right">
+            <div class="font-mono text-mono-md text-primary tabular-nums">14,820 AP</div>
+            <div class="font-mono text-mono-xs text-on-muted tabular-nums">5/6 Attempts</div>
+          </div>
+        </div>
+
+        <!-- 4 STACKED CARDS: THUMBNAIL LEFT, INFO RIGHT -->
+        <div class="flex flex-col gap-2.5">
+          <article class="bg-surface-low border border-outline rounded p-2 flex items-center gap-3">
+            <img src="images/01._arcade_hub_phone_1.png" alt="Astral Paradox" class="w-20 h-16 rounded-sm object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <div class="font-mono text-mono-xs text-primary uppercase">Temporal Logic</div>
+              <h2 class="font-title text-title-sm text-on-surface">Astral Paradox</h2>
+              <div class="font-mono text-mono-xs text-on-muted tabular-nums">Best: Master (S)</div>
+            </div>
+          </article>
+
+          <article class="bg-surface-low border border-outline rounded p-2 flex items-center gap-3">
+            <img src="images/01._arcade_hub_phone_2.png" alt="Geode Fracture Protocol" class="w-20 h-16 rounded-sm object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <div class="font-mono text-mono-xs text-secondary uppercase">Crystal Engineering</div>
+              <h2 class="font-title text-title-sm text-on-surface">Geode: Fracture Protocol</h2>
+              <div class="font-mono text-mono-xs text-on-muted tabular-nums">Best: Expert (A)</div>
+            </div>
+          </article>
+
+          <article class="bg-surface-low border border-outline rounded p-2 flex items-center gap-3">
+            <img src="images/01._arcade_hub_phone_3.png" alt="Astral Cipher" class="w-20 h-16 rounded-sm object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <div class="font-mono text-mono-xs text-primary uppercase">Cryptanalysis</div>
+              <h2 class="font-title text-title-sm text-on-surface">Astral Cipher</h2>
+              <div class="font-mono text-mono-xs text-on-muted tabular-nums">Best: Nightmare (S+)</div>
+            </div>
+          </article>
+
+          <article class="bg-surface-low border border-outline rounded p-2 flex items-center gap-3">
+            <img src="images/01._arcade_hub_phone_4.png" alt="Astral Raid" class="w-20 h-16 rounded-sm object-cover shrink-0">
+            <div class="min-w-0 flex-1">
+              <div class="font-mono text-mono-xs text-secondary uppercase">Tactical Combat</div>
+              <h2 class="font-title text-title-sm text-on-surface">Astral Raid</h2>
+              <div class="font-mono text-mono-xs text-on-muted tabular-nums">Best: Adept (A)</div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- LAYER C: REAL DISCORD BUTTONS -->
+      <div class="flex flex-col gap-1.5">
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" class="px-3 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Astral Paradox</button>
+          <button type="button" class="px-3 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Geode: Fracture</button>
+          <button type="button" class="px-3 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Astral Cipher</button>
+          <button type="button" class="px-3 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Astral Raid</button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" class="px-3 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">My Records</button>
+          <button type="button" class="px-3 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Rules</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="bg-surface-low border border-outline rounded p-3 flex flex-col gap-1 text-body-sm">
+      <div class="font-mono text-mono-xs text-secondary uppercase">Discord Mapping (Phone)</div>
+      <p class="text-on-muted">Banner: 4 stacked cards + compact stats. Controls: 4 game select buttons + My Records + Rules → Screen 02.</p>
+    </aside>
+  </div>
+
+
+</body></html>

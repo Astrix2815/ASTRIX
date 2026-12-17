@@ -1,0 +1,189 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>06. Geode: Fracture Protocol (PC) — ASTRAL ARCADE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#10111B',
+        'on-surface': '#F3F1FF',
+        'surface-low': '#191B2B',
+        'on-surface-low': '#F3F1FF',
+        'surface-elevated': '#202238',
+        'on-surface-elevated': '#F3F1FF',
+        'primary': '#9B7BFF',
+        'on-primary': '#10111B',
+        'primary-dim': '#2B254A',
+        'on-primary-dim': '#E2D9FF',
+        'secondary': '#55C8E8',
+        'on-secondary': '#10111B',
+        'secondary-dim': '#1A3342',
+        'on-secondary-dim': '#BCEEFF',
+        'on-muted': '#A7A9C2',
+        'outline': '#323554',
+        'outline-subtle': '#252842',
+        'success': '#34D399',
+        'on-success': '#0B1F17',
+        'warning': '#FBBF24',
+        'on-warning': '#1F1605',
+        'error': '#F87171',
+        'on-error': '#260B0B',
+        'discord-canvas': '#1E1F22',
+        'discord-message': '#313338',
+        'on-discord-message': '#F2F3F5',
+        'discord-embed': '#2B2D31',
+        'on-discord-embed': '#DBDEE1',
+        'discord-primary': '#5865F2',
+        'on-discord-primary': '#FFFFFF',
+        'discord-secondary': '#4E5058',
+        'on-discord-secondary': '#FFFFFF',
+        'discord-success': '#248046',
+        'on-discord-success': '#FFFFFF',
+        'discord-danger': '#DA373C',
+        'on-discord-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-discord-canvas text-on-surface font-body antialiased m-0 p-6">
+  <div class="w-full max-w-[1240px] mx-auto flex flex-col gap-5">
+    <section class="bg-discord-message border border-outline rounded-lg p-5 flex flex-col gap-4">
+      <header class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="font-title text-title-sm text-on-discord-message">ASTRIX</span>
+          <span class="px-1.5 py-0.5 rounded-sm bg-discord-primary text-on-discord-primary font-mono text-mono-xs">APP</span>
+          <span class="font-body text-body-sm text-on-muted">Geode: Fracture Protocol • State: Structural Editing (Node C-02)</span>
+        </div>
+        <span class="font-mono text-mono-xs text-secondary">PC MODE</span>
+      </header>
+
+      <div class="w-full max-w-[1200px] bg-surface border border-outline rounded-md p-6 flex flex-col gap-5">
+        <div class="flex items-center justify-between border-b border-outline-subtle pb-3">
+          <div>
+            <span class="font-mono text-mono-xs text-secondary uppercase">Expert • Encounter 3 / 5 • Structural Editing</span>
+            <h1 class="font-headline text-headline-lg text-on-surface">GEODE: FRACTURE PROTOCOL</h1>
+          </div>
+          <div class="font-mono text-mono-md text-primary tabular-nums">Target: Resonance ≥ 85% • Stability ≥ 75%</div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-5">
+          <!-- CENTRAL CRYSTAL MODEL -->
+          <div class="col-span-8 bg-surface-low border border-outline rounded-md p-5 flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-mono-xs text-secondary uppercase">Crystal Lattice &amp; Energy Routing</span>
+              <span class="font-mono text-mono-xs text-on-muted">Cyan = Valid Link • Red = Overload</span>
+            </div>
+            <div class="relative rounded overflow-hidden border border-outline-subtle bg-surface">
+              <img src="images/06._geode_fracture_protocol_pc_1.png" alt="Crystal Lattice" class="w-full h-64 object-cover opacity-35">
+              <div class="absolute inset-0 p-5 grid grid-cols-3 gap-4 items-center">
+                <div class="bg-surface-elevated border-2 border-success rounded p-3">
+                  <div class="font-mono text-mono-xs text-success">NODE A-01 • SOURCE</div>
+                  <div class="font-title text-title-sm text-on-surface">42 Hz • Valid Link → C-02</div>
+                </div>
+                <div class="bg-primary-dim border-2 border-primary rounded p-3">
+                  <div class="font-mono text-mono-xs text-primary">NODE C-02 • SELECTED</div>
+                  <div class="font-title text-title-sm text-on-primary-dim">Angle 120° • Needs Rotate</div>
+                </div>
+                <div class="bg-surface-elevated border-2 border-error rounded p-3">
+                  <div class="font-mono text-mono-xs text-error">NODE F-04 • OVERLOAD</div>
+                  <div class="font-title text-title-sm text-on-surface">Invalid Link (Isolate)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TELEMETRY PANELS -->
+          <aside class="col-span-4 flex flex-col gap-3">
+            <div class="bg-surface-low border border-outline rounded-md p-4 grid grid-cols-2 gap-3 font-mono tabular-nums">
+              <div class="bg-surface-elevated rounded p-3"><div class="text-mono-xs text-on-muted">RESONANCE</div><div class="text-mono-md text-secondary">78%</div></div>
+              <div class="bg-surface-elevated rounded p-3"><div class="text-mono-xs text-on-muted">STABILITY</div><div class="text-mono-md text-warning">64%</div></div>
+              <div class="bg-surface-elevated rounded p-3"><div class="text-mono-xs text-on-muted">ENERGY</div><div class="text-mono-md text-primary">92 / 100</div></div>
+              <div class="bg-surface-elevated rounded p-3"><div class="text-mono-xs text-on-muted">INTEGRITY</div><div class="text-mono-md text-success">88%</div></div>
+            </div>
+            <div class="bg-surface-low border border-outline rounded-md p-4">
+              <div class="font-mono text-mono-xs text-primary uppercase mb-1">Active State Controls</div>
+              <p class="font-body text-body-sm text-on-muted">Showing Structural Editing controls only. Execute unlocks after Simulate passes ≥85% Resonance.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- LAYER C: ONLY VALID CONTROLS FOR STRUCTURAL EDITING STATE (NEVER ALL 8) -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Rotate</button>
+        <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Connect</button>
+        <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-danger text-on-discord-danger font-label text-label-md">Isolate</button>
+        <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Undo</button>
+        <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-success text-on-discord-success font-label text-label-md">Simulate</button>
+      </div>
+    </section>
+
+    <aside class="bg-surface-low border border-outline rounded-md p-4 grid grid-cols-4 gap-4 text-body-sm">
+      <div><div class="font-mono text-mono-xs text-primary uppercase mb-1">Banner</div><p class="text-on-muted">Central crystal lattice, valid/invalid links, 4 telemetry panels.</p></div>
+      <div><div class="font-mono text-mono-xs text-secondary uppercase mb-1">Components</div><p class="text-on-muted">Rotate, Connect, Isolate, Undo, Simulate (5 max in row; Execute hidden until simulated).</p></div>
+      <div><div class="font-mono text-mono-xs text-primary uppercase mb-1">State Rule</div><p class="text-on-muted">Never shows all 8 buttons simultaneously; switches per phase.</p></div>
+      <div><div class="font-mono text-mono-xs text-success uppercase mb-1">Transition</div><p class="text-on-muted">Simulate (Pass) → Execution state (reveals Execute button).</p></div>
+    </aside>
+  </div>
+
+
+</body></html>

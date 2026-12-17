@@ -1,0 +1,296 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>01. Arcade Hub (PC) — ASTRAL ARCADE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#10111B',
+        'on-surface': '#F3F1FF',
+        'surface-low': '#191B2B',
+        'on-surface-low': '#F3F1FF',
+        'surface-elevated': '#202238',
+        'on-surface-elevated': '#F3F1FF',
+        'primary': '#9B7BFF',
+        'on-primary': '#10111B',
+        'primary-dim': '#2B254A',
+        'on-primary-dim': '#E2D9FF',
+        'secondary': '#55C8E8',
+        'on-secondary': '#10111B',
+        'secondary-dim': '#1A3342',
+        'on-secondary-dim': '#BCEEFF',
+        'on-muted': '#A7A9C2',
+        'outline': '#323554',
+        'outline-subtle': '#252842',
+        'success': '#34D399',
+        'on-success': '#0B1F17',
+        'warning': '#FBBF24',
+        'on-warning': '#1F1605',
+        'error': '#F87171',
+        'on-error': '#260B0B',
+        'discord-canvas': '#1E1F22',
+        'discord-message': '#313338',
+        'on-discord-message': '#F2F3F5',
+        'discord-embed': '#2B2D31',
+        'on-discord-embed': '#DBDEE1',
+        'discord-primary': '#5865F2',
+        'on-discord-primary': '#FFFFFF',
+        'discord-secondary': '#4E5058',
+        'on-discord-secondary': '#FFFFFF',
+        'discord-success': '#248046',
+        'on-discord-success': '#FFFFFF',
+        'discord-danger': '#DA373C',
+        'on-discord-danger': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-xs': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-discord-canvas text-on-surface font-body antialiased m-0 p-6">
+  <div class="w-full max-w-[1240px] mx-auto flex flex-col gap-5">
+
+    <!-- DISCORD MESSAGE SHELL -->
+    <section class="bg-discord-message border border-outline rounded-lg p-5 flex flex-col gap-4">
+      <header class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-primary-dim border border-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-primary text-lg">auto_awesome</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-title text-title-sm text-on-discord-message">ASTRIX</span>
+            <span class="px-1.5 py-0.5 rounded-sm bg-discord-primary text-on-discord-primary font-mono text-mono-xs">APP</span>
+            <span class="font-body text-body-sm text-on-muted">Today at 11:09 • /arcade • Mode: PC (1200×770)</span>
+          </div>
+        </div>
+        <span class="font-mono text-mono-xs text-secondary uppercase">Layer B: Message Content + Layer A: Banner + Layer C: Components</span>
+      </header>
+
+      <!-- LAYER B: DISCORD MESSAGE TEXT -->
+      <p class="font-body text-body-md text-on-discord-message text-pretty">
+        Select an Astral Archive challenge below to review its briefing and choose your difficulty tier.
+      </p>
+
+      <!-- LAYER A: 1200x770 BANNER ARTBOARD (DISPLAY ONLY - ZERO FAKE BUTTONS) -->
+      <div class="w-full max-w-[1200px] min-h-[700px] bg-surface border border-outline rounded-md p-6 flex flex-col justify-between gap-5">
+        <div class="flex items-center justify-between border-b border-outline-subtle pb-4">
+          <div class="flex flex-col gap-1">
+            <span class="font-mono text-mono-xs uppercase tracking-widest text-secondary">Observatory Terminal • Sector 01</span>
+            <h1 class="font-display text-display-lg text-on-surface">ASTRAL ARCADE</h1>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="bg-surface-low border border-outline rounded px-4 py-2 flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-primary text-lg">military_tech</span>
+              <div>
+                <div class="font-label text-label-sm text-on-muted uppercase">Archive Rank</div>
+                <div class="font-mono text-mono-md text-primary tabular-nums">Archivist III</div>
+              </div>
+            </div>
+            <div class="bg-surface-low border border-outline rounded px-4 py-2 flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-secondary text-lg">bolt</span>
+              <div>
+                <div class="font-label text-label-sm text-on-muted uppercase">Daily Attempts</div>
+                <div class="font-mono text-mono-md text-secondary tabular-nums">5 / 6 Remaining</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2x2 GAME CARDS (NO FAKE BUTTONS INSIDE CARDS) -->
+        <div class="grid grid-cols-2 gap-5 flex-1">
+          <!-- Game 1 -->
+          <article class="bg-surface-low border border-outline rounded-md overflow-hidden grid grid-cols-12">
+            <div class="col-span-5 relative bg-surface">
+              <img src="images/01._arcade_hub_pc_1.png" alt="Astral Paradox Observatory" class="w-full h-full object-cover min-h-[210px]">
+            </div>
+            <div class="col-span-7 p-4 flex flex-col justify-between gap-2">
+              <div class="flex flex-col gap-1.5">
+                <span class="font-mono text-mono-xs uppercase text-primary">Temporal Logic</span>
+                <h2 class="font-headline text-headline-md text-on-surface">Astral Paradox</h2>
+                <p class="font-body text-body-sm text-on-muted text-pretty">Reconstruct fractured timelines, inspect causal evidence, and isolate paradox contradictions.</p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-outline-subtle font-mono text-mono-xs text-on-muted tabular-nums">
+                <span>Best: Master (S)</span>
+                <span class="text-secondary">8 Encounters Max</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Game 2 -->
+          <article class="bg-surface-low border border-outline rounded-md overflow-hidden grid grid-cols-12">
+            <div class="col-span-5 relative bg-surface">
+              <img src="images/01._arcade_hub_pc_2.png" alt="Geode Fracture Protocol" class="w-full h-full object-cover min-h-[210px]">
+            </div>
+            <div class="col-span-7 p-4 flex flex-col justify-between gap-2">
+              <div class="flex flex-col gap-1.5">
+                <span class="font-mono text-mono-xs uppercase text-secondary">Crystal Engineering</span>
+                <h2 class="font-headline text-headline-md text-on-surface">Geode: Fracture Protocol</h2>
+                <p class="font-body text-body-sm text-on-muted text-pretty">Route energy across crystalline nodes, stabilize resonance, and prevent structural collapse.</p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-outline-subtle font-mono text-mono-xs text-on-muted tabular-nums">
+                <span>Best: Expert (A)</span>
+                <span class="text-secondary">8 Encounters Max</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Game 3 -->
+          <article class="bg-surface-low border border-outline rounded-md overflow-hidden grid grid-cols-12">
+            <div class="col-span-5 relative bg-surface">
+              <img src="images/01._arcade_hub_pc_3.png" alt="Astral Cipher Workbench" class="w-full h-full object-cover min-h-[210px]">
+            </div>
+            <div class="col-span-7 p-4 flex flex-col justify-between gap-2">
+              <div class="flex flex-col gap-1.5">
+                <span class="font-mono text-mono-xs uppercase text-primary">Cryptanalysis</span>
+                <h2 class="font-headline text-headline-md text-on-surface">Astral Cipher</h2>
+                <p class="font-body text-body-sm text-on-muted text-pretty">Analyze glyph frequencies, test transformation keys, and verify multi-stage decryptions.</p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-outline-subtle font-mono text-mono-xs text-on-muted tabular-nums">
+                <span>Best: Nightmare (S+)</span>
+                <span class="text-secondary">8 Encounters Max</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Game 4 -->
+          <article class="bg-surface-low border border-outline rounded-md overflow-hidden grid grid-cols-12">
+            <div class="col-span-5 relative bg-surface">
+              <img src="images/01._arcade_hub_pc_4.png" alt="Astral Raid Boss" class="w-full h-full object-cover min-h-[210px]">
+            </div>
+            <div class="col-span-7 p-4 flex flex-col justify-between gap-2">
+              <div class="flex flex-col gap-1.5">
+                <span class="font-mono text-mono-xs uppercase text-secondary">Tactical Combat</span>
+                <h2 class="font-headline text-headline-md text-on-surface">Astral Raid</h2>
+                <p class="font-body text-body-sm text-on-muted text-pretty">Read telegraphed boss intents, interrupt phase surges, and coordinate tactical turns.</p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-outline-subtle font-mono text-mono-xs text-on-muted tabular-nums">
+                <span>Best: Adept (A)</span>
+                <span class="text-secondary">8 Encounters Max</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- COMPACT PLAYER STATISTICS BAR -->
+        <footer class="bg-surface-low border border-outline-subtle rounded px-5 py-3 grid grid-cols-4 gap-4">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-muted">Total Astral Points</span>
+            <span class="font-mono text-mono-md text-primary tabular-nums">14,820 AP</span>
+          </div>
+          <div class="flex items-center justify-between border-l border-outline-subtle pl-4">
+            <span class="font-label text-label-sm text-on-muted">Missions Cleared</span>
+            <span class="font-mono text-mono-md text-on-surface tabular-nums">42 / 51</span>
+          </div>
+          <div class="flex items-center justify-between border-l border-outline-subtle pl-4">
+            <span class="font-label text-label-sm text-on-muted">Win Rate</span>
+            <span class="font-mono text-mono-md text-success tabular-nums">82.4%</span>
+          </div>
+          <div class="flex items-center justify-between border-l border-outline-subtle pl-4">
+            <span class="font-label text-label-sm text-on-muted">Current Streak</span>
+            <span class="font-mono text-mono-md text-secondary tabular-nums">6 Clears</span>
+          </div>
+        </footer>
+      </div>
+
+      <!-- LAYER C: REAL DISCORD COMPONENTS (MAX 5 BUTTONS PER ROW, NO START BUTTON) -->
+      <div class="flex flex-col gap-2 pt-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="px-4 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Astral Paradox</button>
+          <button type="button" class="px-4 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Geode: Fracture Protocol</button>
+          <button type="button" class="px-4 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Astral Cipher</button>
+          <button type="button" class="px-4 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Astral Raid</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="px-4 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">My Records</button>
+          <button type="button" class="px-4 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Rules</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTION MAPPING ANNOTATION -->
+    <aside class="bg-surface-low border border-outline rounded-md p-4 grid grid-cols-5 gap-4 text-body-sm">
+      <div>
+        <div class="font-mono text-mono-xs text-primary uppercase mb-1">Banner Layer</div>
+        <p class="text-on-muted">4 game artworks, categories, personal bests, and player stats bar. Zero clickable buttons inside.</p>
+      </div>
+      <div>
+        <div class="font-mono text-mono-xs text-secondary uppercase mb-1">Message Content</div>
+        <p class="text-on-muted">Ephemeral session prompt &amp; active PC display mode confirmation.</p>
+      </div>
+      <div>
+        <div class="font-mono text-mono-xs text-primary uppercase mb-1">Discord Components</div>
+        <p class="text-on-muted">Row 1: 4 Game selection buttons. Row 2: My Records, Rules. (No Start button).</p>
+      </div>
+      <div>
+        <div class="font-mono text-mono-xs text-secondary uppercase mb-1">Availability</div>
+        <p class="text-on-muted">Always enabled for invoking user; disabled if session expired or unauthorized user.</p>
+      </div>
+      <div>
+        <div class="font-mono text-mono-xs text-success uppercase mb-1">State Transition</div>
+        <p class="text-on-muted">Game button → Screen 02 (Difficulty Selection). My Records / Rules → Overlay view.</p>
+      </div>
+    </aside>
+
+  </div>
+
+
+</body></html>
