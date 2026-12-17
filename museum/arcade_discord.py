@@ -855,12 +855,12 @@ class ArcadeSessionView(discord.ui.View):
             title=title,
             description=(
                 f"**{self._difficulty_title().upper()}** · "
-                f"**{min(current + 1, total)}/{total}** ENCOUNTERS\n\n"
+                f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**\n\n"
                 f"{prompt}\n\n"
                 f"{state_detail}\n\n"
                 f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
-                f"**{ui_text(self.language, 'Hints')}:** {summary['hints_used']} · "
-                f"**{ui_text(self.language, 'Correct')}:** {summary['correct_answers']}"
+                f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']} · "
+                f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}"
             ),
             color=discord.Color.from_rgb(155, 123, 255),
         )
