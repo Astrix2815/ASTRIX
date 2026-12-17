@@ -128,6 +128,7 @@ class TimezoneSelectView(AstrixView):
             return False
         return True
 
+    @single_flight_view_callback
     async def _select_timezone(self, interaction: discord.Interaction):
         self.selected_timezone = self.timezone_select.values[0]
         self.save_button.disabled = False
