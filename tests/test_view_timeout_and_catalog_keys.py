@@ -33,8 +33,9 @@ class BotViewTimeoutCoverageTests(unittest.TestCase):
         )
         self.assertIsNotNone(match, f"Missing view {class_name}")
         self.assertRegex(match.group(1), r"async def on_timeout\(")
-        self.assertIn("child.disabled = True", match.group(1))
-        self.assertIn("await message.edit(view=self)", match.group(1))
+        self.assertIn("await _disable_bot_view_on_timeout(self)", match.group(1))
+        self.assertIn("disable_view(view)", source)
+        self.assertIn("await message.edit(view=view)", source)
 
 
 class ActivitiesSessionReliabilityTests(unittest.TestCase):
