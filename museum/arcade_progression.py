@@ -118,6 +118,34 @@ def _record_transaction(player: dict, *, kind: str, item: str, amount: int,
     del history[:-25]
 
 
+def _expire_seasonal_equipment(player: dict, active_season: str) -> None:
+    """Restore a player's previous permanent cosmetic when a season expires."""
+    fields = {
+        "frame": "astral_arcade_equipped_frame",
+        "badge": "astral_arcade_primary_badge",
+        "title": "equipped_title",
+    }
+    for kind, field in fields.items():
+        season_field = f"astral_arcade_seasonal_equipped_season_{kind}"
+        if player.get(season_field) == active_season:
+            continue
+        item_id = player.pop(f"astral_arcade_seasonal_equipped_{kind}", None)
+        if not item_id:
+            player.pop(season_field, None)
+            continue
+        item = COSMETIC_CATALOG.get(item_id, {})
+        seasonal_value = item.get("value") if kind == "title" else item_id
+        if player.get(field) == seasonal_value:
+            previous = player.pop(f"astral_arcade_seasonal_previous_{kind}", None)
+            if previous is None:
+                player.pop(field, None)
+            else:
+                player[field] = previous
+        else:
+            player.pop(f"astral_arcade_seasonal_previous_{kind}", None)
+        player.pop(season_field, None)
+
+
 def record_arcade_result(player: dict, game: str, points: int, won: bool, season_points: int | None = None) -> list[str]:
     """Record a score, update both AP wallets, stats, achievements and season progress."""
     if not isinstance(player, dict) or game not in ARCADE_GAMES:
@@ -139,6 +167,7 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool, season
     stats["points"] = max(0, _safe_int(stats.get("points", 0))) + points
 
     season_id = season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
+    _expire_seasonal_equipment(player, season_id)
     season = player.get("astral_activity_season")
     # Migrate a previously earned seasonal honor to its permanent flag before
     # any old season record can be archived and eventually pruned.
@@ -311,6 +340,7 @@ def purchase_cosmetic(player: dict, item_id: str, week: str) -> dict:
     cost = int(item["cost"])
     if item.get("seasonal"):
         season_id = season_for_week(str(week))
+        _expire_seasonal_equipment(player, season_id)
         season_record = player.get("astral_activity_season")
         score = (
             max(0, _safe_int(season_record.get("points", 0)))
@@ -383,12 +413,27 @@ def equip_cosmetic(player: dict, item_id: str) -> dict:
     kind = item["kind"]
     if item.get("seasonal"):
         current_season = season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
+        _expire_seasonal_equipment(player, current_season)
         seasonal = player.get("astral_arcade_seasonal_cosmetics")
         owned = isinstance(seasonal, dict) and item_id in (seasonal.get(current_season) or [])
         if not owned:
             return {"ok": False, "reason": "not_owned"}
+        fields = {
+            "frame": "astral_arcade_equipped_frame",
+            "badge": "astral_arcade_primary_badge",
+            "title": "equipped_title",
+        }
+        standard_field = fields[kind]
+        season_field = f"astral_arcade_seasonal_equipped_season_{kind}"
+        if player.get(season_field) != current_season:
+            player[f"astral_arcade_seasonal_previous_{kind}"] = player.get(standard_field)
+            player[season_field] = current_season
         player[f"astral_arcade_seasonal_equipped_{kind}"] = item_id
+        player[standard_field] = item["value"] if kind == "title" else item_id
         return {"ok": True, "kind": kind, "item": item_id, "name": item["name"]}
+    player.pop(f"astral_arcade_seasonal_equipped_{kind}", None)
+    player.pop(f"astral_arcade_seasonal_equipped_season_{kind}", None)
+    player.pop(f"astral_arcade_seasonal_previous_{kind}", None)
     if kind == "frame":
         owned = item["value"] in (player.get("astral_arcade_frames") or []) or item_id in (player.get("owned_items") or [])
         if not owned:
@@ -415,6 +460,8 @@ def unequip_cosmetic(player: dict, kind: str) -> dict:
     kind = str(kind or "").strip().lower()
     seasonal_field = f"astral_arcade_seasonal_equipped_{kind}"
     player.pop(seasonal_field, None)
+    player.pop(f"astral_arcade_seasonal_equipped_season_{kind}", None)
+    player.pop(f"astral_arcade_seasonal_previous_{kind}", None)
     fields = {"frame": "astral_arcade_equipped_frame", "badge": "astral_arcade_primary_badge"}
     if kind == "title":
         player["equipped_title"] = None
