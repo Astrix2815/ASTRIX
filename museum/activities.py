@@ -48,10 +48,10 @@ DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossibl
 def _difficulty_reward(key, difficulty):
     """Difficulty scales AP within each game's existing hard-tier ceiling."""
     cap = int(REWARDS[key])
-    tier = str(difficulty or "medium").lower()
-    if tier == "easy":
+    tier = str(difficulty or "adept").lower()
+    if tier in {"easy", "initiate"}:
         return cap // 2
-    if tier in {"hard", "impossible"}:
+    if tier in {"hard", "expert", "master", "nightmare", "impossible"}:
         return cap
     return (cap * 3 + 3) // 4
 
@@ -62,7 +62,7 @@ def _difficulty_options(answer, options, difficulty, language="en"):
     valid = list(dict.fromkeys(str(item) for item in options))
     if answer not in valid:
         valid.insert(0, answer)
-    wanted = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
+    wanted = {"easy": 3, "initiate": 3, "medium": 4, "adept": 4, "hard": 4, "expert": 4, "master": 4, "nightmare": 4, "impossible": 4}.get(str(difficulty).lower(), 4)
     # Four-sector games have a natural four-choice ceiling. Their hard tier
     # comes from more complex evidence, never from a "fake" fifth answer.
     count = min(wanted, len(valid))
@@ -70,9 +70,9 @@ def _difficulty_options(answer, options, difficulty, language="en"):
     random.shuffle(result)
     return result
 LABELS = {
-    "memory": "Constellation Memory",
+    "memory": "Astral Paradox",
     "cipher": "Astral Cipher",
-    "expedition": "Geode Expedition",
+    "expedition": "Geode: Fracture Protocol",
     "raid": "Astral Raid",
 }
 
@@ -202,7 +202,7 @@ def _cosmetic_gallery_embeds(player, language):
 def _activity_label(language, key):
     if key == "raid":
         return _RAID_COPY.get(normalize_language(language), _RAID_COPY["en"])["label"]
-    return ui_text(language, LABELS[key])
+    return _activity_text(language, LABELS[key])
 
 
 
