@@ -243,7 +243,7 @@ class ArcadeSessionView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This encounter has ended."), ephemeral=True,
             )
-        body = encounter.prompt.split("\\n\\n", 1)[0]
+        body = encounter.prompt.split("\n\n", 1)[0]
         await interaction.response.send_message(
             build_text(self.language, body),
             ephemeral=True,
@@ -265,7 +265,7 @@ class ArcadeSessionView(discord.ui.View):
                     ephemeral=True,
                 )
             detail = encounter.options[index]
-            message = f"**ARCHIVE RECORD {index + 1}**\\n{detail}"
+            message = f"**ARCHIVE RECORD {index + 1}**\n{detail}"
         elif self.record_key == "expedition":
             index = self.fracture_selected_index
             if index is None:
@@ -281,9 +281,9 @@ class ArcadeSessionView(discord.ui.View):
                 "CONNECTED" if index in self.fracture_connected else "UNCONNECTED"
             )
             message = (
-                f"**LINK {index + 1} DIAGNOSTIC**\\n"
-                f"Load: {load} / {capacity}\\n"
-                f"Orientation: {angle}° / {metadata['target_angle']}°\\n"
+                f"**LINK {index + 1} DIAGNOSTIC**\n"
+                f"Load: {load} / {capacity}\n"
+                f"Orientation: {angle}° / {metadata['target_angle']}°\n"
                 f"Connection: {status}"
             )
         else:
@@ -327,7 +327,7 @@ class ArcadeSessionView(discord.ui.View):
             )
         options = self.session.current.options
         first, second = (options[index] for index in self.pinned_indices)
-        message = f"**CAUSAL COMPARISON**\\nA. {first}\\nB. {second}"
+        message = f"**CAUSAL COMPARISON**\nA. {first}\nB. {second}"
         await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
 
     async def _submit_selected(self, interaction):
