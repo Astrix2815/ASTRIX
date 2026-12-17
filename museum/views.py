@@ -2673,7 +2673,7 @@ class MuseumView(discord.ui.View):
       embed, files = await asyncio.to_thread(self.build_payload)
       await self._update_gallery(interaction, embed, files)
 
-    async def auto_curate(interaction: discord.Interaction):
+    async def _auto_curate_impl(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
       await defer_interaction(interaction)
@@ -2714,6 +2714,20 @@ class MuseumView(discord.ui.View):
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
       await self._update_gallery(interaction, embed, files)
+
+    async def auto_curate(interaction: discord.Interaction):
+      if not claim_view_interaction(self):
+        if not interaction_is_done(interaction):
+          await _localized_interaction_send(
+              interaction, _view_locale(self),
+              "This action is already being processed. Please wait.",
+              ephemeral=True,
+          )
+        return
+      try:
+        await _auto_curate_impl(interaction)
+      finally:
+        release_view_interaction(self)
 
     async def _toggle_automation_impl(interaction: discord.Interaction, item_id: str):
       if not await self._check_owner(interaction):
