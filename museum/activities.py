@@ -253,12 +253,12 @@ _ACTIVITY_EXTRA_COPY = {
         "vi": "Bất khả thi", "ja": "不可能", "zh-CN": "不可能",
         "hi": "असंभव", "ko": "불가능",
     },
-    "Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP.": {
-        "vi": "Nhập Môn: 50% AP. Thuần Thục: 75% AP. Chuyên Gia, Bậc Thầy, Ác Mộng và Bất Khả Thi: 100% AP. Giới hạn hằng ngày vẫn là 100 AP.",
-        "ja": "入門：AP 50%。熟練：AP 75%。エキスパート、マスター、悪夢、不可能：AP 100%。1日の上限は100 APです。",
-        "zh-CN": "入门：50% AP。熟练：75% AP。专家、大师、噩梦和不可能：100% AP。每日上限仍为100 AP。",
-        "hi": "प्रारंभिक: 50% AP। कुशल: 75% AP। विशेषज्ञ, मास्टर, दुःस्वप्न और असंभव: 100% AP। दैनिक सीमा 100 AP ही रहेगी।",
-        "ko": "입문: AP 50%. 숙련: AP 75%. 전문가, 마스터, 악몽, 불가능: AP 100%. 일일 한도는 100 AP로 유지됩니다.",
+    "Initiate: 50% AP. Adept: 75% AP. Expert: 100% AP. Master: 125% AP. Nightmare: 150% AP. Impossible: 200% AP. Daily cap: 400 AP.": {
+        "vi": "Nhập Môn: 50% AP. Thuần Thục: 75% AP. Chuyên Gia: 100%. Bậc Thầy: 125%. Ác Mộng: 150%. Bất Khả Thi: 200%. Giới hạn ngày: 400 AP.",
+        "ja": "入門：AP 50%。熟練：75%。エキスパート：100%。マスター：125%。悪夢：150%。不可能：200%。1日の上限は400 APです。",
+        "zh-CN": "入门：50% AP。熟练：75%。专家：100%。大师：125%。噩梦：150%。不可能：200%。每日上限：400 AP。",
+        "hi": "प्रारंभिक: 50% AP। कुशल: 75%। विशेषज्ञ: 100%। मास्टर: 125%। दुःस्वप्न: 150%। असंभव: 200%। दैनिक सीमा: 400 AP।",
+        "ko": "입문: AP 50%. 숙련: 75%. 전문가: 100%. 마스터: 125%. 악몽: 150%. 불가능: 200%. 일일 한도: 400 AP.",
     },
     "Enter Answer": {
         "vi": "Nhập đáp án", "ja": "答えを入力", "zh-CN": "输入答案",
@@ -274,7 +274,7 @@ _ACTIVITY_EXTRA_COPY = {
         "zh-CN": "在此输入答案", "hi": "यहाँ अपना उत्तर लिखें",
         "ko": "여기에 정답 입력",
     },
-    "Impossible mode removes multiple-choice hints. Enter the exact answer.": {
+    "Impossible mode disables hints and requires a rigorous written proof on applicable puzzles.": {
         "vi": "Chế độ Bất khả thi loại bỏ toàn bộ gợi ý trắc nghiệm. Hãy tự nhập đáp án chính xác.",
         "ja": "不可能モードでは選択肢のヒントがありません。正確な答えを入力してください。",
         "zh-CN": "不可能模式移除所有选择题提示，请直接输入准确答案。",
@@ -292,7 +292,7 @@ _ACTIVITY_EXTRA_COPY["Choose one of four games, then select one of six difficult
 }
 
 
-_ACTIVITY_EXTRA_COPY["Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP."] = {
+_ACTIVITY_EXTRA_COPY["Initiate: 50% AP. Adept: 75% AP. Expert: 100% AP. Master: 125% AP. Nightmare: 150% AP. Impossible: 200% AP. Daily cap: 400 AP."] = {
     "vi": "Nhập Môn: 50% AP. Thuần Thục: 75% AP. Chuyên Gia, Bậc Thầy, Ác Mộng và Bất Khả Thi: 100% AP. Giới hạn mỗi ngày vẫn là 100 AP.",
     "ja": "入門：APの50%。熟練：75%。エキスパート、マスター、悪夢、不可能：100%。1日の上限は100 APです。",
     "zh-CN": "入门：50% AP。熟练：75%。专家、大师、噩梦和不可能：100% AP。每日上限仍为 100 AP。",
@@ -1483,8 +1483,8 @@ class ActivitiesHub(discord.ui.View):
                         f"{ui_text(self.language, 'Weekly resource budget')}: **{WEEKLY_RESOURCE_AP_CAP - remaining}/{WEEKLY_RESOURCE_AP_CAP} AP used**\n\n"
                         + ui_text(self.language, "Coins — 10 AP → 100 Coins (2,000 Coins/week)") + "\n"
                         + ui_text(self.language, "Target Fragment — 60 AP each (2/week)") + "\n"
-                        + ui_text(self.language, "Astral Shard — 80 AP (1/week)") + "\n"
-                        + ui_text(self.language, "Rough Geode — 70 AP (1/week)") + "\n"
+                        + ui_text(self.language, "Astral Shard — 80 AP (2/week)") + "\n"
+                        + ui_text(self.language, "Rough Geode — 70 AP (3/week)") + "\n"
                          + ui_text(self.language, "Astral Geode — 180 AP (2/week)") + "\n"
                         + ui_text(self.language, "Mythic Fragment — 250 AP (1/week)") + "\n\n"
                         + ui_text(self.language, "Examples: a arcade exchange coins 5 · a arcade exchange fragments 1 Kafka")
@@ -1514,7 +1514,7 @@ class ActivitiesHub(discord.ui.View):
                         else ui_text(self.language, "LOCKED")
                     )
                     lines.append(
-                        f"• **{milestone['points']} AP** — {ui_text(self.language, milestone['value'])} · {status}"
+                        f"• **{milestone['points']} Season Score** — {ui_text(self.language, milestone['value'])} · {status}"
                     )
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ ASTRAL ARCADE SEASON"),
@@ -3347,7 +3347,7 @@ class AstralActivities(commands.Cog):
             "difficulty", "SELECT", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
             detail,
-            _activity_text(language, "Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP."),
+            _activity_text(language, "Initiate: 50% AP. Adept: 75% AP. Expert: 100% AP. Master: 125% AP. Nightmare: 150% AP. Impossible: 200% AP. Daily cap: 400 AP."),
             [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
         )
         if visual is not None:
@@ -4136,7 +4136,7 @@ class AstralActivities(commands.Cog):
             if not rewards:
                 return await ctx.send(ui_text(language, "No new seasonal rewards are ready to claim."))
             await self._sync_roles_for_user(ctx.author.id)
-            lines = [f"• {ui_text(language, item['value'])} — {item['points']} {ui_text(language, 'AP milestone')} ({item.get('season', 'Season')})" for item in rewards]
+            lines = [f"• {ui_text(language, item['value'])} — {item['points']} {ui_text(language, 'Season Score milestone')} ({item.get('season', 'Season')})" for item in rewards]
             return await ctx.send(_tr(language, "Season rewards claimed for {season}:\n{rewards}", season=season_id, rewards="\n".join(lines)))
         claimed = set(season.get("claimed") or [])
         lines = []
