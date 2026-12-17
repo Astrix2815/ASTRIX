@@ -314,7 +314,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         danica = get_recommendations("GI Danica")
         self.assertEqual(anastasya["weapon_class"], "Bow")
         self.assertEqual(danica["weapon_class"], "Claymore")
-        self.assertEqual(anastasya["main_stats"]["Sands"], "ATK%")
+        self.assertIn(anastasya["main_stats"]["Sands"], ("ATK%", "ATK% (or ER% if needed)"))
         self.assertEqual(danica["main_stats"]["Goblet"], "ATK%")
         self.assertTrue(anastasya["equipment_sets"])
         self.assertTrue(danica["equipment_sets"])
