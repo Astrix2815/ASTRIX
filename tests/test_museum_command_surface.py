@@ -124,6 +124,32 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
                 f"SectionedTeamView.{method} must reject overlapping state mutations",
             )
 
+    def test_interaction_acknowledgement_checks_are_centralized(self):
+        paths = (
+            "bot.py",
+            "museum/views.py",
+            "museum/activities.py",
+            "museum/cog.py",
+            "museum/phone_mode.py",
+            "museum/build_view.py",
+            "museum/timezone_view.py",
+            "museum/community.py",
+            "museum/community_reports.py",
+            "museum/extra_cog.py",
+        )
+        for relative_path in paths:
+            source = (ROOT / relative_path).read_text(encoding="utf-8")
+            self.assertNotIn(
+                "response.is_done()",
+                source,
+                f"{relative_path} should use the safe shared acknowledgement check",
+            )
+            self.assertNotIn(
+                ".response.defer(",
+                source,
+                f"{relative_path} should use the shared defer helper for raw interactions",
+            )
+
     def test_pull_transactions_are_single_flight_guarded(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         pull_view = source.split("class PullBannerView", 1)[1].split(
