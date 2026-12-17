@@ -33,6 +33,9 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
         self.assertEqual(sum(type(item).__name__ == "Select" for item in hub.children), 1)
         self.assertEqual(sum(type(item).__name__ == "Button" for item in hub.children), 4)
         self.assertEqual([item.row for item in hub.children if type(item).__name__ == "Button"], [0, 0, 0, 0])
+        # Every hub button must use a real Unicode emoji accepted by Discord, not decorative glyphs.
+        self.assertEqual([str(item.emoji) for item in hub.children if type(item).__name__ == "Button"],
+                         ["✨", "🧭", "🔐", "⚔️"])
         for view in (difficulty, game, raid):
             with self.subTest(view=type(view).__name__):
                 self.assertEqual(sum(type(item).__name__ == "Select" for item in view.children), 1)
