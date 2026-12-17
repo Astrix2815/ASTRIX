@@ -4093,6 +4093,28 @@ class AstralActivities(commands.Cog):
         if game is None:
             return await ctx.send("The Museum systems are still loading. Please try again.")
         language = await self._language(ctx.author.id)
+        if str(action).strip().lower() == "top":
+            data = await asyncio.to_thread(game._load_saves)
+            season_id = season_for_week(_week())
+            rows = []
+            for uid, player in data.items():
+                if str(uid).startswith("_") or not isinstance(player, dict):
+                    continue
+                season_record = player.get("astral_activity_season")
+                if isinstance(season_record, dict) and season_record.get("season") == season_id:
+                    score = max(0, int(season_record.get("points", 0) or 0))
+                    if score:
+                        rows.append((score, str(uid)))
+            rows.sort(reverse=True)
+            lines = [f"**{rank}.** <@{uid}> — **{score:,} Season Score**"
+                     for rank, (score, uid) in enumerate(rows[:10], 1)]
+            embed = discord.Embed(
+                title=ui_text(language, "✦ ASTRAL ARCADE · SEASON RANKING"),
+                description=(f"**{season_id}**\\n\\n" + "\\n".join(lines)
+                             if lines else f"**{season_id}**\\n\\nNo ranked runs yet."),
+                color=discord.Color.from_rgb(35, 29, 69),
+            )
+            return await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
         async with game._user_lock(ctx.author.id):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(ctx.author.id), data)
@@ -4122,7 +4144,7 @@ class AstralActivities(commands.Cog):
             lines.append(f"• **{milestone['points']} AP** — {ui_text(language, milestone['value'])} ({ui_text(language, milestone['kind'])}) · {status}")
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL ARCADE SEASON"),
-            description=_tr(language, "Season {season} · Earned {points} AP this season.\n\n{rewards}\n\nUse a arcade season claim to collect reached milestones.", season=season_id, points=points, rewards="\n".join(lines)),
+            description=_tr(language, "Season {season} · Season Score: {points} · AP earned: {ap_earned}.\n\n{rewards}\n\nUse a arcade season claim to collect reached milestones.", season=season_id, points=points, ap_earned=int(season.get("ap_earned", 0) or 0), rewards="\n".join(lines)),
             color=discord.Color.from_rgb(35, 29, 69),
         )
         await ctx.send(embed=embed)
