@@ -349,12 +349,12 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
     if action == "skill" and int(current.get("energy", 0)) < 1:
         raise ValueError("Not enough skill energy")
     intent = encounter.metadata["intents"][turn]
-    bonus = 0
+    bonus = 8 if current.get("coordinate_bonus") else 0
     line = f"Turn {turn + 1}: {action.upper()} against {intent}."
     if intent == "CHARGE":
         if action == "defend":
-            current["boss_hp"] -= 18
-            current["log"].append(line + " Guard absorbed the charge and countered for 18.")
+            current["boss_hp"] -= 18 + bonus
+            current["log"].append(line + f" Guard absorbed the charge and countered for {18 + bonus}.")
         else:
             current["player_hp"] -= 25
             current["log"].append(line + " Party integrity -25.")
