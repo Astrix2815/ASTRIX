@@ -2714,7 +2714,12 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     }
     left_label,right_label=game_headings.get(game_key,("MISSION / CHALLENGE","INTELLIGENCE"))
     panel(prompt_box,left_label,"",accent,21 if phone_mode else 19,16)
-    art_path = _arcade_art_path(game_key, phone_mode, "active")
+    art_state = "active"
+    if game_key == "raid" and re.search(r"(phase\s*(?:ii|2|three|3)|overdrive|phase transition)", str(prompt), re.I):
+        art_state = "phase"
+    elif game_key == "expedition" and re.search(r"(failure|overload|critical node|recovery)", str(prompt), re.I):
+        art_state = "failure"
+    art_path = _arcade_art_path(game_key, phone_mode, art_state)
     if phone_mode:
         _paste_arcade_art(image, art_path,
                           (prompt_box[0] + 14, prompt_box[1] + 48, prompt_box[2] - 14, prompt_box[1] + 226),

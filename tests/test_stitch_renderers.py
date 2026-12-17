@@ -18,6 +18,29 @@ def _image_bytes(image):
 
 
 class StitchRendererTests(unittest.TestCase):
+    def test_arcade_stitch_artwork_is_wired_for_pc_and_phone(self):
+        from museum import stitch_renderers as R
+        for key in ("memory", "expedition", "cipher", "raid"):
+            for phone in (False, True):
+                path = R._arcade_art_path(key, phone)
+                self.assertTrue(path, f"missing {key} artwork for phone={phone}")
+                self.assertTrue(os.path.isfile(path), path)
+        for key in ("memory", "expedition", "cipher", "raid"):
+            for phone in (False, True):
+                image = R.render_activity_banner(
+                    key, title=f"{key} test", prompt="A live encounter prompt",
+                    detail="Validated encounter state", phone_mode=phone,
+                )
+                self.assertEqual(image.size, (460, 960) if phone else (1200, 770))
+        hub = R.render_activity_banner("hub", title="ASTRAL ARCADE", phone_mode=False)
+        self.assertEqual(hub.size, (1200, 770))
+        result = R.render_activity_banner(
+            "results_memory", title="Challenge Cleared", prompt="Result explanation",
+            detail="Session rewards", phone_mode=False,
+        )
+        self.assertEqual(result.size, (1200, 770))
+
+
     def test_profile_frame_and_badge_are_contained_in_avatar_slot(self):
         from PIL import ImageDraw
         from museum import stitch_renderers as R
