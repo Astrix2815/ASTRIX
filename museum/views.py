@@ -945,12 +945,18 @@ class PullBannerView(AstrixView):
       currency: str = "coins",
       title: str = "✨ Astral Pull Showcase",
       description: str = "",
+      phone_mode: bool | None = None,
+      language: str | None = None,
       **kwargs,
   ):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
-    self.language = _saved_locale(cog, self.uid) if cog is not None else "en"
+    self.language = (
+        normalize_language(language)
+        if language is not None
+        else (_saved_locale(cog, self.uid) if cog is not None else "en")
+    )
     raw_results = (
         results
         if results is not None
@@ -969,7 +975,11 @@ class PullBannerView(AstrixView):
     self.game_filter = "All"
     self.tier_filter = "All"
     self.page = 0
-    self.phone_mode = _saved_phone_mode(cog, self.uid)
+    self.phone_mode = (
+        bool(phone_mode)
+        if phone_mode is not None
+        else _saved_phone_mode(cog, self.uid)
+    )
     self.per_page = 1 if self.phone_mode else 4
     self.cursor = 0
     # Phone Mode opens each result directly, so no extra item-picker row is needed.
