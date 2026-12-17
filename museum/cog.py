@@ -3223,7 +3223,7 @@ class MuseumGame(commands.Cog):
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    if player.get("phone_mode"):
+    if is_phone_mode(player):
       overview = PhoneOverviewView(
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
@@ -3591,7 +3591,7 @@ class MuseumGame(commands.Cog):
           confirm_view = MuseumUpgradeConfirmView(
               self, ctx.author.id, player.get("language", "en"),
               target_level=target_level, expected_level=level,
-              phone_mode=bool(player.get("phone_mode")),
+              phone_mode=is_phone_mode(player),
           )
           return await send_upgrade_confirmation(embed, confirm_view)
 
@@ -3687,7 +3687,7 @@ class MuseumGame(commands.Cog):
             active_fragments.items(), key=lambda x: x[1], reverse=True
         )[:15]
     ]
-    if player.get("phone_mode"):
+    if is_phone_mode(player):
       from museum.views import RestorationProgressView
 
       fragments = {
@@ -3946,7 +3946,7 @@ class MuseumGame(commands.Cog):
     )
     if res.get("error"):
       player = res.get("player") or {}
-      if player.get("phone_mode"):
+      if is_phone_mode(player):
         return await self._send_localized(ctx, str(res["error"]))
       view = PullBannerView(
           self,
@@ -4156,7 +4156,7 @@ class MuseumGame(commands.Cog):
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
 
-    if bool(player.get("phone_mode")):
+    if is_phone_mode(player):
       # Phone Mode: show one artwork-first result at a time to avoid long scrolling.
       summary_parts = []
       if shards_gained > 0:
@@ -4280,7 +4280,7 @@ class MuseumGame(commands.Cog):
             f"{mark} **{milestone['need']} entries** — "
             f"{milestone['coins']:,} Coins{shard_reward}"
         )
-      if player.get("phone_mode"):
+      if is_phone_mode(player):
         phone_entries = list(lines)
         if rewards:
           phone_entries.insert(0, "Rewards claimed: " + ", ".join(
@@ -4334,7 +4334,7 @@ class MuseumGame(commands.Cog):
         await self._save_data(data)
     view = AchievementsView(
         ctx.author.id, player["achievements"], player.get("equipped_title"),
-        phone_mode=bool(player.get("phone_mode")),
+        phone_mode=is_phone_mode(player),
     )
     await self._send_localized(ctx, embed=view.build_embed(), view=view)
 
@@ -4405,7 +4405,7 @@ class MuseumGame(commands.Cog):
         for i, (uid, coins, rels) in enumerate(rows[:10], start=1)
     ]
     player = self._get_player(str(ctx.author.id), data)
-    if player.get("phone_mode"):
+    if is_phone_mode(player):
       phone_lines = [
           f"#{index} — <@{uid}> — {relics} relics — {coins:,} Coins"
           for index, (uid, coins, relics) in enumerate(rows[:10], start=1)
