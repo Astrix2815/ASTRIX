@@ -484,6 +484,39 @@ class ResponsiveSecondaryScreenTests(unittest.TestCase):
 
     self.assertTrue(view.phone_mode)
 
+  def test_profile_phone_mode_uses_one_complete_navigation_select(self):
+    from types import SimpleNamespace
+    from museum.views import CuratorProfileView
+
+    phone = CuratorProfileView(
+        None, 123, SimpleNamespace(display_name="Tester"),
+        discord.Embed(), [], {"phone_mode": True, "language": "en"},
+    )
+    phone_selects = [
+        item for item in phone.children
+        if isinstance(item, discord.ui.Select)
+    ]
+    self.assertEqual(len(phone_selects), 1)
+    self.assertEqual(phone_selects[0].max_values, 1)
+    phone_values = [option.value for option in phone_selects[0].options]
+    self.assertEqual(len(phone_values), len(set(phone_values)))
+    self.assertEqual(
+        set(phone_values),
+        {"overview", "team", "resources", "progression", "buffs", "stats", "collection", "achievements"},
+    )
+
+    desktop = CuratorProfileView(
+        None, 123, SimpleNamespace(display_name="Tester"),
+        discord.Embed(), [], {"phone_mode": False, "language": "en"},
+    )
+    desktop_selects = [
+        item for item in desktop.children
+        if isinstance(item, discord.ui.Select)
+    ]
+    self.assertEqual(len(desktop_selects), 2)
+    self.assertEqual(desktop_selects[0].max_values, 1)
+    self.assertEqual(desktop_selects[1].max_values, len(desktop.DETAIL_OPTIONS))
+
   def test_achievements_phone_layout_uses_compact_page_size(self):
     desktop = AchievementsView(123, [], None)
     phone = AchievementsView(123, [], None, phone_mode=True)
