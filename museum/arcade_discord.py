@@ -196,21 +196,17 @@ class ArcadeSessionView(discord.ui.View):
         elif self.record_key == "raid":
             self._add_button("Scout", self._raid_scout, row=0)
             self._add_button("Target", self._raid_target, row=0)
-            self._add_button("Attack", self._raid_choose_action, row=1)
-            self._add_button("Defend", self._raid_choose_action, row=1)
-            self._add_button("Skill", self._raid_choose_action, row=1)
-            self._add_button("Interrupt", self._raid_choose_action, row=2)
-            self._add_button("Coordinate", self._raid_choose_action, row=2)
+            self._add_button("Attack", self._raid_action_callback("attack"), row=1)
+            self._add_button("Defend", self._raid_action_callback("defend"), row=1)
+            self._add_button("Skill", self._raid_action_callback("skill"), row=1)
+            self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
+            self._add_button("Coordinate", self._raid_action_callback("coordinate"), row=2)
             self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
                              disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
-        if self.record_key not in {"memory", "expedition"}:
-            self._add_button("Hint", self._show_hint, row=1)
-            self._add_button("Rules", self._show_rules, row=1)
-            self._add_button("Back to Hub", self._back_to_hub, row=1)
-        else:
-            self._add_button("Hint", self._show_hint, row=3)
-            self._add_button("Rules", self._show_rules, row=3)
-            self._add_button("Back to Hub", self._back_to_hub, row=3)
+        utility_row = 3 if self.record_key in {"memory", "expedition", "raid"} else 2
+        self._add_button("Hint", self._show_hint, row=utility_row)
+        self._add_button("Rules", self._show_rules, row=utility_row)
+        self._add_button("Back to Hub", self._back_to_hub, row=utility_row)
         localize_view(self, self.language)
 
     def _add_button(self, label, callback, *, row, disabled=False, style=discord.ButtonStyle.secondary):
@@ -475,6 +471,94 @@ class ArcadeSessionView(discord.ui.View):
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
         await self._refresh(interaction, "CHECKSUM VERIFIED")
+
+    async def _raid_scout(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        intent = self.session.current.metadata["intents"][min(self.raid_turn, 2)]
+        await interaction.response.send_message(
+            f"**WARDEN TELEGRAPH · TURN {self.raid_turn + 1}**\n"
+            f"Next intent: **{intent}**\n"
+            "CHARGE → Defend · CHANNEL → Interrupt or Skill · GUARD → Attack",
+            ephemeral=True,
+        )
+
+    async def _raid_target(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        self.raid_targeted = True
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "WARDEN CORE TARGETED")
+
+    def _raid_action_callback(self, action):
+        async def callback(interaction):
+            if not await self._authorized(interaction):
+                return
+            self.raid_action = action
+            await defer_interaction(interaction, update_source=True)
+            self._build_controls()
+            await self._refresh(interaction, f"TACTICAL ORDER: {action.upper()}")
+        return callback
+
+    async def _raid_confirm_turn(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.raid_action is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Choose a tactical action first."), ephemeral=True,
+            )
+        encounter = self.session.current
+        intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
+        action = self.raid_action
+        if action == "attack" and not self.raid_targeted:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select Target before attacking."), ephemeral=True,
+            )
+        if action == "skill" and self.raid_energy < 1:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Not enough skill energy."), ephemeral=True,
+            )
+        self.session.action_count += 1
+        if intent == "CHARGE":
+            if action == "defend":
+                self.raid_log.append("Guard absorbed the Warden's charge.")
+            else:
+                self.raid_player_hp -= 25
+                self.raid_log.append("Charge landed. Party integrity -25.")
+        elif intent == "CHANNEL":
+            if action == "interrupt":
+                self.raid_boss_hp -= 28
+                self.raid_log.append("Channel interrupted. Warden integrity -28.")
+            elif action == "skill":
+                self.raid_energy -= 1
+                self.raid_boss_hp -= 38
+                self.raid_log.append("Skill ruptured the channel. Warden integrity -38.")
+            else:
+                self.raid_player_hp -= 30
+                self.raid_log.append("Channel resolved. Party integrity -30.")
+        else:
+            if action == "attack":
+                self.raid_boss_hp -= 34 + (8 if self.raid_coordinate_bonus else 0)
+                self.raid_log.append("Core exposed. Warden integrity reduced.")
+            elif action == "skill":
+                self.raid_energy -= 1
+                self.raid_boss_hp -= 18
+                self.raid_log.append("Skill pierced the guard. Warden integrity -18.")
+            else:
+                self.raid_log.append("Warden recovered. No damage dealt.")
+        self.raid_coordinate_bonus = action == "coordinate"
+        self.raid_turn += 1
+        self.raid_action = None
+        self.raid_targeted = False
+        won = self.raid_boss_hp <= 0 and self.raid_player_hp > 0
+        lost = self.raid_player_hp <= 0 or (self.raid_turn >= 3 and not won)
+        if won or lost:
+            await self.submit_answer(interaction, "TACTICAL VICTORY" if won else "TACTICAL FAILURE")
+            return
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, f"WARDEN PHASE · TURN {self.raid_turn + 1}")
 
     def _snapshot_fracture(self):
         self.fracture_history.append({
