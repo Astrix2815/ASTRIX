@@ -371,34 +371,46 @@ def _memory_options(answer, mode, symbols, count=5):
 _CIPHER_ADVANCED_COPY = {
     "en": {
         "affine": "A=0, B=1, ... Z=25. A cipher transforms each letter with E(x)=(a×x+b) mod 26. Given a={a}, b={b}, decode: {encoded}.",
+        "affine_explanation": "Use the modular inverse of {a} to reverse the mapping, then remove offset {b}. The plaintext is {answer}.",
         "modular": "A signal passes through two locked gates in order: y=(a×x+b) mod {m}, then z=(c×y+d) mod {m}. The final signal is {z}. Recover the original x.",
+        "modular_explanation": "Reverse the second gate first, then the first. The original signal is {answer}.",
     },
     "vi": {
         "affine": "Quy ước A=0, B=1, ... Z=25. Mật mã biến đổi từng chữ bằng E(x)=(a×x+b) mod 26. Với a={a}, b={b}, hãy giải mã: {encoded}.",
+        "affine_explanation": "Dùng nghịch đảo modulo của {a} để đảo phép biến đổi, sau đó bỏ độ lệch {b}. Bản rõ là {answer}.",
         "modular": "Tín hiệu đi qua hai cổng theo thứ tự: y=(a×x+b) mod {m}, sau đó z=(c×y+d) mod {m}. Tín hiệu cuối là {z}. Hãy tìm x ban đầu.",
+        "modular_explanation": "Đảo ngược cổng thứ hai trước, rồi đến cổng thứ nhất. Tín hiệu ban đầu là {answer}.",
     },
     "ja": {
         "affine": "A=0, B=1, ... Z=25 とする。暗号は E(x)=(a×x+b) mod 26 で各文字を変換する。a={a}, b={b} のとき、{encoded} を解読せよ。",
+        "affine_explanation": "{a} のモジュラ逆数で変換を戻し、オフセット {b} を取り除く。平文は {answer}。",
         "modular": "信号は2つのゲートを順に通る：y=(a×x+b) mod {m}、次に z=(c×y+d) mod {m}。最終信号は {z}。元の x を求めよ。",
+        "modular_explanation": "まず2番目のゲートを逆変換し、次に1番目を逆変換する。元の信号は {answer}。",
     },
     "zh-CN": {
         "affine": "设 A=0、B=1……Z=25。密码按 E(x)=(a×x+b) mod 26 转换每个字母。已知 a={a}、b={b}，解码：{encoded}。",
+        "affine_explanation": "使用 {a} 的模逆元撤销变换，再去除偏移量 {b}。明文为 {answer}。",
         "modular": "信号依次通过两道闸门：y=(a×x+b) mod {m}，然后 z=(c×y+d) mod {m}。最终信号为 {z}。求原始 x。",
+        "modular_explanation": "先逆转第二道闸门，再逆转第一道。原始信号为 {answer}。",
     },
     "hi": {
         "affine": "A=0, B=1, ... Z=25 मानें। सिफर हर अक्षर को E(x)=(a×x+b) mod 26 से बदलता है। a={a}, b={b} होने पर {encoded} को डिकोड करें।",
+        "affine_explanation": "परिवर्तन को उलटने के लिए {a} का मॉड्यूलर व्युत्क्रम लें, फिर {b} ऑफ़सेट हटाएँ। मूल पाठ {answer} है।",
         "modular": "संकेत क्रम से दो द्वारों से गुजरता है: y=(a×x+b) mod {m}, फिर z=(c×y+d) mod {m}। अंतिम संकेत {z} है। मूल x ज्ञात करें।",
+        "modular_explanation": "पहले दूसरे द्वार को उलटें, फिर पहले को। मूल संकेत {answer} है।",
     },
     "ko": {
         "affine": "A=0, B=1, ... Z=25로 둔다. 암호는 각 문자를 E(x)=(a×x+b) mod 26으로 변환한다. a={a}, b={b}일 때 {encoded}를 해독하라.",
+        "affine_explanation": "{a}의 모듈러 역원으로 변환을 되돌린 뒤 오프셋 {b}를 제거한다. 평문은 {answer}이다.",
         "modular": "신호는 두 관문을 순서대로 통과한다: y=(a×x+b) mod {m}, 다음 z=(c×y+d) mod {m}. 최종 신호는 {z}이다. 원래 x를 구하라.",
+        "modular_explanation": "두 번째 관문을 먼저 역연산한 뒤 첫 번째 관문을 역연산한다. 원래 신호는 {answer}이다.",
     },
 }
 
 
 def _generate_cipher_challenge_raw(language, difficulty=None):
     """Generate a cipher puzzle whose numeric complexity follows the selected tier."""
-    tier_name = str(difficulty or "medium").lower()
+    tier_name = str(difficulty or random.choice(("easy", "medium", "hard"))).lower()
     mode_pools = {
         "easy": ("equation", "sequence", "binary", "caesar"),
         "medium": ("equation", "sequence", "binary", "caesar", "affine"),
@@ -450,7 +462,7 @@ def _generate_cipher_challenge_raw(language, difficulty=None):
         options = [answer, answer + step, max(1, answer - step), answer + step * 2, answer + 1]
     elif mode == "affine":
         alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        multipliers = (1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25)
+        multipliers = (3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25)
         a = random.choice(multipliers)
         b = random.randint(1, 25)
         words = ("ORBIT", "NOVA", "COMET", "ASTRA", "LUNAR", "ECHOES", "QUASAR")
@@ -460,8 +472,7 @@ def _generate_cipher_challenge_raw(language, difficulty=None):
         template = _CIPHER_ADVANCED_COPY.get(locale, _CIPHER_ADVANCED_COPY["en"])["affine"]
         prompt = template.format(a=a, b=b, encoded=encoded)
         answer = word
-        explanation = _tr(
-            language, "The inverse mapping recovers {answer}; each letter is transformed with multiplier {a} and offset {b}.",
+        explanation = _CIPHER_ADVANCED_COPY.get(locale, _CIPHER_ADVANCED_COPY["en"])["affine_explanation"].format(
             answer=answer, a=a, b=b,
         )
         options = [answer]
@@ -484,8 +495,7 @@ def _generate_cipher_challenge_raw(language, difficulty=None):
         locale = normalize_language(language)
         template = _CIPHER_ADVANCED_COPY.get(locale, _CIPHER_ADVANCED_COPY["en"])["modular"]
         prompt = template.format(a=a, b=b, c=c, d=d, m=modulus, z=final_signal)
-        explanation = _tr(
-            language, "Reverse the second gate, then the first: the original signal is {answer}.",
+        explanation = _CIPHER_ADVANCED_COPY.get(locale, _CIPHER_ADVANCED_COPY["en"])["modular_explanation"].format(
             answer=answer,
         )
         options = list(dict.fromkeys(
