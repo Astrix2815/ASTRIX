@@ -1,0 +1,94 @@
+"""Shared interaction policies for ASTRIX Discord views.
+
+Keep this module dependency-light so command cogs and view modules can adopt
+one consistent mode, row-planning, acknowledgement, and single-flight policy.
+"""
+from __future__ import annotations
+
+
+def resolve_phone_mode(cog=None, user_id=None, *, player=None) -> bool:
+    """Resolve only the user's saved preference; never infer the Discord client."""
+    if isinstance(player, dict) and "phone_mode" in player:
+        value = player.get("phone_mode")
+        if isinstance(value, str):
+            return value.strip().casefold() in {"1", "true", "yes", "on", "phone"}
+        return bool(value)
+    if cog is None or user_id is None:
+        return False
+    try:
+        from museum.phone_mode import get_saved_phone_mode
+        return bool(get_saved_phone_mode(cog, user_id))
+    except Exception as exc:
+        # A failed preference read must be visible in logs instead of silently
+        # making every affected screen look like a deliberate PC selection.
+        print(
+            f"[ASTRIX UI] phone_mode lookup failed for user={user_id}: "
+            f"{type(exc).__name__}: {exc}",
+            flush=True,
+        )
+        return False
+
+
+def plan_action_rows(actions, *, phone_mode: bool, max_rows: int = 5):
+    """Pack action identifiers into Discord-safe rows and pages.
+
+    Phone mode deliberately uses one action per row. PC mode uses four,
+    leaving room for a fifth control such as Back/Close where appropriate.
+    The return value is a list of pages, each containing rows of actions.
+    """
+    if max_rows < 1 or max_rows > 5:
+        raise ValueError("Discord messages support between 1 and 5 action rows")
+    capacity = 1 if phone_mode else 4
+    rows = []
+    current = []
+    for action in actions:
+        current.append(action)
+        if len(current) == capacity:
+            rows.append(current)
+            current = []
+    if current:
+        rows.append(current)
+    return [
+        rows[index:index + max_rows]
+        for index in range(0, len(rows), max_rows)
+    ] or [[]]
+
+
+def disable_view(view) -> int:
+    """Disable every interactive child and return the number changed."""
+    changed = 0
+    for item in getattr(view, "children", ()):
+        if hasattr(item, "disabled") and not item.disabled:
+            item.disabled = True
+            changed += 1
+    return changed
+
+
+def claim_view_interaction(view) -> bool:
+    """Atomically claim a view callback before its first await.
+
+    Discord callbacks run on one event loop. Setting the flag synchronously
+    prevents a second callback from entering while the first is doing I/O.
+    """
+    if getattr(view, "_astrix_interaction_processing", False):
+        return False
+    view._astrix_interaction_processing = True
+    return True
+
+
+def release_view_interaction(view) -> None:
+    """Release a previously claimed callback after completion or failure."""
+    view._astrix_interaction_processing = False
+
+
+async def defer_interaction(interaction, *, ephemeral: bool = False,
+                            update_source: bool = False) -> bool:
+    """Acknowledge a component interaction once, before slow work begins."""
+    response = interaction.response
+    if response.is_done():
+        return False
+    if update_source:
+        await response.defer(thinking=False)
+    else:
+        await response.defer(ephemeral=ephemeral, thinking=not ephemeral)
+    return True
