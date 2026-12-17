@@ -1234,8 +1234,7 @@ class MuseumGame(commands.Cog):
     # into compact layouts after an upgrade. Phone Mode is opt-in explicitly.
     p.pop("accessible_mode", None)
     if not p.get("phone_mode_choice_v1"):
-      p["phone_mode"] = False
-      p["phone_mode_choice_v1"] = True
+      set_phone_mode(p, False)
     else:
       p.setdefault("phone_mode", False)
     p["language"] = normalize_language(p.get("language"))
