@@ -379,6 +379,7 @@ class PhoneModeNavigationTests(unittest.TestCase):
         )[0]
         self.assertIn("await ctx.defer()", command)
         self.assertIn("player[\"phone_mode\"] = False", command)
+        self.assertIn('player["phone_mode_choice_v1"] = True', command)
         self.assertIn("MuseumHubView(self, ctx.author.id, ctx.author.display_name)", command)
         self.assertIn("embed=hub.build_home_embed(player), view=hub", command)
 
@@ -503,6 +504,9 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         )[0]
         self.assertIn('p.pop("accessible_mode", None)', player_init)
         self.assertIn('p.setdefault("phone_mode", False)', player_init)
+        self.assertIn('if not p.get("phone_mode_choice_v1"):', player_init)
+        self.assertIn('p["phone_mode"] = False', player_init)
+        self.assertIn('p["phone_mode_choice_v1"] = True', player_init)
         self.assertNotIn(
             'p.setdefault("phone_mode", bool(p.pop("accessible_mode", False)))',
             player_init,
