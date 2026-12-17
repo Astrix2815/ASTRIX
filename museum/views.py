@@ -1740,12 +1740,13 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
 class MuseumUpgradeConfirmView(discord.ui.View):
   """Private, owner-only confirmation for a single Museum level purchase."""
 
-  def __init__(self, cog, user_id: int, language: str, parent_view=None):
+  def __init__(self, cog, user_id: int, language: str, parent_view=None, target_level: int | None = None):
     super().__init__(timeout=300)
     self.cog = cog
     self.uid = str(user_id)
     self.language = normalize_language(language)
     self.parent_view = parent_view
+    self.target_level = target_level
     self.confirmed = False
 
   async def interaction_check(self, interaction: discord.Interaction) -> bool:
@@ -1774,20 +1775,21 @@ class MuseumUpgradeConfirmView(discord.ui.View):
       data = self.cog._load_saves()
       player = self.cog._get_player(self.uid, data)
       level = int(player.get("museum_lv", 1) or 1)
+      target_level = min(100, max(level + 1, int(self.target_level or (level + 1))))
       if level >= 100:
         error = "Your Museum has already reached the maximum level."
       else:
-        cost = level * 1000
+        cost = sum(range(level, target_level)) * 1000
         balance = int(player.get("coins", 0) or 0)
         if balance < cost:
           error = f"Insufficient Coins. You need {cost:,}, but have {balance:,}."
         else:
           player["coins"] = balance - cost
-          player["museum_lv"] = level + 1
+          player["museum_lv"] = target_level
           if hasattr(self.cog, "_auto_curate_displays"):
             self.cog._auto_curate_displays(player)
           await self.cog._save_data(data)
-          result_level = level + 1
+          result_level = target_level
     for child in self.children:
       child.disabled = True
     if error:
