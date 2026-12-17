@@ -226,6 +226,25 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertEqual(len(arrows), 2)
         self.assertTrue(all(item.label is None for item in arrows))
         self.assertTrue(all(item._astrix_icon_only for item in arrows))
+    def test_build_navigation_callbacks_are_serialized_per_view(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "build_view.py").read_text(
+            encoding="utf-8"
+        )
+        for assignment in (
+            "tab_select.callback = single_flight_callback(self, select_phone_tab)",
+            "button.callback = single_flight_callback(self, select_tab)",
+            "back.callback = single_flight_callback(self, go_back)",
+            "nxt.callback = single_flight_callback(self, go_next)",
+            "game_select.callback = single_flight_callback(self, choose_game)",
+            "character_select.callback = single_flight_callback(self, choose_character)",
+            "clear_button.callback = single_flight_callback(self, clear_search)",
+        ):
+            with self.subTest(assignment=assignment):
+                self.assertIn(assignment, source)
+        self.assertIn("from museum.ui_policy import disable_view, defer_interaction, single_flight_callback", source)
+
     def test_build_character_picker_uses_icon_only_page_arrows(self):
         import discord
         from museum.build_view import BuildCharacterPickerView

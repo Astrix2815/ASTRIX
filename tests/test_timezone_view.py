@@ -1,10 +1,13 @@
 import unittest
 from zoneinfo import ZoneInfo
 
-from museum.timezone_view import TIMEZONE_CHOICES
+from museum.timezone_view import TIMEZONE_CHOICES, TimezoneSelectView
 
 
 class TimezonePickerTests(unittest.TestCase):
+    def test_timezone_selection_is_serialized(self):
+        self.assertTrue(hasattr(TimezoneSelectView._select_timezone, "__wrapped__"))
+
     def test_picker_contains_24_unique_valid_iana_zones(self):
         self.assertEqual(len(TIMEZONE_CHOICES), 24)
         self.assertEqual(len(set(TIMEZONE_CHOICES)), 24)

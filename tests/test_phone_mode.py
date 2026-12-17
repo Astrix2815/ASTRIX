@@ -86,6 +86,15 @@ class PhonePagerTests(unittest.TestCase):
                     "Showing 9-16/40",
                 )
 
+    def test_phone_pager_state_callbacks_are_single_flight(self):
+        from museum.phone_mode import PhoneTextPager
+
+        for callback_name in ("previous_page", "next_page", "toggle_details"):
+            with self.subTest(callback=callback_name):
+                callback = getattr(PhoneTextPager, callback_name)
+                self.assertTrue(hasattr(callback, "__wrapped__"))
+
+
     def test_default_phone_page_size_is_compact(self):
         pager = PhoneTextPager(
             requester_id=123,

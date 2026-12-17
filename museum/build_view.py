@@ -14,7 +14,7 @@ from museum.resonance import get_recommendations
 from museum.i18n import normalize_language, ui_text, localize_modal, localize_view
 from museum.build_i18n import build_text
 from museum.phone_mode import is_phone_mode
-from museum.ui_policy import disable_view, defer_interaction
+from museum.ui_policy import disable_view, defer_interaction, single_flight_callback
 
 
 async def _disable_build_view_on_timeout(view):
@@ -311,7 +311,7 @@ class BuildGuideView(AstrixView):
                 self.tab = max(0, min(3, int(interaction.data.get("values", ["0"])[0])))
                 self._rebuild()
                 await self._refresh(interaction)
-            tab_select.callback = select_phone_tab
+            tab_select.callback = single_flight_callback(self, select_phone_tab)
             self.add_item(tab_select)
         else:
             for idx, label in enumerate(labels):
@@ -326,7 +326,7 @@ class BuildGuideView(AstrixView):
                     self.tab = selected
                     self._rebuild()
                     await self._refresh(interaction)
-                button.callback = select_tab
+                button.callback = single_flight_callback(self, select_tab)
                 self.add_item(button)
         if self.archive_mode == "build":
             # Page arrows are self-explanatory; keep the visible controls compact.
@@ -355,9 +355,9 @@ class BuildGuideView(AstrixView):
                     picker.message = await interaction.original_response()
                 except (discord.HTTPException, AttributeError):
                     pass
-            back.callback = go_back
-            nxt.callback = go_next
-            search_character.callback = open_character_search
+            back.callback = single_flight_callback(self, go_back)
+            nxt.callback = single_flight_callback(self, go_next)
+            search_character.callback = single_flight_callback(self, open_character_search)
             self.add_item(back)
             self.add_item(nxt)
             self.add_item(search_character)
@@ -550,7 +550,7 @@ class BuildCharacterPickerView(AstrixLayoutView):
                 self._rebuild()
                 await interaction.response.edit_message(view=self)
 
-            game_select.callback = choose_game
+            game_select.callback = single_flight_callback(self, choose_game)
             self.add_item(discord.ui.ActionRow(game_select))
 
         if chunk:
@@ -630,7 +630,7 @@ class BuildCharacterPickerView(AstrixLayoutView):
                 except (discord.HTTPException, AttributeError):
                     pass
 
-            character_select.callback = choose_character
+            character_select.callback = single_flight_callback(self, choose_character)
             self.add_item(discord.ui.ActionRow(character_select))
 
         search_button = discord.ui.Button(
@@ -670,10 +670,10 @@ class BuildCharacterPickerView(AstrixLayoutView):
             self._rebuild()
             await interaction.response.edit_message(view=self)
 
-        search_button.callback = open_search
-        clear_button.callback = clear_search
-        previous.callback = lambda interaction: change_page(interaction, -1)
-        next_button.callback = lambda interaction: change_page(interaction, 1)
+        search_button.callback = single_flight_callback(self, open_search)
+        clear_button.callback = single_flight_callback(self, clear_search)
+        previous.callback = single_flight_callback(self, lambda interaction: change_page(interaction, -1))
+        next_button.callback = single_flight_callback(self, lambda interaction: change_page(interaction, 1))
         if self.phone_mode:
             # Keep touch actions comfortably separated on narrow Discord clients.
             self.add_item(discord.ui.ActionRow(search_button, clear_button))
