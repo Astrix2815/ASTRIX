@@ -158,12 +158,15 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIsInstance(aliases, ast.List)
         alias_values = {item.value for item in aliases.elts if isinstance(item, ast.Constant)}
         self.assertIn("ar", alias_values, "The short prefix alias a ar must open the same Arcade hub.")
-        self.assertIn("activities", alias_values, "Keep the previous prefix command working as a compatibility alias.")
+        self.assertEqual(alias_values, {"ar"}, "Only a ar may remain as a prefix alias; legacy command aliases must be removed.")
         self.assertIn("name=\"arcade\"", source)
         self.assertIn("a arcade", source)
         bot_help = (ROOT / "bot.py").read_text(encoding="utf-8")
         self.assertIn("/arcade", bot_help)
         self.assertIn("a arcade", bot_help)
+        self.assertNotIn("a activities", bot_help)
+        self.assertNotIn("a activity", bot_help)
+        self.assertNotIn("a mini", bot_help)
 
 
 if __name__ == "__main__":
