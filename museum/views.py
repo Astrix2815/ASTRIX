@@ -1168,6 +1168,7 @@ class PullBannerView(discord.ui.View):
       )
     return items
 
+  @single_flight_view_callback
   async def _do_pull_count(self, interaction: discord.Interaction, count: int):
     if not await self._check_owner(interaction):
       return
