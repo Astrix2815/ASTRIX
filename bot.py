@@ -2406,8 +2406,15 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
 
 @bot.event
 async def on_command_error(ctx: commands.Context, error):
-  if isinstance(error, (commands.CommandNotFound, commands.NotOwner)):
+  if isinstance(error, commands.CommandNotFound):
     return
+  if isinstance(error, commands.NotOwner):
+    return await ctx.send(
+        "🔒 This command is restricted to the ASTRIX bot owner. "
+        "If you are the owner, ask the maintainer to verify `OWNER_ID` "
+        "or `BOT_OWNER_ID` in Railway.",
+        delete_after=20,
+    )
   if isinstance(error, commands.CommandOnCooldown):
     return await ctx.send(
         f"⏳ Slow down! Try again in **{error.retry_after:.1f}s**.",
