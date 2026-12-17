@@ -76,55 +76,79 @@ def _stable_rng(seed: int | str, game: str, index: int) -> random.Random:
     return random.Random(int.from_bytes(digest[:8], "big"))
 
 
-def generate_paradox_encounter(seed: int | str, index: int = 0) -> Encounter:
-    """Build a temporal-order puzzle with exactly one contradictory archive record."""
+def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
+    """Build a temporal-order puzzle whose inference depth scales with difficulty."""
     rng = _stable_rng(seed, "paradox", index)
-    events = [f"E-{number:02d}" for number in rng.sample(range(1, 10), 4)]
+    tier = normalize_difficulty(difficulty)
+    rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
+    event_count = 4 + rank
+    events = [f"E-{number:02d}" for number in rng.sample(range(1, 100), event_count)]
     order = list(events)
     rng.shuffle(order)
-    true_pairs = [(order[pos], order[pos + 1]) for pos in range(3)]
-    false_pair = (order[1], order[0])
-    false_statement = f"{false_pair[0]} occurred before {false_pair[1]}"
+
+    # A complete causal chain makes every relation provable, but higher tiers
+    # require reasoning across longer transitive paths rather than more clicks.
+    verified_pairs = [(order[pos], order[pos + 1]) for pos in range(event_count - 1)]
+    candidate_pool = [
+        (order[left], order[right])
+        for left in range(event_count)
+        for right in range(left + 1, event_count)
+        if rank == 0 or right - left >= 2
+    ]
+    candidate_true_pairs = rng.sample(candidate_pool, 3)
+    false_pair = (candidate_true_pairs[0][1], candidate_true_pairs[0][0])
     statements = [
         f"{left} occurred before {right}"
-        for left, right in true_pairs
-    ] + [false_statement]
+        for left, right in candidate_true_pairs
+    ] + [f"{false_pair[0]} occurred before {false_pair[1]}"]
     rng.shuffle(statements)
-    answer = false_statement
+    answer = f"{false_pair[0]} occurred before {false_pair[1]}"
     options = tuple(statements)
     constraints = "\n".join(
-        f"• {left} precedes {right}" for left, right in true_pairs
+        f"• {left} precedes {right}" for left, right in verified_pairs
     )
     encounter = Encounter(
         encounter_id=f"PAR-{index + 1:02d}",
         game="paradox",
         prompt=(
             "TEMPORAL ORDER AUDIT\n"
+            f"Archive events: {event_count} · Verified constraints: {len(verified_pairs)}\n"
             "The following causal constraints are verified:\n"
             f"{constraints}\n\n"
-            "Which archive record contradicts the verified order?\n"
+            "Which archive record contradicts the complete causal order?\n"
             + "\n".join(f"{chr(65 + pos)}. {value}" for pos, value in enumerate(options))
         ),
         answer=answer,
         options=options,
-        explanation=f"The verified chain establishes the opposite ordering: {answer}.",
-        observation_hint="Read the direction of each verified precedence relation.",
-        reasoning_hint="A valid record must agree with the direction of the causal chain.",
-        guidance_hint="The contradictory record reverses the first verified event pair.",
+        explanation=(
+            f"The verified chain orders {event_count} events. "
+            f"The contradictory record reverses the proven relation: {answer}."
+        ),
+        observation_hint="Trace every verified precedence relation from its earlier event to its later event.",
+        reasoning_hint="Use transitivity: if A precedes B and B precedes C, then A must precede C.",
+        guidance_hint=f"Reconstruct the full {event_count}-event chain, then check the direction of each candidate record.",
         mechanic="temporal_constraint_audit",
-        metadata={"events": events, "verified_pairs": true_pairs},
+        metadata={
+            "events": events,
+            "verified_pairs": verified_pairs,
+            "candidate_true_pairs": candidate_true_pairs,
+            "tier_rank": rank,
+        },
     )
     encounter.validate()
     return encounter
 
 
-def generate_fracture_encounter(seed: int | str, index: int = 0) -> Encounter:
-    """Build an energy-routing puzzle with one uniquely overloaded crystal link."""
+def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
+    """Build an energy-routing puzzle with more links and operations at higher tiers."""
     rng = _stable_rng(seed, "fracture", index)
+    tier = normalize_difficulty(difficulty)
+    rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
+    link_count = 4 + rank
     limit = rng.randint(84, 112)
-    loads = [rng.randint(max(20, limit - 42), limit - 1) for _ in range(3)]
+    safe_loads = [rng.randint(max(20, limit - 42), limit - 1) for _ in range(link_count - 1)]
     overloaded = rng.randint(limit + 4, limit + 35)
-    values = loads + [overloaded]
+    values = safe_loads + [overloaded]
     rng.shuffle(values)
     options = tuple(
         f"LINK {chr(65 + pos)} → {chr(70 + pos)} · LOAD {load} / LIMIT {limit}"
@@ -132,30 +156,38 @@ def generate_fracture_encounter(seed: int | str, index: int = 0) -> Encounter:
     )
     answer_index = next(pos for pos, load in enumerate(values) if load == overloaded)
     answer = options[answer_index]
-    rotate_index = next(pos for pos in range(4) if pos != answer_index)
-    initial_angles = [120, 120, 120, 120]
+    rotate_index = next(pos for pos in range(link_count) if pos != answer_index)
+    initial_angles = [120] * link_count
     initial_angles[rotate_index] = 90
     encounter = Encounter(
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
         prompt=(
             "FRACTURE / ENERGY ROUTING\n"
-            f"Reactor limit: {limit} units per link.\n"
-            "Inspect the four active connections and isolate the only link "
-            "that exceeds the reactor limit.\n"
+            f"Active links: {link_count} · Reactor limit: {limit} units per link.\n"
+            "Inspect every active connection, isolate the only overloaded link, "
+            "connect all stable links, and align the misdirected crystal node.\n"
             + "\n".join(f"{chr(65 + pos)}. {value}" for pos, value in enumerate(options))
         ),
         answer=answer,
         options=options,
         explanation=(
-            f"{answer} exceeds the permitted load of {limit}; the other three "
-            "connections remain within tolerance."
+            f"{answer} exceeds the permitted load of {limit}; all other "
+            f"{link_count - 1} connections remain within tolerance."
         ),
-        observation_hint="Compare every link's load with the reactor limit.",
-        reasoning_hint="A stable connection must not exceed the stated capacity.",
-        guidance_hint="Find the single load greater than the limit; equality would still be valid.",
+        observation_hint="Compare every link's load with the reactor limit; exactly one link is overloaded.",
+        reasoning_hint="Keep every safe link connected, isolate the overloaded link, and align the single misdirected node.",
+        guidance_hint=f"Audit all {link_count} links; a load equal to the limit is still safe.",
         mechanic="energy_capacity_isolation",
-        metadata={"capacity": limit, "loads": values, "overloaded_index": answer_index, "rotate_index": rotate_index, "initial_angles": initial_angles, "target_angle": 120},
+        metadata={
+            "capacity": limit,
+            "loads": values,
+            "overloaded_index": answer_index,
+            "rotate_index": rotate_index,
+            "initial_angles": initial_angles,
+            "target_angle": 120,
+            "tier_rank": rank,
+        },
     )
     encounter.validate()
     return encounter
@@ -520,9 +552,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
     encounters = []
     for index in range(count):
         if game == "paradox":
-            encounter = generate_paradox_encounter(seed, index)
+            encounter = generate_paradox_encounter(seed, index, tier)
         elif game == "fracture":
-            encounter = generate_fracture_encounter(seed, index)
+            encounter = generate_fracture_encounter(seed, index, tier)
         elif game == "cipher":
             encounter = generate_cipher_encounter(seed, index, tier)
         elif game == "raid":
