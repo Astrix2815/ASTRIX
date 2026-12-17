@@ -260,7 +260,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
             self.assertTrue(all(1 <= gap <= max_gap for gap in gaps), (difficulty, gaps))
             self.assertIn(answer, options)
 
-    def test_difficulty_renderer_shows_all_four_tiers_on_pc_and_phone(self):
+    def test_difficulty_renderer_shows_all_six_tiers_on_pc_and_phone(self):
         from museum import stitch_renderers
 
         original_panel = stitch_renderers._panel
@@ -280,7 +280,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
                     "difficulty", metrics=["30 AP MAX"], phone_mode=phone_mode, _locale="en",
                 )
             self.assertEqual(image.size, expected_size)
-            self.assertTrue({"EASY", "MEDIUM", "HARD", "IMPOSSIBLE"}.issubset(set(labels)))
+            self.assertTrue({"INITIATE", "ADEPT", "EXPERT", "MASTER", "NIGHTMARE", "IMPOSSIBLE"}.issubset(set(labels)))
 
     def test_memory_match_shift_pattern_and_path_have_monotonic_load(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
