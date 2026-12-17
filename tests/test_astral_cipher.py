@@ -14,8 +14,8 @@ from museum.help_i18n import help_text
 
 class AstralCipherTests(unittest.TestCase):
     def test_cipher_reward_is_leaderboard_only_and_daily_cap_is_preserved(self):
-        self.assertEqual(activities.REWARDS["cipher"], 30)
-        self.assertEqual(activities.DAILY_CAP, 100)
+        self.assertEqual(activities.REWARDS["cipher"], 50)
+        self.assertEqual(activities.DAILY_CAP, 400)
         self.assertEqual(activities._activity_coin_reward("cipher", True), 0)
         self.assertEqual(activities._activity_coin_reward("cipher", False), 0)
         self.assertEqual(activities._activity_coin_reward("expedition", True), 0)
