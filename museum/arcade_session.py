@@ -398,6 +398,9 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
     if action == "skill" and int(current.get("energy", 0)) < 1:
         raise ValueError("Not enough skill energy")
     intent = encounter.metadata["intents"][turn]
+    tier_rank = int(encounter.metadata.get("tier_rank", 0))
+    charge_damage = 25 + tier_rank * 4
+    channel_damage = 30 + tier_rank * 5
     bonus = 8 if current.get("coordinate_bonus") else 0
     line = f"Turn {turn + 1}: {action.upper()} against {intent}."
     if intent == "CHARGE":
@@ -405,8 +408,8 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
             current["boss_hp"] -= 18 + bonus
             current["log"].append(line + f" Guard absorbed the charge and countered for {18 + bonus}.")
         else:
-            current["player_hp"] -= 25
-            current["log"].append(line + " Party integrity -25.")
+            current["player_hp"] -= charge_damage
+            current["log"].append(line + f" Party integrity -{charge_damage}.")
     elif intent == "CHANNEL":
         if action == "interrupt":
             current["boss_hp"] -= 28 + bonus
@@ -416,8 +419,8 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
             current["boss_hp"] -= 38 + bonus
             current["log"].append(line + " Skill ruptured the channel.")
         else:
-            current["player_hp"] -= 30
-            current["log"].append(line + " Channel resolved; Party -30.")
+            current["player_hp"] -= channel_damage
+            current["log"].append(line + f" Channel resolved; Party -{channel_damage}.")
     else:
         if action == "attack":
             current["boss_hp"] -= 34 + bonus
