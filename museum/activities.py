@@ -1365,7 +1365,7 @@ class ActivitiesHub(discord.ui.View):
                             ("exchange", "Resource Exchange", "💱"), ("cosmetics", "Cosmetics", "✨"),
                             ("season", "Season Rewards", "🏅"), ("history", "History", "📜"))]
         menu_select = discord.ui.Select(placeholder=ui_text(language, "More options"),
-                                        min_values=1, max_values=1, options=menu_options, row=2 if self.phone_mode else 1)
+                                        min_values=1, max_values=1, options=menu_options, row=1)
         menu_select.callback = self._select_menu
         self.add_item(menu_select)
         localize_view(self, language)
