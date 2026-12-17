@@ -167,19 +167,26 @@ def single_flight_view_callback(callback):
         if not claim_view_interaction(view):
             response = getattr(interaction, "response", None)
             try:
-                if response is not None and not interaction_is_done(interaction):
-                    sender = getattr(response, "send_message", None)
+                if response is not None:
+                    language = getattr(view, "language", None)
+                    player = getattr(view, "player", None)
+                    if not language and isinstance(player, dict):
+                        language = player.get("language")
+                    duplicate_message = "This action is already being processed. Please wait."
+                    try:
+                        from museum.i18n import ui_text
+                        duplicate_message = ui_text(language, duplicate_message)
+                    except Exception:
+                        pass
+                    if interaction_is_done(interaction):
+                        # A callback may already have deferred before a later
+                        # duplicate click arrives. Use a follow-up in that case;
+                        # silently returning leaves the player with no feedback.
+                        followup = getattr(interaction, "followup", None)
+                        sender = getattr(followup, "send", None)
+                    else:
+                        sender = getattr(response, "send_message", None)
                     if callable(sender):
-                        language = getattr(view, "language", None)
-                        player = getattr(view, "player", None)
-                        if not language and isinstance(player, dict):
-                            language = player.get("language")
-                        duplicate_message = "This action is already being processed. Please wait."
-                        try:
-                            from museum.i18n import ui_text
-                            duplicate_message = ui_text(language, duplicate_message)
-                        except Exception:
-                            pass
                         await sender(duplicate_message, ephemeral=True)
             except Exception:
                 # A duplicate acknowledgement must never trigger the action
