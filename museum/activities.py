@@ -186,7 +186,20 @@ def _cosmetic_gallery_embeds(player, language):
             else player.get("equipped_title") == item.get("value") if item.get("kind") == "title"
             else False
         )
-        status = ui_text(language, "EQUIPPED") if equipped else ui_text(language, "OWNED") if owned else f"{item['cost']} AP"
+        season_record = player.get("astral_activity_season")
+        active_season = season_for_week(_week())
+        season_score = (
+            int(season_record.get("points", 0) or 0)
+            if isinstance(season_record, dict) and season_record.get("season") == active_season else 0
+        )
+        season_gate = int(item.get("season_score_required", 0) or 0)
+        status = (
+            ui_text(language, "EQUIPPED") if equipped else
+            ui_text(language, "OWNED") if owned else
+            f"{ui_text(language, 'LOCKED')} · {season_gate:,} {ui_text(language, 'Season Score')}"
+            if item.get("seasonal") and season_score < season_gate else
+            f"{item['cost']} AP"
+        )
         action = f"a arcade cosmetic_equip {item_id}" if owned else f"a arcade cosmetic_buy {item_id}"
         embed = discord.Embed(
             title=f"{item.get('icon', '✨')} {ui_text(language, item['name'])}",
@@ -4054,6 +4067,11 @@ class AstralActivities(commands.Cog):
                 return await ctx.send(_tr(
                     language, "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
                     cost=result.get("cost"), balance=result.get("balance"),
+                ))
+            if reason == "season_rank_required":
+                return await ctx.send(_tr(
+                    language, "This seasonal cosmetic requires {required} Season Score. Your current score is {score}.",
+                    required=result.get("required"), score=result.get("score"),
                 ))
             return await ctx.send(ui_text(language, "Unknown cosmetic item. Check a arcade cosmetics."))
         await ctx.send(_tr(
