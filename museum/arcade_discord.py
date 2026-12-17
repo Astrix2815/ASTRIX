@@ -218,7 +218,8 @@ class ArcadeSessionView(discord.ui.View):
             if not self.phone_mode:
                 if self.raid_turn == 0:
                     self._add_button("Scout", self._raid_scout, row=0)
-                self._add_button("Target", self._raid_target, row=0)
+                if intent == "GUARD":
+                    self._add_button("Target", self._raid_target, row=0)
                 self._add_button("Attack", self._raid_action_callback("attack"), row=1)
                 self._add_button("Defend", self._raid_action_callback("defend"), row=1)
                 self._add_button("Skill", self._raid_action_callback("skill"), row=1)
