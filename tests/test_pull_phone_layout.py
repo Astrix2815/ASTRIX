@@ -44,7 +44,7 @@ class PullPhoneLayoutTests(unittest.TestCase):
                     if getattr(item, "_astrix_icon_only", False)
                 ]
                 self.assertEqual(len(arrows), 2)
-                self.assertEqual({item.emoji for item in arrows}, {"◀️", "▶️"})
+                self.assertEqual({str(item.emoji) for item in arrows}, {"◀️", "▶️"})
                 self.assertTrue(all(item.label is None for item in arrows))
 
     def test_phone_mode_shows_one_artwork_detail_per_page_without_extra_picker(self):
