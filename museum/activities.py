@@ -414,8 +414,8 @@ def _generate_cipher_challenge_raw(language, difficulty=None):
     mode_pools = {
         "easy": ("equation", "sequence", "binary", "caesar"),
         "medium": ("equation", "sequence", "binary", "caesar", "affine"),
-        "hard": ("sequence", "binary", "affine", "modular"),
-        "impossible": ("affine", "modular", "sequence"),
+        "hard": ("equation", "sequence", "binary", "caesar", "affine", "modular"),
+        "impossible": ("equation", "sequence", "binary", "caesar", "affine", "modular"),
     }
     mode = random.choice(mode_pools.get(tier_name, mode_pools["medium"]))
     tiers = {"easy": "I", "medium": "II", "hard": "III", "impossible": "IV"}
