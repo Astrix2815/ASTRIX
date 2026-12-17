@@ -1,0 +1,122 @@
+import ast
+import pathlib
+import unittest
+from types import SimpleNamespace
+
+from museum.community import AnswerFeedbackView
+from museum.community_reports import PulseSelect
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+class FakeResponse:
+    def __init__(self, events):
+        self.events = events
+        self.done = False
+
+    def is_done(self):
+        return self.done
+
+    async def defer(self, **kwargs):
+        self.events.append(("defer", kwargs))
+        self.done = True
+
+    async def send_message(self, *args, **kwargs):
+        self.events.append(("initial", args, kwargs))
+        self.done = True
+
+
+class FakeFollowup:
+    def __init__(self, events):
+        self.events = events
+
+    async def send(self, *args, **kwargs):
+        self.events.append(("followup", args, kwargs))
+
+
+class SlowCallbackAcknowledgementTests(unittest.IsolatedAsyncioTestCase):
+    async def test_answer_feedback_defers_before_storage_and_uses_followup(self):
+        events = []
+
+        class Store:
+            def vote(self, guild_id, response_id, value):
+                self.assert_deferred()
+                events.append(("stored", guild_id, response_id, value))
+                return True
+
+            @staticmethod
+            def assert_deferred():
+                if not any(event[0] == "defer" for event in events):
+                    raise AssertionError("feedback storage started before ACK")
+
+        view = AnswerFeedbackView(Store(), 123, "en")
+        view.response_id = 456
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=789),
+            response=FakeResponse(events),
+            followup=FakeFollowup(events),
+        )
+
+        await view._vote(interaction, "helpful")
+
+        self.assertEqual(events[0][0], "defer")
+        self.assertEqual(events[1], ("stored", 123, 456, "helpful"))
+        self.assertEqual(events[2][0], "followup")
+        self.assertTrue(events[2][2]["ephemeral"])
+
+    async def test_pulse_vote_defers_before_storage_and_uses_followup(self):
+        events = []
+
+        class Store:
+            def cast_pulse_vote(self, guild_id, pulse_id, user_id, choice):
+                if not any(event[0] == "defer" for event in events):
+                    raise AssertionError("pulse storage started before ACK")
+                events.append(("stored", guild_id, pulse_id, user_id, choice))
+
+        select = PulseSelect(Store(), {"id": "pulse-1", "options": ["A", "B"]}, "en")
+        select._values = ["1"]
+        interaction = SimpleNamespace(
+            guild=SimpleNamespace(id=123),
+            user=SimpleNamespace(id=789),
+            response=FakeResponse(events),
+            followup=FakeFollowup(events),
+        )
+
+        await select.callback(interaction)
+
+        self.assertEqual(events[0][0], "defer")
+        self.assertEqual(events[1], ("stored", 123, "pulse-1", 789, 1))
+        self.assertEqual(events[2][0], "followup")
+        self.assertTrue(events[2][2]["ephemeral"])
+
+    def test_owner_reload_button_defers_before_loading_extension(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        view = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "OwnerSecretView"
+        )
+        method = next(
+            node for node in view.body
+            if isinstance(node, ast.AsyncFunctionDef) and node.name == "btn_reload"
+        )
+        calls = [
+            node for node in ast.walk(method)
+            if isinstance(node, ast.Call)
+        ]
+        defer = next(
+            node for node in calls
+            if ast.unparse(node.func) == "defer_interaction"
+        )
+        reload_call = next(
+            node for node in calls
+            if ast.unparse(node.func) == "bot.load_museum_extension"
+        )
+        self.assertLess(defer.lineno, reload_call.lineno)
+        rendered = ast.unparse(method)
+        self.assertIn("interaction.followup.send", rendered)
+
+
+if __name__ == "__main__":
+    unittest.main()
