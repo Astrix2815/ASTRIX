@@ -310,6 +310,7 @@ def purchase_cosmetic(player: dict, item_id: str, week: str) -> dict:
         if item_id in owned_this_season:
             return {"ok": False, "reason": "already_owned"}
         owned_this_season.append(item_id)
+        player.pop(f"astral_arcade_seasonal_equipped_{item['kind']}", None)
     elif item["kind"] == "item":
         owned = player.get("owned_items")
         if not isinstance(owned, list):
@@ -389,6 +390,8 @@ def unequip_cosmetic(player: dict, kind: str) -> dict:
     if not isinstance(player, dict):
         return {"ok": False, "reason": "invalid_player"}
     kind = str(kind or "").strip().lower()
+    seasonal_field = f"astral_arcade_seasonal_equipped_{kind}"
+    player.pop(seasonal_field, None)
     fields = {"frame": "astral_arcade_equipped_frame", "badge": "astral_arcade_primary_badge"}
     if kind == "title":
         player["equipped_title"] = None
