@@ -1280,6 +1280,19 @@ class ActivityAnswerModal(discord.ui.Modal):
         await interaction.response.defer(thinking=False)
         await self.parent._resolve_answer(interaction, str(self.answer_input.value), modal_submit=True)
 
+    async def on_error(self, interaction, error):
+        try:
+            await self.parent.cog.record_activity_error(self.parent.owner_id, self.parent.key)
+        except Exception:
+            pass
+        try:
+            await interaction.followup.send(
+                ui_text(self.parent.language, "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again."),
+                ephemeral=True,
+            )
+        except discord.HTTPException:
+            pass
+
 
 class ActivityGameView(discord.ui.View):
     def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation,
@@ -1453,7 +1466,10 @@ class ActivityGameView(discord.ui.View):
 
     async def on_timeout(self):
         if not self.finished and hasattr(self.cog, "record_activity_timeout"):
-            await self.cog.record_activity_timeout(self.owner_id, self.key)
+            try:
+                await self.cog.record_activity_timeout(self.owner_id, self.key)
+            except Exception:
+                pass
         self.finished = True
         for item in self.children:
             item.disabled = True
@@ -1551,6 +1567,19 @@ class RaidAnswerModal(discord.ui.Modal):
     async def on_submit(self, interaction):
         await interaction.response.defer(thinking=False)
         await self.parent._resolve_target(interaction, str(self.answer_input.value), modal_submit=True)
+
+    async def on_error(self, interaction, error):
+        try:
+            await self.parent.cog.record_activity_error(self.parent.owner_id, "raid")
+        except Exception:
+            pass
+        try:
+            await interaction.followup.send(
+                ui_text(self.parent.language, "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again."),
+                ephemeral=True,
+            )
+        except discord.HTTPException:
+            pass
 
 
 class RaidBattleView(discord.ui.View):
@@ -1815,7 +1844,10 @@ class RaidBattleView(discord.ui.View):
 
     async def on_timeout(self):
         if not self.finished and hasattr(self.cog, "record_activity_timeout"):
-            await self.cog.record_activity_timeout(self.owner_id, "raid")
+            try:
+                await self.cog.record_activity_timeout(self.owner_id, "raid")
+            except Exception:
+                pass
         self.finished = True
         for item in self.children:
             item.disabled = True
@@ -1933,7 +1965,10 @@ class MemoryReadyView(discord.ui.View):
     async def on_timeout(self):
         if not self.finished:
             if hasattr(self.cog, "record_activity_timeout"):
-                await self.cog.record_activity_timeout(self.owner_id, "memory")
+                try:
+                    await self.cog.record_activity_timeout(self.owner_id, "memory")
+                except Exception:
+                    pass
             self.finished = True
         for item in self.children:
             item.disabled = True
