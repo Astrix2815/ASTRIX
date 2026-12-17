@@ -175,6 +175,74 @@ class AnswerModalLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(secret, cog.render_args[6])
 
 
+    async def test_activity_modal_from_an_old_run_is_rejected(self):
+        class FakeResponse:
+            def __init__(self):
+                self.messages = []
+
+            async def send_message(self, *args, **kwargs):
+                self.messages.append((args, kwargs))
+
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+        view = activities.ActivityGameView(
+            FakeCog(), 42, "en", "cipher", "NOVA", ["NOVA", "LUNA"],
+            30, "NOVA is the decoded signal.", difficulty="impossible",
+        )
+        modal = activities.ActivityAnswerModal(view)
+        view.run_id = "a-new-run"
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            response=FakeResponse(),
+        )
+
+        await modal.on_submit(interaction)
+
+        self.assertEqual(len(interaction.response.messages), 1)
+        self.assertIn("already ended", interaction.response.messages[0][0][0])
+        self.assertFalse(view.finished)
+
+    async def test_duplicate_activity_submission_cannot_enter_scoring_twice(self):
+        class FakeCog:
+            def __init__(self):
+                self.score_calls = 0
+
+            async def _interaction_allowed(self, interaction):
+                return True
+
+            async def record_result(self, *args, **kwargs):
+                self.score_calls += 1
+                raise AssertionError("A duplicate submission must not reach scoring")
+
+        class FakeFollowup:
+            def __init__(self):
+                self.messages = []
+
+            async def send(self, *args, **kwargs):
+                self.messages.append((args, kwargs))
+
+        cog = FakeCog()
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            followup=FakeFollowup(),
+        )
+        view = activities.ActivityGameView(
+            cog, 42, "en", "cipher", "NOVA", ["NOVA", "LUNA"],
+            30, "NOVA is the decoded signal.", difficulty="impossible",
+        )
+        view._resolving = True
+
+        await view._resolve_answer(
+            interaction, "NOVA", modal_submit=True, run_id=view.run_id,
+        )
+
+        self.assertEqual(cog.score_calls, 0)
+        self.assertEqual(len(interaction.followup.messages), 1)
+        self.assertIn("already being processed", interaction.followup.messages[0][0][0])
+
+
 class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
     def test_daily_rewards_expire_without_disabling_practice(self):
         for game in activities.LABELS:
