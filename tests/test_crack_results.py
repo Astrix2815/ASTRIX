@@ -8,7 +8,7 @@ class CrackPhoneModeScopeTests(unittest.TestCase):
     crack = source.split("async def _crack_cmd_locked", 1)[1].split(
         '  @commands.hybrid_command(\n      name="event"', 1
     )[0]
-    self.assertIn('if bool(player.get("phone_mode")):', crack)
+    self.assertIn("if is_phone_mode(player):", crack)
     self.assertIn("GeodeCrackResultsView(", crack)
     self.assertIn("result_embeds = []", crack)
     self.assertIn("Cracked {count}x", crack)
