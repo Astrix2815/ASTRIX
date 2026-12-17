@@ -10242,6 +10242,9 @@ for _locale, _message in _SINGLE_FLIGHT_COPY.items():
 
 _ACTIVITY_STATUS_COPY = {
     "vi": {
+        "Open ASTRAL ARCADE and play multi-encounter challenges": "Mở ASTRAL ARCADE và tham gia các thử thách nhiều màn.",
+        "Select Event Record": "Chọn bản ghi sự kiện",
+
         "This action is already being processed.": "Thao tác này đang được xử lý. Vui lòng chờ.",
         "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.": "Hoạt động gặp lỗi. Quyền nhận thưởng của bạn vẫn được giữ nguyên; hãy quay lại sảnh và thử lại.",
         "This Arcade screen hit an error. Please return to the hub and try again.": "Màn hình Arcade gặp lỗi. Vui lòng quay lại sảnh và thử lại.",
@@ -10251,6 +10254,9 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "Thử thách này đã kết thúc.",
     },
     "ja": {
+        "Open ASTRAL ARCADE and play multi-encounter challenges": "ASTRAL ARCADEを開き、複数エンカウントのチャレンジに参加します。",
+        "Select Event Record": "イベント記録を選択",
+
         "This action is already being processed.": "この操作は処理中です。しばらくお待ちください。",
         "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.": "このアクティビティでエラーが発生しました。報酬の受取資格は維持されています。ハブに戻ってもう一度お試しください。",
         "This Arcade screen hit an error. Please return to the hub and try again.": "Arcade画面でエラーが発生しました。ハブに戻ってもう一度お試しください。",
@@ -10260,6 +10266,9 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "このチャレンジは終了しました。",
     },
     "zh-CN": {
+        "Open ASTRAL ARCADE and play multi-encounter challenges": "打开 ASTRAL ARCADE，参与多阶段挑战。",
+        "Select Event Record": "选择事件记录",
+
         "This action is already being processed.": "此操作正在处理中，请稍候。",
         "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.": "此活动发生错误。你的奖励资格不会受到影响；请返回大厅后重试。",
         "This Arcade screen hit an error. Please return to the hub and try again.": "Arcade界面发生错误。请返回大厅后重试。",
@@ -10269,6 +10278,9 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "此挑战已结束。",
     },
     "hi": {
+        "Open ASTRAL ARCADE and play multi-encounter challenges": "ASTRAL ARCADE खोलें और कई चरणों वाली चुनौतियों में भाग लें।",
+        "Select Event Record": "इवेंट रिकॉर्ड चुनें",
+
         "This action is already being processed.": "यह कार्रवाई अभी संसाधित हो रही है। कृपया प्रतीक्षा करें।",
         "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.": "इस गतिविधि में त्रुटि हुई। आपकी इनाम पात्रता बनी रहेगी; हब पर लौटें और फिर कोशिश करें।",
         "This Arcade screen hit an error. Please return to the hub and try again.": "Arcade स्क्रीन में त्रुटि हुई। कृपया हब पर लौटकर फिर कोशिश करें।",
@@ -10278,6 +10290,9 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
     },
     "ko": {
+        "Open ASTRAL ARCADE and play multi-encounter challenges": "ASTRAL ARCADE를 열고 여러 단계로 구성된 도전에 참여하세요.",
+        "Select Event Record": "이벤트 기록 선택",
+
         "This action is already being processed.": "이 작업을 처리 중입니다. 잠시 기다려 주세요.",
         "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.": "활동 중 오류가 발생했습니다. 보상 자격은 유지됩니다. 허브로 돌아가 다시 시도하세요.",
         "This Arcade screen hit an error. Please return to the hub and try again.": "Arcade 화면에 오류가 발생했습니다. 허브로 돌아가 다시 시도하세요.",
