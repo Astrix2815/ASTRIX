@@ -16,8 +16,43 @@ from museum.arcade_session import (
     decrypt_cipher_signal,
     resolve_raid_turn,
     normalize_difficulty,
+    question_fingerprint,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
+
+
+class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
+    def test_saved_question_fingerprints_force_a_new_question(self):
+        first = build_session("paradox", "initiate", "repeat-check")
+        seen = [question_fingerprint(item) for item in first.encounters]
+        second = build_session("paradox", "initiate", "repeat-check", seen_fingerprints=seen)
+        second_fingerprints = {question_fingerprint(item) for item in second.encounters}
+        self.assertFalse(set(seen) & second_fingerprints)
+
+    def test_paradox_accepts_reasonable_written_variants(self):
+        encounter = generate_paradox_encounter("written-alias", 0, "initiate")
+        first, second = encounter.answer.split(" occurred before ")
+        encounters = (
+            encounter,
+            generate_paradox_encounter("written-alias", 1, "initiate"),
+            generate_paradox_encounter("written-alias", 2, "initiate"),
+        )
+        session = ArcadeSession("paradox", "initiate", "written-alias", encounters)
+        result = session.submit(f"{first} precedes {second}")
+        self.assertTrue(result["correct"])
+
+    def test_fracture_accepts_link_diagnosis_without_a_choice_list(self):
+        encounter = generate_fracture_encounter("written-fracture", 0, "initiate")
+        letter = chr(65 + encounter.metadata["overloaded_index"])
+        self.assertNotIn(encounter.answer, encounter.prompt)
+        encounters = (
+            encounter,
+            generate_fracture_encounter("written-fracture", 1, "initiate"),
+            generate_fracture_encounter("written-fracture", 2, "initiate"),
+        )
+        session = ArcadeSession("fracture", "initiate", "written-fracture", encounters)
+        result = session.submit(f"LINK {letter} IS OVERLOADED")
+        self.assertTrue(result["correct"])
 
 
 class ArcadeDifficultyTests(unittest.TestCase):
@@ -357,9 +392,11 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         )
         selects = [item for item in view.children if isinstance(item, discord.ui.Select)]
         buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
-        self.assertEqual(len(selects), 1)
-        self.assertEqual(len(selects[0].options), 4)
-        self.assertEqual({item.label for item in buttons}, {"Timeline", "Inspect", "Pin Fact", "Hint", "Rules", "Back to Hub"})
+        self.assertEqual(len(selects), 0)
+        self.assertEqual(
+            {item.label for item in buttons},
+            {"Written Answer", "Timeline", "Hint", "Rules", "Back to Hub"},
+        )
         row_counts = {}
         for item in view.children:
             row_counts[item.row] = row_counts.get(item.row, 0) + 1
@@ -387,27 +424,16 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
             self.assertIn("Hint", labels)
 
-    def test_pc_paradox_requires_a_verified_comparison_before_submit(self):
+    def test_pc_paradox_is_written_response_without_answer_choices(self):
         session = build_session("paradox", "expert", "paradox-pc-gate")
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "memory", session, reward=30,
             reward_eligible=True, phone_mode=False,
         )
-        answer_index = session.current.options.index(session.current.answer)
-        view.selected_option_index = answer_index
-        view._build_controls()
-        self.assertNotIn(
-            "Submit",
-            {item.label for item in view.children if isinstance(item, discord.ui.Button)},
-        )
-
-        view.pinned_indices = [answer_index, (answer_index + 1) % len(session.current.options)]
-        view.paradox_compared = True
-        view._build_controls()
-        self.assertIn(
-            "Submit",
-            {item.label for item in view.children if isinstance(item, discord.ui.Button)},
-        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertIn("Written Answer", labels)
+        self.assertFalse(any(isinstance(item, discord.ui.Select) for item in view.children))
+        self.assertNotIn(session.current.answer, view._embed().description)
 
     def test_cipher_view_exposes_a_workbench_not_a_multiple_choice_answer(self):
         session = build_session("cipher", "master", "cipher-ui")
@@ -502,7 +528,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             reward_eligible=True, phone_mode=True,
         )
         labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
-        self.assertTrue({"Timeline", "Inspect", "Pin Fact", "Hint", "Rules", "Back to Hub"} <= labels)
+        self.assertTrue({"Written Answer", "Timeline", "Hint", "Rules", "Back to Hub"} <= labels)
         self.assertNotIn("Submit", labels)
 
     def test_pc_fracture_keeps_the_full_engineering_sequence(self):
@@ -616,63 +642,16 @@ class ParadoxSubmitGuardTests(unittest.IsolatedAsyncioTestCase):
 
 
 
-class ParadoxComparisonCallbackTests(unittest.IsolatedAsyncioTestCase):
-    class FakeCog:
-        async def _interaction_allowed(self, interaction):
-            return True
-
-        async def _activity_file_async(self, *args, **kwargs):
-            return None
-
-    class FakeResponse:
-        def __init__(self):
-            self.done = False
-
-        def is_done(self):
-            return self.done
-
-        async def defer(self, **kwargs):
-            self.done = True
-
-        async def send_message(self, *args, **kwargs):
-            self.done = True
-
-    class FakeFollowup:
-        def __init__(self):
-            self.sent = []
-
-        async def send(self, content, **kwargs):
-            self.sent.append((content, kwargs))
-
-    async def test_correct_pc_comparison_unlocks_submit(self):
-        session = build_session("paradox", "expert", "paradox-compare-callback")
-        view = ArcadeSessionView(
-            self.FakeCog(), 123, "en", "memory", session, reward=30,
-            reward_eligible=True, phone_mode=False,
-        )
-        answer_index = session.current.options.index(session.current.answer)
-        view.selected_option_index = answer_index
-        view.pinned_indices = [answer_index, (answer_index + 1) % len(session.current.options)]
-        interaction = SimpleNamespace(
-            user=SimpleNamespace(id=123),
-            response=self.FakeResponse(),
-            followup=self.FakeFollowup(),
-        )
-
-        async def edit_original_response(**kwargs):
-            interaction.edited = kwargs
-
-        interaction.edit_original_response = edit_original_response
-        await view._compare_facts(interaction)
-
-        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
-        self.assertTrue(view.paradox_compared)
-        self.assertIn("Submit", labels)
-        self.assertEqual(len(interaction.followup.sent), 1)
-        self.assertTrue(interaction.followup.sent[0][1]["ephemeral"])
-
-
-
+class ParadoxFreeResponseTests(unittest.TestCase):
+    def test_written_response_is_available_on_phone_and_pc(self):
+        for phone_mode in (False, True):
+            view = ArcadeSessionView(
+                SimpleNamespace(), 123, "en", "memory",
+                build_session("paradox", "initiate", f"written-{phone_mode}"),
+                reward=30, reward_eligible=True, phone_mode=phone_mode,
+            )
+            labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+            self.assertIn("Written Answer", labels)
 
 
 class ArcadeResultRewardSeparationTests(unittest.IsolatedAsyncioTestCase):
