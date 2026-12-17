@@ -262,10 +262,9 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     rng = _stable_rng(seed, "raid", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    intents = [rng.choice(_RAID_INTENTS) for _ in range(3)]
-    if "CHANNEL" not in intents:
-        intents[1] = "CHANNEL"
-    boss_hp = 62 + rank * 7 + rng.randint(0, 8)
+    intents = list(_RAID_INTENTS)
+    rng.shuffle(intents)
+    boss_hp = 52 + rank * 3 + rng.randint(0, 4)
     player_hp = 100 - rank * 3
     energy = 2 + (1 if rank >= 3 else 0)
     encounter = Encounter(
