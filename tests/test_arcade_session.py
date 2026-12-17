@@ -1,6 +1,8 @@
 """Tests for the Discord-independent ASTRAL ARCADE session engine."""
 import unittest
 
+import discord
+
 from museum.arcade_session import (
     DIFFICULTY_ENCOUNTERS,
     ArcadeSession,
@@ -10,6 +12,7 @@ from museum.arcade_session import (
     generate_paradox_encounter,
     normalize_difficulty,
 )
+from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 
 
 class ArcadeDifficultyTests(unittest.TestCase):
@@ -137,6 +140,42 @@ class ArcadeSessionStateTests(unittest.TestCase):
             self.assertEqual(len(session.encounters), 6)
             self.assertTrue(all(item.game == game for item in session.encounters))
             self.assertTrue(all(item.answer in item.options for item in session.encounters))
+
+
+class ArcadeDiscordViewTests(unittest.TestCase):
+    class FakeCog:
+        async def _interaction_allowed(self, interaction):
+            return True
+
+    def test_normal_session_uses_real_select_and_contextual_buttons(self):
+        session = build_session("paradox", "expert", "discord-view")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=False,
+        )
+        selects = [item for item in view.children if isinstance(item, discord.ui.Select)]
+        buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
+        self.assertEqual(len(selects), 1)
+        self.assertEqual(len(selects[0].options), 4)
+        self.assertEqual({item.label for item in buttons}, {"Hint", "Rules", "Back to Hub"})
+        self.assertLessEqual(len(view.children), 5)
+        self.assertTrue(all(item.row in {0, 1} for item in view.children))
+
+    def test_impossible_mode_uses_modal_instead_of_multiple_choice(self):
+        session = build_session("fracture", "impossible", "discord-modal")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "expedition", session, reward=20,
+            reward_eligible=True, phone_mode=True,
+        )
+        self.assertFalse(any(isinstance(item, discord.ui.Select) for item in view.children))
+        self.assertTrue(any(
+            isinstance(item, discord.ui.Button) and item.label == "Enter Answer"
+            for item in view.children
+        ))
+        modal = ArcadeAnswerModal(view)
+        self.assertTrue(any(isinstance(item, discord.ui.Label) for item in modal.children))
+        self.assertLessEqual(len(view.children), 5)
+
 
 
 if __name__ == "__main__":
