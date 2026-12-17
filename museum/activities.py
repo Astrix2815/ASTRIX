@@ -408,14 +408,24 @@ _CIPHER_ADVANCED_COPY = {
 }
 
 
+_CIPHER_VIGENERE_COPY = {
+    "en": ("Decrypt {ciphertext} using the repeating key {key}. A=0 through Z=25; subtract each key letter modulo 26.", "Subtract the repeating key shifts from the ciphertext. The plaintext is {answer}."),
+    "vi": ("Giải mã {ciphertext} bằng khóa lặp {key}. Quy ước A=0 đến Z=25; trừ độ dịch của từng chữ khóa theo modulo 26.", "Trừ lần lượt độ dịch của khóa lặp khỏi bản mã. Bản rõ là {answer}."),
+    "ja": ("反復鍵 {key} を使って {ciphertext} を解読せよ。A=0～Z=25 とし、各鍵文字の値を26で割った余りで減算する。", "鍵のシフトを繰り返し減算する。平文は {answer}。"),
+    "zh-CN": ("使用重复密钥 {key} 解密 {ciphertext}。规定 A=0 到 Z=25；按模26逐位减去密钥字母的数值。", "依次减去重复密钥的位移量。明文是 {answer}。"),
+    "hi": ("दोहराई जाने वाली कुंजी {key} से {ciphertext} को डिक्रिप्ट करें। A=0 से Z=25; हर कुंजी अक्षर का मान modulo 26 घटाएँ।", "दोहराई गई कुंजी के शिफ्ट घटाएँ। मूल पाठ {answer} है।"),
+    "ko": ("반복 키 {key}를 사용해 {ciphertext}를 해독하라. A=0부터 Z=25이며 각 키 문자의 값을 mod 26으로 뺀다.", "반복 키의 이동값을 차례로 뺀다. 평문은 {answer}이다."),
+}
+
+
 def _generate_cipher_challenge_raw(language, difficulty=None):
     """Generate a cipher puzzle whose numeric complexity follows the selected tier."""
     tier_name = str(difficulty or random.choice(("easy", "medium", "hard"))).lower()
     mode_pools = {
         "easy": ("equation", "sequence", "binary", "caesar"),
         "medium": ("equation", "sequence", "binary", "caesar", "affine"),
-        "hard": ("equation", "sequence", "binary", "caesar", "affine", "modular"),
-        "impossible": ("equation", "sequence", "binary", "caesar", "affine", "modular"),
+        "hard": ("equation", "sequence", "binary", "caesar", "affine", "modular", "vigenere"),
+        "impossible": ("equation", "sequence", "binary", "caesar", "affine", "modular", "vigenere"),
     }
     mode = random.choice(mode_pools.get(tier_name, mode_pools["medium"]))
     tiers = {"easy": "I", "medium": "II", "hard": "III", "impossible": "IV"}
@@ -475,6 +485,33 @@ def _generate_cipher_challenge_raw(language, difficulty=None):
         explanation = _CIPHER_ADVANCED_COPY.get(locale, _CIPHER_ADVANCED_COPY["en"])["affine_explanation"].format(
             answer=answer, a=a, b=b,
         )
+        options = [answer]
+        for index in range(len(word)):
+            for replacement in alphabet:
+                if replacement == word[index]:
+                    continue
+                candidate = word[:index] + replacement + word[index + 1:]
+                if candidate not in options:
+                    options.append(candidate)
+        random.shuffle(options)
+        options = options[:5]
+    elif mode == "vigenere":
+        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        words = ("NEBULA", "STELLAR", "PULSAR", "QUASAR", "ORBITAL", "GALAXY")
+        word = random.choice(words if tier == "III" else ("NEBULAE", "STELLAR", "QUASAR", "ORBITAL", "GALAXY"))
+        key_length = random.randint(3, 4 if tier == "III" else 5)
+        key = "".join(random.choice(alphabet) for _ in range(key_length))
+        encoded = "".join(
+            alphabet[(alphabet.index(char) + alphabet.index(key[index % key_length])) % 26]
+            for index, char in enumerate(word)
+        )
+        locale = normalize_language(language)
+        prompt_template, explanation_template = _CIPHER_VIGENERE_COPY.get(
+            locale, _CIPHER_VIGENERE_COPY["en"],
+        )
+        prompt = prompt_template.format(ciphertext=encoded, key=key)
+        answer = word
+        explanation = explanation_template.format(answer=answer)
         options = [answer]
         for index in range(len(word)):
             for replacement in alphabet:
