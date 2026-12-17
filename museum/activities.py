@@ -1484,6 +1484,7 @@ class RaidBattleView(discord.ui.View):
         self.correct_count = 0
         self.round_results = []
         self.finished = False
+        self._resolving = False
         self.message = None
         self._build_buttons()
 
@@ -1585,6 +1586,23 @@ class RaidBattleView(discord.ui.View):
         await interaction.response.send_modal(RaidAnswerModal(self))
 
     async def _resolve_target(self, interaction, choice, modal_submit=False):
+        # Claim the turn synchronously before the first await. Discord may
+        # deliver duplicate submissions before the updated screen is visible.
+        if self._resolving:
+            if not modal_submit and not interaction.response.is_done():
+                await interaction.response.send_message(
+                    ui_text(self.language, "This turn is already being processed."),
+                    ephemeral=True,
+                )
+            return
+        self._resolving = True
+        try:
+            await self._resolve_target_once(interaction, choice, modal_submit=modal_submit)
+        finally:
+            # Unlock after the next turn is published; keep the final run locked.
+            self._resolving = self.finished
+
+    async def _resolve_target_once(self, interaction, choice, modal_submit=False):
         if not await self.cog._interaction_allowed(interaction):
             return
         if interaction.user.id != self.owner_id or self.finished:
