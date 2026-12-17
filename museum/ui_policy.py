@@ -57,7 +57,15 @@ def plan_action_rows(actions, *, phone_mode: bool, max_rows: int = 5):
 def disable_view(view) -> int:
     """Disable every interactive child and return the number changed."""
     changed = 0
-    for item in getattr(view, "children", ()):
+    walker = getattr(view, "walk_children", None)
+    if callable(walker):
+        try:
+            children = list(walker())
+        except (TypeError, RuntimeError):
+            children = list(getattr(view, "children", ()))
+    else:
+        children = list(getattr(view, "children", ()))
+    for item in children:
         if hasattr(item, "disabled") and not item.disabled:
             item.disabled = True
             changed += 1
