@@ -19,9 +19,9 @@ class ProgressionUpgradeSimulationTests(unittest.TestCase):
         self.assertEqual(first["base_coins_per_expedition_before"], 1_078)
         self.assertEqual(first["base_coins_per_expedition_after"], 2_086)
         self.assertEqual(first["incremental_coins_per_full_expedition"], 1_008)
-        self.assertAlmostEqual(
+        self.assertEqual(
             first["full_expedition_claims_to_recover_upgrade_cost"],
-            800 / 1_008,
+            round(800 / 1_008, 4),
         )
 
     def test_museum_is_not_assigned_speculative_coin_return(self):
