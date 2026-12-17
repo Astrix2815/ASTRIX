@@ -3,6 +3,7 @@ import unittest
 import discord
 
 from museum.cog import MuseumGame
+from museum.i18n import ui_text
 from museum.views import (
     InventoryView, MuseumProgressionView, MuseumUpgradeConfirmView, MuseumView,
 )
@@ -325,6 +326,33 @@ class MuseumViewFilteringTests(unittest.TestCase):
     phone_embed = phone.build_embed()
     self.assertFalse(phone_embed.fields[0].inline)
     self.assertFalse(phone_embed.fields[1].inline)
+
+  def test_upgrade_confirmation_embed_shows_cost_balance_and_no_charge(self):
+    museum = views.build_upgrade_confirmation_embed("en", "museum", 4, 9000)
+    self.assertIn("4,000 Coins", museum.description)
+    self.assertIn("9,000 → 5,000 Coins", museum.description)
+    self.assertIn("No Coins are spent until you confirm.", museum.footer.text)
+
+    excavation = views.build_upgrade_confirmation_embed(
+        "en", "excavation", 2, 6000
+    )
+    self.assertIn("1,600 Coins", excavation.description)
+    self.assertIn("6,000 → 4,400 Coins", excavation.description)
+
+    bulk = views.build_upgrade_confirmation_embed(
+        "en", "museum", 2, 20000, target_level=5
+    )
+    self.assertIn("9,000 Coins", bulk.description)
+    self.assertIn("20,000", bulk.description)
+    self.assertIn("11,000", bulk.description)
+
+  def test_upgrade_action_labels_are_localized_and_compact(self):
+    source = "Upgrade Excavation · 79,200 Coins"
+    for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+      translated = ui_text(locale, source)
+      self.assertNotEqual(translated, source, locale)
+      self.assertLessEqual(len(translated), 34, (locale, translated))
+      self.assertNotEqual(ui_text(locale, "Upgrade Museum"), "Upgrade Museum", locale)
 
   def test_upgrade_confirmation_respects_saved_phone_layout_and_owner(self):
     class FakeCog:
