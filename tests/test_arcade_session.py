@@ -554,6 +554,33 @@ class ArcadeDiscordViewTests(unittest.TestCase):
 
 
 
+class HintVisibilityCallbackTests(unittest.IsolatedAsyncioTestCase):
+    async def test_final_hint_removes_hint_button_from_source_message(self):
+        session = build_session("paradox", "initiate", "hint-final-callback")
+        view = ArcadeSessionView(
+            ArcadeDiscordViewTests.FakeCog(), 123, "en", "memory", session,
+            reward=30, reward_eligible=True, phone_mode=True,
+        )
+        session.hint_usage[session.current_index] = ["observation", "reasoning"]
+
+        class FakeMessage:
+            def __init__(self):
+                self.edited_view = None
+
+            async def edit(self, *, view):
+                self.edited_view = view
+
+        message = FakeMessage()
+        interaction = ArcadeDiscordViewTests()._interaction(123)
+        interaction.message = message
+        await view._show_hint(interaction)
+
+        self.assertEqual(len(interaction.response.sent), 1)
+        self.assertIs(message.edited_view, view)
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertNotIn("Hint", labels)
+
+
 class ParadoxSubmitGuardTests(unittest.IsolatedAsyncioTestCase):
     class FakeCog:
         async def _interaction_allowed(self, interaction):
