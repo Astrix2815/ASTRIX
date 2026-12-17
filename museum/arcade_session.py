@@ -328,6 +328,64 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     return encounter
 
 
+def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targeted: bool = False) -> dict:
+    """Pure, deterministic Warden turn resolver shared by Discord and tests."""
+    if encounter.game != "raid":
+        raise ValueError("Raid resolver requires a Raid encounter")
+    action = str(action or "").strip().lower()
+    if action not in {"attack", "defend", "skill", "interrupt", "coordinate"}:
+        raise ValueError("Unknown Raid action")
+    current = dict(state)
+    current["log"] = list(state.get("log", []))
+    if current.get("finished"):
+        raise ValueError("Raid phase has already ended")
+    turn = int(current.get("turn", 0))
+    if turn >= 3:
+        raise ValueError("Raid phase has no remaining turns")
+    if action == "attack" and not targeted:
+        raise ValueError("Target the Warden before attacking")
+    if action == "skill" and int(current.get("energy", 0)) < 1:
+        raise ValueError("Not enough skill energy")
+    intent = encounter.metadata["intents"][turn]
+    bonus = 8 if current.get("coordinate_bonus") else 0
+    line = f"Turn {turn + 1}: {action.upper()} against {intent}."
+    if intent == "CHARGE":
+        if action == "defend":
+            current["log"].append(line + " Guard absorbed the charge.")
+        else:
+            current["player_hp"] -= 25
+            current["log"].append(line + " Party integrity -25.")
+    elif intent == "CHANNEL":
+        if action == "interrupt":
+            current["boss_hp"] -= 28 + bonus
+            current["log"].append(line + " Channel interrupted.")
+        elif action == "skill":
+            current["energy"] -= 1
+            current["boss_hp"] -= 38 + bonus
+            current["log"].append(line + " Skill ruptured the channel.")
+        else:
+            current["player_hp"] -= 30
+            current["log"].append(line + " Channel resolved; Party -30.")
+    else:
+        if action == "attack":
+            current["boss_hp"] -= 34 + bonus
+            current["log"].append(line + " Core exposed; Warden damaged.")
+        elif action == "skill":
+            current["energy"] -= 1
+            current["boss_hp"] -= 18 + bonus
+            current["log"].append(line + " Skill pierced the guard.")
+        else:
+            current["log"].append(line + " Warden recovered; no damage dealt.")
+    current["coordinate_bonus"] = action == "coordinate"
+    current["turn"] = turn + 1
+    current["victory"] = current["boss_hp"] <= 0 and current["player_hp"] > 0
+    current["defeat"] = current["player_hp"] <= 0 or (
+        current["turn"] >= 3 and not current["victory"]
+    )
+    current["finished"] = bool(current["victory"] or current["defeat"])
+    return current
+
+
 def adapt_legacy_encounter(game: str, payload: Iterable, index: int = 0) -> Encounter:
     """Wrap a legacy (prompt, answer, options, explanation) puzzle safely."""
     prompt, answer, options, explanation = payload
