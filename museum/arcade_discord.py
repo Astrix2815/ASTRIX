@@ -7,7 +7,7 @@ import secrets
 import discord
 
 from museum.build_i18n import build_text
-from museum.arcade_session import ArcadeSession
+from museum.arcade_session import ArcadeSession, decrypt_cipher_signal
 from museum.i18n import localize_view, ui_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 
@@ -422,20 +422,8 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Recover and enter the correct key in Key Lab first."),
                 ephemeral=True,
             )
-        output = []
-        cursor = 0
-        for char in metadata["ciphertext"]:
-            if char.isalpha():
-                shift = ord(candidate[cursor % len(candidate)]) - 65
-                output.append(chr((ord(char) - 65 - shift) % 26 + 65))
-                cursor += 1
-            else:
-                output.append(char)
-        intermediate = "".join(output)
-        shift = int(metadata["caesar_shift"])
-        self.cipher_transformed_text = "".join(
-            chr((ord(char) - 65 - shift) % 26 + 65) if char.isalpha() else char
-            for char in intermediate
+        self.cipher_transformed_text = decrypt_cipher_signal(
+            metadata["ciphertext"], candidate, metadata["caesar_shift"],
         )
         self.cipher_transform_ready = True
         await defer_interaction(interaction, update_source=True)
