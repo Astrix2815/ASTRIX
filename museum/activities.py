@@ -1616,6 +1616,7 @@ class ActivitiesHub(discord.ui.View):
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
             if visual is not None:
+                embed.description = None  # The banner already contains this screen’s prompt and details.
                 embed.set_image(url="attachment://astral_arcade.png")
             await interaction.edit_original_response(
                 embed=embed, attachments=[visual] if visual is not None else [],
@@ -2000,6 +2001,7 @@ class ActivityGameView(discord.ui.View):
                 self.phone_mode, self.language,
             )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen’s prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         if modal_submit and self.message is not None:
             result_view.message = await self.message.edit(
@@ -2275,6 +2277,7 @@ class RaidBattleView(discord.ui.View):
                 self.phone_mode, self.language,
             )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen’s prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         return embed, visual
 
@@ -2420,6 +2423,7 @@ class RaidBattleView(discord.ui.View):
                 self.phone_mode, self.language,
             )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen’s prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         kwargs = {"embed": embed, "view": result_view,
                   "attachments": [visual] if visual is not None else []}
@@ -2646,6 +2650,7 @@ class MemoryReadyView(discord.ui.View):
                 self.phone_mode, self.language,
             )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen’s prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         await interaction.edit_original_response(
             embed=embed, view=view, attachments=[visual] if visual is not None else [],
@@ -3338,6 +3343,7 @@ class AstralActivities(commands.Cog):
         )
         view = ActivitiesHub(self, interaction.user.id, language, phone_mode=phone_mode)
         if visual is not None:
+            embed.description = None  # The banner already contains this screen’s prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         await interaction.edit_original_response(
             embed=embed, view=view, attachments=[visual] if visual is not None else [],
@@ -3380,6 +3386,7 @@ class AstralActivities(commands.Cog):
             [status, f"{REWARDS[key]} AP MAX"], phone_mode, language,
         )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen’s prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         view = ActivityIntroView(
             self, interaction.user.id, language, key, phone_mode=phone_mode,
@@ -3427,6 +3434,7 @@ class AstralActivities(commands.Cog):
             [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
         )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen’s prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         view = ActivityDifficultyView(
             self, interaction.user.id, language, key, reward_eligible, phone_mode=phone_mode,
@@ -3712,6 +3720,7 @@ class AstralActivities(commands.Cog):
         )
         view = ActivitiesHub(self, ctx.author.id, language, phone_mode=phone_mode)
         if visual is not None:
+            embed.description = None  # The banner already contains this screen’s prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
 
         if interaction is not None:
