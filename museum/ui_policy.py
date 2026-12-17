@@ -106,10 +106,17 @@ def single_flight_view_callback(callback):
                 if response is not None and not interaction_is_done(interaction):
                     sender = getattr(response, "send_message", None)
                     if callable(sender):
-                        await sender(
-                            "This action is already being processed. Please wait.",
-                            ephemeral=True,
-                        )
+                        language = getattr(view, "language", None)
+                        player = getattr(view, "player", None)
+                        if not language and isinstance(player, dict):
+                            language = player.get("language")
+                        duplicate_message = "This action is already being processed. Please wait."
+                        try:
+                            from museum.i18n import ui_text
+                            duplicate_message = ui_text(language, duplicate_message)
+                        except Exception:
+                            pass
+                        await sender(duplicate_message, ephemeral=True)
             except Exception:
                 # A duplicate acknowledgement must never trigger the action
                 # again or mask the original in-flight operation.
