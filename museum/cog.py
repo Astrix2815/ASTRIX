@@ -42,6 +42,7 @@ from museum.phone_mode import (
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done, single_flight_view_callback
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments, player_local_date, geode_drop_weights
+from museum.quest_periods import weekly_period_key
 from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, CODE_DURATION_DAYS)
 from museum.resonance import (
     build_recommendation_embed,
@@ -1137,8 +1138,7 @@ class MuseumGame(commands.Cog):
     return dq
 
   def _ensure_weekly_quests(self, player: dict) -> dict:
-    today = player_local_date(player.get("timezone"))
-    week_start = (today - timedelta(days=today.weekday())).isoformat()
+    week_start = weekly_period_key(player_local_date(player.get("timezone")) )
     wq = player.get("weekly_quests")
     if not isinstance(wq, dict) or wq.get("week_start") != week_start:
       wq = {"week_start": week_start, "progress": {q["id"]: 0 for q in WEEKLY_QUESTS}, "claimed": []}
