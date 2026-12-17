@@ -1348,7 +1348,7 @@ class ActivitiesHub(discord.ui.View):
         self._layout_toggle_processing = False
         game_options = [discord.SelectOption(label=_activity_label(language, key)[:100], value=key, emoji=emoji)
                         for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️"))]
-        game_select = discord.ui.Select(placeholder=ui_text(language, "Choose an activity"),
+        game_select = discord.ui.Select(placeholder=ui_text(language, "Choose a game"),
                                         min_values=1, max_values=1, options=game_options, row=0)
         game_select.callback = self._select_game
         self.add_item(game_select)
