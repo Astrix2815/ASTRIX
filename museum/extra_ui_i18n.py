@@ -418,3 +418,23 @@ for (const_locale, suffixes) in _ARCADE_IMPOSSIBLE_SUFFIXES.items():
         translated = EXTRA_UI_PHRASES[const_locale].get(base)
         if translated:
             EXTRA_UI_PHRASES[const_locale][base + _ARCADE_IMPOSSIBLE_SOURCE_SUFFIXES[game]] = translated + suffix
+
+
+# The raid incident identifier is generated data and must remain visible in every locale.
+_ARCADE_RAID_BASE = "ASTRAL RAID / TACTICAL INCIDENT\\nHostile: {warden}. Arena: {arena}.\\nParty integrity: {party} · Warden integrity: {boss} · Skill energy: {energy}.\\nEnvironmental anomaly: {anomaly}.\\nTelegraphed sequence: {sequence}.\\nDoctrine: {doctrine}. {directive}.\\nBuild a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately."
+_ARCADE_RAID_LOCALIZED_CODE = {
+    "vi": "Mã sự cố: {code} ·",
+    "ja": "インシデントコード：{code} ·",
+    "zh-CN": "事件编号：{code} ·",
+    "hi": "घटना कोड: {code} ·",
+    "ko": "사건 코드: {code} ·",
+}
+_ARCADE_RAID_TEMPLATE = _ARCADE_RAID_BASE.replace(
+    "TACTICAL INCIDENT\\n", "TACTICAL INCIDENT\\nIncident code: {code} ·\\n"
+)
+for const_locale, localized_code in _ARCADE_RAID_LOCALIZED_CODE.items():
+    translated = EXTRA_UI_PHRASES[const_locale].get(_ARCADE_RAID_BASE)
+    if translated:
+        EXTRA_UI_PHRASES[const_locale][_ARCADE_RAID_TEMPLATE] = translated.replace(
+            "\\n", "\\n" + localized_code + "\\n", 1
+        )
