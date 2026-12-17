@@ -1762,9 +1762,10 @@ class MuseumGame(commands.Cog):
     cur_cfg_p = PULL_CONFIG.get(cur_type, PULL_CONFIG["coins"])
     soft_cfg = pity_lib.clean_soft(cur_cfg_p.get("soft_pity"), pity_caps)
     tw = cur_cfg_p.get("tier_weights") or {}
-    tw_total = sum(float(v) for v in tw.values()) or 100.0
-    soft_base = float(tw.get(soft_cfg["tier"], 0.0)) / tw_total if soft_cfg else 0.0
     base_probabilities = pity_lib.adjusted_tier_probabilities(tw, luck_mult)
+    # Soft pity must use the same luck-adjusted baseline as _roll_item().
+    # Using raw config weights here over-forces Mythic when Luck/Event buffs are active.
+    soft_base = base_probabilities.get(soft_cfg["tier"], 0.0) if soft_cfg else 0.0
     rare_plus_base = sum(
         base_probabilities.get(tier, 0.0)
         for tier in ("Rare", "Epic", "Legendary", "Mythic")
