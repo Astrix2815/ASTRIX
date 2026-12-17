@@ -381,6 +381,19 @@ class ArcadeCausalGraphLocalizationTests(unittest.TestCase):
                 self.assertIn("PATH: E-", prompt)
                 self.assertIn("E-", prompt)
                 self.assertEqual(prompt.count("E-"), encounter.prompt.count("E-"))
+                self.assertNotIn("archive events", prompt)
+                self.assertNotIn("DISPUTED CLAIMS:", prompt)
+
+    def test_fracture_boundary_and_raid_protocol_instructions_are_localized(self):
+        fracture = generate_fracture_encounter("localized-fracture", 0, "impossible")
+        raid = generate_raid_encounter("localized-raid", 0, "impossible")
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                fracture_prompt = localize_arcade_prompt(locale, fracture.prompt)
+                raid_prompt = localize_arcade_prompt(locale, raid.prompt)
+                self.assertNotIn("Boundary rule:", fracture_prompt)
+                self.assertNotIn("Encoded doctrine protocol:", raid_prompt)
+                self.assertNotIn("Decode each value with x = ", raid_prompt)
 
 
 class ArcadeDifficultyTests(unittest.TestCase):
