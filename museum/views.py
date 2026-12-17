@@ -2715,6 +2715,7 @@ class MuseumView(discord.ui.View):
       embed, files = await asyncio.to_thread(self.build_payload)
       await self._update_gallery(interaction, embed, files)
 
+    @single_flight_view_callback
     async def toggle_automation(interaction: discord.Interaction, item_id: str):
       if not await self._check_owner(interaction):
         return
