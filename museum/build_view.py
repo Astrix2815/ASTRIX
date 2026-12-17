@@ -160,6 +160,7 @@ class BuildGuideView(discord.ui.View):
             try:
                 latest = self.cog._get_player(self.owner_id, self.cog._load_saves())
                 self.language = normalize_language(latest.get("language", self.language))
+                self.phone_mode = bool(latest.get("phone_mode"))
             except Exception as exc:
                 print(f"[ASTRIX] Build banner locale refresh fallback: {type(exc).__name__}: {exc}")
         image = stitch_renderers.render_build_page(
@@ -192,6 +193,9 @@ class BuildGuideView(discord.ui.View):
         await interaction.response.defer()
         try:
             embed, file = await asyncio.to_thread(self.build_payload)
+            # The player may have changed a_phone mode while this archive was
+            # open. Rebuild controls and artwork together so they cannot drift.
+            self._rebuild()
             await interaction.message.edit(embed=embed, attachments=[file], view=self)
         except Exception as exc:
             import logging
