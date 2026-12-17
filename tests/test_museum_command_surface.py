@@ -369,7 +369,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("if not character.strip()", command)
         self.assertLess(
             command.index("if not character.strip()"),
-            command.index("ctx.interaction.response.defer(thinking=True)"),
+            command.index("defer_interaction(ctx.interaction, thinking=True)"),
         )
 
         # Source-linked Build Data lookups remain restricted to their own
