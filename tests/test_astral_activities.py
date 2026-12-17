@@ -1,7 +1,8 @@
 import random
+import re
 import unittest
 from datetime import datetime, timezone
-from unittest.mock import patch
+from unittest.mock import patch, AsyncMock
 from types import SimpleNamespace
 
 from _loader import load
@@ -85,6 +86,511 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                     self.assertNotEqual(ui_text(locale, phrase), phrase)
 
 
+class AnswerModalLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    async def test_activity_modal_can_be_opened_repeatedly_after_dismissal(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+        class FakeResponse:
+            def __init__(self):
+                self.modals = []
+
+            async def send_modal(self, modal):
+                self.modals.append(modal)
+
+            async def send_message(self, *args, **kwargs):
+                raise AssertionError("The answer modal should be allowed to open")
+
+        interaction = SimpleNamespace(user=SimpleNamespace(id=42), response=FakeResponse())
+        view = activities.ActivityGameView(
+            FakeCog(), 42, "en", "cipher", "19", ["19", "20", "21"],
+            30, "Solution: 19", difficulty="impossible",
+        )
+        await view._enter_answer(interaction)
+        await view._enter_answer(interaction)
+
+        self.assertEqual(len(interaction.response.modals), 2)
+        self.assertNotIn("modal_open", vars(view))
+        self.assertEqual(
+            interaction.response.modals[0].custom_id,
+            interaction.response.modals[1].custom_id,
+        )
+
+    async def test_failed_modal_launch_can_be_retried_without_stale_lock(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+        class FakeResponse:
+            def __init__(self):
+                self.calls = 0
+                self.modals = []
+
+            async def send_modal(self, modal):
+                self.calls += 1
+                if self.calls == 1:
+                    raise RuntimeError("Discord rejected the modal response")
+                self.modals.append(modal)
+
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            response=FakeResponse(),
+        )
+        view = activities.ActivityGameView(
+            FakeCog(), 42, "en", "cipher", "SIGIL",
+            ["SIGIL", "ORBIT"], 30, "The signal is decoded.",
+            difficulty="impossible",
+        )
+
+        with self.assertRaisesRegex(RuntimeError, "rejected the modal"):
+            await view._enter_answer(interaction)
+        await view._enter_answer(interaction)
+
+        self.assertEqual(interaction.response.calls, 2)
+        self.assertEqual(len(interaction.response.modals), 1)
+        self.assertNotIn("modal_open", vars(view))
+
+    async def test_raid_modal_can_be_reopened_and_old_turn_modal_is_rejected(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+        class FakeResponse:
+            def __init__(self):
+                self.modals = []
+                self.messages = []
+
+            async def send_modal(self, modal):
+                self.modals.append(modal)
+
+            async def send_message(self, *args, **kwargs):
+                self.messages.append((args, kwargs))
+
+        encounters = [
+            ("Turn one prompt", "North", ["North", "East", "South", "West"], "Turn one solution"),
+            ("Turn two prompt", "East", ["North", "East", "South", "West"], "Turn two solution"),
+            ("Turn three prompt", "West", ["North", "East", "South", "West"], "Turn three solution"),
+        ]
+        interaction = SimpleNamespace(user=SimpleNamespace(id=42), response=FakeResponse())
+        view = activities.RaidBattleView(
+            FakeCog(), 42, "en", encounters, difficulty="impossible",
+        )
+        await view._enter_target(interaction)
+        await view._enter_target(interaction)
+        self.assertEqual(len(interaction.response.modals), 2)
+
+        stale_modal = interaction.response.modals[0]
+        view.turn_index = 1
+        await stale_modal.on_submit(interaction)
+        self.assertEqual(len(interaction.response.messages), 1)
+        self.assertIn("already ended", interaction.response.messages[0][0][0])
+        self.assertEqual(view.correct_count, 0)
+
+    def test_raid_active_banner_never_receives_the_solution(self):
+        class FakeCog:
+            def __init__(self):
+                self.render_args = None
+
+            def _activity_file(self, *args):
+                self.render_args = args
+                return None
+
+        secret = "SECRET SOLUTION MUST NOT BE RENDERED"
+        cog = FakeCog()
+        encounters = [
+            ("Visible tactical prompt", "North", ["North", "East", "South", "West"], secret),
+            ("Second prompt", "East", ["North", "East", "South", "West"], "Second secret"),
+            ("Third prompt", "West", ["North", "East", "South", "West"], "Third secret"),
+        ]
+        view = activities.RaidBattleView(cog, 42, "en", encounters)
+        view._screen()
+
+        self.assertIn("Visible tactical prompt", cog.render_args[5])
+        self.assertNotIn(secret, cog.render_args[6])
+
+
+    async def test_activity_modal_from_an_old_run_is_rejected(self):
+        class FakeResponse:
+            def __init__(self):
+                self.messages = []
+
+            async def send_message(self, *args, **kwargs):
+                self.messages.append((args, kwargs))
+
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+        view = activities.ActivityGameView(
+            FakeCog(), 42, "en", "cipher", "NOVA", ["NOVA", "LUNA"],
+            30, "NOVA is the decoded signal.", difficulty="impossible",
+        )
+        modal = activities.ActivityAnswerModal(view)
+        view.run_id = "a-new-run"
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            response=FakeResponse(),
+        )
+
+        await modal.on_submit(interaction)
+
+        self.assertEqual(len(interaction.response.messages), 1)
+        self.assertIn("already ended", interaction.response.messages[0][0][0])
+        self.assertFalse(view.finished)
+
+    async def test_duplicate_activity_submission_cannot_enter_scoring_twice(self):
+        class FakeCog:
+            def __init__(self):
+                self.score_calls = 0
+
+            async def _interaction_allowed(self, interaction):
+                return True
+
+            async def record_result(self, *args, **kwargs):
+                self.score_calls += 1
+                raise AssertionError("A duplicate submission must not reach scoring")
+
+        class FakeFollowup:
+            def __init__(self):
+                self.messages = []
+
+            async def send(self, *args, **kwargs):
+                self.messages.append((args, kwargs))
+
+        cog = FakeCog()
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            followup=FakeFollowup(),
+        )
+        view = activities.ActivityGameView(
+            cog, 42, "en", "cipher", "NOVA", ["NOVA", "LUNA"],
+            30, "NOVA is the decoded signal.", difficulty="impossible",
+        )
+        view._resolving = True
+
+        await view._resolve_answer(
+            interaction, "NOVA", modal_submit=True, run_id=view.run_id,
+        )
+
+        self.assertEqual(cog.score_calls, 0)
+        self.assertEqual(len(interaction.followup.messages), 1)
+        self.assertIn("already being processed", interaction.followup.messages[0][0][0])
+
+
+class PuzzleValidationAndBalanceTests(unittest.IsolatedAsyncioTestCase):
+    def test_all_games_validate_large_batches_across_core_languages_and_tiers(self):
+        locales = ("en", "vi", "ja", "zh-CN", "hi", "ko")
+        tiers = ("easy", "medium", "hard", "impossible")
+        generators = (
+            ("memory", activities._make_memory_challenge, 2, 3),
+            ("cipher", activities._make_cipher_challenge, 1, 2),
+            ("expedition", activities._make_expedition_challenge, 1, 2),
+            ("raid", activities._make_raid_challenge, 1, 2),
+        )
+        for locale in locales:
+            for tier in tiers:
+                for game, generator, answer_index, options_index in generators:
+                    for _ in range(40):
+                        payload = generator(locale, tier)
+                        answer = activities._normalize_activity_answer(payload[answer_index])
+                        options = [activities._normalize_activity_answer(v) for v in payload[options_index]]
+                        with self.subTest(locale=locale, tier=tier, game=game):
+                            self.assertTrue(all(str(part).strip() for part in payload if part is not None))
+                            self.assertGreaterEqual(len(options), 2)
+                            self.assertEqual(len(options), len(set(options)))
+                            self.assertEqual(options.count(answer), 1)
+
+    def test_advanced_cipher_families_are_unique_and_mathematically_correct(self):
+        import re
+        state = activities.random.getstate()
+        try:
+            activities.random.seed(20261217)
+            affine_seen = False
+            modular_seen = False
+            for tier in ("hard", "impossible"):
+                for _ in range(500):
+                    prompt, answer, options, _ = activities._make_cipher_challenge("en", tier)
+                    normalized = [activities._normalize_activity_answer(value) for value in options]
+                    self.assertEqual(len(normalized), len(set(normalized)))
+                    self.assertEqual(normalized.count(activities._normalize_activity_answer(answer)), 1)
+                    if "E(x)=" in prompt:
+                        match = re.search(r"a=(\d+), b=(\d+), decode: ([A-Z]+)", prompt)
+                        self.assertIsNotNone(match)
+                        a, b, encoded = int(match.group(1)), int(match.group(2)), match.group(3)
+                        inverse = pow(a, -1, 26)
+                        decoded = "".join(
+                            "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[
+                                (inverse * ("ABCDEFGHIJKLMNOPQRSTUVWXYZ".index(char) - b)) % 26
+                            ] for char in encoded
+                        )
+                        self.assertEqual(decoded, answer)
+                        affine_seen = True
+                    if "two locked gates" in prompt:
+                        numbers = [int(value) for value in re.findall(r"\d+", prompt)]
+                        self.assertGreaterEqual(len(numbers), 7, prompt)
+                        a, b, modulus, c, d = numbers[:5]
+                        final_signal = numbers[-1]
+                        intermediate = ((final_signal - d) * pow(c, -1, modulus)) % modulus
+                        recovered = ((intermediate - b) * pow(a, -1, modulus)) % modulus
+                        self.assertEqual(str(recovered), answer)
+                        modular_seen = True
+                    if affine_seen and modular_seen:
+                        break
+            self.assertTrue(affine_seen)
+            self.assertTrue(modular_seen)
+        finally:
+            activities.random.setstate(state)
+
+    def test_expedition_route_planning_has_exactly_one_valid_multi_constraint_route(self):
+        import re
+        state = activities.random.getstate()
+        try:
+            activities.random.seed(20261218)
+            for tier in ("hard", "impossible"):
+                found = False
+                for _ in range(500):
+                    prompt, answer, options, _ = activities._make_expedition_challenge("en", tier)
+                    if "Choose the only route" not in prompt:
+                        continue
+                    limits = re.search(r"at or below (\d+)%, and combined fuel use is at or below (\d+)", prompt)
+                    self.assertIsNotNone(limits)
+                    pressure_limit, fuel_limit = map(int, limits.groups())
+                    valid_routes = []
+                    for line in prompt.splitlines():
+                        match = re.match(
+                            r"(Route [A-D]) \([^)]*\): (stable|unstable), (\d+)% / (\d+) fuel; "
+                            r"(stable|unstable), (\d+)% / (\d+) fuel; total (\d+)",
+                            line,
+                        )
+                        if not match:
+                            continue
+                        name, state1, pressure1, fuel1, state2, pressure2, fuel2, total = match.groups()
+                        safe = (
+                            state1 == "stable" and state2 == "stable"
+                            and int(pressure1) <= pressure_limit
+                            and int(pressure2) <= pressure_limit
+                            and int(total) <= fuel_limit
+                            and int(total) == int(fuel1) + int(fuel2)
+                        )
+                        if safe:
+                            valid_routes.append(name)
+                    self.assertEqual(valid_routes, [answer])
+                    self.assertIn(answer, options)
+                    found = True
+                    break
+                self.assertTrue(found, f"route-plan mode was not generated for {tier}")
+        finally:
+            activities.random.setstate(state)
+
+    def test_raid_phase_shift_applies_each_state_change_in_order(self):
+        import re
+        state = activities.random.getstate()
+        try:
+            activities.random.seed(20261219)
+            for tier in ("hard", "impossible"):
+                found = False
+                for _ in range(500):
+                    prompt, answer, options, _ = activities._make_raid_challenge("en", tier)
+                    if "initial shield order" not in prompt:
+                        continue
+                    initial_match = re.search(
+                        r"initial shield order is (.+?)\. Apply these changes IN ORDER: (.+?)\. After all changes, which sector is unshielded at phase (\d+)",
+                        prompt,
+                    )
+                    self.assertIsNotNone(initial_match)
+                    cycle = initial_match.group(1).split(" → ")
+                    operations = initial_match.group(2).split("; ")
+                    phase = int(initial_match.group(3))
+                    for operation in operations:
+                        rotate = re.fullmatch(r"rotate left (\d+) position\(s\)", operation)
+                        swap = re.fullmatch(r"swap positions (\d+) and (\d+)", operation)
+                        if rotate:
+                            amount = int(rotate.group(1))
+                            cycle = cycle[amount:] + cycle[:amount]
+                        elif swap:
+                            first, second = int(swap.group(1)) - 1, int(swap.group(2)) - 1
+                            cycle[first], cycle[second] = cycle[second], cycle[first]
+                        else:
+                            self.fail(f"unrecognized shield operation: {operation}")
+                    self.assertEqual(answer, cycle[(phase - 1) % 4])
+                    self.assertIn(answer, options)
+                    found = True
+                    break
+                self.assertTrue(found, f"phase-shift mode was not generated for {tier}")
+        finally:
+            activities.random.setstate(state)
+
+    def test_chrono_echo_is_a_real_n_back_stream_with_exact_match_count(self):
+        original_choice = activities.random.choice
+        state = activities.random.getstate()
+        try:
+            activities.random.seed(20261220)
+            def force_nback(values):
+                if isinstance(values, tuple) and "sequence" in values and "nback" in values:
+                    return "nback"
+                return original_choice(values)
+
+            expected = {
+                "easy": (2, 8, 1),
+                "medium": (2, 12, 2),
+                "hard": (3, 16, 3),
+                "impossible": (4, 20, 4),
+            }
+            for tier, (n_value, length, matches) in expected.items():
+                with patch.object(activities.random, "choice", side_effect=force_nback):
+                    reveal, question, answer, options, explanation = activities._make_memory_challenge("en", tier)
+                stream = reveal.split(": ", 1)[1].split()
+                observed = sum(
+                    stream[index] == stream[index - n_value]
+                    for index in range(n_value, len(stream))
+                )
+                with self.subTest(tier=tier):
+                    self.assertEqual(len(stream), length)
+                    self.assertEqual(observed, matches)
+                    self.assertEqual(int(answer), matches)
+                    self.assertIn(answer, options)
+                    self.assertEqual(len(options), 5)
+                    self.assertIn(f"{n_value}-back", reveal)
+                    self.assertIn(f"{n_value} positions earlier", question)
+        finally:
+            activities.random.setstate(state)
+
+    def test_vigenere_cipher_reverses_repeating_key_across_all_locales(self):
+        original_choice = activities.random.choice
+        state = activities.random.getstate()
+        try:
+            for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko"):
+                def force_vigenere(values):
+                    if isinstance(values, tuple) and "vigenere" in values:
+                        return "vigenere"
+                    return original_choice(values)
+
+                with patch.object(activities.random, "choice", side_effect=force_vigenere):
+                    prompt, answer, options, explanation = activities._generate_cipher_challenge_raw(
+                        locale, "impossible",
+                    )
+                with self.subTest(locale=locale):
+                    self.assertIn(answer, options)
+                    self.assertEqual(options.count(answer), 1)
+                    self.assertEqual(len(options), 5)
+                    self.assertNotRegex(prompt, r"\{(?:ciphertext|key|answer)\}")
+                    self.assertNotRegex(explanation, r"\{(?:ciphertext|key|answer)\}")
+                    if locale == "en":
+                        match = re.search(
+                            r"Decrypt ([A-Z]+) using the repeating key ([A-Z]+)",
+                            prompt,
+                        )
+                        self.assertIsNotNone(match)
+                        ciphertext, key = match.groups()
+                        decoded = "".join(
+                            chr((ord(char) - 65 - (ord(key[index % len(key)]) - 65)) % 26 + 65)
+                            for index, char in enumerate(ciphertext)
+                        )
+                        self.assertEqual(decoded, answer)
+                        self.assertGreaterEqual(len(key), 3)
+        finally:
+            activities.random.setstate(state)
+
+    def test_vigenere_impossible_tier_increases_key_and_plaintext_load(self):
+        original_choice = activities.random.choice
+        state = activities.random.getstate()
+        try:
+            observations = {}
+            for tier in ("hard", "impossible"):
+                def force_vigenere(values):
+                    if isinstance(values, tuple) and "vigenere" in values:
+                        return "vigenere"
+                    return original_choice(values)
+
+                with patch.object(activities.random, "choice", side_effect=force_vigenere):
+                    prompt, answer, options, _ = activities._generate_cipher_challenge_raw("en", tier)
+                match = re.search(
+                    r"Decrypt ([A-Z]+) using the repeating key ([A-Z]+)",
+                    prompt,
+                )
+                self.assertIsNotNone(match)
+                ciphertext, key = match.groups()
+                observations[tier] = (len(ciphertext), len(key))
+                self.assertIn(answer, options)
+            self.assertGreaterEqual(observations["impossible"][0], 9)
+            self.assertGreaterEqual(observations["impossible"][1], 4)
+            self.assertLessEqual(observations["hard"][1], 4)
+        finally:
+            activities.random.setstate(state)
+
+    def test_memory_grid_uses_numeric_cell_distractors(self):
+        original_choice = activities.random.choice
+
+        def force_grid(values):
+            if isinstance(values, tuple) and "sequence" in values and "grid" in values:
+                return "grid"
+            return original_choice(values)
+
+        with patch.object(activities.random, "choice", side_effect=force_grid):
+            _, _, answer, options, _ = activities._make_memory_challenge("en", "hard")
+        self.assertTrue(answer.isdigit())
+        self.assertTrue(all(str(option).isdigit() for option in options))
+        self.assertEqual(options.count(answer), 1)
+
+    def test_fingerprint_is_stable_and_does_not_store_raw_answers(self):
+        first = activities._activity_fingerprint(
+            "cipher", "hard", "Decode signal 101", "NOVA", ["NOVA", "LUNA"],
+        )
+        second = activities._activity_fingerprint(
+            "cipher", "hard", "Decode signal 101", "NOVA", ["LUNA", "NOVA"],
+        )
+        changed = activities._activity_fingerprint(
+            "cipher", "hard", "Decode signal 101", "ASTRA", ["ASTRA", "LUNA"],
+        )
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, changed)
+        self.assertEqual(len(first), 64)
+        self.assertNotIn("NOVA", first)
+
+    def test_raid_shield_cycle_exposes_the_entire_requested_phase(self):
+        cycle = ["North", "East", "South", "West"]
+        for phase in (1, 4, 5, 8, 9, 16, 28):
+            shown = activities._repeat_cycle_to_phase(cycle, phase)
+            with self.subTest(phase=phase):
+                self.assertEqual(len(shown), phase)
+                self.assertEqual(shown, (cycle * ((phase + 3) // 4))[:phase])
+                self.assertEqual(shown[-1], cycle[(phase - 1) % 4])
+
+    async def test_memory_answer_phase_banner_does_not_receive_solution(self):
+        class FakeCog:
+            def _activity_file(self, *args):
+                # Presence of the synchronous renderer enables the async
+                # renderer path used by MemoryReadyView._ready.
+                return None
+
+            async def _interaction_allowed(self, interaction):
+                return True
+
+            async def _activity_file_async(self, *args):
+                self.render_args = args
+                return None
+
+        cog = FakeCog()
+        secret = "MEMORY ANSWER SECRET"
+        view = activities.MemoryReadyView(
+            cog, 42, "en", "Which symbol did you see?", secret,
+            [secret, "LUNA", "ORBIT", "ECHO", "STAR"],
+            "The correct symbol was MEMORY ANSWER SECRET.",
+        )
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            edit_original_response=AsyncMock(),
+            original_response=AsyncMock(return_value=SimpleNamespace()),
+        )
+        with patch.object(activities, "defer_interaction", new=AsyncMock()):
+            await view._ready(interaction)
+
+        self.assertIn("Which symbol did you see?", cog.render_args[5])
+        self.assertNotIn(secret, cog.render_args[6])
+        self.assertNotIn(secret, cog.render_args[5])
+
+
 class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
     def test_daily_rewards_expire_without_disabling_practice(self):
         for game in activities.LABELS:
@@ -129,31 +635,6 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertTrue(cog.checked)
         self.assertIsNone(interaction.response.message)
-        self.assertFalse(view.finished)
-
-    async def test_failed_impossible_modal_launch_releases_modal_lock(self):
-        class FakeCog:
-            async def _interaction_allowed(self, interaction):
-                return True
-
-        class FakeResponse:
-            async def send_modal(self, modal):
-                raise RuntimeError("Discord rejected the modal response")
-
-        interaction = SimpleNamespace(
-            user=SimpleNamespace(id=42),
-            response=FakeResponse(),
-        )
-        view = activities.ActivityGameView(
-            FakeCog(), 42, "en", "cipher", "SIGIL",
-            ["SIGIL"], 30, "The signal is decoded.",
-            difficulty="impossible",
-        )
-
-        with self.assertRaisesRegex(RuntimeError, "rejected the modal"):
-            await view._enter_answer(interaction)
-
-        self.assertFalse(view.modal_open)
         self.assertFalse(view.finished)
 
     async def test_practice_completion_never_calls_score_or_save_path(self):
@@ -382,7 +863,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         original_choice = random.choice
         for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
             def choose(options):
-                if tuple(options) == modes:
+                if "hazard_scan" in options and set(options).issubset(set(modes) | {"route_plan"}):
                     return "hazard_scan"
                 return original_choice(options)
 
@@ -574,7 +1055,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         original_choice = random.choice
 
         def choose(options):
-            if tuple(options) == modes:
+            if "binary" in options and set(options).issubset(set(modes) | {"affine", "modular", "vigenere"}):
                 return "binary"
             return original_choice(options)
 
@@ -666,7 +1147,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertEqual(source.count("super().__init__(timeout=3600)"), 4)
         self.assertIn("super().__init__(timeout=1800)", source)
         self.assertEqual(source.count("super().__init__(timeout=900)"), 1)
-        self.assertEqual(source.count("timeout=900)"), 3)
+        self.assertEqual(source.count("timeout=900"), 3)
 
     def test_activities_acknowledge_before_slow_player_storage_lookups(self):
         from pathlib import Path
