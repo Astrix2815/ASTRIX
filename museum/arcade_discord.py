@@ -168,6 +168,10 @@ class ArcadeSessionView(discord.ui.View):
             )
         await interaction.response.send_modal(ArcadeAnswerModal(self))
 
+    def _game_title(self):
+        from museum.activities import _activity_label
+        return _activity_label(self.language, self.record_key)
+
     def _embed(self, state_label: str | None = None):
         encounter = self.session.current
         current, total = self.session.progress
@@ -176,12 +180,7 @@ class ArcadeSessionView(discord.ui.View):
             title = ui_text(self.language, "MISSION COMPLETE")
         else:
             prompt = encounter.prompt
-            title = ui_text(self.language, {
-                "memory": "ASTRAL PARADOX",
-                "expedition": "GEODE: FRACTURE PROTOCOL",
-                "cipher": "ASTRAL CIPHER",
-                "raid": "ASTRAL RAID",
-            }.get(self.record_key, self.record_key.upper()))
+            title = f"✦ {self._game_title().upper()} ✦"
         summary = self.session.summary()
         status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
         embed = discord.Embed(
@@ -213,12 +212,7 @@ class ArcadeSessionView(discord.ui.View):
             self.record_key,
             self.session.difficulty.upper(),
             state_label or ("PRACTICE" if not self.reward_eligible else "ENCOUNTER"),
-            ui_text(self.language, {
-                "memory": "ASTRAL PARADOX",
-                "expedition": "GEODE: FRACTURE PROTOCOL",
-                "cipher": "ASTRAL CIPHER",
-                "raid": "ASTRAL RAID",
-            }.get(self.record_key, self.record_key.upper())),
+            self._game_title(),
             ui_text(self.language, "Private challenge · Only you can see this"),
             prompt,
             detail,
