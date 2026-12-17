@@ -98,9 +98,10 @@ def record_activity_event(
         stats["phone_completed" if mode else "pc_completed"] = int(
             stats.get("phone_completed" if mode else "pc_completed", 0)
         ) + 1
-        samples = list(stats.get("score_samples") or [])
-        samples.append(max(0, int(score or 0)))
-        stats["score_samples"] = samples[-SCORE_SAMPLE_LIMIT:]
+        if eligible:
+            samples = list(stats.get("score_samples") or [])
+            samples.append(max(0, int(score or 0)))
+            stats["score_samples"] = samples[-SCORE_SAMPLE_LIMIT:]
     elif event in {"abandoned", "timeout"}:
         if game not in sessions:
             return 0
