@@ -612,9 +612,12 @@ class ArcadeSession:
         matched_core = next((
             normalize_answer(item) for item in accepted
             if candidate == normalize_answer(item)
-            or candidate.startswith(normalize_answer(item) + " ")
+            or (
+                candidate.startswith(normalize_answer(item))
+                and candidate[len(normalize_answer(item)):].startswith((" ", ".", ",", ";", ":"))
+            )
         ), None)
-        explanation = candidate[len(matched_core):].strip() if matched_core else ""
+        explanation = candidate[len(matched_core):].lstrip(" .,:;!?-") if matched_core else ""
         requires_explanation = (
             require_explanation and bool(self.current.metadata.get("requires_explanation"))
         )
