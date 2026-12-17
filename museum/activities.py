@@ -190,7 +190,9 @@ def _cosmetic_gallery_embeds(player, language):
         action = f"a arcade cosmetic_equip {item_id}" if owned else f"a arcade cosmetic_buy {item_id}"
         embed = discord.Embed(
             title=f"{item.get('icon', '✨')} {ui_text(language, item['name'])}",
-            description=f"**{ui_text(language, item.get('rarity', 'Rare'))}** · {ui_text(language, item.get('category', 'Cosmetics'))}\n**{status}**\n{action}",
+            description=f"**{ui_text(language, item.get('rarity', 'Rare'))}** · {ui_text(language, item.get('category', 'Cosmetics'))}"
+                        + (f" · {ui_text(language, 'Active season only')}" if item.get('seasonal') else "")
+                        + f"\n**{status}**\n{action}",
             color=discord.Color.from_rgb(35, 29, 69),
         )
         image_path = item.get("image")
@@ -1483,7 +1485,8 @@ class ActivitiesHub(discord.ui.View):
                         + ui_text(self.language, "Target Fragment — 60 AP each (2/week)") + "\n"
                         + ui_text(self.language, "Astral Shard — 80 AP (1/week)") + "\n"
                         + ui_text(self.language, "Rough Geode — 70 AP (1/week)") + "\n"
-                        + ui_text(self.language, "Astral Geode — 180 AP (1/week)") + "\n\n"
+                         + ui_text(self.language, "Astral Geode — 180 AP (2/week)") + "\n"
+                        + ui_text(self.language, "Mythic Fragment — 250 AP (1/week)") + "\n\n"
                         + ui_text(self.language, "Examples: a arcade exchange coins 5 · a arcade exchange fragments 1 Kafka")
                     ),
                     color=discord.Color.from_rgb(35, 29, 69),
@@ -1516,7 +1519,7 @@ class ActivitiesHub(discord.ui.View):
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ ASTRAL ARCADE SEASON"),
                     description=(
-                        f"**{season_id}** · {ui_text(self.language, 'AP earned this season')}: {points}\n\n"
+                        f"**{season_id}** · {ui_text(self.language, 'Season Score')}: {points} · {ui_text(self.language, 'AP earned')}: {int(season.get('ap_earned', 0) or 0)}\n\n"
                         + "\n".join(lines)
                         + "\n\n" + ui_text(self.language, "Use a arcade season claim to collect reached milestones.")
                     ),
@@ -3918,7 +3921,7 @@ class AstralActivities(commands.Cog):
         embed.set_footer(text="Preview only — no attempt, AP, Coins or player data changed.")
         await ctx.send(embed=embed)
 
-    @activities.command(name="exchange", description="Exchange spendable AP for limited weekly resources")
+    @activities.command(name="exchange", aliases=["exch"], description="Exchange spendable AP for limited weekly resources")
     async def activities_exchange(self, ctx, resource: str, amount: int = 1, *, target: str = ""):
         """Exchange AP for resources; fragments are targeted to one collection entry."""
         game = self._game()
