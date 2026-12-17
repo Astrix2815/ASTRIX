@@ -40,9 +40,9 @@ COSMETIC_CATALOG = {
     "nebula_title": {"name": "Wanderer of the Nebula", "kind": "title", "value": "Wanderer of the Nebula", "cost": 180, "rarity": "Epic", "icon": "☄️", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (9).png"},
     "archive_title": {"name": "Keeper of the Astral Archive", "kind": "title", "value": "Keeper of the Astral Archive", "cost": 280, "rarity": "Legendary", "icon": "📚", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (10).png"},
     # Seasonal cosmetics are loaned for the active four-week season only.
-    "seasonal_nebula_frame": {"name": "Seasonal Nebula Frame", "kind": "frame", "value": "Seasonal Nebula Frame", "cost": 180, "rarity": "Epic", "icon": "🌌", "category": "Seasonal Cosmetics", "seasonal": True, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (2).png"},
-    "seasonal_champion_badge": {"name": "Seasonal Champion Insignia", "kind": "badge", "value": "Seasonal Champion Insignia", "cost": 240, "rarity": "Legendary", "icon": "🏆", "category": "Seasonal Cosmetics", "seasonal": True, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (7).png"},
-    "seasonal_vanguard_title": {"name": "Seasonal Vanguard", "kind": "title", "value": "Seasonal Vanguard", "cost": 300, "rarity": "Mythic", "icon": "✦", "category": "Seasonal Cosmetics", "seasonal": True, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (10).png"},
+    "seasonal_nebula_frame": {"name": "Seasonal Nebula Frame", "kind": "frame", "value": "Seasonal Nebula Frame", "cost": 180, "rarity": "Epic", "icon": "🌌", "category": "Seasonal Cosmetics", "seasonal": True, "season_score_required": 40000, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (2).png"},
+    "seasonal_champion_badge": {"name": "Seasonal Champion Insignia", "kind": "badge", "value": "Seasonal Champion Insignia", "cost": 240, "rarity": "Legendary", "icon": "🏆", "category": "Seasonal Cosmetics", "seasonal": True, "season_score_required": 120000, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (7).png"},
+    "seasonal_vanguard_title": {"name": "Seasonal Vanguard", "kind": "title", "value": "Seasonal Vanguard", "cost": 300, "rarity": "Mythic", "icon": "✦", "category": "Seasonal Cosmetics", "seasonal": True, "season_score_required": 300000, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (10).png"},
 }
 
 SEASON_MILESTONES = (
@@ -309,6 +309,18 @@ def purchase_cosmetic(player: dict, item_id: str, week: str) -> dict:
         return {"ok": False, "reason": "invalid_cosmetic"}
     item = COSMETIC_CATALOG[item_id]
     cost = int(item["cost"])
+    if item.get("seasonal"):
+        season_id = season_for_week(str(week))
+        season_record = player.get("astral_activity_season")
+        score = (
+            max(0, _safe_int(season_record.get("points", 0)))
+            if isinstance(season_record, dict) and season_record.get("season") == season_id
+            else 0
+        )
+        required_score = max(0, _safe_int(item.get("season_score_required", 0)))
+        if score < required_score:
+            return {"ok": False, "reason": "season_rank_required",
+                    "score": score, "required": required_score}
     balance = max(0, _safe_int(player.get("astral_activity_spendable_ap", 0)))
     if balance < cost:
         return {"ok": False, "reason": "insufficient_ap", "balance": balance, "cost": cost}
