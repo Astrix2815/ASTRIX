@@ -21,7 +21,7 @@ from museum.arcade_session import (
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
-from museum.arcade_i18n import normalize_localized_arcade_answer
+from museum.arcade_i18n import normalize_localized_arcade_answer, localize_arcade_prompt
 
 
 class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
@@ -78,7 +78,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("paradox", "expert", "reasoning-required", encounters)
         self.assertFalse(session.submit(f"{first} precedes {second}", require_explanation=True)["correct"])
         intermediate = encounter.metadata["required_intermediate_events"][0]
-        filler = " ".join(["because"] * 35)
+        filler = " ".join(["because"] * 45)
         self.assertTrue(session.submit(
             f"{first} precedes {second} because {intermediate} is between them in the verified chain {filler}",
             require_explanation=True,
@@ -104,6 +104,29 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )["correct"])
         complete = f"{encounter.answer} because every adjacent constraint establishes the causal order through {' '.join(events)}.\n{certificate}\n{filler}"
         self.assertTrue(session.submit(complete, require_explanation=True)["correct"])
+
+    def test_cjk_locales_use_character_budgets_for_written_proofs(self):
+        for locale, body in (
+            ("ja", "因果関係を記録から検証し、各リンクが示す順序を確認する。" * 9),
+            ("zh-CN", "根据档案记录核对因果顺序，逐一验证每条连接所证明的关系。" * 10),
+        ):
+            with self.subTest(locale=locale):
+                encounter = generate_paradox_encounter(f"cjk-proof-{locale}", 0, "impossible")
+                events = encounter.metadata["required_intermediate_events"]
+                proof = body + " " + " ".join(events)
+                certificate = "PATH: " + " > ".join(encounter.metadata["proof_path"])
+                encounters = (
+                    encounter,
+                    *(generate_paradox_encounter(f"cjk-proof-{locale}", index, "impossible")
+                      for index in range(1, 8)),
+                )
+                session = ArcadeSession("paradox", "impossible", f"cjk-proof-{locale}", encounters)
+                result = session.submit(
+                    f"{encounter.answer}\n{proof}\n{certificate}",
+                    require_explanation=True,
+                    proof_locale=locale,
+                )
+                self.assertTrue(result["correct"])
 
     def test_impossible_fracture_requires_both_numeric_evidence_values(self):
         encounter = generate_fracture_encounter("complete-fracture-proof", 0, "impossible")
@@ -227,7 +250,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
     def test_impossible_prompts_explain_answer_proof_and_certificate_format(self):
         paradox = generate_paradox_encounter("answer-format", 0, "impossible")
-        self.assertIn("First line must be exactly", paradox.prompt)
+        self.assertIn("first line must state the false claim exactly", paradox.prompt)
         self.assertIn("80–140 words", paradox.prompt)
         self.assertIn("PATH: E-XX > E-XX > ... > E-XX", paradox.prompt)
         fracture = generate_fracture_encounter("answer-format", 0, "impossible")
@@ -275,7 +298,7 @@ class ArcadeLocalizationTests(unittest.TestCase):
     def test_generated_written_puzzles_are_localized(self):
         paradox = generate_paradox_encounter("locale-paradox", 0, "expert")
         translated = build_text("vi", paradox.prompt)
-        self.assertIn("KIỂM TRA TRÌNH TỰ THỜI GIAN", translated)
+        self.assertIn("ĐIỀU TRA ĐỒ THỊ NHÂN QUẢ", translated)
         self.assertNotIn("TEMPORAL ORDER AUDIT", translated)
 
         fracture = generate_fracture_encounter("locale-fracture", 0, "expert")
@@ -369,6 +392,33 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
         self.assertIsNotNone(raid.metadata["incident_code"])
 
 
+class ArcadeCausalGraphLocalizationTests(unittest.TestCase):
+    def test_branching_paradox_instructions_are_localized_without_changing_ids(self):
+        encounter = generate_paradox_encounter("locale-graph", 0, "impossible")
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                prompt = localize_arcade_prompt(locale, encounter.prompt)
+                self.assertNotIn("ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION", prompt)
+                self.assertNotIn("TASK: Identify the single claim", prompt)
+                self.assertNotIn("PROOF FORMAT (required)", prompt)
+                self.assertIn("PATH: E-", prompt)
+                self.assertIn("E-", prompt)
+                self.assertEqual(prompt.count("E-"), encounter.prompt.count("E-"))
+                self.assertNotIn("archive events", prompt)
+                self.assertNotIn("DISPUTED CLAIMS:", prompt)
+
+    def test_fracture_boundary_and_raid_protocol_instructions_are_localized(self):
+        fracture = generate_fracture_encounter("localized-fracture", 0, "impossible")
+        raid = generate_raid_encounter("localized-raid", 0, "impossible")
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                fracture_prompt = localize_arcade_prompt(locale, fracture.prompt)
+                raid_prompt = localize_arcade_prompt(locale, raid.prompt)
+                self.assertNotIn("Boundary rule:", fracture_prompt)
+                self.assertNotIn("Encoded doctrine protocol:", raid_prompt)
+                self.assertNotIn("Decode each value with x = ", raid_prompt)
+
+
 class ArcadeDifficultyTests(unittest.TestCase):
     def test_six_tiers_have_progressively_larger_sessions(self):
         self.assertEqual(
@@ -385,26 +435,46 @@ class ArcadeDifficultyTests(unittest.TestCase):
 
 
 class ArcadePuzzleValidationTests(unittest.TestCase):
-    def test_paradox_has_exactly_one_contradictory_record(self):
+    def test_paradox_has_one_false_claim_and_a_real_branching_proof(self):
+        def reachable(graph, start, goal):
+            pending = [start]
+            seen = set()
+            while pending:
+                node = pending.pop()
+                if node == goal:
+                    return True
+                if node in seen:
+                    continue
+                seen.add(node)
+                pending.extend(graph.get(node, ()))
+            return False
+
         for seed in range(250):
             encounter = generate_paradox_encounter(seed, seed % 8)
             encounter.validate()
             self.assertEqual(len(encounter.options), 4)
-            self.assertEqual(
-                sum(option == encounter.answer for option in encounter.options),
-                1,
-            )
-            true_pairs = encounter.metadata["verified_pairs"]
-            candidate_pairs = encounter.metadata["candidate_true_pairs"]
-            order = [true_pairs[0][0], *(right for _, right in true_pairs)]
-            positions = {event: position for position, event in enumerate(order)}
-            self.assertTrue(all(positions[left] < positions[right] for left, right in candidate_pairs))
-            self.assertEqual(
-                encounter.answer,
-                f"{candidate_pairs[0][1]} occurred before {candidate_pairs[0][0]}",
-            )
-            self.assertEqual(len(encounter.metadata["events"]), 6)
-            self.assertEqual(len(true_pairs), 5)
+            self.assertIn("\nEVENT INDEX:", encounter.prompt)
+            event_index = encounter.prompt.split("EVENT INDEX: ", 1)[1].splitlines()[0].split(", ")
+            self.assertEqual(set(event_index), set(encounter.metadata["events"]))
+            graph = encounter.metadata["graph"]
+            involved = set(graph)
+            for targets in graph.values():
+                involved.update(targets)
+            self.assertEqual(involved, set(encounter.metadata["events"]))
+            false_claims = []
+            for statement in encounter.options:
+                left, right = statement.replace(" occurred before ", "|").split("|")
+                if reachable(graph, right, left):
+                    false_claims.append(statement)
+                else:
+                    self.assertTrue(reachable(graph, left, right))
+            self.assertEqual(false_claims, [encounter.answer])
+            path = encounter.metadata["proof_path"]
+            self.assertGreaterEqual(len(path), 3)
+            self.assertEqual(encounter.answer, f"{path[-1]} occurred before {path[0]}")
+            self.assertTrue(all(right in graph[left] for left, right in zip(path, path[1:])))
+            self.assertTrue(set(path[1:-1]).issubset(set(encounter.metadata["required_intermediate_events"])))
+            self.assertEqual(encounter.metadata["variant"], "branching_dag")
 
     def test_fracture_has_exactly_one_overloaded_link(self):
         for seed in range(250):
@@ -415,6 +485,9 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertEqual(sum(value > capacity for value in loads), 1)
             self.assertEqual(len(encounter.options), 6)
             self.assertEqual(len(loads), 6)
+            self.assertIn(capacity, loads, "exactly-at-limit link must be a safe boundary trap")
+            self.assertIn(capacity - 1, loads, "one-below-limit link must remain safe")
+            self.assertEqual(encounter.metadata["variant"], "strict_capacity_boundary")
             self.assertEqual(
                 sum(option == encounter.answer for option in encounter.options),
                 1,
@@ -424,11 +497,27 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             paradox = generate_paradox_encounter("tier-scale", rank, tier)
             fracture = generate_fracture_encounter("tier-scale", rank, tier)
-            self.assertEqual(len(paradox.metadata["events"]), 4 + rank * 2)
-            self.assertEqual(len(paradox.metadata["verified_pairs"]), 3 + rank * 2)
+            self.assertEqual(len(paradox.metadata["events"]), 6 + rank * 2)
+            self.assertEqual(paradox.metadata["witness_depth"], 2 + rank)
+            self.assertEqual(paradox.metadata["variant"], "branching_dag")
             self.assertEqual(len(fracture.metadata["loads"]), 4 + rank * 2)
             self.assertEqual(len(fracture.options), 4 + rank * 2)
             self.assertEqual(sum(load > fracture.metadata["capacity"] for load in fracture.metadata["loads"]), 1)
+
+    def test_cipher_varies_shift_direction_without_breaking_reversibility(self):
+        signs = set()
+        for seed in range(100):
+            encounter = generate_cipher_encounter(seed, seed % 8, "impossible")
+            signs.add(encounter.metadata["caesar_shift"] > 0)
+            self.assertEqual(
+                decrypt_cipher_signal(
+                    encounter.metadata["ciphertext"],
+                    encounter.metadata["key"],
+                    encounter.metadata["caesar_shift"],
+                ),
+                encounter.metadata["plaintext"],
+            )
+        self.assertEqual(signs, {True, False})
 
     def test_cipher_is_deterministic_and_has_a_layered_reversible_signal(self):
         for tier in DIFFICULTY_ENCOUNTERS:
@@ -453,6 +542,13 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     generate_cipher_encounter(seed, seed % 8, tier),
                     encounter,
                 )
+
+    def test_raid_question_seeds_cover_multiple_doctrine_families(self):
+        doctrines = {
+            generate_raid_encounter(seed, seed % 8, "expert").metadata["doctrine"]
+            for seed in range(100)
+        }
+        self.assertGreaterEqual(len(doctrines), 3)
 
     def test_raid_has_a_solvable_three_intent_cycle(self):
         for tier in DIFFICULTY_ENCOUNTERS:

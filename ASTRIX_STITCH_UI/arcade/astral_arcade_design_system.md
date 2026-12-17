@@ -220,6 +220,41 @@ runtime must never draw button, select, or modal controls into the banner image.
 | Astral Raid | Coordinate | Prepare a one-use bonus for the next strike |
 | Astral Raid | Confirm Turn | Resolve exactly one turn and advance the encounter |
 
+## Question-generation quality contract
+
+Every generated encounter must be validated before it is shown to a player. A valid puzzle is not automatically a good puzzle: generators must also enforce a unique intended answer, meaningful evidence, a coherent explanation, a clear submission schema, and a difficulty profile that is more than a larger number of rows.
+
+### Difficulty dimensions
+
+- **Initiate:** teach the core mechanic with a short, direct inference and explicit input format.
+- **Adept:** add distractors, boundary cases, or a second inference step without hiding the rules.
+- **Expert:** combine multiple evidence sources, require transitive reasoning or multi-stage verification, and make shallow shortcuts fail.
+- **Master:** introduce branching dependencies, competing hypotheses, and interacting constraints.
+- **Nightmare:** require longer proof chains, cross-checks, and careful resource or state planning.
+- **Impossible:** require a complete, independently verifiable proof object; every required field is validated against generated ground truth. The challenge must remain unambiguous and solvable.
+
+Difficulty must be measured through solver effort and dependency depth, not just prompt length, event count, larger numbers, or arbitrary word limits. Each generator should expose metadata for its variant, solution, evidence, validation rules, and complexity features so tests can verify the intended challenge.
+
+### Current question families
+
+- **Astral Paradox:** branching causal graphs. The player identifies the only reversed claim and proves the opposite direction with a continuous directed path. Unrelated events do not need a total order; the event index and all verified records must be visible.
+- **Geode Fracture Protocol:** energy-capacity auditing with strict boundary traps. A load equal to the limit is safe; only a value strictly above the limit is overloaded. The written diagnosis cites the observed load and capacity.
+- **Astral Cipher:** layered reversible encryption with varied positive or negative Caesar shifts. The displayed transform order and key alignment rules must always match the server-side decoder.
+- **Astral Raid:** tactical intent sequences and doctrine variants. The Impossible protocol is encoded and must be decoded before selecting the action plan. Action names remain stable machine tokens while surrounding instructions are localized.
+
+### Submission and localization rules
+
+- Written prompts must tell players exactly what to submit, in which order, with a concrete format, required evidence, length range, and whether certificate lines count toward the length.
+- Certificate lines are parsed as structured evidence and checked exactly against the generated solution; they are never accepted as decorative keywords.
+- Japanese and Simplified Chinese use character-count guidance and character-count validation rather than whitespace word counting. Vietnamese, Hindi, Korean and English use their corresponding space-delimited word budgets.
+- Localize every explanatory sentence, label, dynamic count, clue, arena description, and instruction. Preserve event IDs, numeric values, cipher text, protocol codes, and certificate keywords as machine-stable tokens.
+- PC and Phone receive the same generated puzzle, answer contract, and server-side validation. Layout changes must not change the solution or reduce the evidence required.
+- Seeded generation must be reproducible. Question fingerprints must prevent repeats within a run and against saved history.
+
+### Generator regression requirements
+
+Test many deterministic seeds per tier. Verify unique answers, valid graph paths or constraint solutions, exact certificate rejection on tampering, accepted localized input, proof length boundaries, variant diversity, no repeat fingerprints, and monotonically increasing solver complexity where the tier design requires it. A benchmark pass is not a substitute for correctness tests or player-facing clarity checks.
+
 ## Results and scoring contract
 
 - Performance Score is a non-economic run score: 1,000 base points per encounter,
