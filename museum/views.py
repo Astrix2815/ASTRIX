@@ -6535,7 +6535,7 @@ class TeamView(discord.ui.View):
       finally:
         release_view_interaction(self)
 
-auto_equip_btn.callback = _on_auto_equip_toggle
+    auto_equip_btn.callback = _on_auto_equip_toggle
 
     async def _on_roster_page(interaction: discord.Interaction, target: str, delta: int):
       if not await self._check_owner(interaction):
