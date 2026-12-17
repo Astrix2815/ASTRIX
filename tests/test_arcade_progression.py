@@ -85,6 +85,21 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertEqual(player["astral_shards"], 2)
         self.assertFalse(arcade.exchange_ap(player, "primordial", 1, "2026-W50")["ok"])
 
+    def test_corrupt_weekly_ledger_cannot_increase_exchange_limits(self):
+        player = {
+            "astral_activity_spendable_ap": 2000,
+            "astral_activity_exchange_week": {
+                "week": "2026-W50", "ap_spent": -500,
+                "coins": -1000, "shards": 999,
+            },
+        }
+        self.assertEqual(arcade.weekly_ap_remaining(player, "2026-W50"), 800)
+        result = arcade.exchange_ap(player, "coins", 100, "2026-W50")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["cost"], 800)
+        self.assertEqual(result["reward"], 8000)
+        self.assertEqual(player["astral_activity_exchange_week"]["ap_spent"], 800)
+
     def test_resource_rates_match_coin_shop_equivalents_and_targeting_premium(self):
         self.assertEqual(arcade.EXCHANGE_RATES["coins"]["ap"], 10)
         self.assertEqual(arcade.EXCHANGE_RATES["coins"]["reward"], 100)
