@@ -37905,3 +37905,40 @@ for _locale, _translation in {
     "ko": "발굴 · 최대",
 }.items():
     PHRASES.setdefault(_locale, {})["Excavation · MAX"] = _translation
+
+
+# Action-first labels for the new upgrade-center controls.
+const UPGRADE_ACTION_LABELS = {
+  "vi": {
+    "Upgrade Museum": "Nâng cấp Bảo tàng",
+    "Upgrade Excavation": "Nâng cấp Khai quật",
+    "Upgrade Museum · {cost} Coins": "Nâng cấp Bảo tàng · {cost} Coins",
+    "Upgrade Excavation · {cost} Coins": "Nâng cấp Khai quật · {cost} Coins",
+  },
+  "ja": {
+    "Upgrade Museum": "博物館をアップグレード",
+    "Upgrade Excavation": "発掘をアップグレード",
+    "Upgrade Museum · {cost} Coins": "博物館を強化 · {cost} Coins",
+    "Upgrade Excavation · {cost} Coins": "発掘を強化 · {cost} Coins",
+  },
+  "zh-CN": {
+    "Upgrade Museum": "升级博物馆",
+    "Upgrade Excavation": "升级挖掘",
+    "Upgrade Museum · {cost} Coins": "升级博物馆 · {cost} Coins",
+    "Upgrade Excavation · {cost} Coins": "升级挖掘 · {cost} Coins",
+  },
+  "hi": {
+    "Upgrade Museum": "संग्रहालय अपग्रेड करें",
+    "Upgrade Excavation": "खुदाई अपग्रेड करें",
+    "Upgrade Museum · {cost} Coins": "संग्रहालय अपग्रेड करें · {cost} Coins",
+    "Upgrade Excavation · {cost} Coins": "खुदाई अपग्रेड करें · {cost} Coins",
+  },
+  "ko": {
+    "Upgrade Museum": "박물관 업그레이드",
+    "Upgrade Excavation": "발굴 업그레이드",
+    "Upgrade Museum · {cost} Coins": "박물관 업그레이드 · {cost} Coins",
+    "Upgrade Excavation · {cost} Coins": "발굴 업그레이드 · {cost} Coins",
+  },
+}
+for _locale, _phrases in UPGRADE_ACTION_LABELS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
