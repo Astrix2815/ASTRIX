@@ -568,7 +568,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         mechanic="layered_vigenere_caesar",
         metadata={
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
-            "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,\n            "variant": "signed_caesar_after_vigenere",
+            "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
+            "variant": "signed_caesar_after_vigenere",
             "requires_explanation": tier_rank >= 3,
             "minimum_explanation_words": 80 if tier_rank == 5 else 4 + tier_rank * 15,
             "max_explanation_words": 140 if tier_rank >= 3 else None,
