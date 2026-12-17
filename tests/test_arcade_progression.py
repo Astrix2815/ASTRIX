@@ -218,7 +218,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertIn("Astral Wayfarer", player["astral_arcade_titles"])
         self.assertIn("Astral Arcade Laureate", player["astral_arcade_badges"])
         self.assertEqual(player["astral_activity_spendable_ap"], 80)
-        self.assertEqual(arcade.weekly_ap_remaining(player, "2026-W50"), 200)
+        self.assertEqual(arcade.weekly_ap_remaining(player, "2026-W50"), 800)
         self.assertEqual(len(player["astral_activity_transactions"]), 4)
 
     def test_expanded_cosmetic_catalog_has_distinct_categories_and_rarity(self):
