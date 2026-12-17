@@ -2034,16 +2034,7 @@ class MuseumProgressionView(discord.ui.View):
       pass
 
   async def on_timeout(self):
-    for item in self.children:
-      if isinstance(item, discord.ui.Button):
-        item.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await message.edit(view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
-
+    await _disable_view_on_timeout(self)
 
 class MuseumUpgradeConfirmView(discord.ui.View):
   """Private, owner-only confirmation for Museum level purchases."""
@@ -2075,15 +2066,7 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     return False
 
   async def on_timeout(self):
-    for item in self.children:
-      if isinstance(item, discord.ui.Button):
-        item.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await message.edit(view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
+    await _disable_view_on_timeout(self)
 
   @discord.ui.button(label="Confirm Upgrade", emoji="⬆️", style=discord.ButtonStyle.success)
   async def confirm_upgrade(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -3197,16 +3180,7 @@ class InventoryView(discord.ui.View):
       self.add_item(item)
 
   async def on_timeout(self):
-    """Disable expired controls and update the attached message when possible."""
-    for child in self.children:
-      if hasattr(child, "disabled"):
-        child.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await _localized_message_edit(message, _view_locale(self), view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
+    await _disable_view_on_timeout(self)
 
 class GeodeCrackResultsView(discord.ui.View):
   """Compact, artwork-first result pager for one- or five-stone crack batches."""
@@ -3332,7 +3306,6 @@ class GeodeCrackResultsView(discord.ui.View):
 
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
-
 
 class GeodeView(discord.ui.View):
 
@@ -3703,15 +3676,7 @@ class GeodeSectionView(discord.ui.LayoutView):
     await interaction.edit_original_response(view=self)
 
   async def on_timeout(self):
-    for item in self.walk_children():
-      if hasattr(item, "disabled"):
-        item.disabled = True
-    if self.message:
-      try:
-        await self.message.edit(view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
-
+    await _disable_view_on_timeout(self)
 
 class _TeamSlotSectionModal(discord.ui.Modal):
   def __init__(self, parent, slot: int):
@@ -4057,15 +4022,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     await interaction.edit_original_response(view=self, attachments=self.banner_files)
 
   async def on_timeout(self):
-    for item in self.walk_children():
-      if hasattr(item, "disabled"):
-        item.disabled = True
-    if self.message:
-      try:
-        await self.message.edit(view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
-
+    await _disable_view_on_timeout(self)
 
 class _SectionedCatalogSearchModal(discord.ui.Modal):
   def __init__(self, parent):
@@ -4637,15 +4594,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     await self._update(interaction)
 
   async def on_timeout(self):
-    for item in self.walk_children():
-      if hasattr(item, "disabled"):
-        item.disabled = True
-    if self.message:
-      try:
-        await self.message.edit(view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
-
+    await _disable_view_on_timeout(self)
 
 class SectionedUnlockView(_SectionedCatalogView):
   def __init__(self, logic):
@@ -5771,16 +5720,7 @@ class MuseumIndexView(discord.ui.View):
     embed.set_footer(text=f"◀   PAGE {self.page + 1}/{total_pages}   ▶")
     return embeds, files
   async def on_timeout(self):
-    """Disable expired controls and update the attached message when possible."""
-    for child in self.children:
-      if hasattr(child, "disabled"):
-        child.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await _localized_message_edit(message, _view_locale(self), view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
+    await _disable_view_on_timeout(self)
 
 class AchievementsView(discord.ui.View):
 
@@ -7277,16 +7217,7 @@ class UnlockedCollectionView(discord.ui.View):
 
 
   async def on_timeout(self):
-    """Disable expired controls and update the attached message when possible."""
-    for child in self.children:
-      if hasattr(child, "disabled"):
-        child.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await _localized_message_edit(message, _view_locale(self), view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
+    await _disable_view_on_timeout(self)
 
 class RestorationProgressView(UnlockedCollectionView):
   """Artwork-first browser for entries that are still being restored."""
@@ -7846,14 +7777,7 @@ class CuratorProfileView(discord.ui.View):
     self.add_item(select)
 
   async def on_timeout(self):
-    for child in self.children:
-      child.disabled = True
-    msg = getattr(self, "message", None)
-    if msg is not None:
-      try:
-        await msg.edit(view=self)
-      except Exception:
-        pass
+    await _disable_view_on_timeout(self)
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     return self._build_tab_payload()
@@ -7971,16 +7895,7 @@ class LanguageSettingsView(discord.ui.View):
 
 
   async def on_timeout(self):
-    """Disable expired controls and update the attached message when possible."""
-    for child in self.children:
-      if hasattr(child, "disabled"):
-        child.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await _localized_message_edit(message, _view_locale(self), view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
+    await _disable_view_on_timeout(self)
 
 class MuseumHubView(discord.ui.View):
   """Unified entry point for ASTRIX's existing interactive game screens."""
@@ -8006,13 +7921,7 @@ class MuseumHubView(discord.ui.View):
     self._rebuild_controls()
 
   async def on_timeout(self):
-    for child in self.children:
-      child.disabled = True
-    if self.message is not None:
-      try:
-        await _localized_message_edit(self.message, _view_locale(self), view=self)
-      except Exception:
-        pass
+    await _disable_view_on_timeout(self)
 
   def _rebuild_controls(self):
     self.clear_items()
