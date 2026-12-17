@@ -17,6 +17,7 @@ from museum.arcade_progression import (
     season_for_week, weekly_ap_remaining,
 )
 from museum.i18n import localize_view, normalize_language, ui_text
+from museum.phone_mode import is_phone_mode, set_phone_mode
 from museum.community_timezone import get_timezone
 from museum.player_progression import (
     EXPLORER_ROLE_NAMES, LEGACY_EXPLORER_ROLE_ID, MAIN_ROLE_LADDER,
@@ -945,9 +946,10 @@ def _make_memory_challenge(language, difficulty="medium"):
 
 
 class ActivitiesHub(discord.ui.View):
-    def __init__(self, cog, owner_id, language):
+    def __init__(self, cog, owner_id, language, phone_mode=False):
         super().__init__(timeout=1800)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
+        self.phone_mode = bool(phone_mode)
         game_options = [discord.SelectOption(label=_activity_label(language, key)[:100], value=key, emoji=emoji)
                         for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️"))]
         game_select = discord.ui.Select(placeholder=ui_text(language, "Choose an activity"),
@@ -960,7 +962,7 @@ class ActivitiesHub(discord.ui.View):
                             ("exchange", "Resource Exchange", "💱"), ("cosmetics", "Cosmetics", "✨"),
                             ("season", "Season Rewards", "🏅"), ("history", "History", "📜"))]
         menu_select = discord.ui.Select(placeholder=ui_text(language, "More options"),
-                                        min_values=1, max_values=1, options=menu_options, row=1)
+                                        min_values=1, max_values=1, options=menu_options, row=2 if self.phone_mode else 1)
         menu_select.callback = self._select_menu
         self.add_item(menu_select)
         localize_view(self, language)
@@ -1005,9 +1007,9 @@ class ActivitiesHub(discord.ui.View):
                 async with game._user_lock(interaction.user.id):
                     data = await asyncio.to_thread(game._load_saves)
                     saved = game._get_player(str(interaction.user.id), data)
-                    current = bool(saved.get("phone_mode", False))
+                    current = is_phone_mode(saved)
                     mode = not current
-                    saved["phone_mode"] = mode
+                    set_phone_mode(saved, mode)
                     await game._save_data(data)
                 # Re-render the actual Activities hub immediately in the
                 # newly selected layout instead of replying with a bare status
@@ -1043,7 +1045,7 @@ class ActivitiesHub(discord.ui.View):
                     ),
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
-                phone_mode = bool(player.get("phone_mode"))
+                phone_mode = is_phone_mode(player)
                 visual = await self.cog._activity_file_async(
                     "statistics", "ALL", "PERSONAL RECORD", "Personal Statistics",
                     ui_text(self.language, "Private player record"),
@@ -1183,10 +1185,11 @@ class ActivityIntroView(discord.ui.View):
 class ActivityDifficultyView(discord.ui.View):
     """Private Easy / Medium / Hard selector shown before each run."""
 
-    def __init__(self, cog, owner_id, language, key, reward_eligible=True):
+    def __init__(self, cog, owner_id, language, key, reward_eligible=True, phone_mode=False):
         super().__init__(timeout=900)
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.reward_eligible = bool(reward_eligible)
+        self.phone_mode = bool(phone_mode)
         options = []
         for difficulty, label, emoji in (("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"), ("hard", "Hard", "🟠"), ("impossible", "Impossible", "🔴")):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
@@ -1197,7 +1200,7 @@ class ActivityDifficultyView(discord.ui.View):
         selector.callback = self._select_difficulty
         self.add_item(selector)
         back = discord.ui.Button(label=ui_text(language, "Back to Hub"),
-                                 style=discord.ButtonStyle.secondary, row=1)
+                                 style=discord.ButtonStyle.secondary, row=2 if self.phone_mode else 1)
         back.callback = self._back
         self.add_item(back)
         localize_view(self, language)
@@ -2415,7 +2418,7 @@ class AstralActivities(commands.Cog):
         language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         _, player = await self._load_player(interaction.user.id)
-        phone_mode = bool(player.get("phone_mode"))
+        phone_mode = is_phone_mode(player)
         played = set(record.get("played", []))
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         embed = discord.Embed(
@@ -2440,7 +2443,7 @@ class AstralActivities(commands.Cog):
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
-        view = ActivitiesHub(self, interaction.user.id, language)
+        view = ActivitiesHub(self, interaction.user.id, language, phone_mode=phone_mode)
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
         await interaction.edit_original_response(
@@ -2459,7 +2462,7 @@ class AstralActivities(commands.Cog):
         )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
-        phone_mode = bool(player.get("phone_mode"))
+        phone_mode = is_phone_mode(player)
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
@@ -2501,7 +2504,7 @@ class AstralActivities(commands.Cog):
         )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
-        phone_mode = bool(player.get("phone_mode"))
+        phone_mode = is_phone_mode(player)
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         reward_eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
@@ -2531,7 +2534,7 @@ class AstralActivities(commands.Cog):
             embed.set_image(url="attachment://astral_arcade.png")
         await interaction.edit_original_response(
             embed=embed,
-            view=ActivityDifficultyView(self, interaction.user.id, language, key, reward_eligible),
+            view=ActivityDifficultyView(self, interaction.user.id, language, key, reward_eligible, phone_mode=phone_mode),
             attachments=[visual] if visual is not None else [],
         )
 
@@ -2549,7 +2552,7 @@ class AstralActivities(commands.Cog):
         )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
-        phone_mode = bool(player.get("phone_mode"))
+        phone_mode = is_phone_mode(player)
         difficulty = str(difficulty or "medium").lower()
         if difficulty not in {"easy", "medium", "hard", "impossible"}:
             difficulty = "medium"
@@ -2719,7 +2722,7 @@ class AstralActivities(commands.Cog):
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         practice_only = not available or remaining <= 0
         _, player = await self._load_player(ctx.author.id)
-        phone_mode = bool(player.get("phone_mode"))
+        phone_mode = is_phone_mode(player)
 
         # Match Index: let the banner carry the visual hierarchy; keep the
         # embed itself short, scannable and free of repeated rule paragraphs.
@@ -2766,7 +2769,7 @@ class AstralActivities(commands.Cog):
              f"{len(available)}/4 RUNS LEFT"],
             phone_mode, language,
         )
-        view = ActivitiesHub(self, ctx.author.id, language)
+        view = ActivitiesHub(self, ctx.author.id, language, phone_mode=phone_mode)
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
 

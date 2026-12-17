@@ -7,7 +7,8 @@ import discord
 from museum import abilities, pity
 from museum.phone_mode import (
     PhoneTextPager, build_phone_overview_embed,
-    build_phone_overview_content,
+    build_phone_overview_content, is_phone_mode, set_phone_mode,
+    get_saved_phone_mode,
 )
 from museum.config import DAILY_QUESTS, PULL_CONFIG
 from museum.i18n import ui_text
@@ -378,8 +379,7 @@ class PhoneModeNavigationTests(unittest.TestCase):
             "@commands.hybrid_command", 1
         )[0]
         self.assertIn("await ctx.defer()", command)
-        self.assertIn("player[\"phone_mode\"] = False", command)
-        self.assertIn('player["phone_mode_choice_v1"] = True', command)
+        self.assertIn("set_phone_mode(player, False)", command)
         self.assertIn("MuseumHubView(self, ctx.author.id, ctx.author.display_name)", command)
         self.assertIn("embed=hub.build_home_embed(player), view=hub", command)
 
@@ -391,7 +391,7 @@ class PhoneModeNavigationTests(unittest.TestCase):
         source = (root / "museum" / "phone_mode.py").read_text(encoding="utf-8")
         overview = source.split("class PhoneOverviewView", 1)[1]
         toggle = overview.split("async def toggle_mode", 1)[1]
-        self.assertIn("if not bool(self.player.get(\"phone_mode\"))", toggle)
+        self.assertIn("if not is_phone_mode(self.player):", toggle)
         self.assertIn("from museum.views import MuseumHubView", toggle)
         self.assertIn("hub.build_home_embed(self.player)", toggle)
         self.assertIn("view=hub", toggle)
@@ -474,9 +474,9 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         geode = views.split("class GeodeSectionView", 1)[1].split(
             "class _TeamSlotSectionModal", 1
         )[0]
-        self.assertIn('self.phone_mode = bool(player.get("phone_mode"))', shop)
+        self.assertIn("self.phone_mode = is_phone_mode(player)", shop)
         self.assertIn("inline=not self.phone_mode", shop)
-        self.assertIn('self.phone_mode = bool(self.player.get("phone_mode"))', geode)
+        self.assertIn("self.phone_mode = is_phone_mode(self.player)", geode)
         self.assertIn("if self.phone_mode:", geode)
         self.assertIn("self._buy(interaction, stone)", geode)
         self.assertIn("self._crack(interaction, 1)", geode)
@@ -489,7 +489,7 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         guide = source.split("class BuildGuideView", 1)[1].split(
             "class _BuildSearchModal", 1
         )[0]
-        self.assertIn('self.phone_mode = bool(saved_player.get("phone_mode"))', guide)
+        self.assertIn("self.phone_mode = is_phone_mode(saved_player)", guide)
         self.assertIn('if self.phone_mode and self.archive_mode == "build":', guide)
         self.assertIn("discord.ui.Select(", guide)
         self.assertIn("self._refresh(interaction)", guide)
@@ -505,8 +505,7 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         self.assertIn('p.pop("accessible_mode", None)', player_init)
         self.assertIn('p.setdefault("phone_mode", False)', player_init)
         self.assertIn('if not p.get("phone_mode_choice_v1"):', player_init)
-        self.assertIn('p["phone_mode"] = False', player_init)
-        self.assertIn('p["phone_mode_choice_v1"] = True', player_init)
+        self.assertIn("set_phone_mode(p, False)", player_init)
         self.assertNotIn(
             'p.setdefault("phone_mode", bool(p.pop("accessible_mode", False)))',
             player_init,
@@ -690,3 +689,70 @@ class RemainingPhoneModeCoverageTests(unittest.TestCase):
         help_source = (root / "bot.py").read_text(encoding="utf-8")
         self.assertNotIn("async def loadout_cmd", cog)
         self.assertNotIn('"loadout", True', help_source)
+
+
+class ExplicitModePreferenceTests(unittest.TestCase):
+    def test_phone_mode_is_explicit_and_never_inferred_from_legacy_flags(self):
+        self.assertFalse(is_phone_mode({}))
+        self.assertFalse(is_phone_mode({"accessible_mode": True}))
+        self.assertTrue(is_phone_mode({"phone_mode": True}))
+        self.assertFalse(is_phone_mode({"phone_mode": False, "accessible_mode": True}))
+        self.assertFalse(is_phone_mode(None))
+
+    def test_set_phone_mode_marks_the_choice_as_explicit(self):
+        player = {"accessible_mode": True}
+        self.assertTrue(set_phone_mode(player, True))
+        self.assertTrue(player["phone_mode"])
+        self.assertTrue(player["phone_mode_choice_v1"])
+        self.assertFalse(set_phone_mode(player, False))
+        self.assertFalse(player["phone_mode"])
+        self.assertTrue(player["phone_mode_choice_v1"])
+
+    def test_saved_mode_uses_the_lightweight_player_snapshot(self):
+        class FakeCog:
+            def __init__(self):
+                self.requested = None
+
+            def _load_player_snapshot(self, user_id):
+                self.requested = user_id
+                return {"phone_mode": True}
+
+            def _load_saves(self):
+                raise AssertionError("full save file should not be loaded")
+
+        cog = FakeCog()
+        self.assertTrue(get_saved_phone_mode(cog, 12345))
+        self.assertEqual(cog.requested, "12345")
+
+    def test_activity_views_receive_the_current_saved_mode(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "activities.py").read_text(encoding="utf-8")
+        hub = source.split("class ActivitiesHub", 1)[1].split(
+            "class ActivityIntroView", 1
+        )[0]
+        difficulty = source.split("class ActivityDifficultyView", 1)[1].split(
+            "class ActivityAnswerModal", 1
+        )[0]
+        self.assertIn("phone_mode=False", hub)
+        self.assertIn("self.phone_mode = bool(phone_mode)", hub)
+        self.assertIn("phone_mode=phone_mode", source.split("async def open_hub", 1)[1].split("async def open_intro", 1)[0])
+        self.assertIn("phone_mode=phone_mode", source.split("async def open_difficulty", 1)[1].split("async def open_game", 1)[0])
+        self.assertIn("self.phone_mode = bool(phone_mode)", difficulty)
+        self.assertIn("set_phone_mode(saved, mode)", hub)
+
+    def test_all_primary_render_modules_use_the_canonical_mode_reader(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        for relative in (
+            "museum/views.py", "museum/cog.py", "museum/activities.py",
+            "museum/build_view.py",
+        ):
+            source = (root / relative).read_text(encoding="utf-8")
+            self.assertNotIn('bool(player.get("phone_mode"))', source, relative)
+            self.assertNotIn('bool(self.player.get("phone_mode"))', source, relative)
+            self.assertNotIn('bool(latest.get("phone_mode"))', source, relative)
+            self.assertNotIn('bool(saved_player.get("phone_mode"))', source, relative)
+

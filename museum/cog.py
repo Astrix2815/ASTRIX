@@ -35,7 +35,7 @@ from museum.community_timezone import validate_timezone, get_timezone as get_ian
 from museum.timezone_view import TimezoneSelectView
 from museum.i18n import LANGUAGES, normalize_language, language_text, ui_text, localize_embed, localize_view, localize_modal
 from museum.phone_mode import (
-    PhoneTextPager, PhoneOverviewView,
+    PhoneTextPager, PhoneOverviewView, is_phone_mode, set_phone_mode,
     build_phone_overview_embed, build_phone_overview_content,
 )
 from museum.automation import build_best_armament_loadout
@@ -1234,8 +1234,7 @@ class MuseumGame(commands.Cog):
     # into compact layouts after an upgrade. Phone Mode is opt-in explicitly.
     p.pop("accessible_mode", None)
     if not p.get("phone_mode_choice_v1"):
-      p["phone_mode"] = False
-      p["phone_mode_choice_v1"] = True
+      set_phone_mode(p, False)
     else:
       p.setdefault("phone_mode", False)
     p["language"] = normalize_language(p.get("language"))
@@ -2088,7 +2087,7 @@ class MuseumGame(commands.Cog):
       command_lines = self._command_cooldown_lines(ctx)
       if command_lines:
         lines.extend(["", "⚙️ **Command Rate Limits**", *command_lines])
-      if player.get("phone_mode"):
+      if is_phone_mode(player):
         text_view = PhoneTextPager(
             requester_id=ctx.author.id,
             title=f"ASTRIX — {ctx.author.display_name}'s Cooldowns",
@@ -2547,7 +2546,7 @@ class MuseumGame(commands.Cog):
     quest_view = DailyQuestView(
         self, ctx.author.id, player=player,
         newly_claimed=newly_claimed,
-        phone_mode=bool(player.get("phone_mode")),
+        phone_mode=is_phone_mode(player),
     )
     embed, file = await asyncio.to_thread(quest_view.build_payload)
     message = await self._send_localized(ctx, embed=embed, file=file, view=quest_view)
@@ -3187,12 +3186,10 @@ class MuseumGame(commands.Cog):
       player = self._get_player(str(ctx.author.id), data)
       selected = (mode or "").strip().lower()
       if selected in {"on", "enable", "phone", "mobile"}:
-        player["phone_mode"] = True
-        player["phone_mode_choice_v1"] = True
+        set_phone_mode(player, True)
         await self._save_data(data)
       elif selected in {"off", "disable", "visual"}:
-        player["phone_mode"] = False
-        player["phone_mode_choice_v1"] = True
+        set_phone_mode(player, False)
         await self._save_data(data)
         # Complete the mode switch in the same response so players do not
         # need to run a second command just to reach the standard visual hub.
@@ -3225,7 +3222,7 @@ class MuseumGame(commands.Cog):
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    if player.get("phone_mode"):
+    if is_phone_mode(player):
       overview = PhoneOverviewView(
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
@@ -3565,7 +3562,7 @@ class MuseumGame(commands.Cog):
         confirm_view = MuseumUpgradeConfirmView(
             self, ctx.author.id, player.get("language", "en"),
             expected_level=level,
-            phone_mode=bool(player.get("phone_mode")),
+            phone_mode=is_phone_mode(player),
         )
         return await send_upgrade_confirmation(embed, confirm_view)
 
@@ -3593,7 +3590,7 @@ class MuseumGame(commands.Cog):
           confirm_view = MuseumUpgradeConfirmView(
               self, ctx.author.id, player.get("language", "en"),
               target_level=target_level, expected_level=level,
-              phone_mode=bool(player.get("phone_mode")),
+              phone_mode=is_phone_mode(player),
           )
           return await send_upgrade_confirmation(embed, confirm_view)
 
@@ -3689,7 +3686,7 @@ class MuseumGame(commands.Cog):
             active_fragments.items(), key=lambda x: x[1], reverse=True
         )[:15]
     ]
-    if player.get("phone_mode"):
+    if is_phone_mode(player):
       from museum.views import RestorationProgressView
 
       fragments = {
@@ -3948,7 +3945,7 @@ class MuseumGame(commands.Cog):
     )
     if res.get("error"):
       player = res.get("player") or {}
-      if player.get("phone_mode"):
+      if is_phone_mode(player):
         return await self._send_localized(ctx, str(res["error"]))
       view = PullBannerView(
           self,
@@ -4158,7 +4155,7 @@ class MuseumGame(commands.Cog):
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
 
-    if bool(player.get("phone_mode")):
+    if is_phone_mode(player):
       # Phone Mode: show one artwork-first result at a time to avoid long scrolling.
       summary_parts = []
       if shards_gained > 0:
@@ -4282,7 +4279,7 @@ class MuseumGame(commands.Cog):
             f"{mark} **{milestone['need']} entries** — "
             f"{milestone['coins']:,} Coins{shard_reward}"
         )
-      if player.get("phone_mode"):
+      if is_phone_mode(player):
         phone_entries = list(lines)
         if rewards:
           phone_entries.insert(0, "Rewards claimed: " + ", ".join(
@@ -4336,7 +4333,7 @@ class MuseumGame(commands.Cog):
         await self._save_data(data)
     view = AchievementsView(
         ctx.author.id, player["achievements"], player.get("equipped_title"),
-        phone_mode=bool(player.get("phone_mode")),
+        phone_mode=is_phone_mode(player),
     )
     await self._send_localized(ctx, embed=view.build_embed(), view=view)
 
@@ -4407,7 +4404,7 @@ class MuseumGame(commands.Cog):
         for i, (uid, coins, rels) in enumerate(rows[:10], start=1)
     ]
     player = self._get_player(str(ctx.author.id), data)
-    if player.get("phone_mode"):
+    if is_phone_mode(player):
       phone_lines = [
           f"#{index} — <@{uid}> — {relics} relics — {coins:,} Coins"
           for index, (uid, coins, relics) in enumerate(rows[:10], start=1)
@@ -4906,7 +4903,7 @@ class MuseumGame(commands.Cog):
         query=character.strip(),
         game_meta=game_meta,
         language=normalize_language(viewer_player.get("language")),
-        phone_mode=bool(viewer_player.get("phone_mode")),
+        phone_mode=is_phone_mode(viewer_player),
     )
     if character.strip() and not view.filtered_entries:
       q = normalize(character)

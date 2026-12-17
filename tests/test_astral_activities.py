@@ -580,7 +580,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("await self.cog.open_intro(interaction, key)", source)
         self.assertIn("await self.cog.open_difficulty(interaction, self.key)", source)
         self.assertIn("class ActivityDifficultyView", source)
-        self.assertIn('player.get("phone_mode")', source)
+        self.assertIn("is_phone_mode(player)", source)
         self.assertIn("render_activity_banner", source)
 
     def test_prefix_activities_posts_the_panel_in_the_invoking_channel(self):

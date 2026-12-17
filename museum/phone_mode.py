@@ -12,6 +12,36 @@ from museum.i18n import normalize_language, ui_text, localize_embed, localize_vi
 from museum.config import DAILY_QUESTS, SHARD_CURRENCY
 
 
+def is_phone_mode(player: dict | None) -> bool:
+    """Return the explicit saved Phone Mode preference; never infer a device."""
+    return bool(player.get("phone_mode")) if isinstance(player, dict) else False
+
+
+def set_phone_mode(player: dict, enabled: bool) -> bool:
+    """Persist an explicit layout choice in the canonical player record."""
+    if not isinstance(player, dict):
+        raise TypeError("player must be a dictionary")
+    player["phone_mode"] = bool(enabled)
+    player["phone_mode_choice_v1"] = True
+    return player["phone_mode"]
+
+
+def get_saved_phone_mode(cog, user_id: int | str) -> bool:
+    """Read the saved preference through the lightweight player snapshot API."""
+    if cog is None:
+        return False
+    try:
+        loader = getattr(cog, "_load_player_snapshot", None)
+        if callable(loader):
+            player = loader(str(user_id))
+        else:
+            data = cog._load_saves()
+            player = cog._get_player(str(user_id), data)
+        return is_phone_mode(player)
+    except Exception:
+        return False
+
+
 class PhonePagerSearchModal(discord.ui.Modal):
     """Small search dialog for long phone lists."""
 
@@ -312,8 +342,8 @@ def build_phone_overview_embed(
     claimed = set(quest_state.get("claimed") if isinstance(quest_state.get("claimed"), list) else [])
 
     locale = normalize_language(player.get("language", "en"))
-    mode_label = ui_text(locale, "Enabled" if bool(player.get("phone_mode")) else "Disabled")
-    phone_enabled = bool(player.get("phone_mode"))
+    mode_label = ui_text(locale, "Enabled" if is_phone_mode(player) else "Disabled")
+    phone_enabled = is_phone_mode(player)
     embed = discord.Embed(
         title="ASTRIX — Phone Overview",
         description=(
@@ -420,7 +450,7 @@ class PhoneOverviewView(discord.ui.View):
 
     def _sync_buttons(self):
         self.toggle_details.label = "Show details" if self.compact else "Hide details"
-        self.toggle_mode.label = "Turn Phone Mode OFF" if self.player.get("phone_mode") else "Turn Phone Mode ON"
+        self.toggle_mode.label = "Turn Phone Mode OFF" if is_phone_mode(self.player) else "Turn Phone Mode ON"
         self.open_visual_hub.disabled = False
         localize_view(self, self.language)
 
@@ -491,11 +521,11 @@ class PhoneOverviewView(discord.ui.View):
         async with self.cog._user_lock(int(self.requester_id)):
             data = self.cog._load_saves()
             player = self.cog._get_player(self.requester_id, data)
-            player["phone_mode"] = not bool(player.get("phone_mode"))
+            set_phone_mode(player, not is_phone_mode(player))
             await self.cog._save_data(data)
             self.player = player
         self._sync_buttons()
-        if not bool(self.player.get("phone_mode")):
+        if not is_phone_mode(self.player):
             # Turning Phone Mode off should immediately return the curator to
             # the full visual hub; do not leave the compact overview on screen.
             from museum.views import MuseumHubView
