@@ -261,6 +261,17 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         for domain in ("starrailpedia.com", "genshin-build.com", "wavekit.net", "zenless-builds.com", "gachakits.com/zzz", "enfieldbuild.com", "endfieldtools.dev"):
             self.assertIn(domain, guide_sources)
 
+    def test_weapon_help_explains_cross_game_channel_scope_in_all_locales(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        phrase = "Browse cross-game Armament recommendations for all five supported games. Works in any ASTRIX game channel; no per-game Build channel is required."
+        self.assertIn(f'("a weapon (a armament)", "{phrase}", "weapon", False)', source)
+
+        from museum.help_i18n import help_text
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            translated = help_text(locale, phrase)
+            self.assertNotEqual(translated, phrase, locale)
+            self.assertTrue(translated.strip(), locale)
+
     def test_weapon_armament_archive_is_cross_game_and_not_build_channel_gated(self):
         cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         command = cog.split(
