@@ -1095,6 +1095,17 @@ class PullBannerView(AstrixView):
         cap = int(pity_caps[tier_name])
         cur = int(player_pity.get(tier_name, 0))
         parts.append(f"{tier_name}: **{cur}/{cap}**")
+    full_counter = 0
+    if self.cog and hasattr(self.cog, "_load_player_snapshot"):
+      try:
+        snapshot = self.cog._load_player_snapshot(self.uid)
+        full_counter = max(0, min(1000, int(snapshot.get("full_character_pity", 0))))
+      except Exception:
+        full_counter = 0
+    filled = min(10, full_counter // 100)
+    progress_bar = "▰" * filled + "▱" * (10 - filled)
+    full_status = "GUARANTEED" if full_counter >= 1000 else ("Soft pity active" if full_counter >= 900 else "Soft pity at 900")
+    full_line = f"\nFull Character Pity (Shards): **{full_counter:,}/1,000**\n{progress_bar} · {full_status}"
     soft = cfg.get("soft_pity") or {}
     soft_note = (
         f"\nSoft pity: {soft.get('tier', 'Mythic')} rate increases by {soft.get('step', 1):g}%"
@@ -1103,9 +1114,7 @@ class PullBannerView(AstrixView):
         else ""
     )
     return (
-        "Pity: " + " • ".join(parts) + soft_note
-        if parts
-        else f"Pity: **{0}/{self.PITY_CAP}**"
+        ("Pity: " + " • ".join(parts) + soft_note if parts else f"Pity: **{0}/{self.PITY_CAP}**") + full_line
     )
 
   def _build_rates_and_counts_line(self, all_items: list[dict]) -> str:
@@ -1644,7 +1653,7 @@ class PullBannerView(AstrixView):
       # Keep only the useful pity counter; omit the long probability breakdown.
       embed.add_field(
           name=ui_text(self.language, "Pity"),
-          value=self._build_pity_line().split("\nSoft pity:")[0][:180],
+          value=self._build_pity_line()[:420],
           inline=False,
       )
     else:

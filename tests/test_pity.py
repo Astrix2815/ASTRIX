@@ -62,6 +62,34 @@ class PityStateMachineTests(unittest.TestCase):
     self.assertGreater(lucky["Mythic"], base["Mythic"])
 
 
+class FullCharacterPityTests(unittest.TestCase):
+  def test_shards_full_pity_starts_at_900_and_guarantees_at_1000(self):
+    self.assertEqual(pity.full_character_soft_pity_chance(899), 0.0)
+    self.assertAlmostEqual(pity.full_character_soft_pity_chance(900), 0.01)
+    self.assertAlmostEqual(pity.full_character_soft_pity_chance(950), 0.51)
+    self.assertEqual(pity.full_character_soft_pity_chance(1000), 1.0)
+
+  def test_natural_full_character_rates_match_currency_bonus(self):
+    self.assertEqual(pity.full_character_natural_rate("coins", "Mythic"), 0.0008)
+    self.assertEqual(pity.full_character_natural_rate("shards", "Mythic"), 0.001)
+    for tier in pity.TIER_ORDER:
+      self.assertAlmostEqual(pity.full_character_natural_rate("shards", tier), pity.full_character_natural_rate("coins", tier) * 1.25)
+
+  def test_pity_tier_weights_decrease_as_rarity_increases(self):
+    weights = pity.full_character_tier_weights()
+    self.assertGreater(weights["Common"], weights["Rare"])
+    self.assertGreater(weights["Rare"], weights["Epic"])
+    self.assertGreater(weights["Epic"], weights["Legendary"])
+    self.assertGreater(weights["Legendary"], weights["Mythic"])
+
+  def test_progress_line_clamps_invalid_values_and_shows_progress(self):
+    self.assertIn("650/1,000", pity.full_character_progress_line(650))
+    self.assertIn("Soft pity active", pity.full_character_progress_line(950))
+    self.assertIn("GUARANTEED", pity.full_character_progress_line(5000))
+    self.assertEqual(pity.clean_full_character_counter(-5), 0)
+    self.assertEqual(pity.clean_full_character_counter("bad"), 0)
+
+
 class CoinPityBoundsTests(unittest.TestCase):
   def test_coin_epic_pity_is_exact_epic(self):
     self.assertEqual(pity.roll_bounds("Epic", "coins"), ("Epic", "Epic"))

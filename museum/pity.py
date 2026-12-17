@@ -166,3 +166,53 @@ def roll_bounds(min_tier: str, currency: str) -> tuple[str, str | None]:
   if currency == "coins" and min_tier == "Epic":
     return "Epic", "Epic"
   return min_tier, None
+
+
+# Independent Shards-only full-character pity system.
+FULL_CHARACTER_PITY_START = 900
+FULL_CHARACTER_PITY_CAP = 1000
+FULL_CHARACTER_PITY_TIER_WEIGHTS = {"Common": 55.0, "Rare": 28.0, "Epic": 12.0, "Legendary": 4.0, "Mythic": 1.0}
+
+
+def clean_full_character_counter(value, cap: int = FULL_CHARACTER_PITY_CAP) -> int:
+  """Normalize a persisted full-character pity counter safely."""
+  return min(max(0, _to_int(value)), max(1, int(cap)))
+
+
+def full_character_soft_pity_chance(counter: int) -> float:
+  """Pity trigger chance: 1% at pull 900, +1pp per pull, 100% at 1000."""
+  current = clean_full_character_counter(counter)
+  if current < FULL_CHARACTER_PITY_START:
+    return 0.0
+  return min(1.0, (current - FULL_CHARACTER_PITY_START + 1) / 100.0)
+
+
+def full_character_natural_rate(currency: str, rarity: str) -> float:
+  """Natural full-character chance for a rolled Character entry."""
+  rates = {
+      "coins": {"Common": 0.018, "Rare": 0.010, "Epic": 0.004, "Legendary": 0.0018, "Mythic": 0.0008},
+      "shards": {"Common": 0.0225, "Rare": 0.0125, "Epic": 0.005, "Legendary": 0.00225, "Mythic": 0.001},
+  }
+  cur = "shards" if str(currency).lower() in ("shards", "shard", "astral_shards", "astral") else "coins"
+  return rates[cur].get(str(rarity), rates[cur]["Common"])
+
+
+def full_character_tier_weights(available_tiers=None) -> dict[str, float]:
+  """Return pity reward weights, descending from Common to Mythic."""
+  available = set(available_tiers) if available_tiers is not None else set(FULL_CHARACTER_PITY_TIER_WEIGHTS)
+  weights = {tier: weight for tier, weight in FULL_CHARACTER_PITY_TIER_WEIGHTS.items() if tier in available}
+  return weights or {"Common": 1.0}
+
+
+def full_character_progress_line(counter: int) -> str:
+  """Readable progress bar for the independent Shards-only guarantee."""
+  current = clean_full_character_counter(counter)
+  filled = min(10, current // 100)
+  bar = "▰" * filled + "▱" * (10 - filled)
+  if current >= FULL_CHARACTER_PITY_CAP:
+    status = "GUARANTEED"
+  elif current >= FULL_CHARACTER_PITY_START:
+    status = f"Soft pity active · {full_character_soft_pity_chance(current) * 100:.0f}% trigger chance"
+  else:
+    status = f"Soft pity at {FULL_CHARACTER_PITY_START:,}"
+  return f"Full Character: **{current:,}/{FULL_CHARACTER_PITY_CAP:,}**\n{bar}  **{current / FULL_CHARACTER_PITY_CAP * 100:.1f}%** · {status}"

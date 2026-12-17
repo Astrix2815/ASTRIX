@@ -1251,6 +1251,7 @@ class MuseumGame(commands.Cog):
           "expeditions_claimed": 0,
           "stones_cracked": 0,
           "pity": 0,
+          "full_character_pity": 0,
           "pity_tiers": {"Epic": 0, "Legendary": 0, "Mythic": 0},
           "streak": 0,
           "daily_streak": 0,
@@ -1295,6 +1296,7 @@ class MuseumGame(commands.Cog):
     p.setdefault("expedition_end", None)
     p.setdefault("stones_cracked", 0)
     p.setdefault("pity", 0)
+    p["full_character_pity"] = pity_lib.clean_full_character_counter(p.get("full_character_pity", 0))
     if not isinstance(p.get("pity_tiers"), dict):
       p["pity_tiers"] = {
           "Epic": max(0, int(p.get("pity") or 0)),
@@ -1817,8 +1819,14 @@ class MuseumGame(commands.Cog):
     )
     coins = int(player["coins"])
     pool = self.artifact_pool
+    full_character_pity = pity_lib.clean_full_character_counter(player.get("full_character_pity", 0))
 
     for _ in range(pull_count):
+      full_pity_trigger = False
+      if cur_type == "shards":
+        full_character_pity = min(pity_lib.FULL_CHARACTER_PITY_CAP, full_character_pity + 1)
+        full_pity_chance = pity_lib.full_character_soft_pity_chance(full_character_pity)
+        full_pity_trigger = full_character_pity >= pity_lib.FULL_CHARACTER_PITY_CAP or random.random() < full_pity_chance
       min_t = pity_lib.step(pity_counters, pity_caps)
       if soft_cfg and random.random() < pity_lib.soft_force_chance(
           pity_counters, soft_cfg, soft_base
@@ -1853,38 +1861,84 @@ class MuseumGame(commands.Cog):
               f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)"
           )
       else:
-        cur = fragments.get(item, 0) + 1
-        required = required_fragments_for_entry(item, info)
-        if cur >= required:
+        is_character = str(info.get("section") or "").strip().lower() == "characters"
+        natural_full_rate = pity_lib.full_character_natural_rate(cur_type, r)
+        if is_character and random.random() < natural_full_rate:
           fragments.pop(item, None)
           completed_set.add(item)
           player["completed"].append(item)
           unlocked_any = True
           unlocked_items.append(f"{emoji} **{item}**")
           pulled_entries.append({
-              "name": item,
-              "game": info.get("game", "HSR"),
-              "rarity": r,
-              "emoji": emoji,
-              "tag": f"{required}/{required} UNLOCKED",
+              "name": item, "game": info.get("game", "HSR"), "rarity": r,
+              "emoji": emoji, "tag": "FULL CHARACTER DROP",
               "local_image": info.get("local_image"),
           })
           if pull_count <= 10:
-            results.append(f"{emoji} ✨ **UNLOCKED: {item}** ({required}/{required})!")
+            results.append(f"{emoji} ✨ **FULL CHARACTER DROP: {item}**")
         else:
-          fragments[item] = cur
+          cur = fragments.get(item, 0) + 1
+          required = required_fragments_for_entry(item, info)
+          if cur >= required:
+            fragments.pop(item, None)
+            completed_set.add(item)
+            player["completed"].append(item)
+            unlocked_any = True
+            unlocked_items.append(f"{emoji} **{item}**")
+            pulled_entries.append({
+                "name": item, "game": info.get("game", "HSR"), "rarity": r,
+                "emoji": emoji, "tag": f"{required}/{required} UNLOCKED",
+                "local_image": info.get("local_image"),
+            })
+            if pull_count <= 10:
+              results.append(f"{emoji} ✨ **UNLOCKED: {item}** ({required}/{required})!")
+          else:
+            fragments[item] = cur
+            pulled_entries.append({
+                "name": item, "game": info.get("game", "HSR"), "rarity": r,
+                "emoji": emoji, "tag": f"{cur}/{required}",
+                "local_image": info.get("local_image"),
+            })
+            if pull_count <= 10:
+              results.append(f"{emoji} **{item}** (`{cur}/{required}`)")
+
+      # Natural full drops never reset pity; only an actual pity reward does.
+      if full_pity_trigger:
+        character_entries = [(name, entry) for name, entry in pool.items()
+                             if str(entry.get("section") or "").strip().lower() == "characters"]
+        if character_entries:
+          available_tiers = {str(entry.get("rarity") or "Common") for _, entry in character_entries}
+          tier_weights = pity_lib.full_character_tier_weights(available_tiers)
+          reward_tier = random.choices(list(tier_weights), weights=list(tier_weights.values()), k=1)[0]
+          tier_candidates = [(name, entry) for name, entry in character_entries if str(entry.get("rarity") or "Common") == reward_tier]
+          reward_name, reward_info = random.choice(tier_candidates or character_entries)
+          reward_rarity = str(reward_info.get("rarity") or "Common")
+          reward_emoji = TIER_CONFIG.get(reward_rarity, TIER_CONFIG["Common"])["emoji"]
+          if reward_name not in completed_set:
+            fragments.pop(reward_name, None)
+            completed_set.add(reward_name)
+            player["completed"].append(reward_name)
+            unlocked_any = True
+            unlocked_items.append(f"{reward_emoji} **{reward_name}**")
+            reward_tag = "FULL PITY · COMPLETE"
+            if pull_count <= 10:
+              results.append(f"{reward_emoji} 🌠 **FULL PITY: {reward_name}** ({reward_rarity})")
+          else:
+            coins += dup_coins
+            dup_count += 1
+            dup_earned += dup_coins
+            reward_tag = f"FULL PITY DUPLICATE · +{dup_coins} Coins"
+            if pull_count <= 10:
+              results.append(f"{reward_emoji} 🌠 **FULL PITY: {reward_name}** ({reward_rarity}) · duplicate +{dup_coins} Coins")
           pulled_entries.append({
-              "name": item,
-              "game": info.get("game", "HSR"),
-              "rarity": r,
-              "emoji": emoji,
-              "tag": f"{cur}/{required}",
-              "local_image": info.get("local_image"),
+              "name": reward_name, "game": reward_info.get("game", "HSR"),
+              "rarity": reward_rarity, "emoji": reward_emoji,
+              "tag": reward_tag, "local_image": reward_info.get("local_image"),
           })
-          if pull_count <= 10:
-            results.append(f"{emoji} **{item}** (`{cur}/{required}`)")
+          full_character_pity = 0
 
     pity_lib.write_counters(player, pity_counters)
+    player["full_character_pity"] = full_character_pity
     pity_line = pity_lib.format_line(pity_counters, pity_caps)
     player["coins"] = coins
     self._add_quest_progress(player, "astral_pulls", pull_count)
@@ -1920,7 +1974,8 @@ class MuseumGame(commands.Cog):
             f"Combined Rare+ base chance: **{rare_plus_base * 100:.2f}%**. "
             "Luck multiplies Rare+ weights; it does not add percentage points."
         ),
-        "Hard-pity counters are shared between Coins and Astral Shards. Astral Shard pulls also apply soft pity; Coin pulls advance the shared counter but do not run the soft-pity check.",
+        "Full Character Pity: Astral Shards only · soft pity starts at 900 (1% trigger chance, +1% per pull) · guaranteed complete Character at 1,000. Natural full drops do not reset this counter.",
+        pity_lib.full_character_progress_line(full_character_pity),
     ]
     summary_lines.extend(results)
     if auto_equip_logs:
@@ -1953,6 +2008,7 @@ class MuseumGame(commands.Cog):
         "currency": cur_type,
         "pity": player["pity"],
         "pity_tiers": dict(pity_counters),
+        "full_character_pity": full_character_pity,
         "results": results,
         "entries": pulled_entries,
         "notes": notes,
