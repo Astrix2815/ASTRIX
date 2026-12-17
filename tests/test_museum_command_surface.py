@@ -618,6 +618,26 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn('f"#{index} — {uid} —', command)
 
 
+    def test_museum_search_modal_timeout_does_not_edit_gallery_with_modal(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        modal = source.split("class _MuseumSearchModal", 1)[1].split(
+            "def build_upgrade_confirmation_embed", 1
+        )[0]
+        timeout = modal.split("async def on_timeout", 1)[1]
+        self.assertIn("must not attempt to edit a message with a Modal as its View", timeout)
+        self.assertNotIn("_localized_message_edit(", timeout)
+
+    def test_build_search_modal_reports_missing_or_expired_picker_message(self):
+        source = (ROOT / "museum" / "build_view.py").read_text(encoding="utf-8")
+        modal = source.split("class _BuildSearchModal", 1)[1].split(
+            "class BuildCharacterPickerView", 1
+        )[0]
+        self.assertIn('message = getattr(self.picker, "message", None)', modal)
+        self.assertIn("The character picker is no longer available.", modal)
+        self.assertIn("The character picker could not be refreshed.", modal)
+        self.assertIn("await interaction.followup.send(", modal)
+
+
 if __name__ == "__main__":
     unittest.main()
 
