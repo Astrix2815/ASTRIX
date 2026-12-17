@@ -32,7 +32,7 @@ def _game_stats(telemetry, game):
         stats = {
             "starts": 0, "completed": 0, "abandoned": 0, "replays": 0,
             "successes": 0, "errors": 0, "score_total": 0, "reward_total": 0,
-            "duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
+            "duration_ms_total": 0, "abandoned_duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
             "phone_completed": 0, "pc_completed": 0, "score_samples": [],
         }
         games[game] = stats
@@ -77,6 +77,7 @@ def record_activity_event(
             "reward_eligible": bool(reward_eligible),
         }
         stats["starts"] = int(stats.get("starts", 0)) + 1
+        session = sessions[game]
         stats["phone_starts" if phone_mode else "pc_starts"] = int(
             stats.get("phone_starts" if phone_mode else "pc_starts", 0)
         ) + 1
@@ -100,7 +101,7 @@ def record_activity_event(
             return 0
         sessions.pop(game, None)
         stats["abandoned"] = int(stats.get("abandoned", 0)) + 1
-        stats["duration_ms_total"] = int(stats.get("duration_ms_total", 0)) + duration_ms
+        stats["abandoned_duration_ms_total"] = int(stats.get("abandoned_duration_ms_total", 0)) + duration_ms
     elif event == "error":
         stats["errors"] = int(stats.get("errors", 0)) + 1
 
@@ -125,7 +126,7 @@ def telemetry_summary(players):
         game: {
             "starts": 0, "completed": 0, "abandoned": 0, "replays": 0,
             "successes": 0, "errors": 0, "score_total": 0, "reward_total": 0,
-            "duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
+            "duration_ms_total": 0, "abandoned_duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
             "phone_completed": 0, "pc_completed": 0,
         }
         for game in VALID_GAMES
