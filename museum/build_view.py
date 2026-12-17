@@ -75,27 +75,89 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
     return matches[0][2]
 
 
-def _resolve_build_artwork(profile: dict) -> str | None:
-    """Prefer dedicated Build art, then fall back to the character's own portrait.
-
-    Build banners must never be left with an empty artwork slot when the normal
-    Index artwork exists. The catalog resolver is game-scoped, so this fallback
-    cannot borrow a portrait from another game or a legacy Build upload.
-    """
-    dedicated = _find_uploaded_build_art(profile)
-    if dedicated:
-        return dedicated
+def _readable_artwork(path: str | None) -> str | None:
+    """Return an image path only when the file exists and Pillow can decode it."""
+    if not path or not os.path.isfile(str(path)):
+        return None
     try:
-        from museum.catalog import find_local_artwork
-        name = str((profile or {}).get("name") or "").strip()
-        game = str((profile or {}).get("game") or "").strip().upper()
-        if not name or not game:
+        if os.path.getsize(path) <= 0:
             return None
-        return find_local_artwork(
-            name, {"game": game, "section": "Characters"}
-        )
+        with Image.open(path) as image:
+            image.verify()
+        return str(path)
     except Exception:
         return None
+
+
+def _resolve_build_artwork(profile: dict) -> str | None:
+    """Resolve Build art through the catalog and a verified on-disk portrait fallback.
+
+    The Build view is a separate command surface from Index. Keep its dedicated
+    landscape Build uploads first, then use the same character portrait shipped
+    under images/<game>/character. The final direct lookup deliberately stays
+    inside the selected game's character folder and validates the image bytes,
+    so it cannot accidentally display a weapon or another game's duplicate.
+    """
+    record = profile if isinstance(profile, dict) else {}
+    name = str(record.get("name") or "").strip()
+    raw_game = str(record.get("game") or "").strip()
+    game_key = _norm_asset_name(raw_game)
+    game_aliases = {
+        "hsr": "HSR", "honkaistarrail": "HSR",
+        "gi": "GI", "genshin": "GI", "genshinimpact": "GI",
+        "wuwa": "WUWA", "wutheringwaves": "WUWA",
+        "zzz": "ZZZ", "zenless": "ZZZ", "zenlesszonezero": "ZZZ",
+        "ae": "AE", "endfield": "AE", "arknightsendfield": "AE",
+    }
+    game = game_aliases.get(game_key, raw_game.upper())
+    dedicated = _readable_artwork(_find_uploaded_build_art(record))
+    if dedicated:
+        return dedicated
+    if not name:
+        return None
+
+    try:
+        from museum.catalog import (
+            find_local_artwork, find_local_character_art, infer_character_game,
+        )
+        if game not in {"HSR", "GI", "WUWA", "ZZZ", "AE"}:
+            game = infer_character_game(name, record) or ""
+        if game:
+            lookup = {**record, "game": game, "section": "Characters"}
+            for resolver in (find_local_character_art, find_local_artwork):
+                try:
+                    resolved = _readable_artwork(resolver(name, lookup))
+                    if resolved:
+                        return resolved
+                except Exception:
+                    continue
+    except Exception:
+        pass
+
+    # Last-resort lookup for a packaged character portrait. This covers a
+    # catalog-index miss without requiring a network request or GitHub cache.
+    if game in {"HSR", "GI", "WUWA", "ZZZ", "AE"}:
+        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        target_names = {_norm_asset_name(name)}
+        slug = str(record.get("slug") or "").strip()
+        if slug:
+            target_names.add(_norm_asset_name(slug))
+        for folder in (
+            os.path.join(project_root, "images", game.lower(), "character"),
+            os.path.join(project_root, game.lower(), "character"),
+        ):
+            if not os.path.isdir(folder):
+                continue
+            for filename in sorted(os.listdir(folder), key=str.casefold):
+                stem, ext = os.path.splitext(filename)
+                if ext.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
+                    continue
+                if _norm_asset_name(stem) not in target_names:
+                    continue
+                resolved = _readable_artwork(os.path.join(folder, filename))
+                if resolved:
+                    return resolved
+    return None
 
 
 def _clean(value, fallback="Not indexed yet"):

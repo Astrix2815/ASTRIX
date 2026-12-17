@@ -177,21 +177,24 @@ class BuildGuideDirectoryTests(unittest.TestCase):
 
     def test_build_art_falls_back_to_game_scoped_character_portrait(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value=None):
-            with patch("museum.catalog.find_local_artwork", return_value="/assets/hsr/acheron.webp") as resolver:
-                result = _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
+            with patch("museum.build_view._readable_artwork", side_effect=lambda path: path):
+                with patch("museum.catalog.find_local_artwork", return_value="/assets/hsr/acheron.webp") as resolver:
+                    with patch("museum.catalog.find_local_character_art", return_value=None):
+                        result = _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
         self.assertEqual(result, "/assets/hsr/acheron.webp")
         resolver.assert_called_once_with(
-            "Acheron", {"game": "HSR", "section": "Characters"}
+            "Acheron", {"game": "HSR", "name": "Acheron", "section": "Characters"}
         )
 
     def test_build_art_prefers_dedicated_build_asset(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value="/assets/acheron_build.webp"):
-            with patch("museum.catalog.find_local_artwork") as resolver:
-                self.assertEqual(
-                    _resolve_build_artwork({"game": "HSR", "name": "Acheron"}),
-                    "/assets/acheron_build.webp",
-                )
-                resolver.assert_not_called()
+            with patch("museum.build_view._readable_artwork", return_value="/assets/acheron_build.webp"):
+                with patch("museum.catalog.find_local_artwork") as resolver:
+                    self.assertEqual(
+                        _resolve_build_artwork({"game": "HSR", "name": "Acheron"}),
+                        "/assets/acheron_build.webp",
+                    )
+                    resolver.assert_not_called()
 
     def test_build_view_refreshes_saved_phone_mode_before_rebuilding_controls(self):
         from pathlib import Path
@@ -206,6 +209,76 @@ class BuildGuideDirectoryTests(unittest.TestCase):
 
     def test_unknown_names_do_not_create_fabricated_guides(self):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))
+
+
+    def test_build_art_resolves_packaged_acheron_portrait_when_catalog_misses(self):
+        with tempfile.TemporaryDirectory() as root:
+            portrait_dir = os.path.join(root, "images", "hsr", "character")
+            os.makedirs(portrait_dir)
+            portrait = os.path.join(portrait_dir, "Acheron.jpg")
+            Image.new("RGB", (600, 900), (80, 40, 120)).save(portrait)
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                with patch("museum.catalog.find_local_character_art", return_value=None):
+                    with patch("museum.catalog.find_local_artwork", return_value=None):
+                        self.assertEqual(
+                            _resolve_build_artwork({"game": "HSR", "name": "Acheron"}),
+                            portrait,
+                        )
+
+    def test_build_art_normalizes_full_game_names_and_finds_portraits_for_all_games(self):
+        cases = (
+            ("Honkai: Star Rail", "hsr", "Acheron"),
+            ("Genshin Impact", "gi", "Furina"),
+            ("Wuthering Waves", "wuwa", "Aalto"),
+            ("Zenless Zone Zero", "zzz", "Miyabi"),
+            ("Arknights: Endfield", "ae", "Endministrator"),
+        )
+        with tempfile.TemporaryDirectory() as root:
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            for game_name, folder, character in cases:
+                portrait_dir = os.path.join(root, "images", folder, "character")
+                os.makedirs(portrait_dir, exist_ok=True)
+                Image.new("RGB", (600, 900), (80, 40, 120)).save(
+                    os.path.join(portrait_dir, f"{character}.png")
+                )
+                with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                    with patch("museum.catalog.find_local_character_art", return_value=None):
+                        with patch("museum.catalog.find_local_artwork", return_value=None):
+                            result = _resolve_build_artwork(
+                                {"game": game_name, "name": character}
+                            )
+                self.assertEqual(
+                    result,
+                    os.path.join(portrait_dir, f"{character}.png"),
+                    game_name,
+                )
+
+    def test_museum_build_command_uses_shared_artwork_resolver(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "cog.py").read_text(encoding="utf-8")
+        build_command = source.split("async def build_cmd", 1)[1].split(
+            '@commands.hybrid_command(', 1
+        )[0]
+        self.assertIn("from museum.build_view import _resolve_build_artwork", build_command)
+        self.assertNotIn("_find_uploaded_build_art", build_command)
+
+    def test_build_art_rejects_corrupt_packaged_portrait(self):
+        with tempfile.TemporaryDirectory() as root:
+            portrait_dir = os.path.join(root, "images", "hsr", "character")
+            os.makedirs(portrait_dir)
+            corrupt = os.path.join(portrait_dir, "Acheron.jpg")
+            with open(corrupt, "wb") as handle:
+                handle.write(b"not-an-image")
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                with patch("museum.catalog.find_local_character_art", return_value=None):
+                    with patch("museum.catalog.find_local_artwork", return_value=None):
+                        self.assertIsNone(
+                            _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
+                        )
 
 
 if __name__ == "__main__":
