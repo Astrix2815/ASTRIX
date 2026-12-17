@@ -1899,7 +1899,7 @@ class ActivityGameView(discord.ui.View):
             ),
             description=(
                 ui_text(self.language, self.explanation)
-                + "\\n\\n"
+                + "\n\n"
                 + ui_text(self.language, result)
             ),
             color=(
@@ -2178,9 +2178,9 @@ class RaidBattleView(discord.ui.View):
             title=_activity_title(self.language, "raid"),
             description=(
                 _activity_banner(self.language, "raid", not self.reward_eligible)
-                + "\\n\\n"
+                + "\n\n"
                 + _tr(self.language, "Turn {turn}/3", turn=turn)
-                + "\\n"
+                + "\n"
                 + prompt
             ),
             color=_ACTIVITY_COLORS["raid"],
@@ -2308,7 +2308,7 @@ class RaidBattleView(discord.ui.View):
                 self.language,
                 "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.",
             )
-        detail = "\\n".join(
+        detail = "\n".join(
             f"{_tr(self.language, 'Turn {turn}/3', turn=index + 1)} — "
             f"{ui_text(self.language, 'Correct!' if won else 'Not quite!')} "
             f"{ui_text(self.language, explanation)}"
@@ -2321,7 +2321,7 @@ class RaidBattleView(discord.ui.View):
         )
         embed = discord.Embed(
             title=ui_text(self.language, "✦ RAID COMPLETE"),
-            description=detail + "\\n\\n" + summary,
+            description=detail + "\n\n" + summary,
             color=discord.Color.from_rgb(52, 211, 153) if self.correct_count == 3
             else discord.Color.from_rgb(91, 96, 130),
         )
@@ -3241,14 +3241,14 @@ class AstralActivities(commands.Cog):
         embed = discord.Embed(
             title=ui_text(language, "✦  A S T R A L   A R C A D E  ✦"),
             description=(
-                f"**{ui_text(language, 'Private Ephemeral Session · Solo Mode')}**\\n"
+                f"**{ui_text(language, 'Private Ephemeral Session · Solo Mode')}**\n"
                 + _tr(language, "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.",
                       points=record.get("points", 0), cap=DAILY_CAP,
                       available=", ".join(_activity_label(language, key) for key in LABELS if key not in played)
                       or ui_text(language, "All daily challenges completed"))
-                + f"\\n\\n{ui_text(language, 'DAILY AP BALANCE')}: {remaining}/{DAILY_CAP}"
-                + f"\\n{ui_text(language, 'LIFETIME AP')}: {int(record.get('lifetime_ap', 0)):,}"
-                + f"\\n{ui_text(language, 'SPENDABLE AP')}: {int(record.get('spendable_ap', 0)):,}"
+                + f"\n\n{ui_text(language, 'DAILY AP BALANCE')}: {remaining}/{DAILY_CAP}"
+                + f"\n{ui_text(language, 'LIFETIME AP')}: {int(record.get('lifetime_ap', 0)):,}"
+                + f"\n{ui_text(language, 'SPENDABLE AP')}: {int(record.get('spendable_ap', 0)):,}"
             ),
             color=discord.Color.from_rgb(16, 17, 27),
         )
@@ -3293,7 +3293,7 @@ class AstralActivities(commands.Cog):
         status = ui_text(language, "SCORE RUN") if eligible else ui_text(language, "PRACTICE MODE · NO REWARDS")
         embed = discord.Embed(
             title=ui_text(language, "Game Briefing") + f" · {title}",
-            description=briefings.get(key, title) + "\\n\\n" + detail,
+            description=briefings.get(key, title) + "\n\n" + detail,
             color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
         )
         embed.set_footer(text=_activity_footer(language, not eligible))
@@ -3334,12 +3334,12 @@ class AstralActivities(commands.Cog):
             percent = int(DIFFICULTY_MULTIPLIERS[tier] * 100)
             tier_lines.append(f"**{_activity_text(language, tier.title()) if tier == 'impossible' else ui_text(language, tier.title())}** · {percent}% · **{amount} AP**")
         status = ui_text(language, "SCORE RUN") if reward_eligible else ui_text(language, "PRACTICE MODE · NO REWARDS")
-        detail = "\\n".join(tier_lines)
+        detail = "\n".join(tier_lines)
         embed = discord.Embed(
             title=ui_text(language, "Choose Your Difficulty"),
             description=(
-                f"**{title}** · {status}\\n\\n" + detail + "\\n\\n"
-                + ui_text(language, "The selected tier changes both challenge complexity and AP payout.") + "\\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer.")
+                f"**{title}** · {status}\n\n" + detail + "\n\n"
+                + ui_text(language, "The selected tier changes both challenge complexity and AP payout.") + "\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer.")
             ),
             color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
         )
@@ -4113,8 +4113,8 @@ class AstralActivities(commands.Cog):
                      for rank, (score, uid) in enumerate(rows[:10], 1)]
             embed = discord.Embed(
                 title=ui_text(language, "✦ ASTRAL ARCADE · SEASON RANKING"),
-                description=(f"**{season_id}**\\n\\n" + "\\n".join(lines)
-                             if lines else f"**{season_id}**\\n\\nNo ranked runs yet."),
+                description=(f"**{season_id}**\n\n" + "\n".join(lines)
+                             if lines else f"**{season_id}**\n\nNo ranked runs yet."),
                 color=discord.Color.from_rgb(35, 29, 69),
             )
             return await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
