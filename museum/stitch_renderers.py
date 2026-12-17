@@ -163,12 +163,31 @@ def _wrap(draw, value, font, max_width: int, max_lines: int) -> list[str]:
             continue
         if line:
             lines.append(line)
+            line = ""
         if len(lines) >= max_lines:
             truncated = True
-            line = ""
             break
-        line = word if draw.textlength(word, font=font) <= max_width else \
-            _fit_text(draw, word, font, max_width, 200)
+        if draw.textlength(word, font=font) <= max_width:
+            line = word
+            continue
+        # Long unbroken tokens (ciphertext, hashes, generated identifiers)
+        # must wrap by glyph, not be shortened with an ellipsis.
+        chunk = ""
+        for char in word:
+            candidate_chunk = chunk + char
+            if draw.textlength(candidate_chunk, font=font) <= max_width:
+                chunk = candidate_chunk
+            else:
+                if chunk:
+                    lines.append(chunk)
+                if len(lines) >= max_lines:
+                    truncated = True
+                    chunk = ""
+                    break
+                chunk = char
+        line = chunk
+        if truncated:
+            break
     if line:
         lines.append(line)
     if len(lines) > max_lines:
