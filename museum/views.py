@@ -1993,6 +1993,7 @@ class MuseumProgressionView(discord.ui.View):
         upgrade_type=upgrade_type,
     )
     confirm_view.message = interaction.message
+    localize_view(confirm_view, self.language)
     await interaction.edit_original_response(
         embed=build_upgrade_confirmation_embed(
             self.language, upgrade_type, level, balance
@@ -2074,7 +2075,7 @@ class MuseumUpgradeConfirmView(discord.ui.View):
   async def confirm_upgrade(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self.interaction_check(interaction):
       return
-    await interaction.response.defer(ephemeral=True, thinking=True)
+    await interaction.response.defer()
     error = None
     result_level = None
     cost = 0
@@ -2751,11 +2752,14 @@ class MuseumView(discord.ui.View):
     search_btn.callback = search
     prev_btn.callback = lambda i: change_page(i, -1)
     next_btn.callback = lambda i: change_page(i, 1)
-    auto_btn.callback = auto_curate
     progression_btn.callback = open_progression
     refresh_btn.callback = refresh
-    curate_toggle_btn.callback = lambda i: toggle_automation(i, "auto_curate")
-    upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
+    if auto_btn is not None:
+      auto_btn.callback = auto_curate
+    if curate_toggle_btn is not None:
+      curate_toggle_btn.callback = lambda i: toggle_automation(i, "auto_curate")
+    if upgrade_toggle_btn is not None:
+      upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
     clear_filters_btn.callback = clear_filters
     for item in (
         search_btn, prev_btn, page_btn, next_btn, clear_filters_btn,
