@@ -1858,7 +1858,7 @@ class MuseumGame(commands.Cog):
         })
         if pull_count <= 10:
           results.append(
-              f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)"
+              f"{emoji} **{item}** ({ui_text(player.get('language'), f'Duplicate -> +{dup_coins} Coins')})"
           )
       else:
         is_character = str(info.get("section") or "").strip().lower() == "characters"
@@ -1875,7 +1875,7 @@ class MuseumGame(commands.Cog):
               "local_image": info.get("local_image"),
           })
           if pull_count <= 10:
-            results.append(f"{emoji} ✨ **FULL CHARACTER DROP: {item}**")
+            results.append(f"{emoji} ✨ **{ui_text(player.get('language'), f'FULL CHARACTER DROP: {item}')}**")
         else:
           cur = fragments.get(item, 0) + 1
           required = required_fragments_for_entry(item, info)
@@ -1891,7 +1891,7 @@ class MuseumGame(commands.Cog):
                 "local_image": info.get("local_image"),
             })
             if pull_count <= 10:
-              results.append(f"{emoji} ✨ **UNLOCKED: {item}** ({required}/{required})!")
+              results.append(f"{emoji} ✨ **{ui_text(player.get('language'), f'UNLOCKED: {item} ({required}/{required})!')}**")
           else:
             fragments[item] = cur
             pulled_entries.append({
@@ -1927,14 +1927,14 @@ class MuseumGame(commands.Cog):
             unlocked_items.append(f"{reward_emoji} **{reward_name}**")
             reward_tag = "FULL PITY · COMPLETE"
             if pull_count <= 10:
-              results.append(f"{reward_emoji} 🌠 **FULL PITY: {reward_name}** ({reward_rarity})")
+              results.append(f"{reward_emoji} 🌠 **{ui_text(player.get('language'), f'FULL PITY: {reward_name} ({reward_rarity})')}**")
           else:
             coins += dup_coins
             dup_count += 1
             dup_earned += dup_coins
             reward_tag = f"FULL PITY DUPLICATE · +{dup_coins} Coins"
             if pull_count <= 10:
-              results.append(f"{reward_emoji} 🌠 **FULL PITY: {reward_name}** ({reward_rarity}) · duplicate +{dup_coins} Coins")
+              results.append(f"{reward_emoji} 🌠 **{ui_text(player.get('language'), f'FULL PITY: {reward_name} ({reward_rarity}) · duplicate +{dup_coins} Coins')}**")
           pulled_entries.append({
               "name": reward_name, "game": reward_info.get("game", "HSR"),
               "rarity": reward_rarity, "emoji": reward_emoji,
@@ -1944,7 +1944,7 @@ class MuseumGame(commands.Cog):
 
     pity_lib.write_counters(player, pity_counters)
     player["full_character_pity"] = full_character_pity
-    pity_line = pity_lib.format_line(pity_counters, pity_caps)
+    pity_line = pity_lib.format_line(pity_counters, pity_caps, language=player.get("language"))
     player["coins"] = coins
     self._add_quest_progress(player, "astral_pulls", pull_count)
 
@@ -1957,31 +1957,35 @@ class MuseumGame(commands.Cog):
 
     if pull_count > 10:
       tier_summary = " • ".join(
-          f"{TIER_CONFIG[t]['emoji']} {t}: **{tier_counts[t]}**"
+          f"{TIER_CONFIG[t]['emoji']} {ui_text(player.get('language'), t)}: **{tier_counts[t]}**"
           for t in reversed(TIER_ORDER)
           if tier_counts[t] > 0
       )
       results = [
-          f"📊 **Rarity Breakdown:** {tier_summary or 'None'}",
-          f"✨ **Newly Unlocked:** {len(unlocked_items)}",
-          f"♻️ **Duplicates:** **{dup_count}** (+**{dup_earned:,}** Coins)",
+          ui_text(player.get("language"), f"📊 **Rarity Breakdown:** {tier_summary or 'None'}"),
+          ui_text(player.get("language"), f"✨ **Newly Unlocked:** {len(unlocked_items)}"),
+          ui_text(player.get("language"), f"♻️ **Duplicates:** **{dup_count}** (+**{dup_earned:,}** Coins)"),
       ]
       if unlocked_items:
         results.append("🏺 " + ", ".join(unlocked_items[:20]))
 
     summary_lines = [
-        f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity: {pity_line}",
+        f"**x{pull_count}** (-{cost:,} {ui_text(player.get('language'), unit_name)}) • {ui_text(player.get('language'), 'Pity:')} {pity_line}",
         (
-            "Base odds after active Luck/Event modifiers (before pity): "
-            + pity_lib.format_probability_line(base_probabilities)
+            ui_text(player.get("language"), "Base odds after active Luck/Event modifiers (before pity):")
+            + " "
+            + pity_lib.format_probability_line(base_probabilities, language=player.get("language"))
         ),
         (
+            ui_text(
+            player.get("language"),
             f"Combined Rare+ base chance: **{rare_plus_base * 100:.2f}%**. "
             "Luck multiplies Rare+ weights; it does not add percentage points."
+        )
         ),
-        "Full Character Pity: Astral Shards only · soft pity starts at 900 (1% trigger chance, +1% per pull) · guaranteed complete Character at 1,000. Natural full drops do not reset this counter.",
-        "Natural full drop chance after a Character is rolled (Coins / Shards): Common 1.80% / 2.25% · Rare 1.00% / 1.25% · Epic 0.40% / 0.50% · Legendary 0.18% / 0.225% · Mythic 0.08% / 0.10%.",
-        pity_lib.full_character_progress_line(full_character_pity),
+        ui_text(player.get("language"), "Full Character Pity: Astral Shards only · soft pity starts at 900 (1% trigger chance, +1% per pull) · guaranteed complete Character at 1,000. Natural full drops do not reset this counter."),
+        ui_text(player.get("language"), "Natural full drop chance after a Character is rolled (Coins / Shards): Common 1.80% / 2.25% · Rare 1.00% / 1.25% · Epic 0.40% / 0.50% · Legendary 0.18% / 0.225% · Mythic 0.08% / 0.10%."),
+        pity_lib.full_character_progress_line(full_character_pity, language=player.get("language")),
     ]
     summary_lines.extend(results)
     if auto_equip_logs:
@@ -1997,16 +2001,18 @@ class MuseumGame(commands.Cog):
         else f"{player['coins']:,} Coins"
     )
     embed = discord.Embed(
-        title=f"📦 Astral Supply Crate x{pull_count}",
+        title=ui_text(player.get("language"), f"📦 Astral Supply Crate x{pull_count}"),
         description=(
-            f"Spent: **{cost:,} {unit_name}** • Pity: {pity_line} • Balance:"
-            f" **{cur_bal_txt}**"
+            ui_text(
+            player.get("language"),
+            f"Spent: **{cost:,} {unit_name}** • Pity: {pity_line} • Balance: **{cur_bal_txt}**"
+        )
         ),
         color=discord.Color.purple(),
     )
-    safe_add_fields(embed, "🎲 Pull Results", results)
+    safe_add_fields(embed, ui_text(player.get("language"), "🎲 Pull Results"), results)
     if notes:
-      safe_add_fields(embed, "🏆 Unlocked", notes)
+      safe_add_fields(embed, ui_text(player.get("language"), "🏆 Unlocked"), notes)
 
     return {
         "count": pull_count,

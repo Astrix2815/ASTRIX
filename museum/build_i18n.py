@@ -1317,6 +1317,18 @@ def build_text(language, value):
     if locale == "en":
         return source
 
+    # The difficulty marker is embedded inside generated long-form puzzle
+    # prompts, so translate this stable prefix without rewriting puzzle data.
+    impossible_label = {
+        "vi": "CẤP BẤT KHẢ THI:",
+        "ja": "不可能難易度:",
+        "zh-CN": "不可能难度：",
+        "hi": "असंभव कठिनाई:",
+        "ko": "불가능 난이도:",
+    }.get(locale)
+    if impossible_label:
+        source = re.sub(r"\bIMPOSSIBLE:\s*", impossible_label + " ", source, flags=re.IGNORECASE)
+
     # This protocol is embedded in a larger generated Raid dossier, so it
     # cannot be translated by the complete-phrase matcher alone.
     from museum.extra_ui_i18n import _ARCADE_ENCODED_DOCTRINE_TRANSLATIONS

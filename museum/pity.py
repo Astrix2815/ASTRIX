@@ -144,17 +144,21 @@ def adjusted_tier_probabilities(
   return {tier: value / total for tier, value in weights.items()}
 
 
-def format_probability_line(probabilities: dict[str, float]) -> str:
-  """Format a compact, explicit probability line for player-facing embeds."""
+def format_probability_line(probabilities: dict[str, float], language: str | None = None) -> str:
+  """Format a compact probability line with localized rarity labels."""
+  from museum.i18n import ui_text
+
   return " • ".join(
-      f"{tier}: {probabilities[tier] * 100:.2f}%"
+      f"{ui_text(language, tier)}: {probabilities[tier] * 100:.2f}%"
       for tier in TIER_ORDER if tier in probabilities
   )
 
 
-def format_line(counters: dict[str, int], caps: dict[str, int]) -> str:
+def format_line(counters: dict[str, int], caps: dict[str, int], language: str | None = None) -> str:
+  from museum.i18n import ui_text
+
   parts = [
-      f"{tier} **{counters.get(tier, 0)}/{caps[tier]}**"
+      f"{ui_text(language, tier)} **{counters.get(tier, 0)}/{caps[tier]}**"
       for tier in TIER_ORDER
       if tier in caps
   ]
@@ -204,8 +208,10 @@ def full_character_tier_weights(available_tiers=None) -> dict[str, float]:
   return weights or {"Common": 1.0}
 
 
-def full_character_progress_line(counter: int) -> str:
-  """Readable progress bar for the independent Shards-only guarantee."""
+def full_character_progress_line(counter: int, language: str | None = None) -> str:
+  """Readable, localized progress bar for the independent Shards-only guarantee."""
+  from museum.i18n import ui_text
+
   current = clean_full_character_counter(counter)
   filled = min(10, current // 100)
   bar = "▰" * filled + "▱" * (10 - filled)
@@ -215,4 +221,8 @@ def full_character_progress_line(counter: int) -> str:
     status = f"Soft pity active · {full_character_soft_pity_chance(current) * 100:.0f}% trigger chance"
   else:
     status = f"Soft pity at {FULL_CHARACTER_PITY_START:,}"
-  return f"Full Character: **{current:,}/{FULL_CHARACTER_PITY_CAP:,}**\n{bar}  **{current / FULL_CHARACTER_PITY_CAP * 100:.1f}%** · {status}"
+  status = ui_text(language, status)
+  heading = ui_text(
+      language, f"Full Character: **{current:,}/{FULL_CHARACTER_PITY_CAP:,}**"
+  )
+  return f"{heading}\n{bar}  **{current / FULL_CHARACTER_PITY_CAP * 100:.1f}%** · {status}"

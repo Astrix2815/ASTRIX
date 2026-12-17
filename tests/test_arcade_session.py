@@ -207,6 +207,14 @@ class ArcadeLocalizationTests(unittest.TestCase):
         self.assertIn("不可能难度", zh)
         self.assertNotIn("IMPOSSIBLE:", zh)
 
+        hi = build_text("hi", cipher.prompt)
+        self.assertIn("असंभव कठिनाई", hi)
+        self.assertNotIn("IMPOSSIBLE:", hi)
+
+        ko = build_text("ko", cipher.prompt)
+        self.assertIn("불가능 난이도", ko)
+        self.assertNotIn("IMPOSSIBLE:", ko)
+
         raid = generate_raid_encounter("locale-impossible", 0, "impossible")
         hi = build_text("hi", raid.prompt)
         self.assertIn("घटना कोड", hi)
