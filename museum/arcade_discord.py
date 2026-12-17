@@ -228,17 +228,21 @@ class ArcadeSessionView(discord.ui.View):
             else:
                 # Phone mode exposes only the correct context action for the
                 # telegraphed intent; no redundant/invalid attack controls.
+                solution = encounter.metadata.get("solution", {
+                    "CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill",
+                })
                 primary = {
-                    "CHARGE": ("Defend", "defend"),
-                    "GUARD": ("Attack", "attack"),
-                    "CHANNEL": ("Interrupt", "interrupt"),
-                }[intent]
+                    "attack": ("Attack", "attack"),
+                    "defend": ("Defend", "defend"),
+                    "skill": ("Skill", "skill"),
+                    "interrupt": ("Interrupt", "interrupt"),
+                }[solution[intent]]
                 self._add_button(
                     primary[0],
                     self._raid_action_callback(primary[1]),
                     row=0,
                 )
-                if intent == "GUARD":
+                if primary[1] == "attack":
                     self._add_button("Target", self._raid_target, row=0)
                 self._add_button(
                     "Coordinate",
