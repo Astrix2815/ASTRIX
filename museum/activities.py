@@ -2373,7 +2373,7 @@ class RaidBattleView(discord.ui.View):
 # Shared validation boundary for all four Activities. The generators remain
 # intentionally lightweight; every generated payload must pass this contract
 # before it can reach a Discord view or scoring callback.
-_ACTIVITY_DIFFICULTIES = frozenset({"easy", "medium", "hard", "impossible"})
+_ACTIVITY_DIFFICULTIES = frozenset({"easy", "medium", "hard", "impossible", "initiate", "adept", "expert", "master", "nightmare"})
 
 
 def _repeat_cycle_to_phase(cycle, phase):
