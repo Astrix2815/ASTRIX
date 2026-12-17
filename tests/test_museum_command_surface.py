@@ -15,7 +15,11 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         feedback = community.split("class AnswerFeedbackView", 1)[1].split(
             "GAME_ROLES", 1
         )[0]
-        self.assertIn("@single_flight_view_callback", feedback)
+        self.assertIn("self._voting_users: set[str] = set()", feedback)
+        self.assertIn("if user_key in self._voting_users:", feedback)
+        self.assertIn("self._voting_users.add(user_key)", feedback)
+        self.assertIn("self._voting_users.discard(user_key)", feedback)
+        self.assertNotIn("@single_flight_view_callback", feedback)
         self.assertIn("async def _vote", feedback)
 
         reports = (ROOT / "museum" / "community_reports.py").read_text(encoding="utf-8")
