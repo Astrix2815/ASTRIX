@@ -31,7 +31,7 @@ class ArcadeAnswerModal(discord.ui.Modal):
         self.run_id = view.run_id
         self.encounter_index = view.session.current_index
         self.answer = discord.ui.TextInput(
-            placeholder=ui_text(view.language, "Write your conclusion and reasoning")[:100],
+            placeholder=build_text(view.language, "Follow the required first-line, proof and certificate format in the prompt.")[:100],
             required=True,
             min_length=1,
             max_length=1000,
