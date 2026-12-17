@@ -3587,7 +3587,7 @@ class GeodeView(AstrixView):
 class GeodeSectionView(AstrixLayoutView):
   """Compact Geode panel with item descriptions and right-side purchase actions."""
 
-  def __init__(self, cog, user_id: int, player: dict):
+  def __init__(self, cog, user_id: int, player: dict, data: dict | None = None):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
@@ -3602,7 +3602,7 @@ class GeodeSectionView(AstrixLayoutView):
     self.crack_count = 1
     self.last_crack_at = 0.0
     self.message = None
-    self._render()
+    self._render(data)
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
