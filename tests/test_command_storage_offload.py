@@ -44,6 +44,21 @@ class CommandStorageOffloadTests(unittest.TestCase):
             )
         self.assertEqual(violations, [])
 
+    def test_museum_hub_uses_loaded_locale_without_constructor_save_reads(self):
+        views_source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        views_tree = ast.parse(views_source)
+        hub = next(
+            node for node in ast.walk(views_tree)
+            if isinstance(node, ast.ClassDef) and node.name == "MuseumHubView"
+        )
+        rebuild = next(
+            node for node in ast.walk(hub)
+            if isinstance(node, ast.FunctionDef) and node.name == "_rebuild_controls"
+        )
+        self.assertNotIn("_load_saves", ast.unparse(rebuild))
+        cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        self.assertIn("language=player.get(\"language\", \"en\")", cog_source)
+
     def test_application_command_error_ack_precedes_runtime_telemetry(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
