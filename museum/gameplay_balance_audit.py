@@ -194,8 +194,16 @@ def build_museum_capacity_synergy_report(
 ) -> dict[str, Any]:
     """Model display capacity and category thresholds using the live synergy rule."""
     pool = _eligible_pool(artifact_pool)
+    # Live Museum eligibility is Curio-only: only original ASTRIX CUR-* exhibits
+    # contribute to display slots and category synergy.
+    museum_pool = {
+        name: info for name, info in pool.items()
+        if str(info.get("game") or "").strip().upper() == "ASTRIX"
+        and str(info.get("id") or "").startswith("CUR-")
+        and str(info.get("section") or "").strip().lower() in {"curio", "curios"}
+    }
     categories: dict[str, int] = {}
-    for info in pool.values():
+    for info in museum_pool.values():
         category = str(info.get("category") or "").strip()
         if category:
             categories[category] = categories.get(category, 0) + 1
@@ -203,13 +211,13 @@ def build_museum_capacity_synergy_report(
     displayed = []
     seen = set()
     for name in displayed_names or []:
-        if name in seen or name not in completed or name not in pool:
+        if name in seen or name not in completed or name not in museum_pool:
             continue
         seen.add(name)
         displayed.append(name)
     level = min(100, max(1, int(museum_level)))
     displayed_categories = {
-        str(pool[name].get("category") or "").strip()
+        str(museum_pool[name].get("category") or "").strip()
         for name in displayed
         if str(pool[name].get("category") or "").strip()
     }
