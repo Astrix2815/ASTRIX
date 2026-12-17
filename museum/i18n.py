@@ -37679,3 +37679,35 @@ for _locale, _translation in {
     PHRASES.setdefault(_locale, {})[
         "Open the Museum Build Archive game; separate from per-game Build Data commands."
     ] = _translation
+
+# Private upgrade confirmation controls and titles.
+_UPGRADE_CONFIRMATION_PHRASES = {
+  "vi": {
+    "Confirm Bulk Museum Upgrade": "Xác nhận nâng cấp Bảo tàng hàng loạt",
+    "Confirm Museum Upgrade": "Xác nhận nâng cấp Bảo tàng",
+    "Confirm Upgrade": "Xác nhận nâng cấp",
+  },
+  "ja": {
+    "Confirm Bulk Museum Upgrade": "博物館の一括アップグレードを確認",
+    "Confirm Museum Upgrade": "博物館のアップグレードを確認",
+    "Confirm Upgrade": "アップグレードを確認",
+  },
+  "zh-CN": {
+    "Confirm Bulk Museum Upgrade": "确认批量升级博物馆",
+    "Confirm Museum Upgrade": "确认升级博物馆",
+    "Confirm Upgrade": "确认升级",
+  },
+  "hi": {
+    "Confirm Bulk Museum Upgrade": "संग्रहालय के बल्क अपग्रेड की पुष्टि करें",
+    "Confirm Museum Upgrade": "संग्रहालय अपग्रेड की पुष्टि करें",
+    "Confirm Upgrade": "अपग्रेड की पुष्टि करें",
+  },
+  "ko": {
+    "Confirm Bulk Museum Upgrade": "박물관 일괄 업그레이드 확인",
+    "Confirm Museum Upgrade": "박물관 업그레이드 확인",
+    "Confirm Upgrade": "업그레이드 확인",
+  },
+}
+for _locale, _phrases in _UPGRADE_CONFIRMATION_PHRASES.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
