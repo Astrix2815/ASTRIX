@@ -116,6 +116,12 @@ def record_activity_event(
         stats["abandoned_duration_ms_total"] = int(stats.get("abandoned_duration_ms_total", 0)) + duration_ms
     elif event == "error":
         stats["errors"] = int(stats.get("errors", 0)) + 1
+        if game in sessions:
+            sessions.pop(game, None)
+            stats["abandoned"] = int(stats.get("abandoned", 0)) + 1
+            stats["abandoned_duration_ms_total"] = int(
+                stats.get("abandoned_duration_ms_total", 0)
+            ) + duration_ms
 
     _append_event(telemetry, {
         "event": event,
@@ -126,7 +132,7 @@ def record_activity_event(
         "success": bool(success) if event == "completed" else None,
         "score": max(0, int(score or 0)) if event == "completed" else None,
         "reward": max(0, int(reward or 0)) if event == "completed" else None,
-        "duration_ms": duration_ms if event in {"completed", "abandoned", "timeout"} else None,
+        "duration_ms": duration_ms if event in {"completed", "abandoned", "timeout", "error"} else None,
         "at": int(timestamp),
     })
     return duration_ms
