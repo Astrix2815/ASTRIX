@@ -2037,7 +2037,7 @@ class MuseumProgressionView(discord.ui.View):
 class MuseumUpgradeConfirmView(discord.ui.View):
   """Private, owner-only confirmation for Museum level purchases."""
 
-  def __init__(self, cog, user_id: int, language: str, parent_view=None, target_level: int | None = None, expected_level: int | None = None, upgrade_type: str = "museum"):
+  def __init__(self, cog, user_id: int, language: str, parent_view=None, target_level: int | None = None, expected_level: int | None = None, upgrade_type: str = "museum", phone_mode: bool | None = None):
     super().__init__(timeout=600)
     self.cog = cog
     self.uid = str(user_id)
@@ -2046,7 +2046,10 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     self.target_level = target_level
     self.expected_level = expected_level
     self.upgrade_type = "excavation" if upgrade_type == "excavation" else "museum"
-    if bool(getattr(parent_view, "phone_mode", False)):
+    self.phone_mode = bool(
+        phone_mode if phone_mode is not None else getattr(parent_view, "phone_mode", False)
+    )
+    if self.phone_mode:
       for item in self.children:
         if isinstance(item, discord.ui.Button) and item.label == "Cancel":
           item.row = 1
