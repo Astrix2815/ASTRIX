@@ -804,7 +804,7 @@ class ArcadeBannerReadabilityTests(unittest.TestCase):
                 _locale="vi",
             )
             rendered = "\\n".join(entry[2] for entry in R._TEXT_LOG)
-            self.assertIn("Chuỗi nào khớp chính xác với thứ tự bạn vừa ghi nhớ?", rendered)
+            self.assertIn("Chuỗi nào khớp chính xác với thứ tự bạn đã ghi nhớ?", rendered)
             self.assertNotIn("Which sequence matches the exact order you memorized?", rendered)
         finally:
             R._TEXT_LOG = previous_log
