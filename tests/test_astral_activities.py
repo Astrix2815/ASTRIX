@@ -1,4 +1,5 @@
 import random
+import re
 import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch, AsyncMock
@@ -1020,7 +1021,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         original_choice = random.choice
 
         def choose(options):
-            if "binary" in options and set(options).issubset(set(modes) | {"affine", "modular"}):
+            if "binary" in options and set(options).issubset(set(modes) | {"affine", "modular", "vigenere"}):
                 return "binary"
             return original_choice(options)
 
