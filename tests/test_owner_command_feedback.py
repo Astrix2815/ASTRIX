@@ -32,8 +32,10 @@ class OwnerCommandFeedbackTests(unittest.TestCase):
             if call == "is_allowed_gameplay_channel(ctx.channel)"
         )
         self.assertLess(owner_check, category_check)
-        self.assertIn("await self.bot.is_owner(ctx.author)", ast.unparse(check))
-        self.assertIn("return False", ast.unparse(check))
+        rendered = ast.unparse(check)
+        self.assertIn("command_name.startswith('admin_')", rendered)
+        self.assertIn("await self.bot.is_owner(ctx.author)", rendered)
+        self.assertIn("return False", rendered)
 
     def test_owner_only_prefix_denial_is_not_silently_swallowed(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
