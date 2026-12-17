@@ -411,6 +411,8 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         )
         labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
         self.assertIn("Simulate", labels)
+        selector = next(item for item in view.children if isinstance(item, discord.ui.Select))
+        self.assertEqual(len(selector.options), 6)
         self.assertNotIn("Stabilize", labels)
         self.assertNotIn("Inspect Crystal", labels)
         self.assertNotIn("Undo", labels)
