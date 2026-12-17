@@ -2033,6 +2033,17 @@ class MuseumProgressionView(discord.ui.View):
     except (discord.NotFound, discord.Forbidden, discord.HTTPException, AttributeError, TypeError):
       pass
 
+  async def on_timeout(self):
+    for item in self.children:
+      if isinstance(item, discord.ui.Button):
+        item.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
 
 class MuseumUpgradeConfirmView(discord.ui.View):
   """Private, owner-only confirmation for Museum level purchases."""
