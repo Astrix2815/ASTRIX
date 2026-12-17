@@ -1460,14 +1460,14 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         ctx = FakeContext()
         await cog.activities_exchange.callback(cog, ctx, "coins", 30)
         self.assertEqual(player["astral_activity_points"], 900)
-        self.assertEqual(player["astral_activity_spendable_ap"], 100)
-        self.assertEqual(player["coins"], 2000)
-        self.assertEqual(player["astral_activity_exchange_week"]["coins"], 2000)
-        self.assertEqual(player["astral_activity_exchange_week"]["ap_spent"], 200)
+        self.assertEqual(player["astral_activity_spendable_ap"], 0)
+        self.assertEqual(player["coins"], 3000)
+        self.assertEqual(player["astral_activity_exchange_week"]["coins"], 3000)
+        self.assertEqual(player["astral_activity_exchange_week"]["ap_spent"], 300)
         self.assertTrue(game.saved)
         await cog.activities_exchange.callback(cog, ctx, "coins", 1)
-        self.assertEqual(player["astral_activity_spendable_ap"], 100)
-        self.assertIn("Weekly resource AP budget reached", ctx.messages[-1])
+        self.assertEqual(player["astral_activity_spendable_ap"], 0)
+        self.assertIn("Not enough spendable AP", ctx.messages[-1])
 
     def test_progression_roles_have_distinct_colors_and_ascending_thresholds(self):
         tiers = activities.AstralActivities._PROGRESSION_ROLE_TIERS
