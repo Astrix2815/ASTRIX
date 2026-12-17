@@ -1300,6 +1300,7 @@ class ActivityGameView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
+        await _defer_component(interaction, update_source=True)
         if not self.finished:
             await self.cog.record_activity_abandon(self.owner_id, self.key)
         self.finished = True
@@ -1442,6 +1443,7 @@ class ActivityResultView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
+        await _defer_component(interaction, update_source=True)
         await self.cog.record_activity_replay(self.owner_id, self.key, self.difficulty, self.phone_mode)
         await self.cog.open_game(interaction, self.key, self.difficulty, force_practice=True)
 
@@ -1539,6 +1541,7 @@ class RaidBattleView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
+        await _defer_component(interaction, update_source=True)
         if not self.finished:
             await self.cog.record_activity_abandon(self.owner_id, "raid")
         self.finished = True
@@ -1754,6 +1757,7 @@ class MemoryReadyView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
+        await _defer_component(interaction, update_source=True)
         if not self.finished:
             await self.cog.record_activity_abandon(self.owner_id, "memory")
         self.finished = True
