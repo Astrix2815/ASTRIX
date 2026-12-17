@@ -55,6 +55,24 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertTrue(result["correct"])
 
 
+    def test_higher_tier_written_answer_requires_a_reasoned_explanation(self):
+        encounter = generate_paradox_encounter("reasoning-required", 0, "expert")
+        first, second = encounter.answer.split(" occurred before ")
+        encounters = (
+            encounter,
+            generate_paradox_encounter("reasoning-required", 1, "expert"),
+            generate_paradox_encounter("reasoning-required", 2, "expert"),
+            generate_paradox_encounter("reasoning-required", 3, "expert"),
+            generate_paradox_encounter("reasoning-required", 4, "expert"),
+        )
+        session = ArcadeSession("paradox", "expert", "reasoning-required", encounters)
+        self.assertFalse(session.submit(f"{first} precedes {second}", require_explanation=True)["correct"])
+        self.assertTrue(session.submit(
+            f"{first} precedes {second} because the verified chain places the second event earlier",
+            require_explanation=True,
+        )["correct"])
+
+
 class ArcadeDifficultyTests(unittest.TestCase):
     def test_six_tiers_have_progressively_larger_sessions(self):
         self.assertEqual(
