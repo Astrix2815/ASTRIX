@@ -966,12 +966,44 @@ class PullBannerView(discord.ui.View):
     self.show_detail = self.phone_mode
     self._rebuild_controls()
 
+  def _refresh_saved_preferences(self) -> bool:
+    """Apply the latest explicit Phone/PC and language choices before rebuilding."""
+    if self.cog is None or not self.uid or self.uid == "0":
+      return False
+    try:
+      loader = getattr(self.cog, "_load_player_snapshot", None)
+      if callable(loader):
+        player = loader(self.uid)
+      else:
+        player = self.cog._get_player(self.uid, self.cog._load_saves())
+      if not isinstance(player, dict):
+        return False
+      next_phone = is_phone_mode(player)
+      next_language = normalize_language(player.get("language", self.language))
+    except Exception:
+      return False
+
+    changed = next_phone != self.phone_mode or next_language != self.language
+    if not changed:
+      return False
+    was_phone = self.phone_mode
+    self.phone_mode = next_phone
+    self.per_page = 1 if next_phone else 4
+    self.language = next_language
+    self.page = 0
+    self.cursor = 0
+    if next_phone != was_phone:
+      self.show_detail = next_phone
+    self._rebuild_controls()
+    return True
+
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if self.uid and self.uid != "0" and str(interaction.user.id) != self.uid:
       await _localized_interaction_send(interaction, _view_locale(self), 
           "❌ This pull banner belongs to another curator.", ephemeral=True
       )
       return False
+    self._refresh_saved_preferences()
     return True
 
   def _pack_cost(self, count: int) -> int:
