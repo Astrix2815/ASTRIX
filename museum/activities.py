@@ -1380,8 +1380,8 @@ class ActivitiesHub(discord.ui.View):
         self._layout_toggle_processing = False
         game_buttons = (
             ("memory", "✨", discord.ButtonStyle.primary),
-            ("expedition", "◇", discord.ButtonStyle.success),
-            ("cipher", "⌘", discord.ButtonStyle.primary),
+            ("expedition", "🧭", discord.ButtonStyle.success),
+            ("cipher", "🔐", discord.ButtonStyle.primary),
             ("raid", "⚔", discord.ButtonStyle.danger),
         )
         for index, (key, emoji, style) in enumerate(game_buttons):
