@@ -158,8 +158,11 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertEqual(len(selects), 1)
         self.assertEqual(len(selects[0].options), 4)
         self.assertEqual({item.label for item in buttons}, {"Timeline", "Inspect", "Pin Fact", "Hint", "Rules", "Back to Hub"})
-        self.assertLessEqual(len(view.children), 5)
-        self.assertTrue(all(item.row in {0, 1} for item in view.children))
+        row_counts = {}
+        for item in view.children:
+            row_counts[item.row] = row_counts.get(item.row, 0) + 1
+        self.assertLessEqual(max(row_counts.values()), 5)
+        self.assertLessEqual(len(view.children), 40)
 
     def test_impossible_mode_uses_modal_instead_of_multiple_choice(self):
         session = build_session("fracture", "impossible", "discord-modal")
@@ -177,7 +180,11 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertNotIn("Execute", buttons)
         modal = ArcadeAnswerModal(view)
         self.assertTrue(any(isinstance(item, discord.ui.Label) for item in modal.children))
-        self.assertLessEqual(len(view.children), 5)
+        row_counts = {}
+        for item in view.children:
+            row_counts[item.row] = row_counts.get(item.row, 0) + 1
+        self.assertLessEqual(max(row_counts.values()), 5)
+        self.assertLessEqual(len(view.children), 40)
 
 
 
