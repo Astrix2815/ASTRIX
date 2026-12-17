@@ -4030,7 +4030,7 @@ class MuseumGame(commands.Cog):
   async def _crack_cmd_locked(
       self, ctx: commands.Context, stone_type: str = "", count: int = 1
   ):
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     ev = self._get_active_event(data)
