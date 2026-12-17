@@ -1142,12 +1142,20 @@ class ActivitiesHub(discord.ui.View):
 
 class ActivityIntroView(discord.ui.View):
     """Game briefing screen before difficulty selection."""
-    def __init__(self, cog, owner_id, language, key):
+    def __init__(self, cog, owner_id, language, key, phone_mode=False):
         super().__init__(timeout=900)
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
-        start = discord.ui.Button(label=ui_text(language, "Choose Difficulty"), style=discord.ButtonStyle.primary)
+        self.phone_mode = bool(phone_mode)
+        start = discord.ui.Button(
+            label=ui_text(language, "Choose Difficulty"),
+            style=discord.ButtonStyle.primary, row=0,
+        )
         start.callback = self._start
-        back = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary)
+        back = discord.ui.Button(
+            label=ui_text(language, "Back to Hub"),
+            style=discord.ButtonStyle.secondary,
+            row=1 if self.phone_mode else 0,
+        )
         back.callback = self._back
         self.add_item(start)
         self.add_item(back)
@@ -1399,10 +1407,17 @@ class ActivityResultView(discord.ui.View):
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.difficulty = key, difficulty
         self.phone_mode = bool(phone_mode)
-        again = discord.ui.Button(label=ui_text(language, "Practice Again"), style=discord.ButtonStyle.primary)
+        again = discord.ui.Button(
+            label=ui_text(language, "Practice Again"),
+            style=discord.ButtonStyle.primary, row=0,
+        )
         again.callback = self._practice
         self.add_item(again)
-        hub = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary)
+        hub = discord.ui.Button(
+            label=ui_text(language, "Back to Hub"),
+            style=discord.ButtonStyle.secondary,
+            row=1 if self.phone_mode else 0,
+        )
         hub.callback = self._hub
         self.add_item(hub)
         localize_view(self, language)
@@ -2454,7 +2469,9 @@ class AstralActivities(commands.Cog):
             embed.set_image(url="attachment://astral_arcade.png")
         await interaction.edit_original_response(
             embed=embed,
-            view=ActivityIntroView(self, interaction.user.id, language, key),
+            view=ActivityIntroView(
+                self, interaction.user.id, language, key, phone_mode=phone_mode,
+            ),
             attachments=[visual] if visual is not None else [],
         )
 
