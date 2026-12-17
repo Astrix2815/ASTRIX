@@ -408,8 +408,10 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             reward_eligible=True, phone_mode=False,
         )
         labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
-        self.assertTrue({"Scout", "Attack", "Defend", "Skill", "Interrupt", "Coordinate", "Confirm Turn"} <= labels)
-        self.assertEqual("Target" in labels, session.current.metadata["intents"][0] == "GUARD")
+        intent = session.current.metadata["intents"][0]
+        self.assertTrue({"Scout", "Attack", "Defend", "Skill", "Coordinate", "Confirm Turn"} <= labels)
+        self.assertEqual("Target" in labels, intent == "GUARD")
+        self.assertEqual("Interrupt" in labels, intent == "CHANNEL")
         self.assertTrue(next(item for item in view.children if item.label == "Confirm Turn").disabled)
         row_counts = {}
         for item in view.children:
@@ -428,6 +430,8 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             view._build_controls()
             labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
             self.assertEqual("Target" in labels, intent == "GUARD")
+            self.assertEqual("Interrupt" in labels, intent == "CHANNEL")
+            self.assertEqual("Scout" in labels, turn == 0)
 
     def test_phone_paradox_places_utility_controls_immediately_after_actions(self):
         session = build_session("paradox", "expert", "paradox-phone-rows")
