@@ -202,6 +202,23 @@ class StitchRendererTests(unittest.TestCase):
         finally:
             R._TEXT_LOG = None
     
+    def test_phone_museum_banner_keeps_artwork_below_header_chips(self):
+        from museum import stitch_renderers as R
+        R._TEXT_LOG = []
+        try:
+            banner = render_museum_banner(
+                {"museum_lv": 3, "museum_name": "Curator", "displayed": ["The Atlas"]},
+                "The Atlas of Dying Stars",
+                {"id": "CUR-001", "category": "The Starbound Atlas",
+                 "description": "A preserved map of vanished constellations."},
+                None, 3, 1, 1, phone_mode=True,
+            )
+            self.assertEqual(banner.size, (1200, 420))
+            drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
+            self.assertIn("FEATURED EXHIBIT", drawn)
+            self.assertIn("The Atlas of Dying Stars", drawn)
+        finally:
+            R._TEXT_LOG = None
     def test_museum_has_a_standalone_horizontal_artwork_banner(self):
         from museum import stitch_renderers as R
         R._TEXT_LOG = []
@@ -458,12 +475,19 @@ class StitchRendererTests(unittest.TestCase):
         )
         self.assertEqual(profile.size, (1200, 2010))
         self.assertEqual(team.size, (1200, 1120))
+        from museum import stitch_renderers as R
         for tab in range(4):
+            R._TEXT_LOG = []
             phone = render_build_page(
                 {"name": "Acheron", "game": "HSR", "role": "Burst Carry",
                  "weapon_class": "Nihility", "stat_priority": ["CRIT", "ATK"]},
                 tab=tab, phone_mode=True,
             )
+            header = next((entry for entry in R._TEXT_LOG
+                           if "ASTRIX  ·" in entry[2]), None)
+            self.assertIsNotNone(header, f"Build tab {tab} header")
+            self.assertEqual(header[1], 19, f"Build tab {tab} must use Phone typography")
+            R._TEXT_LOG = None
             desktop = render_build_page(
                 {"name": "Acheron", "game": "HSR", "role": "Burst Carry",
                  "weapon_class": "Nihility", "stat_priority": ["CRIT", "ATK"]},
@@ -691,7 +715,7 @@ class MuseumPhoneHeroTests(unittest.TestCase):
              "description": "A preserved map of vanished constellations."},
             None, 3, 0, 0, phone_mode=True,
         )
-        self.assertEqual(banner.size, (1200, 370))
+        self.assertEqual(banner.size, (1200, 420))
 
 
 class MuseumStitchLocalizationTests(unittest.TestCase):
