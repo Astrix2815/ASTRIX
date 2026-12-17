@@ -37758,6 +37758,31 @@ _UPGRADE_CONFIRMATION_PHRASES = {
     "Your {label} has already reached the maximum level.": "{label}은(는) 이미 최대 레벨입니다。",
   },
 }
+_UPGRADE_CONFIRMATION_ERRORS = {
+  "vi": {
+    "Insufficient Coins. Upgrade requires {cost} Coins; your balance is {balance}.": "Không đủ Coins. Nâng cấp cần {cost} Coins; số dư của bạn là {balance}.",
+    "Insufficient Coins. Excavation upgrade requires {cost} Coins; your balance is {balance}.": "Không đủ Coins. Nâng cấp Khai quật cần {cost} Coins; số dư của bạn là {balance}.",
+  },
+  "ja": {
+    "Insufficient Coins. Upgrade requires {cost} Coins; your balance is {balance}.": "Coinsが不足しています。アップグレードには{cost} Coins必要です。所持数: {balance}。",
+    "Insufficient Coins. Excavation upgrade requires {cost} Coins; your balance is {balance}.": "発掘アップグレードには{cost} Coins必要です。所持数: {balance}。",
+  },
+  "zh-CN": {
+    "Insufficient Coins. Upgrade requires {cost} Coins; your balance is {balance}.": "Coins不足。升级需要{cost} Coins，当前余额为{balance}。",
+    "Insufficient Coins. Excavation upgrade requires {cost} Coins; your balance is {balance}.": "挖掘升级需要{cost} Coins，当前余额为{balance}。",
+  },
+  "hi": {
+    "Insufficient Coins. Upgrade requires {cost} Coins; your balance is {balance}.": "अपग्रेड के लिए {cost} Coins चाहिए; आपकी शेष राशि {balance} है।",
+    "Insufficient Coins. Excavation upgrade requires {cost} Coins; your balance is {balance}.": "खुदाई अपग्रेड के लिए {cost} Coins चाहिए; आपकी शेष राशि {balance} है।",
+  },
+  "ko": {
+    "Insufficient Coins. Upgrade requires {cost} Coins; your balance is {balance}.": "업그레이드에는 {cost} Coins가 필요하며 현재 잔액은 {balance}입니다。",
+    "Insufficient Coins. Excavation upgrade requires {cost} Coins; your balance is {balance}.": "발굴 업그레이드에는 {cost} Coins가 필요하며 현재 잔액은 {balance}입니다。",
+  },
+}
+for _locale, _phrases in _UPGRADE_CONFIRMATION_ERRORS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
 for _locale, _phrases in _UPGRADE_CONFIRMATION_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
