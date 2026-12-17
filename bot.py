@@ -14,6 +14,7 @@ import traceback
 from datetime import datetime, timedelta, timezone
 from aiohttp import web
 import discord
+from museum.interaction_ui import AstrixView, AstrixLayoutView, AstrixModal
 from discord import app_commands
 from museum.i18n import localize_view, localize_modal, normalize_language, ui_text
 from museum.help_i18n import help_text
@@ -588,7 +589,7 @@ def _find_character_file(game_code: str, query: str) -> tuple[str | None, str]:
   return None, _format_character_name(q_clean)
 
 
-class RosterSearchModal(discord.ui.Modal):
+class RosterSearchModal(AstrixModal):
   """A low-friction, typo-tolerant search for long character rosters."""
 
   def __init__(self, roster_view):
@@ -640,7 +641,7 @@ class RosterSearchModal(discord.ui.Modal):
     await interaction.response.edit_message(embed=view.build_embed(), view=view)
 
 
-class RosterPaginatorView(discord.ui.View):
+class RosterPaginatorView(AstrixView):
 
   def __init__(self, uid: str, game_code: str, stems: list[str]):
     super().__init__(timeout=600)
@@ -885,7 +886,7 @@ async def ae_cmd(ctx: commands.Context, *, name: str = ""):
   await _send_character_lookup(ctx, "ae", name)
 
 
-class OwnerSecretView(discord.ui.View):
+class OwnerSecretView(AstrixView):
 
   def __init__(self):
     super().__init__(timeout=300)
@@ -1771,7 +1772,7 @@ def _parse_feedback_time(value) -> datetime | None:
     return None
 
 
-class SuggestionModal(discord.ui.Modal):
+class SuggestionModal(AstrixModal):
   def __init__(self, source_url: str | None = None, language: str = "en"):
     self.language = normalize_language(language)
     super().__init__(
@@ -1995,7 +1996,7 @@ async def _before_feedback_digest():
   await bot.wait_until_ready()
 
 
-class HelpMenuView(discord.ui.LayoutView):
+class HelpMenuView(AstrixLayoutView):
   """Section-first Help Center: each description has its action on the right."""
 
   MUSEUM_CATEGORIES = (
