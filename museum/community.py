@@ -3104,6 +3104,7 @@ class CommunityCog(commands.Cog):
                 view=feedback_view if message.guild is not None and self.assistant.answer_quality.available else None,
             )
             if message.guild is not None and self.assistant.answer_quality.available:
+                feedback_view.message = sent
                 feedback_view.response_id = int(sent.id)
                 audit_context = self.assistant._quality_audits.pop(int(message.id), {})
                 audit = None
