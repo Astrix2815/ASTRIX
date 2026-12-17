@@ -155,6 +155,57 @@ def release_view_interaction(view) -> None:
     view._astrix_interaction_processing = False
 
 
+async def _send_duplicate_click_feedback(view, interaction) -> None:
+    """Tell a player that another action on this view is still running."""
+    response = getattr(interaction, "response", None)
+    try:
+        language = getattr(view, "language", None)
+        player = getattr(view, "player", None)
+        if not language and isinstance(player, dict):
+            language = player.get("language")
+        duplicate_message = "This action is already being processed. Please wait."
+        try:
+            from museum.i18n import ui_text
+            duplicate_message = ui_text(language, duplicate_message)
+        except Exception:
+            pass
+        if interaction_is_done(interaction):
+            followup = getattr(interaction, "followup", None)
+            sender = getattr(followup, "send", None)
+        else:
+            sender = getattr(response, "send_message", None)
+        if callable(sender):
+            await sender(duplicate_message, ephemeral=True)
+    except Exception:
+        # A duplicate acknowledgement must never trigger the action again or
+        # mask the original in-flight operation.
+        pass
+
+
+async def _invoke_single_flight(view, callback, interaction, *args, **kwargs):
+    if not claim_view_interaction(view):
+        await _send_duplicate_click_feedback(view, interaction)
+        return None
+    try:
+        return await callback(interaction, *args, **kwargs)
+    finally:
+        release_view_interaction(view)
+
+
+def single_flight_callback(view, callback):
+    """Guard a dynamically assigned component callback using its owning view.
+
+    Use this for callbacks created inside _rebuild_controls(), where the
+    callback signature receives only the interaction rather than self.
+    """
+    @wraps(callback)
+    async def guarded(interaction, *args, **kwargs):
+        return await _invoke_single_flight(
+            view, callback, interaction, *args, **kwargs
+        )
+    return guarded
+
+
 def single_flight_view_callback(callback):
     """Prevent overlapping state-changing callbacks on the same view.
 
@@ -164,41 +215,16 @@ def single_flight_view_callback(callback):
     """
     @wraps(callback)
     async def guarded(view, interaction, *args, **kwargs):
-        if not claim_view_interaction(view):
-            response = getattr(interaction, "response", None)
-            try:
-                if response is not None:
-                    language = getattr(view, "language", None)
-                    player = getattr(view, "player", None)
-                    if not language and isinstance(player, dict):
-                        language = player.get("language")
-                    duplicate_message = "This action is already being processed. Please wait."
-                    try:
-                        from museum.i18n import ui_text
-                        duplicate_message = ui_text(language, duplicate_message)
-                    except Exception:
-                        pass
-                    if interaction_is_done(interaction):
-                        # A callback may already have deferred before a later
-                        # duplicate click arrives. Use a follow-up in that case;
-                        # silently returning leaves the player with no feedback.
-                        followup = getattr(interaction, "followup", None)
-                        sender = getattr(followup, "send", None)
-                    else:
-                        sender = getattr(response, "send_message", None)
-                    if callable(sender):
-                        await sender(duplicate_message, ephemeral=True)
-            except Exception:
-                # A duplicate acknowledgement must never trigger the action
-                # again or mask the original in-flight operation.
-                pass
-            return None
-        try:
-            return await callback(view, interaction, *args, **kwargs)
-        finally:
-            release_view_interaction(view)
+        return await _invoke_single_flight(
+            view,
+            lambda current_interaction, *inner_args, **inner_kwargs: callback(
+                view, current_interaction, *inner_args, **inner_kwargs
+            ),
+            interaction,
+            *args,
+            **kwargs,
+        )
     return guarded
-
 
 def interaction_is_done(interaction) -> bool:
     """Return whether an interaction was acknowledged, tolerating lightweight mocks."""
