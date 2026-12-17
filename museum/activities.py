@@ -1671,7 +1671,7 @@ class RaidBattleView(discord.ui.View):
 
     def __init__(self, cog, owner_id, language, encounters, reward=20, reward_eligible=True,
                  difficulty="medium", phone_mode=False):
-        super().__init__(timeout=900)
+        super().__init__(timeout=3600)
         self.cog = cog
         self.owner_id = int(owner_id)
         self.language = language
