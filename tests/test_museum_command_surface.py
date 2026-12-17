@@ -111,6 +111,19 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn('row=action_rows["previous"]', achievements)
         self.assertIn('row=action_rows["next"]', achievements)
 
+    def test_sectioned_team_state_mutations_are_single_flight_guarded(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        team = source.split("class SectionedTeamView", 1)[1].split(
+            "class _SectionedCatalogSearchModal", 1
+        )[0]
+        for method in ("_toggle_auto_equip", "_clear_team"):
+            guarded_method = team.split(f"async def {method}", 1)[0]
+            self.assertIn(
+                "@single_flight_view_callback",
+                guarded_method[-180:],
+                f"SectionedTeamView.{method} must reject overlapping state mutations",
+            )
+
     def test_pull_transactions_are_single_flight_guarded(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         pull_view = source.split("class PullBannerView", 1)[1].split(
