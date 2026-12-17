@@ -306,13 +306,12 @@ _ACTIVITY_EXTRA_COPY["Choose one of four games, then select one of six difficult
 
 
 _ACTIVITY_EXTRA_COPY["Initiate: 50% AP. Adept: 75% AP. Expert: 100% AP. Master: 125% AP. Nightmare: 150% AP. Impossible: 200% AP. Daily cap: 400 AP."] = {
-    "vi": "Nhập Môn: 50% AP. Thuần Thục: 75% AP. Chuyên Gia, Bậc Thầy, Ác Mộng và Bất Khả Thi: 100% AP. Giới hạn mỗi ngày vẫn là 100 AP.",
-    "ja": "入門：APの50%。熟練：75%。エキスパート、マスター、悪夢、不可能：100%。1日の上限は100 APです。",
-    "zh-CN": "入门：50% AP。熟练：75%。专家、大师、噩梦和不可能：100% AP。每日上限仍为 100 AP。",
-    "hi": "प्रारंभिक: 50% AP। कुशल: 75% AP। विशेषज्ञ, मास्टर, दुःस्वप्न और असंभव: 100% AP। दैनिक सीमा 100 AP ही है।",
-    "ko": "입문: AP 50%. 숙련: 75%. 전문가, 마스터, 악몽, 불가능: 100%. 일일 최대치는 100 AP입니다.",
+    "vi": "Nhập Môn: 50% AP. Thuần Thục: 75%. Chuyên Gia: 100%. Bậc Thầy: 125%. Ác Mộng: 150%. Bất Khả Thi: 200%. Giới hạn ngày: 400 AP.",
+    "ja": "入門：AP 50%。熟練：75%。エキスパート：100%。マスター：125%。悪夢：150%。不可能：200%。1日の上限は400 APです。",
+    "zh-CN": "入门：50% AP。熟练：75%。专家：100%。大师：125%。噩梦：150%。不可能：200%。每日上限：400 AP。",
+    "hi": "प्रारंभिक: 50% AP। कुशल: 75%। विशेषज्ञ: 100%। मास्टर: 125%। दुःस्वप्न: 150%। असंभव: 200%। दैनिक सीमा: 400 AP।",
+    "ko": "입문: AP 50%. 숙련: 75%. 전문가: 100%. 마스터: 125%. 악몽: 150%. 불가능: 200%. 일일 한도: 400 AP.",
 }
-
 
 _ACTIVITY_EXTRA_COPY["Impossible mode disables hints and requires a rigorous written proof on applicable puzzles."] = {
     "vi": "Cấp Bất Khả Thi tắt toàn bộ gợi ý và yêu cầu bài chứng minh chặt chẽ bằng văn bản ở những câu phù hợp.",
