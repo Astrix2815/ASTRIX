@@ -3566,6 +3566,8 @@ class GeodeSectionView(discord.ui.LayoutView):
     data = self.cog._load_saves()
     self.player = self.cog._get_player(self.uid, data)
     self.language = normalize_language(self.player.get("language"))
+    # A saved device-mode change should take effect on the next render.
+    self.phone_mode = is_phone_mode(self.player)
     return data
 
   def _render(self):
@@ -4826,6 +4828,8 @@ class MuseumShopView(discord.ui.View):
     else:
       data = self.cog._load_saves()
       self.player = self.cog._get_player(self.uid, data)
+    # Keep the open Shop aligned with the latest explicit saved preference.
+    self.phone_mode = is_phone_mode(self.player)
 
   def build_embed(self) -> discord.Embed:
     self._refresh_player()
