@@ -1014,7 +1014,6 @@ class PullBannerView(AstrixView):
           "❌ This pull banner belongs to another curator.", ephemeral=True
       )
       return False
-    await self._refresh_saved_preferences()
     return True
 
   def _pack_cost(self, count: int) -> int:
@@ -1218,6 +1217,7 @@ class PullBannerView(AstrixView):
     # Respond inside Discord's 3 s window BEFORE the pull (load/save/RNG) runs.
     if not interaction_is_done(interaction):
       await defer_interaction(interaction)
+    await self._refresh_saved_preferences()
     if not self.cog or not hasattr(self.cog, "run_pull_action"):
       return await _localized_followup_send(interaction, _view_locale(self), 
           "❌ Pull handler unavailable.", ephemeral=True
@@ -1279,6 +1279,7 @@ class PullBannerView(AstrixView):
         return
       if not interaction_is_done(interaction):
         await defer_interaction(interaction)
+      await self._refresh_saved_preferences()
       self.currency = interaction.data["values"][0]
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
