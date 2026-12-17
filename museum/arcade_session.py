@@ -126,6 +126,8 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "Reconstruct the event order. Identify the contradictory relation and "
             "write it as E-XX occurred before E-YY. Prove the direction using "
             "the complete chain; no answer choices are provided."
+            + (" Include a short justification naming an intermediate event."
+               if rank >= 2 else "")
         ),
         answer=answer,
         options=options,
@@ -147,6 +149,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
                 f"{false_pair[0]} happened before {false_pair[1]}",
                 f"{false_pair[0]} came before {false_pair[1]}",
             ],
+            "requires_explanation": rank >= 2,
             "tier_rank": rank,
         },
     )
@@ -208,6 +211,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 f"{overloaded_letter} IS OVERLOADED",
                 f"LINK {overloaded_letter} LOAD {overloaded}",
             ],
+            "requires_explanation": rank >= 2,
             "rotate_index": rotate_index,
             "initial_angles": initial_angles,
             "target_angle": 120,
@@ -605,10 +609,15 @@ class ArcadeSession:
         accepted = [self.current.answer, *self.current.metadata.get("accepted_answers", ())]
         candidate = normalize_answer(answer)
         # Accept a correct core conclusion followed by the player's explanation.
-        correct = any(
-            candidate == normalize_answer(item)
+        matched_core = next((
+            normalize_answer(item) for item in accepted
+            if candidate == normalize_answer(item)
             or candidate.startswith(normalize_answer(item) + " ")
-            for item in accepted
+        ), None)
+        explanation = candidate[len(matched_core):].strip() if matched_core else ""
+        requires_explanation = bool(self.current.metadata.get("requires_explanation"))
+        correct = matched_core is not None and (
+            not requires_explanation or len(explanation.split()) >= 4
         )
         if not correct:
             self.wrong_answers += 1
