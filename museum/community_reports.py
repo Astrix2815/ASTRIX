@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime, timezone
 import discord
+from museum.interaction_ui import AstrixView, AstrixLayoutView, AstrixModal
 from museum.ui_policy import defer_interaction, single_flight_view_callback
 from discord.ext import commands
 from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
@@ -449,7 +450,7 @@ def inspect_server_snapshot(guild, bot_member, latency_ms: int | None = None) ->
     return counts | {"bot_member_available": True, "latency_ms": latency_ms}
 
 
-class ReportModal(discord.ui.Modal):
+class ReportModal(AstrixModal):
     def __init__(self, store: CommunityReportStore, language: str = "en"):
         self.language = normalize_language(language)
         super().__init__(title=ui_text(self.language, "ASTRIX • Private issue report"), timeout=300)
@@ -521,7 +522,7 @@ class ReportModal(discord.ui.Modal):
         await interaction.followup.send(message,ephemeral=True)
 
 
-class ReportLaunchView(discord.ui.View):
+class ReportLaunchView(AstrixView):
     def __init__(self,store:CommunityReportStore,requester_id:int,language:str="en"):
         super().__init__(timeout=300)
         self.store,self.requester_id=store,int(requester_id)
@@ -562,7 +563,7 @@ class PulseSelect(discord.ui.Select):
         )
 
 
-class PulseView(discord.ui.View):
+class PulseView(AstrixView):
     def __init__(self, store: CommunityReportStore, pulse: dict, language: str = "en"):
         super().__init__(timeout=None)
         self.language = normalize_language(language)
