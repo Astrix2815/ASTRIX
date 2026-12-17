@@ -3903,7 +3903,8 @@ class SectionedTeamView(discord.ui.LayoutView):
         f"# 👥 {self.display_name}'s Active Team\n"
         f"**Museum Synergy:** ×{synergy:.2f} · "
         f"**Slots:** {sum(bool(x) for x in team)}/4\n"
-        f"{bonus_summary}"
+        + (f"**Page:** {self.slot_page + 1}/2\n" if self.phone_mode else "")
+        + f"{bonus_summary}"
     ))
     self.add_item(discord.ui.Separator())
     pool = getattr(self.cog, "artifact_pool", {}) or {}
@@ -3961,16 +3962,12 @@ class SectionedTeamView(discord.ui.LayoutView):
           disabled=self.slot_page <= 0,
       )
       previous.callback = self._previous_slots
-      page_label = discord.ui.Button(
-          label=f"{self.slot_page + 1}/2", style=discord.ButtonStyle.secondary,
-          disabled=True,
-      )
       next_button = discord.ui.Button(
           label=None, emoji="▶️", style=discord.ButtonStyle.secondary,
           disabled=self.slot_page >= 1,
       )
       next_button.callback = self._next_slots
-      self.add_item(discord.ui.ActionRow(details_button, previous, page_label, next_button))
+      self.add_item(discord.ui.ActionRow(details_button, previous, next_button))
       phone_actions = [clear, refresh]
       if owned_auto:
         phone_actions.insert(0, auto_button)
