@@ -301,6 +301,15 @@ _ACTIVITY_EXTRA_COPY["Initiate: 50% AP. Adept: 75% AP. Expert: 100% AP. Master: 
 }
 
 
+_ACTIVITY_EXTRA_COPY["Impossible mode disables hints and requires a rigorous written proof on applicable puzzles."] = {
+    "vi": "Cấp Bất Khả Thi tắt toàn bộ gợi ý và yêu cầu bài chứng minh chặt chẽ bằng văn bản ở những câu phù hợp.",
+    "ja": "不可能難易度ではヒントが無効になり、対象パズルでは厳密な文章による証明が必要です。",
+    "zh-CN": "不可能难度会禁用提示，并要求对适用谜题提交严谨的书面证明。",
+    "hi": "असंभव कठिनाई में संकेत बंद रहते हैं और संबंधित पहेलियों के लिए कठोर लिखित प्रमाण देना आवश्यक है।",
+    "ko": "불가능 난이도에서는 힌트가 비활성화되며 해당 퍼즐은 엄밀한 서면 증명을 요구합니다.",
+}
+
+
 def _activity_text(language, phrase):
     locale = normalize_language(language)
     return _ACTIVITY_EXTRA_COPY.get(phrase, {}).get(locale, phrase)
