@@ -59,6 +59,21 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                 self.assertEqual(result.children[-1].row, 1 if phone_mode else 0)
                 self.assertEqual(hub.children[1].row, 2 if phone_mode else 1)
 
+    def test_activity_recovery_and_private_dm_copy_is_localized(self):
+        phrases = (
+            "This action is already being processed.",
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+            "This Arcade screen hit an error. Please return to the hub and try again.",
+            "The answer form is already open.",
+            "I've sent your private Astral Arcade panel in direct messages.",
+            "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.",
+            "This challenge has already ended.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+
     def test_activity_selector_labels_are_localized_in_all_phone_languages(self):
         phrases = (
             "Choose an activity", "More options", "Choose your answer",
