@@ -51,6 +51,11 @@ from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 from museum.phone_mode import is_phone_mode, get_saved_phone_mode
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done, plan_action_rows, single_flight_view_callback, single_flight_callback, claim_view_interaction, release_view_interaction
 
+
+def _ui_format(language: str | None, template: str, **values) -> str:
+  """Format a registered UI template, then localize the rendered phrase."""
+  return ui_text(language, template.format(**values))
+
 # Shared bounded render caches: keep Museum artwork warm across command invocations.
 @lru_cache(maxsize=16)
 def _read_ap_cosmetic_asset(item_id: str) -> bytes | None:
@@ -1094,7 +1099,7 @@ class PullBannerView(AstrixView):
       if tier_name in pity_caps:
         cap = int(pity_caps[tier_name])
         cur = int(player_pity.get(tier_name, 0))
-        parts.append(f"{tier_name}: **{cur}/{cap}**")
+        parts.append(f"{ui_text(self.language, tier_name)}: **{cur}/{cap}**")
     full_counter = 0
     if self.cog and hasattr(self.cog, "_load_player_snapshot"):
       try:
@@ -1104,21 +1109,33 @@ class PullBannerView(AstrixView):
         full_counter = 0
     filled = min(10, full_counter // 100)
     progress_bar = "▰" * filled + "▱" * (10 - filled)
-    full_status = "GUARANTEED" if full_counter >= 1000 else ("Soft pity active" if full_counter >= 900 else "Soft pity at 900")
-    full_line = (f"\nFull Character Pity (Shards): **{full_counter:,}/1,000**\n{progress_bar} · {full_status}"
-                 "\nNatural full drop after a Character is rolled (Coins / Shards): "
-                 "C 1.80%/2.25% · R 1.00%/1.25% · E 0.40%/0.50% · "
-                 "L 0.18%/0.225% · M 0.08%/0.10%")
+    if full_counter >= 1000:
+      full_status = ui_text(self.language, "GUARANTEED")
+    elif full_counter >= 900:
+      full_status = ui_text(self.language, "Soft pity active")
+    else:
+      full_status = ui_text(self.language, "Soft pity at 900")
+    full_heading = _ui_format(self.language, "Full Character Pity (Shards): **{current}/1,000**", current=f"{full_counter:,}")
+    natural_rates = ui_text(
+        self.language,
+        "Natural full drop chance after a Character is rolled (Coins / Shards): "
+        "Common 1.80% / 2.25% · Rare 1.00% / 1.25% · Epic 0.40% / 0.50% · "
+        "Legendary 0.18% / 0.225% · Mythic 0.08% / 0.10%.",
+    )
+    full_line = f"\n{full_heading}\n{progress_bar} · {full_status}\n{natural_rates}"
     soft = cfg.get("soft_pity") or {}
-    soft_note = (
-        f"\nSoft pity: {soft.get('tier', 'Mythic')} rate increases by {soft.get('step', 1):g}%"
-        f" per pull starting at pull {soft.get('start')}"
-        if soft.get("start")
-        else ""
-    )
-    return (
-        ("Pity: " + " • ".join(parts) + soft_note if parts else f"Pity: **{0}/{self.PITY_CAP}**") + full_line
-    )
+    soft_note = ""
+    if soft.get("start"):
+      soft_note = "\n" + _ui_format(
+          self.language,
+          "Soft pity: {tier} rate increases by {step}% per pull starting at pull {start}",
+          tier=ui_text(self.language, str(soft.get("tier", "Mythic"))),
+          step=f"{soft.get('step', 1):g}",
+          start=soft.get("start"),
+      )
+    prefix = ui_text(self.language, "Pity:")
+    tier_line = " • ".join(parts) if parts else f"**{0}/{self.PITY_CAP}**"
+    return f"{prefix} {tier_line}{soft_note}{full_line}"
 
   def _build_rates_and_counts_line(self, all_items: list[dict]) -> str:
     tier_counts: dict[str, int] = {}
@@ -1131,8 +1148,8 @@ class PullBannerView(AstrixView):
     for t_name, pct in rates:
       em = TIER_CONFIG.get(t_name, {}).get("emoji", "•")
       cnt = tier_counts.get(t_name, 0)
-      seg.append(f"{em} {t_name} (`{self._format_rate_pct(pct)}`): **{cnt}**")
-    return "Rates: " + " • ".join(seg)
+      seg.append(f"{em} {ui_text(self.language, t_name)} (`{self._format_rate_pct(pct)}`): **{cnt}**")
+    return ui_text(self.language, "Rates:") + " " + " • ".join(seg)
 
   @staticmethod
   def _rarity_rank(rarity: str) -> int:
@@ -1283,15 +1300,15 @@ class PullBannerView(AstrixView):
       )
       cur_options.append(
           discord.SelectOption(
-              label=f"Currency: {c_label}"[:100],
+              label=_ui_format(self.language, "Currency: {label}", label=ui_text(self.language, c_label))[:100],
               value=c_key,
               emoji=c_emoji,
-              description=f"x1 costs {c_single:,} {c_label}"[:100],
+              description=_ui_format(self.language, "x1 costs {cost} {label}", cost=f"{c_single:,}", label=ui_text(self.language, c_label))[:100],
               default=(self.currency == c_key),
           )
       )
     cur_select = discord.ui.Select(
-        placeholder="Choose Roll Currency...",
+        placeholder=ui_text(self.language, "Choose Roll Currency..."),
         options=cur_options,
         row=0,
     )
@@ -1322,7 +1339,7 @@ class PullBannerView(AstrixView):
     for game in games:
       filter_options.append(
           discord.SelectOption(
-              label=f"Game: {game}"[:100],
+              label=_ui_format(self.language, "Game: {game}", game=game)[:100],
               value=f"game|{game}"[:100],
               emoji="🎮",
               default=False,
@@ -1342,10 +1359,10 @@ class PullBannerView(AstrixView):
         continue
       filter_options.append(
           discord.SelectOption(
-              label=f"Tier: {tier_name}"[:100],
+              label=_ui_format(self.language, "Tier: {tier}", tier=ui_text(self.language, tier_name))[:100],
               value=f"tier|{tier_name}",
               emoji=TIER_CONFIG[tier_name]["emoji"],
-              description=f"Rate: {self._format_rate_pct(tier_rates.get(tier_name, 0.0))}"[:100],
+              description=_ui_format(self.language, "Rate: {rate}", rate=self._format_rate_pct(tier_rates.get(tier_name, 0.0)))[:100],
               default=False,
           )
       )
@@ -1356,7 +1373,7 @@ class PullBannerView(AstrixView):
         ) if item
     ) or "All games and tiers"
     filter_select = discord.ui.Select(
-        placeholder=(f"Filters: {active_filter}"[:150] if active_filter != "All games and tiers" else ui_text(self.language, "Filter by Game or Tier...")),
+        placeholder=(_ui_format(self.language, "Filters: {active}", active=active_filter)[:150] if active_filter != "All games and tiers" else ui_text(self.language, "Filter by Game or Tier...")),
         options=filter_options[:25],
         row=1,
     )
@@ -1385,18 +1402,18 @@ class PullBannerView(AstrixView):
       for idx, it in enumerate(chunk):
         r = it.get("rarity", "Common")
         em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
-        tag_txt = f" • {it['tag']}" if it.get("tag") else ""
+        tag_txt = f" • {ui_text(self.language, it['tag'])}" if it.get("tag") else ""
         entry_options.append(
             discord.SelectOption(
                 label=it.get("name", f"Item {idx + 1}")[:100],
                 value=str(idx),
                 emoji=em,
-                description=f"[{it.get('game', 'HSR')}] {r}{tag_txt}"[:100],
+                description=f"[{it.get('game', 'HSR')}] {ui_text(self.language, r)}{tag_txt}"[:100],
                 default=(idx == self.cursor),
             )
         )
       entry_select = discord.ui.Select(
-          placeholder="Select an item to view detail...",
+          placeholder=ui_text(self.language, "Select an item to view detail..."),
           options=entry_options,
           row=2,
       )
@@ -1422,19 +1439,19 @@ class PullBannerView(AstrixView):
     c_short = self._currency_short()
     action_row = 3 if not self.phone_mode else 2
     b1 = discord.ui.Button(
-        label=f"x1 ({self._pack_cost(1):,} {c_short})"[:80],
+        label=_ui_format(self.language, "x{count} ({cost} {currency})", count=1, cost=f"{self._pack_cost(1):,}", currency=ui_text(self.language, c_short))[:80],
         emoji="🎲",
         style=discord.ButtonStyle.success,
         row=action_row,
     )
     b10 = discord.ui.Button(
-        label=f"x10 ({self._pack_cost(10):,} {c_short})"[:80],
+        label=_ui_format(self.language, "x{count} ({cost} {currency})", count=10, cost=f"{self._pack_cost(10):,}", currency=ui_text(self.language, c_short))[:80],
         emoji="✨",
         style=discord.ButtonStyle.success,
         row=action_row,
     )
     b50 = discord.ui.Button(
-        label=f"x50 ({self._pack_cost(50):,} {c_short})"[:80],
+        label=_ui_format(self.language, "x{count} ({cost} {currency})", count=50, cost=f"{self._pack_cost(50):,}", currency=ui_text(self.language, c_short))[:80],
         emoji="🌟",
         style=discord.ButtonStyle.primary,
         row=action_row,
@@ -1619,36 +1636,37 @@ class PullBannerView(AstrixView):
     chunk = items[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
 
-    filters_txt = [self._currency_label()]
+    filters_txt = [ui_text(self.language, self._currency_label())]
     if self.game_filter != "All":
-      filters_txt.append(self.game_filter)
+      filters_txt.append(_ui_format(self.language, "Game: {game}", game=self.game_filter))
     if self.tier_filter != "All":
-      filters_txt.append(self.tier_filter)
+      filters_txt.append(_ui_format(self.language, "Tier: {tier}", tier=ui_text(self.language, self.tier_filter)))
     else:
-      filters_txt.append("Rarity: highest first")
+      filters_txt.append(ui_text(self.language, "Rarity: highest first"))
 
     rate_lines = []
     for tier_name, pct in self._get_tier_rates():
       emoji = TIER_CONFIG.get(tier_name, {}).get("emoji", "•")
       count = sum(1 for entry in all_items if str(entry.get("rarity", "Common")) == tier_name)
-      rate_lines.append(f"{emoji} **{tier_name}**  {self._format_rate_pct(pct)}  ·  {count} in pool")
+      rate_lines.append(f"{emoji} **{ui_text(self.language, tier_name)}**  {self._format_rate_pct(pct)}  ·  {count} {ui_text(self.language, 'in pool')}")
 
     if self.phone_mode:
       # Phone layout: one compact status line; controls and artwork stay visible.
       active = " · ".join(
-          value for value in (self.game_filter, self.tier_filter)
+          value if value == self.game_filter else ui_text(self.language, value)
+          for value in (self.game_filter, self.tier_filter)
           if value != "All"
-      ) or "All entries"
-      description = f"**{len(items)} results** · Page {self.page + 1}/{total_pages} · {active}"
+      ) or ui_text(self.language, "All entries")
+      description = _ui_format(self.language, "**{count} results** · Page {page}/{total} · {active}", count=len(items), page=self.page + 1, total=total_pages, active=active)
     else:
       description = (self.description.strip() + "\n\n") if self.description.strip() else ""
       description += (
-          f"Choose a summon pack below. Showing **{len(chunk)}** of **{len(items)}** results.\n"
-          f"**Active filters:** {'  ·  '.join(filters_txt)}\n"
-          f"**Page:** {self.page + 1} / {total_pages}"
+          _ui_format(self.language, "Choose a summon pack below. Showing **{shown}** of **{total}** results.", shown=len(chunk), total=len(items))
+          + "\n" + _ui_format(self.language, "**Active filters:** {filters}", filters="  ·  ".join(filters_txt))
+          + "\n" + _ui_format(self.language, "**Page:** {page} / {total}", page=self.page + 1, total=total_pages)
       )
     embed = discord.Embed(
-        title="ASTRIX  /  ASTRAL SUMMON",
+        title=ui_text(self.language, "ASTRIX  /  ASTRAL SUMMON"),
         description=description,
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
@@ -1660,15 +1678,15 @@ class PullBannerView(AstrixView):
           inline=False,
       )
     else:
-      embed.add_field(name="Pity Tracker", value=self._build_pity_line()[:1024], inline=False)
+      embed.add_field(name=ui_text(self.language, "Pity Tracker"), value=self._build_pity_line()[:1024], inline=False)
       embed.add_field(
-          name="Summon Rates  /  Pool",
-          value="\n".join(rate_lines)[:1024] if rate_lines else "No rate data available.",
+          name=ui_text(self.language, "Summon Rates  /  Pool"),
+          value="\n".join(rate_lines)[:1024] if rate_lines else ui_text(self.language, "No rate data available."),
           inline=True,
       )
       embed.add_field(
-          name="Pool Size",
-          value=f"**{len(all_items):,}** entries\n**{len(items):,}** match current filters",
+          name=ui_text(self.language, "Pool Size"),
+          value=(f"**{len(all_items):,}** {ui_text(self.language, 'entries')}\n**{len(items):,}** {ui_text(self.language, 'match current filters')}"),
           inline=True,
       )
 
@@ -1678,20 +1696,20 @@ class PullBannerView(AstrixView):
         rarity = str(item.get("rarity") or "Common")
         emoji = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["emoji"]
         selected = "▸ " if self.show_detail and index == self.cursor else ""
-        tag = f"  ·  {item['tag']}" if item.get("tag") else ""
+        tag = f"  ·  {ui_text(self.language, item['tag'])}" if item.get("tag") else ""
         page_lines.append(
             f"{selected}{index + 1:02d}  {emoji} **{item.get('name', 'Unknown')}**"
-            f"  {item.get('game', 'HSR')}  ·  {rarity}{tag}"
+            f"  {item.get('game', 'HSR')}  ·  {ui_text(self.language, rarity)}{tag}"
         )
       embed.add_field(
-          name=f"Summon Results  /  {start + 1}–{start + len(chunk)}",
+          name=_ui_format(self.language, "Summon Results  /  {range}", range=f"{start + 1}–{start + len(chunk)}"),
           value="\n".join(page_lines)[:1024],
           inline=False,
       )
     else:
       embed.add_field(
-          name="No matching entries",
-          value="Change the game or rarity filter to view more results.",
+          name=ui_text(self.language, "No matching entries"),
+          value=ui_text(self.language, "Change the game or rarity filter to view more results."),
           inline=False,
       )
 
@@ -1702,10 +1720,10 @@ class PullBannerView(AstrixView):
           "ASTRAL SUMMON  /  RESULTS",
           "SUMMON  •  DISCOVER  •  COMPLETE YOUR COLLECTION",
           [
-              f"POOL  {len(all_items):,}",
-              f"RESULTS  {len(items):,}",
-              f"CURRENCY  {self._currency_short().upper()}",
-              f"PAGE  {self.page + 1}/{total_pages}",
+              _ui_format(self.language, "POOL {count}", count=f"{len(all_items):,}"),
+              _ui_format(self.language, "RESULTS {count}", count=f"{len(items):,}"),
+              _ui_format(self.language, "CURRENCY {currency}", currency=ui_text(self.language, self._currency_short().upper())),
+              _ui_format(self.language, "PAGE {page}/{total}", page=self.page + 1, total=total_pages),
           ],
           width=1200,
           filename="astrix_astral_summon.png",
@@ -1716,14 +1734,16 @@ class PullBannerView(AstrixView):
 
     if self.show_detail and chunk:
       current = chunk[self.cursor]
-      tag_line = f"\n**Status:** {current['tag']}" if current.get("tag") else ""
-      section_line = f"\n**Section:** {current['section']}" if current.get("section") else ""
+      tag_line = f"\n{_ui_format(self.language, '**Status:** {status}', status=ui_text(self.language, current['tag']))}" if current.get("tag") else ""
+      section_line = f"\n{_ui_format(self.language, '**Section:** {section}', section=ui_text(self.language, current['section']))}" if current.get("section") else ""
       embed.add_field(
-          name=f"Selected Discovery  /  {current.get('name', 'Unknown')}",
+          name=_ui_format(self.language, "Selected Discovery  /  {name}", name=current.get("name", "Unknown")),
           value=(
-              f"**Game:** {current.get('game', 'HSR')}  ·  "
-              f"**Rarity:** **{current.get('rarity', 'Common')}**"
-              f"{section_line}{tag_line}"
+              _ui_format(
+              self.language, "**Game:** {game}  ·  **Rarity:** **{rarity}**",
+              game=current.get("game", "HSR"), rarity=ui_text(self.language, current.get("rarity", "Common"))
+          )
+          + f"{section_line}{tag_line}"
           ),
           inline=False,
       )
@@ -1758,7 +1778,7 @@ class PullBannerView(AstrixView):
         else:
           embed.set_thumbnail(url=current["image_url"])
 
-    embed.set_footer(text="ASTRIX  •  Your next discovery is one summon away")
+    embed.set_footer(text=ui_text(self.language, "ASTRIX  •  Your next discovery is one summon away"))
     return embed, files
 
 
