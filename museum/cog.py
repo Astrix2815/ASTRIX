@@ -3545,7 +3545,8 @@ class MuseumGame(commands.Cog):
             color=discord.Color.blurple(),
         )
         confirm_view = MuseumUpgradeConfirmView(
-            self, ctx.author.id, player.get("language", "en")
+            self, ctx.author.id, player.get("language", "en"),
+            expected_level=level,
         )
         return await self._send_localized(
             ctx, embed=embed, view=confirm_view,
@@ -3584,7 +3585,7 @@ class MuseumGame(commands.Cog):
           )
           confirm_view = MuseumUpgradeConfirmView(
               self, ctx.author.id, player.get("language", "en"),
-              target_level=target_level,
+              target_level=target_level, expected_level=level,
           )
           return await self._send_localized(
               ctx, embed=embed, view=confirm_view,
