@@ -35,7 +35,7 @@ from museum.community_timezone import validate_timezone, get_timezone as get_ian
 from museum.timezone_view import TimezoneSelectView
 from museum.i18n import LANGUAGES, normalize_language, language_text, ui_text, localize_embed, localize_view, localize_modal
 from museum.phone_mode import (
-    PhoneTextPager, PhoneOverviewView,
+    PhoneTextPager, PhoneOverviewView, is_phone_mode, set_phone_mode,
     build_phone_overview_embed, build_phone_overview_content,
 )
 from museum.automation import build_best_armament_loadout
@@ -2547,7 +2547,7 @@ class MuseumGame(commands.Cog):
     quest_view = DailyQuestView(
         self, ctx.author.id, player=player,
         newly_claimed=newly_claimed,
-        phone_mode=bool(player.get("phone_mode")),
+        phone_mode=is_phone_mode(player),
     )
     embed, file = await asyncio.to_thread(quest_view.build_payload)
     message = await self._send_localized(ctx, embed=embed, file=file, view=quest_view)
@@ -3187,12 +3187,10 @@ class MuseumGame(commands.Cog):
       player = self._get_player(str(ctx.author.id), data)
       selected = (mode or "").strip().lower()
       if selected in {"on", "enable", "phone", "mobile"}:
-        player["phone_mode"] = True
-        player["phone_mode_choice_v1"] = True
+        set_phone_mode(player, True)
         await self._save_data(data)
       elif selected in {"off", "disable", "visual"}:
-        player["phone_mode"] = False
-        player["phone_mode_choice_v1"] = True
+        set_phone_mode(player, False)
         await self._save_data(data)
         # Complete the mode switch in the same response so players do not
         # need to run a second command just to reach the standard visual hub.
@@ -4906,7 +4904,7 @@ class MuseumGame(commands.Cog):
         query=character.strip(),
         game_meta=game_meta,
         language=normalize_language(viewer_player.get("language")),
-        phone_mode=bool(viewer_player.get("phone_mode")),
+        phone_mode=is_phone_mode(viewer_player),
     )
     if character.strip() and not view.filtered_entries:
       q = normalize(character)
