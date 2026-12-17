@@ -1341,13 +1341,10 @@ class ActivityGameView(discord.ui.View):
             result = await self.cog.record_result(
                 interaction.user.id, self.key, score, correct,
                 guild_id=getattr(interaction, "guild_id", None),
-                difficulty=self.difficulty, phone_mode=self.phone_mode,
             )
         else:
-            await self.cog.record_practice_result(
-                interaction.user.id, self.key, correct,
-                difficulty=self.difficulty, phone_mode=self.phone_mode,
-            )
+            if hasattr(self.cog, "record_practice_result"):
+                await self.cog.record_practice_result(interaction.user.id, self.key, correct)
             result = (
                 "Practice run complete — no Astral Points, Coins or resources were awarded. "
                 "Your daily reward eligibility is unchanged."
@@ -1444,7 +1441,8 @@ class ActivityResultView(discord.ui.View):
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
         await _defer_component(interaction, update_source=True)
-        await self.cog.record_activity_replay(self.owner_id, self.key, self.difficulty, self.phone_mode)
+        if hasattr(self.cog, "record_activity_replay"):
+            await self.cog.record_activity_replay(self.owner_id, self.key, self.difficulty, self.phone_mode)
         await self.cog.open_game(interaction, self.key, self.difficulty, force_practice=True)
 
     async def _hub(self, interaction):
@@ -1655,14 +1653,13 @@ class RaidBattleView(discord.ui.View):
                 score = max(5, round(self.reward * max(0.25, self.correct_count / 3)))
             result = await self.cog.record_result(
                 interaction.user.id, "raid", score, self.correct_count == 3,
-                difficulty=self.difficulty, phone_mode=self.phone_mode,
             )
         else:
             score = 0
-            await self.cog.record_practice_result(
-                interaction.user.id, "raid", self.correct_count == 3,
-                difficulty=self.difficulty, phone_mode=self.phone_mode,
-            )
+            if hasattr(self.cog, "record_practice_result"):
+                await self.cog.record_practice_result(
+                    interaction.user.id, "raid", self.correct_count == 3,
+                )
             result = ui_text(
                 self.language,
                 "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.",
@@ -2720,14 +2717,12 @@ class AstralActivities(commands.Cog):
     async def record_activity_timeout(self, uid, key):
         return await self._record_activity_event(uid, "timeout", key)
 
-    async def record_practice_result(self, uid, key, correct, difficulty="medium", phone_mode=False):
+    async def record_practice_result(self, uid, key, correct):
         return await self._record_activity_event(
-            uid, "completed", key, difficulty=difficulty, phone_mode=phone_mode,
-            success=correct, score=0, reward=0,
+            uid, "completed", key, success=correct, score=0, reward=0,
         )
 
-    async def record_result(self, uid, key, score, correct, guild_id=None,
-                            difficulty="medium", phone_mode=False):
+    async def record_result(self, uid, key, score, correct, guild_id=None):
         import asyncio
         game = self._game()
         async with game._user_lock(uid):
@@ -2754,9 +2749,8 @@ class AstralActivities(commands.Cog):
                 player["astral_activity_week"] = week
             week["points"] = int(week.get("points", 0)) + awarded
             record_activity_event(
-                player, "completed", key, difficulty=difficulty,
-                phone_mode=phone_mode, success=correct, score=awarded,
-                reward=awarded,
+                player, "completed", key, success=correct,
+                score=awarded, reward=awarded,
             )
             await game._save_data(data)
         await self._sync_roles_for_user(uid)
@@ -2927,6 +2921,7 @@ class AstralActivities(commands.Cog):
         """Inspect aggregate completion, abandonment, replay, duration and device metrics."""
         if not await _is_progression_owner(ctx):
             return await ctx.send("Owner only.")
+        language = await self._language(ctx.author.id)
         if self._game() is None:
             return await ctx.send("Mini-game telemetry unavailable: MuseumGame is not loaded.")
         key = str(game_key or "all").strip().lower()
@@ -2967,7 +2962,7 @@ class AstralActivities(commands.Cog):
         total_rate = totals["completed"] / totals["starts"] * 100 if totals["starts"] else 0.0
         total_avg = totals["duration_ms_total"] / totals["completed"] / 1000 if totals["completed"] else 0.0
         embed = discord.Embed(
-            title="ASTRIX · Astral Activities Telemetry",
+            title=ui_text(language, "✦  A S T R A L   A R C A D E  ✦"),
             description=(
                 f"Aggregate player-save metrics · {totals['starts']:,} starts · "
                 f"{totals['completed']:,} completed · {total_rate:.1f}% completion · "
