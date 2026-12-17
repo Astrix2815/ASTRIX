@@ -243,6 +243,82 @@ class AnswerModalLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("already being processed", interaction.followup.messages[0][0][0])
 
 
+class PuzzleValidationAndBalanceTests(unittest.TestCase):
+    def test_all_games_validate_large_batches_across_core_languages_and_tiers(self):
+        locales = ("en", "vi", "ja", "zh-CN", "hi", "ko")
+        tiers = ("easy", "medium", "hard", "impossible")
+        generators = (
+            ("memory", activities._make_memory_challenge, 2, 3),
+            ("cipher", activities._make_cipher_challenge, 1, 2),
+            ("expedition", activities._make_expedition_challenge, 1, 2),
+            ("raid", activities._make_raid_challenge, 1, 2),
+        )
+        for locale in locales:
+            for tier in tiers:
+                for game, generator, answer_index, options_index in generators:
+                    for _ in range(40):
+                        payload = generator(locale, tier)
+                        answer = activities._normalize_activity_answer(payload[answer_index])
+                        options = [activities._normalize_activity_answer(v) for v in payload[options_index]]
+                        with self.subTest(locale=locale, tier=tier, game=game):
+                            self.assertTrue(all(str(part).strip() for part in payload if part is not None))
+                            self.assertGreaterEqual(len(options), 2)
+                            self.assertEqual(len(options), len(set(options)))
+                            self.assertEqual(options.count(answer), 1)
+
+    def test_fingerprint_is_stable_and_does_not_store_raw_answers(self):
+        first = activities._activity_fingerprint(
+            "cipher", "hard", "Decode signal 101", "NOVA", ["NOVA", "LUNA"],
+        )
+        second = activities._activity_fingerprint(
+            "cipher", "hard", "Decode signal 101", "NOVA", ["LUNA", "NOVA"],
+        )
+        changed = activities._activity_fingerprint(
+            "cipher", "hard", "Decode signal 101", "ASTRA", ["ASTRA", "LUNA"],
+        )
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, changed)
+        self.assertEqual(len(first), 64)
+        self.assertNotIn("NOVA", first)
+
+    def test_raid_shield_cycle_exposes_the_entire_requested_phase(self):
+        cycle = ["North", "East", "South", "West"]
+        for phase in (1, 4, 5, 8, 9, 16, 28):
+            shown = activities._repeat_cycle_to_phase(cycle, phase)
+            with self.subTest(phase=phase):
+                self.assertEqual(len(shown), phase)
+                self.assertEqual(shown, (cycle * ((phase + 3) // 4))[:phase])
+                self.assertEqual(shown[-1], cycle[(phase - 1) % 4])
+
+    async def test_memory_answer_phase_banner_does_not_receive_solution(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+            async def _activity_file_async(self, *args):
+                self.render_args = args
+                return None
+
+        cog = FakeCog()
+        secret = "MEMORY ANSWER SECRET"
+        view = activities.MemoryReadyView(
+            cog, 42, "en", "Which symbol did you see?", secret,
+            [secret, "LUNA", "ORBIT", "ECHO", "STAR"],
+            "The correct symbol was MEMORY ANSWER SECRET.",
+        )
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            edit_original_response=AsyncMock(),
+            original_response=AsyncMock(side_effect=RuntimeError("not available")),
+        )
+        with patch.object(activities, "defer_interaction", new=AsyncMock()):
+            await view._ready(interaction)
+
+        self.assertIn("Which symbol did you see?", cog.render_args[5])
+        self.assertNotIn(secret, cog.render_args[6])
+        self.assertNotIn(secret, cog.render_args[5])
+
+
 class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
     def test_daily_rewards_expire_without_disabling_practice(self):
         for game in activities.LABELS:
