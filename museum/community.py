@@ -10,7 +10,7 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 
 import discord
-from museum.ui_policy import defer_interaction
+from museum.ui_policy import defer_interaction, single_flight_view_callback
 from discord.ext import commands, tasks
 
 from museum.community_nlu import detect_language
@@ -41,6 +41,7 @@ class AnswerFeedbackView(discord.ui.View):
         self.response_id = 0
         localize_view(self, self.language)
 
+    @single_flight_view_callback
     async def _vote(self, interaction: discord.Interaction, value: str):
         if not self.response_id:
             return await interaction.response.send_message(ui_text(self.language, "This feedback control is no longer available."), ephemeral=True)
