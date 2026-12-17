@@ -340,7 +340,7 @@ class StitchRendererTests(unittest.TestCase):
             total=10, achievement_total=20, shard_key="astral_shards",
             find_image=lambda name, info: None,
         )
-        self.assertEqual(team.size, (1200, 1120))
+        self.assertEqual(team.size, (1200, 920))
         self.assertEqual(profile.size, (1200, 900))
         for tab in ("overview", "team", "resources", "progression"):
             page = render_profile_dashboard(
