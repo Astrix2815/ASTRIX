@@ -2295,7 +2295,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     chip_colors = [accent, ui.SECONDARY, ui.ON_MUTED, ui.ON_MUTED]
     chips = [(label, chip_colors[index % len(chip_colors)])
              for index, label in enumerate(chip_labels[:4])]
-    locale = _BANNER_LOCALE.get()
+    locale = _locale or _BANNER_LOCALE.get() or "en"
     activity_copy = {
         "vi": {
             "ACTIVITIES HUB": "SẢNH TRÒ CHƠI",
