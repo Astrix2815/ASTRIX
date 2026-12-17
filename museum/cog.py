@@ -38,6 +38,7 @@ from museum.phone_mode import (
     PhoneTextPager, PhoneOverviewView, is_phone_mode, set_phone_mode,
     build_phone_overview_embed, build_phone_overview_content,
 )
+from museum.ui_policy import disable_view, defer_interaction
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, CODE_DURATION_DAYS)
@@ -78,6 +79,17 @@ from museum.views import (
 )
 
 from museum.views import UnlockedCollectionView
+
+
+async def _disable_cog_view_on_timeout(view):
+  """Disable controls and update the message without reusing consumed files."""
+  disable_view(view)
+  message = getattr(view, "message", None)
+  if message is not None:
+    try:
+      await message.edit(view=view)
+    except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+      pass
 
 _ASTRIX_CURIO_IDS = frozenset(str(item.get("id") or "") for item in ASTRIX_CURIO_ARCHIVE)
 
@@ -5129,14 +5141,14 @@ class DailyQuestView(discord.ui.View):
   async def _toggle_details(self, interaction):
     if not await self._owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self.show_details = not self.show_details
     await self._refresh(interaction)
 
   async def _claim_all(self, interaction):
     if not await self._owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     async with self.cog._user_lock(interaction.user.id):
       data = self.cog._load_saves()
       player = self.cog._get_player(self.user_id, data)
@@ -5170,15 +5182,7 @@ class DailyQuestView(discord.ui.View):
     await self._refresh(interaction)
 
   async def on_timeout(self):
-    for item in self.children:
-      if hasattr(item, "disabled"):
-        item.disabled = True
-    if self.message:
-      try:
-        await self.message.edit(view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
-
+    await _disable_cog_view_on_timeout(self)
 
 class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
   query = discord.ui.Label(
@@ -5207,7 +5211,7 @@ class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
     self.archive.selected_entry = None
     self.archive._filter_entries()
     self.archive._sync()
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     if self.archive.message:
       embed, file = await asyncio.to_thread(self.archive.build_payload)
       await self.archive.message.edit(
@@ -5388,7 +5392,7 @@ class BondArchiveView(discord.ui.View):
   async def _previous(self, interaction: discord.Interaction):
     if not await self._owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self.page = max(0, self.page-1)
     self.selected_entry = None
     await self._edit(interaction)
@@ -5396,7 +5400,7 @@ class BondArchiveView(discord.ui.View):
   async def _next(self, interaction: discord.Interaction):
     if not await self._owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self.page = min(len(self.pages)-1, self.page+1)
     self.selected_entry = None
     await self._edit(interaction)
@@ -5409,14 +5413,14 @@ class BondArchiveView(discord.ui.View):
       return await interaction.response.send_message(
           "That Bond is no longer on this page.", ephemeral=True)
     self.selected_entry = current[index]
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     await self._edit(interaction)
 
   async def _back_to_archive(self, interaction: discord.Interaction):
     if not await self._owner(interaction):
       return
     self.selected_entry = None
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     await self._edit(interaction)
 
   async def _search(self, interaction: discord.Interaction):
@@ -5430,7 +5434,7 @@ class BondArchiveView(discord.ui.View):
     self.page = 0
     self.selected_entry = None
     self._filter_entries()
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     await self._edit(interaction)
 
   async def _close(self, interaction: discord.Interaction):
@@ -5439,15 +5443,7 @@ class BondArchiveView(discord.ui.View):
     await interaction.response.edit_message(view=None)
 
   async def on_timeout(self):
-    for item in self.children:
-      if hasattr(item, "disabled"):
-        item.disabled = True
-    if self.message:
-      try:
-        await self.message.edit(view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
-
+    await _disable_cog_view_on_timeout(self)
 
 async def setup(bot: commands.Bot):
   globals()["discord"] = discord
