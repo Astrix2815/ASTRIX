@@ -380,7 +380,6 @@ class PhoneModeNavigationTests(unittest.TestCase):
         )[0]
         self.assertIn("await ctx.defer()", command)
         self.assertIn("set_phone_mode(player, False)", command)
-        self.assertIn("player[\"phone_mode\"] = False", command)
         self.assertIn("MuseumHubView(self, ctx.author.id, ctx.author.display_name)", command)
         self.assertIn("embed=hub.build_home_embed(player), view=hub", command)
 
@@ -392,7 +391,7 @@ class PhoneModeNavigationTests(unittest.TestCase):
         source = (root / "museum" / "phone_mode.py").read_text(encoding="utf-8")
         overview = source.split("class PhoneOverviewView", 1)[1]
         toggle = overview.split("async def toggle_mode", 1)[1]
-        self.assertIn("if not bool(self.player.get(\"phone_mode\"))", toggle)
+        self.assertIn("if not is_phone_mode(self.player):", toggle)
         self.assertIn("from museum.views import MuseumHubView", toggle)
         self.assertIn("hub.build_home_embed(self.player)", toggle)
         self.assertIn("view=hub", toggle)
@@ -475,9 +474,9 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         geode = views.split("class GeodeSectionView", 1)[1].split(
             "class _TeamSlotSectionModal", 1
         )[0]
-        self.assertIn('self.phone_mode = bool(player.get("phone_mode"))', shop)
+        self.assertIn("self.phone_mode = is_phone_mode(player)", shop)
         self.assertIn("inline=not self.phone_mode", shop)
-        self.assertIn('self.phone_mode = bool(self.player.get("phone_mode"))', geode)
+        self.assertIn("self.phone_mode = is_phone_mode(self.player)", geode)
         self.assertIn("if self.phone_mode:", geode)
         self.assertIn("self._buy(interaction, stone)", geode)
         self.assertIn("self._crack(interaction, 1)", geode)
@@ -490,7 +489,7 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         guide = source.split("class BuildGuideView", 1)[1].split(
             "class _BuildSearchModal", 1
         )[0]
-        self.assertIn('self.phone_mode = bool(saved_player.get("phone_mode"))', guide)
+        self.assertIn("self.phone_mode = is_phone_mode(saved_player)", guide)
         self.assertIn('if self.phone_mode and self.archive_mode == "build":', guide)
         self.assertIn("discord.ui.Select(", guide)
         self.assertIn("self._refresh(interaction)", guide)
