@@ -1389,7 +1389,7 @@ class ActivitiesHub(discord.ui.View):
                         for key, label, emoji in (
                             ("layout", "Phone / PC Layout", "📱"), ("statistics", "Statistics", "📊"),
                             ("exchange", "Resource Exchange", "💱"), ("cosmetics", "Cosmetics", "✨"),
-                            ("season", "Season Rewards", "🏅"), ("history", "History", "📜"))]
+                            ("season", "Season Rewards", "🏅"), ("achievements", "Achievements", "🏆"), ("history", "History", "📜"))]
         menu_select = discord.ui.Select(placeholder=ui_text(language, "More options"),
                                         min_values=1, max_values=1, options=menu_options, row=1)
         menu_select.callback = self._select_menu
@@ -1419,7 +1419,7 @@ class ActivitiesHub(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
         key = interaction.data.get("values", [None])[0]
-        if key in {"layout", "statistics", "exchange", "cosmetics", "season", "history"}:
+        if key in {"layout", "statistics", "exchange", "cosmetics", "season", "achievements", "history"}:
             await self._menu_callback(key)(interaction)
 
     def _menu_callback(self, key):
@@ -1495,6 +1495,50 @@ class ActivitiesHub(discord.ui.View):
                     f"Lifetime AP: {lifetime:,} · Spendable AP: {spendable:,}",
                     [f"{lifetime:,} LIFETIME AP", f"{spendable:,} SPENDABLE AP"],
                     phone_mode, self.language,
+                )
+            elif key == "achievements":
+                unlocked = {
+                    value for value in (player.get("achievements") or [])
+                    if isinstance(value, str) and value.startswith("arcade_")
+                }
+                game_names = {
+                    "memory": "Paradox", "expedition": "Fracture",
+                    "cipher": "Cipher", "raid": "Raid",
+                }
+                tier_names = {
+                    "first": "First Clear", "veteran": "Veteran",
+                    "master": "Master", "legend": "Legend",
+                }
+                general_names = {
+                    "arcade_all_four": "All Four Games",
+                    "arcade_50_wins": "50 Total Wins",
+                    "arcade_100_wins": "100 Total Wins",
+                    "arcade_250_wins": "250 Total Wins",
+                    "arcade_1000_ap": "1,000 Lifetime AP",
+                    "arcade_10000_ap": "10,000 Lifetime AP",
+                    "arcade_25000_ap": "25,000 Lifetime AP",
+                }
+                labels = []
+                for achievement in sorted(unlocked):
+                    if achievement in general_names:
+                        labels.append(ui_text(self.language, general_names[achievement]))
+                        continue
+                    parts = achievement.removeprefix("arcade_").rsplit("_", 1)
+                    if len(parts) == 2 and parts[0] in game_names and parts[1] in tier_names:
+                        labels.append(
+                            f"{ui_text(self.language, game_names[parts[0]])} · "
+                            f"{ui_text(self.language, tier_names[parts[1]])}"
+                        )
+                lines = [f"✦ {label}" for label in labels]
+                if not lines:
+                    lines = [ui_text(self.language, "No Arcade achievements unlocked yet. Complete games and climb the season ladder.")]
+                embed = discord.Embed(
+                    title=ui_text(self.language, "✦ ASTRAL ARCADE · ACHIEVEMENTS"),
+                    description=(
+                        f"**{len(unlocked)} / 23 {ui_text(self.language, 'Achievements Unlocked')}**\\n\\n"
+                        + "\\n".join(lines)
+                    ),
+                    color=discord.Color.from_rgb(35, 29, 69),
                 )
             elif key == "exchange":
                 remaining = weekly_ap_remaining(player, _week())
