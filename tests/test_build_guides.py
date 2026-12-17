@@ -212,6 +212,27 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertTrue(all(item.label is None for item in arrows))
         self.assertTrue(all(item._astrix_icon_only for item in arrows))
 
+    def test_build_character_picker_uses_icon_only_page_arrows(self):
+        import discord
+        from museum.build_view import BuildCharacterPickerView
+
+        class FakeCog:
+            def _load_saves(self):
+                return {}
+
+            def _get_player(self, user_id, data):
+                return {"language": "en", "phone_mode": True}
+
+        view = BuildCharacterPickerView(FakeCog(), owner_id=123)
+        arrows = [
+            item for row in view.children if isinstance(row, discord.ui.ActionRow)
+            for item in row.children
+            if isinstance(item, discord.ui.Button) and str(item.emoji) in {"◀", "▶"}
+        ]
+        self.assertEqual(len(arrows), 2)
+        self.assertTrue(all(item.label is None for item in arrows))
+        self.assertTrue(all(item._astrix_icon_only for item in arrows))
+
     def test_build_view_refreshes_saved_phone_mode_before_rebuilding_controls(self):
         from pathlib import Path
 
