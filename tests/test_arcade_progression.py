@@ -47,18 +47,18 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertEqual(player.get("astral_shards", 0), 0)
 
     def test_shared_weekly_resource_budget_caps_total_spend_at_200_ap(self):
-        player = {"astral_activity_spendable_ap": 600}
-        first = arcade.exchange_ap(player, "coins", 50, "2026-W50")
+        player = {"astral_activity_spendable_ap": 1200}
+        first = arcade.exchange_ap(player, "coins", 100, "2026-W50")
         self.assertTrue(first["ok"])
-        self.assertEqual(first["reward"], 4000)
-        self.assertEqual(first["cost"], 400)
-        self.assertEqual(first["weekly_ap_spent"], 400)
+        self.assertEqual(first["reward"], 8000)
+        self.assertEqual(first["cost"], 800)
+        self.assertEqual(first["weekly_ap_spent"], 800)
         self.assertEqual(first["weekly_ap_remaining"], 0)
-        self.assertEqual(player["astral_activity_spendable_ap"], 200)
+        self.assertEqual(player["astral_activity_spendable_ap"], 400)
         second = arcade.exchange_ap(player, "coins", 1, "2026-W50")
         self.assertFalse(second["ok"])
         self.assertEqual(second["reason"], "weekly_ap_cap")
-        self.assertEqual(player["coins"], 4000)
+        self.assertEqual(player["coins"], 8000)
 
     def test_per_resource_caps_and_rates_keep_rare_resources_limited(self):
         player = {"astral_activity_spendable_ap": 500}
@@ -79,7 +79,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertEqual(arcade.EXCHANGE_RATES["astral"]["ap"], 180)  # 1,800 Coins
         self.assertEqual(arcade.EXCHANGE_RATES["fragments"]["ap"], 60)
         self.assertEqual(arcade.EXCHANGE_RATES["shards"]["ap"], 80)
-        self.assertEqual(arcade.WEEKLY_RESOURCE_AP_CAP, 400)
+        self.assertEqual(arcade.WEEKLY_RESOURCE_AP_CAP, 800)
 
     def test_mythic_fragment_exchange_is_expensive_and_weekly_limited(self):
         player = {"astral_activity_spendable_ap": 500}
@@ -219,18 +219,18 @@ class ArcadeProgressionTests(unittest.TestCase):
 
     def test_season_progress_and_milestones_are_claimed_once(self):
         player = {}
-        arcade.record_arcade_result(player, "memory", 250, True, season_points=6000)
+        arcade.record_arcade_result(player, "memory", 250, True, season_points=40000)
         season_id = arcade.season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
-        self.assertEqual(player["astral_activity_season"]["points"], 6000)
+        self.assertEqual(player["astral_activity_season"]["points"], 40000)
         self.assertEqual(player["astral_activity_season"]["ap_earned"], 250)
         rewards = arcade.claim_season_rewards(player, season_id)
-        self.assertEqual([r["id"] for r in rewards], ["season_6000"])
+        self.assertEqual([r["id"] for r in rewards], ["season_40000"])
         self.assertIn("Nebula Scout", player["astral_arcade_titles"])
         self.assertEqual(arcade.claim_season_rewards(player, season_id), [])
 
     def test_reaching_two_thousand_season_ap_persists_champion_honor(self):
         player = {}
-        arcade.record_arcade_result(player, "memory", 2000, True, season_points=32000)
+        arcade.record_arcade_result(player, "memory", 2000, True, season_points=600000)
         self.assertTrue(player["astral_activity_season_champion"])
         self.assertIn(
             "Seasonal Champion",
@@ -240,7 +240,7 @@ class ArcadeProgressionTests(unittest.TestCase):
     def test_legacy_season_champion_is_migrated_before_archive_pruning(self):
         player = {
             "astral_activity_season": {
-                "season": "2026-S01", "points": 32000, "claimed": [],
+                "season": "2026-S01", "points": 600000, "claimed": [],
             },
             "astral_activity_seasons": {
                 f"old-{index}": {"season": f"old-{index}", "points": 0}
@@ -270,7 +270,7 @@ class ArcadeProgressionTests(unittest.TestCase):
     def test_unclaimed_season_rewards_survive_rollover(self):
         player = {
             "astral_activity_season": {
-                "season": "2026-S12", "points": 13000, "claimed": [],
+                "season": "2026-S12", "points": 130000, "claimed": [],
             }
         }
         arcade.record_arcade_result(player, "memory", 20, True, season_points=100)
@@ -278,7 +278,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         rewards = arcade.claim_season_rewards(player)
         self.assertEqual(
             {(reward["season"], reward["id"]) for reward in rewards},
-            {("2026-S12", "season_6000"), ("2026-S12", "season_12000")},
+            {("2026-S12", "season_40000"), ("2026-S12", "season_120000")},
         )
         self.assertEqual(arcade.claim_season_rewards(player), [])
 
