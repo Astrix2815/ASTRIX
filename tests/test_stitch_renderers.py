@@ -270,6 +270,33 @@ class StitchRendererTests(unittest.TestCase):
         self.assertNotEqual(phone_index.tobytes(), desktop_index.tobytes())
         self.assertNotEqual(phone_unlock.tobytes(), desktop_unlock.tobytes())
 
+    def test_phone_index_uses_two_readable_full_width_cards(self):
+        from museum import stitch_renderers as R
+        R._TEXT_LOG = []
+        try:
+            image = render_index_grid(
+                [
+                    {"name": "First Archive Entry", "game": "HSR",
+                     "rarity": "Legendary", "section": "Characters",
+                     "description": "A readable description for the first entry."},
+                    {"name": "Second Archive Entry", "game": "ZZZ",
+                     "rarity": "Epic", "section": "Armaments",
+                     "description": "A readable description for the second entry."},
+                ],
+                "CHARACTERS", ["CATALOG 2"], 0, 1,
+                lambda item: None, phone_mode=True,
+            )
+            drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
+            sizes = [entry[1] for entry in R._TEXT_LOG]
+            self.assertEqual(image.size, (1200, 820))
+            self.assertIn("Two entries", drawn)
+            self.assertNotIn("Four entries", drawn)
+            self.assertIn("First Archive Entry", drawn)
+            self.assertIn("Second Archive Entry", drawn)
+            self.assertGreaterEqual(max(sizes), 27)
+        finally:
+            R._TEXT_LOG = None
+
     def test_index_detail_has_a_stacked_phone_layout(self):
         detail = render_index_detail_banner(
             {"name": "The Celestial Meridian", "game": "ASTRIX",
