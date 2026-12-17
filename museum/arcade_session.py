@@ -296,7 +296,10 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     # Generator invariant: exactly one candidate is false under graph reachability.
     false_claims = [
         statement for statement in statements
-        if not _causal_path(graph, *statement.replace(" occurred before ", "|").split("|")[::-1])
+        if _causal_path(
+            graph,
+            *statement.replace(" occurred before ", "|").split("|")[::-1],
+        )
     ]
     if false_claims != [answer]:
         raise RuntimeError("Generated Paradox does not have exactly one provable contradiction")
