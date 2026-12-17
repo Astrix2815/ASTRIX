@@ -60,8 +60,11 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         stats = player["astral_activity_telemetry"]["games"]["raid"]
         self.assertEqual(stats["replays"], 1)
         self.assertEqual(stats["completed"], 1)
+        self.assertEqual(stats["scored_completed"], 0)
+        self.assertEqual(stats["practice_completed"], 1)
         self.assertEqual(stats["reward_total"], 0)
         self.assertEqual(stats["score_total"], 0)
+        self.assertEqual(stats["score_samples"], [])
 
     def test_event_history_is_bounded_and_contains_no_answer_payload(self):
         player = {}
@@ -74,6 +77,20 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(len(events), EVENT_LIMIT)
         self.assertTrue(all("answer" not in event for event in events))
         self.assertTrue(all("message" not in event for event in events))
+
+    def test_timeout_is_counted_as_abandonment_and_separates_duration(self):
+        player = {}
+        record_activity_event(
+            player, "started", "expedition", difficulty="impossible",
+            phone_mode=True, reward_eligible=True, now=50,
+        )
+        duration = record_activity_event(player, "timeout", "expedition", now=62)
+        stats = player["astral_activity_telemetry"]["games"]["expedition"]
+        self.assertEqual(duration, 12000)
+        self.assertEqual(stats["abandoned"], 1)
+        self.assertEqual(stats["timeouts"], 1)
+        self.assertEqual(stats["abandoned_duration_ms_total"], 12000)
+        self.assertEqual(stats["duration_ms_total"], 0)
 
     def test_summary_aggregates_across_players(self):
         players = []
