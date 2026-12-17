@@ -1188,8 +1188,6 @@ class ActivityIntroView(discord.ui.View):
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
         self.stop()
-        self.stop()
-        self.stop()
         await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
@@ -1250,6 +1248,7 @@ class ActivityDifficultyView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True
             )
+        self.stop()
         await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
@@ -1326,11 +1325,15 @@ class ActivityGameView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
-        await _defer_component(interaction, update_source=True)
-        self.stop()
-        if not self.finished and hasattr(self.cog, "record_activity_abandon"):
-            await self.cog.record_activity_abandon(self.owner_id, self.key)
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True
+            )
         self.finished = True
+        self.stop()
+        await _defer_component(interaction, update_source=True)
+        if hasattr(self.cog, "record_activity_abandon"):
+            await self.cog.record_activity_abandon(self.owner_id, self.key)
         await self.cog.open_hub(interaction)
 
     async def _enter_answer(self, interaction):
@@ -1592,11 +1595,15 @@ class RaidBattleView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
-        await _defer_component(interaction, update_source=True)
-        self.stop()
-        if not self.finished and hasattr(self.cog, "record_activity_abandon"):
-            await self.cog.record_activity_abandon(self.owner_id, "raid")
+        if self.finished or self._resolving:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge is already being processed."), ephemeral=True
+            )
         self.finished = True
+        self.stop()
+        await _defer_component(interaction, update_source=True)
+        if hasattr(self.cog, "record_activity_abandon"):
+            await self.cog.record_activity_abandon(self.owner_id, "raid")
         await self.cog.open_hub(interaction)
 
     def _screen(self):
@@ -1813,11 +1820,15 @@ class MemoryReadyView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
-        await _defer_component(interaction, update_source=True)
-        self.stop()
-        if not self.finished and hasattr(self.cog, "record_activity_abandon"):
-            await self.cog.record_activity_abandon(self.owner_id, "memory")
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True
+            )
         self.finished = True
+        self.stop()
+        await _defer_component(interaction, update_source=True)
+        if hasattr(self.cog, "record_activity_abandon"):
+            await self.cog.record_activity_abandon(self.owner_id, "memory")
         await self.cog.open_hub(interaction)
 
     async def _ready(self, interaction):
