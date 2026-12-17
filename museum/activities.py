@@ -207,6 +207,13 @@ def _activity_label(language, key):
 
 
 _ACTIVITY_EXTRA_COPY = {
+    "Open ASTRAL ARCADE and play multi-encounter challenges": {
+        "vi": "Mở ASTRAL ARCADE và tham gia các thử thách nhiều màn.",
+        "ja": "ASTRAL ARCADEを開き、複数エンカウントのチャレンジをプレイします。",
+        "zh-CN": "打开 ASTRAL ARCADE，挑战多轮关卡。",
+        "hi": "ASTRAL ARCADE खोलें और कई चरणों वाली चुनौतियाँ खेलें।",
+        "ko": "ASTRAL ARCADE를 열고 여러 조우로 구성된 도전에 참여하세요.",
+    },
     "Astral Paradox": {
         "vi": "Nghịch Lý Tinh Tú", "ja": "星間パラドックス",
         "zh-CN": "星际悖论", "hi": "एस्ट्रल पैराडॉक्स", "ko": "아스트랄 패러독스",
@@ -523,7 +530,7 @@ def _generate_cipher_challenge_raw(language, difficulty=None):
         words = (
             ("NEBULA", "STELLAR", "PULSAR", "QUASAR", "ORBITAL", "GALAXY")
             if tier == "III"
-            else ("SUPERNOVA", "CONSTELLATION", "INTERSTELLAR", "MAGNETAR", "NEBULAE")
+            else ("SUPERNOVA", "CONSTELLATION", "INTERSTELLAR", "ASTROPHYSICS", "COSMOLOGICAL", "GALACTICCORE")
         )
         word = random.choice(words)
         key_length = random.randint(3, 4) if tier == "III" else random.randint(4, 6)
