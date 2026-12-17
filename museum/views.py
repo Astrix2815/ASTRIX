@@ -976,16 +976,17 @@ class PullBannerView(AstrixView):
     self.show_detail = self.phone_mode
     self._rebuild_controls()
 
-  def _refresh_saved_preferences(self) -> bool:
+  async def _refresh_saved_preferences(self) -> bool:
     """Apply the latest explicit Phone/PC and language choices before rebuilding."""
     if self.cog is None or not self.uid or self.uid == "0":
       return False
     try:
       loader = getattr(self.cog, "_load_player_snapshot", None)
       if callable(loader):
-        player = loader(self.uid)
+        player = await asyncio.to_thread(loader, self.uid)
       else:
-        player = self.cog._get_player(self.uid, self.cog._load_saves())
+        data = await asyncio.to_thread(self.cog._load_saves)
+        player = self.cog._get_player(self.uid, data)
       if not isinstance(player, dict):
         return False
       next_phone = is_phone_mode(player)
@@ -1013,7 +1014,7 @@ class PullBannerView(AstrixView):
           "❌ This pull banner belongs to another curator.", ephemeral=True
       )
       return False
-    self._refresh_saved_preferences()
+    await self._refresh_saved_preferences()
     return True
 
   def _pack_cost(self, count: int) -> int:
@@ -3604,17 +3605,18 @@ class GeodeSectionView(AstrixLayoutView):
       return False
     return True
 
-  def _load_player(self):
-    data = self.cog._load_saves()
+  def _load_player(self, data=None):
+    if data is None:
+      data = self.cog._load_saves()
     self.player = self.cog._get_player(self.uid, data)
     self.language = normalize_language(self.player.get("language"))
     # A saved device-mode change should take effect on the next render.
     self.phone_mode = is_phone_mode(self.player)
     return data
 
-  def _render(self):
+  def _render(self, data=None):
     self.clear_items()
-    data = self._load_player()
+    data = self._load_player(data)
     coins = int(self.player.get("coins", 0) or 0)
     self.add_item(discord.ui.TextDisplay(
         f"# 💎 ASTRIX / GEODE ARCHIVE\n"
@@ -3719,7 +3721,8 @@ class GeodeSectionView(AstrixLayoutView):
       return
     await defer_interaction(interaction)
     self.selected_stone = interaction.data["values"][0]
-    self._render()
+    data = await asyncio.to_thread(self.cog._load_saves)
+    self._render(data)
     await interaction.edit_original_response(view=self)
 
   @single_flight_view_callback
@@ -3744,7 +3747,7 @@ class GeodeSectionView(AstrixLayoutView):
         self.selected_stone = stone_key
         message = f"Purchased 1x {cfg['name']}."
       self.player = player
-    self._render()
+    self._render(data)
     await interaction.edit_original_response(view=self)
     await _localized_followup_send(interaction, self.language, message, ephemeral=True)
 
@@ -3774,9 +3777,9 @@ class GeodeSectionView(AstrixLayoutView):
     ctx = _CrackInteractionContext()
     async with _player_lock(self.cog, self.uid):
       await self.cog._crack_cmd_locked(ctx, self.selected_stone, count)
-    data = self.cog._load_saves()
+    data = await asyncio.to_thread(self.cog._load_saves)
     self.player = self.cog._get_player(self.uid, data)
-    self._render()
+    self._render(data)
     await interaction.edit_original_response(view=self)
 
   async def on_timeout(self):
