@@ -222,6 +222,10 @@ _ACTIVITY_EXTRA_COPY = {
         "vi": "Mật Mã Tinh Tú", "ja": "星界暗号",
         "zh-CN": "星际密码", "hi": "एस्ट्रल सिफर", "ko": "아스트랄 암호",
     },
+    "Astral Raid": {
+        "vi": "Đột Kích Tinh Tú", "ja": "星界レイド",
+        "zh-CN": "星际突袭", "hi": "एस्ट्रल रेड", "ko": "아스트랄 레이드",
+    },
     "Geode: Fracture Protocol": {
         "vi": "Geode: Giao Thức Rạn Nứt", "ja": "ジオード：破砕プロトコル",
         "zh-CN": "晶石：裂变协议", "hi": "जियोड: फ्रैक्चर प्रोटोकॉल", "ko": "지오드: 프랙처 프로토콜",
