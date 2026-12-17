@@ -60,6 +60,7 @@ from museum.views import (
     MuseumIndexView,
     MuseumShopView,
     MuseumView,
+    MuseumUpgradeConfirmView,
     InventoryView,
     PullBannerView,
     MuseumHubView,
@@ -3521,8 +3522,37 @@ class MuseumGame(commands.Cog):
       player = self._get_player(str(ctx.author.id), data)
       act = action.strip().lower()
 
-      if act in ("upgrade", "max"):
-        if act == "max":
+      if act == "upgrade":
+        level = int(player.get("museum_lv", 1) or 1)
+        cost = level * 1000
+        balance = int(player.get("coins", 0) or 0)
+        if level >= 100:
+          return await self._send_localized(ctx, "Your Museum has already reached the maximum level.")
+        if balance < cost:
+          return await self._send_localized(
+              ctx, f"Insufficient Coins. Upgrade requires **{cost:,}**; "
+              f"your balance is **{balance:,}**."
+          )
+        embed = discord.Embed(
+            title="Confirm Museum Upgrade",
+            description=(
+                f"**Museum Level:** {level} → **{level + 1}**\n"
+                f"**Cost:** {cost:,} Coins\n"
+                f"**Your balance:** {balance:,} → {balance - cost:,} Coins\n\n"
+                f"**Benefit:** Display capacity increases from **{level + 2}** "
+                f"to **{level + 3}** Curios."
+            ),
+            color=discord.Color.blurple(),
+        )
+        confirm_view = MuseumUpgradeConfirmView(
+            self, ctx.author.id, player.get("language", "en")
+        )
+        return await self._send_localized(
+            ctx, embed=embed, view=confirm_view,
+            ephemeral=bool(ctx.interaction),
+        )
+
+      if act == "max":
           ups = 0
           spent = 0
           while (
