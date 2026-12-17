@@ -523,5 +523,63 @@ class ParadoxSubmitGuardTests(unittest.IsolatedAsyncioTestCase):
 
 
 
+
+class ParadoxComparisonCallbackTests(unittest.IsolatedAsyncioTestCase):
+    class FakeCog:
+        async def _interaction_allowed(self, interaction):
+            return True
+
+        async def _activity_file_async(self, *args, **kwargs):
+            return None
+
+    class FakeResponse:
+        def __init__(self):
+            self.done = False
+
+        def is_done(self):
+            return self.done
+
+        async def defer(self, **kwargs):
+            self.done = True
+
+        async def send_message(self, *args, **kwargs):
+            self.done = True
+
+    class FakeFollowup:
+        def __init__(self):
+            self.sent = []
+
+        async def send(self, content, **kwargs):
+            self.sent.append((content, kwargs))
+
+    async def test_correct_pc_comparison_unlocks_submit(self):
+        session = build_session("paradox", "expert", "paradox-compare-callback")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=False,
+        )
+        answer_index = session.current.options.index(session.current.answer)
+        view.pinned_indices = [answer_index, (answer_index + 1) % len(session.current.options)]
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=123),
+            response=self.FakeResponse(),
+            followup=self.FakeFollowup(),
+        )
+
+        async def edit_original_response(**kwargs):
+            interaction.edited = kwargs
+
+        interaction.edit_original_response = edit_original_response
+        await view._compare_facts(interaction)
+
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue(view.paradox_compared)
+        self.assertIn("Submit", labels)
+        self.assertEqual(len(interaction.followup.sent), 1)
+        self.assertTrue(interaction.followup.sent[0][1]["ephemeral"])
+
+
+
+
 if __name__ == "__main__":
     unittest.main()
