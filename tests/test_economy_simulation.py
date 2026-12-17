@@ -96,6 +96,26 @@ class SupplyPoolWeightAuditTests(unittest.TestCase):
         1.25 / 4.75,
     )
 
+
+  def test_live_pool_summary_uses_configurable_shard_boosts(self):
+    pool = {
+        "Character": {"section": "Characters", "game": "HSR", "rarity": "Mythic"},
+        "Armament": {"section": "Armaments", "game": "HSR", "rarity": "Mythic"},
+        "Curio": {"section": "Curios", "game": "ASTRIX", "id": "CUR-001", "rarity": "Mythic"},
+    }
+    summary = simulation.supply_pool_summary(
+        pool, "shards", character_boost=2.0, armament_boost=1.5
+    )
+    self.assertEqual(summary["Mythic"]["count"], 3)
+    self.assertEqual(summary["Mythic"]["weight"], 4.5)
+    self.assertAlmostEqual(
+        simulation.target_share_from_pool(
+            pool, "Character", "shards",
+            character_boost=2.0, armament_boost=1.5
+        ),
+        2.0 / 4.5,
+    )
+
   def test_legacy_relics_are_excluded_from_live_supply_pool(self):
     with self.assertRaises(ValueError):
       simulation.target_share_from_pool(self.pool, "Legacy Relic", "coins")

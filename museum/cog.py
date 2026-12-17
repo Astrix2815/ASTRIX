@@ -54,6 +54,7 @@ from museum.catalog import (
     get_curio_description,
     required_fragments_for_entry,
 )
+from museum.economy_simulation import build_live_supply_crate_balance_report
 
 from museum.views import (
     AchievementsView,
@@ -2906,6 +2907,71 @@ class MuseumGame(commands.Cog):
           delete_after=15,
           allowed_mentions=discord.AllowedMentions.none(),
       )
+
+  @commands.command(name="admin_economy_audit", hidden=True)
+  @commands.is_owner()
+  async def admin_economy_audit_cmd(
+      self, ctx: commands.Context, trials: int = 10
+  ):
+    """Generate an owner-only Supply Crate economy stress report."""
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
+      await ctx.defer()
+    self._sync_character_registry()
+    trial_count = max(3, min(25, int(trials)))
+    pool_snapshot = {
+        name: dict(info)
+        for name, info in (self.artifact_pool or {}).items()
+        if isinstance(info, dict)
+    }
+    try:
+      report = await asyncio.to_thread(
+          build_live_supply_crate_balance_report,
+          pool_snapshot,
+          trials=trial_count,
+          seed=2815,
+      )
+    except Exception as exc:
+      return await self._send_localized(
+          ctx, f"Economy audit failed: {type(exc).__name__}: {exc}"
+      )
+
+    lines = [
+        f"**{key}** — {row['target']} | {row['fragments_required']} Fragments"
+        f" | target odds {row['target_odds_percent']:.5f}%"
+        f" | mean {row['mean_pulls']:,.0f} pulls"
+        f" | P90 {row['p90_pulls']:,.0f}"
+        for key, row in sorted(report.items())
+    ]
+    payload = {
+        "generated_at": datetime.now().astimezone().isoformat(),
+        "trials_per_target": trial_count,
+        "artifact_pool_entries": len(pool_snapshot),
+        "method": (
+            "Production PULL_CONFIG, pity helpers, catalog fragment costs, "
+            "and post-registry artifact_pool. Worst-case target per rarity "
+            "maximizes fragments_required / target_share."
+        ),
+        "limitations": [
+            "Low trial counts are indicative, not publication-grade estimates.",
+            "Single-pull-equivalent cost; 10x/50x bundle discounts excluded.",
+            "Duplicate compensation, Geodes, AP exchanges, events and inventory excluded.",
+        ],
+        "results": report,
+    }
+    file = discord.File(
+        io.BytesIO(json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")),
+        filename="astrix_supply_crate_balance_audit.json",
+    )
+    content = (
+        "📊 **ASTRIX Supply Crate Economy Audit**\n"
+        f"Registry entries: **{len(pool_snapshot)}** • Trials/target: **{trial_count}**\n"
+        + ("\n".join(lines) if lines else "No eligible pool targets were found.")
+        + "\n\n*Stress-case estimates; not an average-player forecast.*"
+    )
+    if ctx.interaction:
+      await ctx.interaction.followup.send(content=content, file=file)
+    else:
+      await ctx.send(content=content, file=file)
 
   @commands.command(name="admin_info", hidden=True)
   @commands.is_owner()

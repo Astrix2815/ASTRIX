@@ -114,6 +114,9 @@ def simulate_target_completion(
 def supply_pool_summary(
     artifact_pool: dict[str, dict],
     currency: str = "coins",
+    *,
+    character_boost: float = 1.25,
+    armament_boost: float = 1.25,
 ) -> dict[str, dict[str, float | int]]:
     """Summarize the exact eligible item pools and weights used by live pulls.
 
@@ -147,7 +150,10 @@ def supply_pool_summary(
         tier = info.get("rarity", "Common")
         if tier not in summary:
             tier = "Common"
-        weight = 1.25 if currency == "shards" and (is_character or is_armament) else 1.0
+        weight = (
+            float(character_boost) if is_character else
+            (float(armament_boost) if is_armament else 1.0)
+        ) if currency == "shards" else 1.0
         summary[tier]["count"] += 1
         summary[tier]["weight"] += weight
     return summary
@@ -157,6 +163,9 @@ def target_share_from_pool(
     artifact_pool: dict[str, dict],
     target_name: str,
     currency: str = "coins",
+    *,
+    character_boost: float = 1.25,
+    armament_boost: float = 1.25,
 ) -> float:
     """Return a target entry's exact within-rarity selection probability."""
     if target_name not in (artifact_pool or {}):
@@ -182,12 +191,20 @@ def target_share_from_pool(
     tier = target.get("rarity", "Common")
     if tier not in pity.TIER_ORDER:
         tier = "Common"
-    summary = supply_pool_summary(artifact_pool, currency)
+    summary = supply_pool_summary(
+        artifact_pool,
+        currency,
+        character_boost=character_boost,
+        armament_boost=armament_boost,
+    )
     total_weight = float(summary[tier]["weight"])
     if total_weight <= 0:
         raise ValueError("target rarity has no eligible Supply Crate entries")
     currency = "shards" if str(currency).lower() in {"shards", "astral_shards"} else "coins"
-    target_weight = 1.25 if currency == "shards" and (is_character or is_armament) else 1.0
+    target_weight = (
+        float(character_boost) if is_character else
+        (float(armament_boost) if is_armament else 1.0)
+    ) if currency == "shards" else 1.0
     return target_weight / total_weight
 
 
@@ -200,6 +217,8 @@ def build_worst_case_pool_report(
     soft_pity: dict[str, Any] | None = None,
     trials: int = 500,
     seed: int = 2815,
+    character_boost: float = 1.25,
+    armament_boost: float = 1.25,
 ) -> dict[str, dict[str, Any]]:
     """Simulate the hardest-to-restore eligible target in each rarity/currency.
 
@@ -235,7 +254,12 @@ def build_worst_case_pool_report(
     currencies = ("coins", "shards")
     for currency_index, currency in enumerate(currencies):
         weights = tier_weights_by_currency[currency]
-        pool_summary = supply_pool_summary(eligible, currency)
+        pool_summary = supply_pool_summary(
+            eligible,
+            currency,
+            character_boost=character_boost,
+            armament_boost=armament_boost,
+        )
         for tier in pity.TIER_ORDER:
             candidates = []
             for name, info in eligible.items():
@@ -247,7 +271,13 @@ def build_worst_case_pool_report(
                 required = int(fragment_requirements[name])
                 if required < 1:
                     raise ValueError("fragment requirements must be positive")
-                share = target_share_from_pool(eligible, name, currency)
+                share = target_share_from_pool(
+                    eligible,
+                    name,
+                    currency,
+                    character_boost=character_boost,
+                    armament_boost=armament_boost,
+                )
                 candidates.append((required / share, name, required, share))
             if not candidates:
                 continue
@@ -320,6 +350,8 @@ def build_live_supply_crate_balance_report(
         },
         pity_caps=coins.get("pity_caps"),
         soft_pity=shards.get("soft_pity"),
+        character_boost=float(shards.get("character_boost", 1.25)),
+        armament_boost=float(shards.get("armament_boost", 1.25)),
         trials=trials,
         seed=seed,
     )
