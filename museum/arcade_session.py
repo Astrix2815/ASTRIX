@@ -340,6 +340,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             f"Active links: {link_count} · Reactor limit: {limit} units per link.\n"
             "Inspect every active connection, isolate the only overloaded link, "
             "connect all stable links, and align the misdirected crystal node.\n"
+            "Boundary rule: a load equal to the reactor limit is safe; only a load strictly greater than the limit is overloaded.\n"
             + "\n"
             + "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed "
             + "load exceeds the reactor limit and why every other link is safe. You may inspect "
