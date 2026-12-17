@@ -199,6 +199,8 @@ class ArcadeSessionView(discord.ui.View):
         return True
 
     async def _select_answer(self, interaction: discord.Interaction):
+        if not await self._authorized(interaction):
+            return
         values = (interaction.data or {}).get("values") or []
         if not values:
             return
