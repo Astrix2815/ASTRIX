@@ -1,0 +1,179 @@
+"""Complete localization for generated ASTRAL ARCADE puzzle prompts.
+
+Generated identifiers, ciphertext, numeric readings and certificate keywords remain
+machine-stable; all explanatory prose and dynamic labels are localized.
+"""
+import re
+
+_PROMPT_COPY = {
+    "vi": {
+        "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION": "KIỂM TRA TRÌNH TỰ THỜI GIAN · ĐIỀU TRA BẰNG LẬP LUẬN",
+        "FRACTURE / ENERGY ROUTING": "FRACTURE / ĐIỀU PHỐI NĂNG LƯỢNG",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "BÀN GIẢI MÃ / TÍN HIỆU NHIỀU LỚP",
+        "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / SỰ CỐ CHIẾN THUẬT",
+        "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "Hãy tái dựng toàn bộ thứ tự sự kiện và tìm ra quan hệ mâu thuẫn duy nhất. Dòng đầu tiên phải ghi chính xác: E-XX xảy ra trước E-YY.",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "Sau đó giải thích toàn bộ chuỗi trong {minimum}–140 từ và nêu tên mọi sự kiện trung gian.",
+        "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "Trên một dòng riêng, chép đúng định dạng chứng nhận sau: PATH: E-XX > E-XX > ... > E-XX.",
+        "No multiple-choice answers are provided.": "Trò chơi không cung cấp đáp án trắc nghiệm.",
+        "Active links:": "Các liên kết đang hoạt động:",
+        "Reactor limit:": "Giới hạn lò phản ứng:",
+        "units per link.": "đơn vị cho mỗi liên kết.",
+        "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "Kiểm tra mọi kết nối, cô lập liên kết duy nhất bị quá tải, nối tất cả liên kết ổn định và căn chỉnh nút tinh thể bị lệch.",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "Dòng đầu tiên phải ghi chính xác: LINK X IS OVERLOADED. Sau đó giải thích vì sao tải hiển thị vượt giới hạn lò phản ứng và vì sao mọi liên kết còn lại đều an toàn. Bạn có thể kiểm tra bộ điều khiển tinh thể để xác nhận kết luận.",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "Viết phần chứng minh dài {minimum}–140 từ. Trên các dòng riêng, thêm đúng hai chứng nhận: AUDIT: A=tải; B=tải; ... (liệt kê mọi liên kết theo thứ tự chữ cái và thay tải bằng con số hiển thị); OVERLOAD: X. Chữ X ở dòng đầu và dòng cuối phải là cùng một mã liên kết.",
+        "Ciphertext:": "Bản mã:",
+        "Key length:": "Độ dài khóa:",
+        "letters.": "chữ cái.",
+        "Key clue:": "Manh mối khóa:",
+        "Second layer:": "Lớp mã hóa thứ hai:",
+        "Caesar shift by": "Dịch Caesar:",
+        "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "Tìm khóa trong Phòng Thí nghiệm Khóa, đảo ngược lớp Vigenère trước, sau đó hoàn tác phép dịch Caesar. Gửi chính xác cụm từ lưu trữ đã giải mã.",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "Dòng đầu tiên chỉ được chứa chính xác cụm từ lưu trữ đã giải mã. Sau đó viết phần chứng minh dài 80–140 từ, giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng. Trên một dòng riêng, ghi chính xác: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (thay từng chỗ trống bằng giá trị thực tế; không thêm dấu câu ở cuối).",
+        "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "Lập kế hoạch phản ứng gồm ba lượt bằng cách áp dụng chiến thuật cho từng hành động đã được báo trước. Phối hợp và sử dụng năng lượng kỹ năng có tính toán. Dùng các nút hành động cho từng lượt; không cần gửi bài tự luận.",
+        "Follow the required first-line, proof and certificate format in the prompt.": "Hãy làm theo định dạng dòng đáp án đầu tiên, phần chứng minh và dòng chứng nhận được yêu cầu trong đề bài.",
+    },
+    "ja": {
+        "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION": "時系列監査 · 記述式調査",
+        "FRACTURE / ENERGY ROUTING": "フラクチャー / エネルギー経路制御",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "暗号解析室 / 多層信号",
+        "ASTRAL RAID / TACTICAL INCIDENT": "アストラルレイド / 戦術インシデント",
+        "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "すべての出来事の順序を復元し、唯一矛盾する関係を特定してください。1行目には正確に「E-XX は E-YY より前に発生」と記入してください。",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum}～140語で説明してください。",
+        "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "別の行に、次の証明形式をそのまま記入してください：PATH: E-XX > E-XX > ... > E-XX。",
+        "No multiple-choice answers are provided.": "選択肢はありません。",
+        "Active links:": "稼働中のリンク：",
+        "Reactor limit:": "リアクター上限：",
+        "units per link.": "ユニット / リンク。",
+        "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "すべての接続を調査し、唯一の過負荷リンクを隔離し、安全なリンクを接続して、ずれたクリスタルノードを調整してください。",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "1行目には正確に「LINK X IS OVERLOADED」と記入してください。続けて、表示された負荷がリアクター上限を超える理由と、他のすべてのリンクが安全な理由を説明してください。クリスタル操作を確認して診断を検証できます。",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "{minimum}～140語の証明を書いてください。別々の行に次の証明を追加してください：AUDIT: A=load; B=load; ...（すべてのリンクをアルファベット順に含め、loadを表示された数値に置き換える）；OVERLOAD: X。最初と最後の行のXは同じリンク文字にしてください。",
+        "Ciphertext:": "暗号文：",
+        "Key length:": "鍵の長さ：",
+        "letters.": "文字。",
+        "Key clue:": "鍵の手掛かり：",
+        "Second layer:": "第2層：",
+        "Caesar shift by": "シーザーシフト：",
+        "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "鍵ラボで鍵を特定し、まずヴィジュネル層を逆変換してからシーザーシフトを戻してください。復号した語句を正確に入力してください。",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "1行目には復号したアーカイブの語句のみを正確に記入してください。続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を80～140語で説明してください。別の行に次を正確に記入してください：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（各...を実際の値に置き換え、末尾に句読点を付けないでください）。",
+        "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "予告された各行動に戦術を適用し、3ターンの対応計画を立ててください。連携し、スキルエネルギーを計画的に使ってください。各ターンはアクションボタンで操作します。自由記述の回答は不要です。",
+        "Follow the required first-line, proof and certificate format in the prompt.": "問題文に示された1行目の回答、証明文、証明コードの形式に従ってください。",
+    },
+    "zh-CN": {
+        "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION": "时间顺序审计 · 书面推理调查",
+        "FRACTURE / ENERGY ROUTING": "裂变协议 / 能量线路调度",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "密码工作台 / 多层信号",
+        "ASTRAL RAID / TACTICAL INCIDENT": "星际突袭 / 战术事件",
+        "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "重建全部事件的先后顺序，并找出唯一矛盾的关系。第一行必须准确填写：E-XX 发生在 E-YY 之前。",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "然后用{minimum}–140词解释完整因果链，并写出每一个中间事件。",
+        "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "另起一行，严格按以下格式填写证明链：PATH: E-XX > E-XX > ... > E-XX。",
+        "No multiple-choice answers are provided.": "本题不提供选择题选项。",
+        "Active links:": "活动链路：",
+        "Reactor limit:": "反应堆上限：",
+        "units per link.": "单位/链路。",
+        "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "检查所有活动连接，隔离唯一过载链路，连接所有稳定链路，并校准偏移的晶体节点。",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "第一行必须准确填写：LINK X IS OVERLOADED。然后解释显示的负载为何超过反应堆上限，以及其他所有链路为何安全。你可以检查晶体控制装置来验证判断。",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "写出{minimum}–140词的证明。另起两行填写以下证明：AUDIT: A=load; B=load; ...（按字母顺序列出每条链路，并将load替换为界面显示的数值）；OVERLOAD: X。首行和末行中的X必须是同一个链路字母。",
+        "Ciphertext:": "密文：",
+        "Key length:": "密钥长度：",
+        "letters.": "个字母。",
+        "Key clue:": "密钥线索：",
+        "Second layer:": "第二层：",
+        "Caesar shift by": "凯撒位移：",
+        "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "在密钥实验室找出密钥，先逆转维吉尼亚层，再撤销凯撒位移。准确提交解出的档案短语。",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "第一行只能填写准确解出的档案短语。然后用80–140词证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。另起一行严格填写：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（将每个占位符替换为实际值，末尾不要添加标点）。",
+        "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "将战术原则应用于每个预告动作，制定三回合应对方案。合理协同并规划技能能量。每回合使用动作按钮操作，无需提交文字论述。",
+        "Follow the required first-line, proof and certificate format in the prompt.": "请遵循题目要求的首行答案、证明说明和证明代码格式。",
+    },
+    "hi": {
+        "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION": "समय-क्रम जाँच · लिखित विश्लेषण",
+        "FRACTURE / ENERGY ROUTING": "फ्रैक्चर / ऊर्जा मार्ग निर्धारण",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "सिफर कार्यशाला / बहु-स्तरीय संकेत",
+        "ASTRAL RAID / TACTICAL INCIDENT": "एस्ट्रल रेड / सामरिक घटना",
+        "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "घटनाओं का पूरा क्रम फिर से बनाएँ और एकमात्र विरोधाभासी संबंध पहचानें। पहली पंक्ति बिल्कुल इस रूप में होनी चाहिए: E-XX, E-YY से पहले घटित हुआ।",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "इसके बाद हर मध्यवर्ती घटना का नाम लेते हुए पूरी शृंखला को {minimum}–140 शब्दों में समझाएँ।",
+        "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "अलग पंक्ति में प्रमाण का यही सटीक प्रारूप लिखें: PATH: E-XX > E-XX > ... > E-XX।",
+        "No multiple-choice answers are provided.": "इस प्रश्न में बहुविकल्पीय उत्तर नहीं दिए गए हैं।",
+        "Active links:": "सक्रिय लिंक:",
+        "Reactor limit:": "रिएक्टर सीमा:",
+        "units per link.": "इकाई प्रति लिंक।",
+        "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "हर सक्रिय कनेक्शन जाँचें, एकमात्र ओवरलोड लिंक को अलग करें, सभी सुरक्षित लिंक जोड़ें और गलत दिशा वाले क्रिस्टल नोड को संरेखित करें।",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "पहली पंक्ति बिल्कुल यह होनी चाहिए: LINK X IS OVERLOADED। फिर समझाएँ कि उसका दिखाया गया लोड रिएक्टर सीमा से अधिक क्यों है और बाकी सभी लिंक सुरक्षित क्यों हैं।",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "{minimum}–140 शब्दों का प्रमाण लिखें। अलग-अलग पंक्तियों में ये सटीक प्रमाण जोड़ें: AUDIT: A=load; B=load; ... (हर लिंक को वर्णक्रम में शामिल करें और load को दिखाए गए अंक से बदलें); OVERLOAD: X। पहली और अंतिम पंक्ति का X एक ही लिंक अक्षर होना चाहिए।",
+        "Ciphertext:": "कूटलेख:",
+        "Key length:": "कुंजी की लंबाई:",
+        "letters.": "अक्षर।",
+        "Key clue:": "कुंजी संकेत:",
+        "Second layer:": "दूसरी परत:",
+        "Caesar shift by": "सीज़र शिफ्ट:",
+        "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "Key Lab में कुंजी खोजें, पहले Vigenère परत को उलटें, फिर Caesar शिफ्ट हटाएँ। सटीक डिकोड किया गया संग्रह-वाक्यांश जमा करें।",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "पहली पंक्ति में केवल सटीक डिकोड किया गया संग्रह-वाक्यांश लिखें। फिर प्राप्त कुंजी, Vigenère उलटने के बाद के मध्यवर्ती पाठ और अंतिम Caesar उलटाव को समझाते हुए 80–140 शब्दों का प्रमाण दें। अलग पंक्ति में बिल्कुल यह लिखें: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (हर स्थान पर वास्तविक मान भरें; अंत में विराम-चिह्न न लगाएँ)।",
+        "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "हर घोषित हमले पर रणनीति लागू करके तीन चरणों की प्रतिक्रिया योजना बनाएँ। समन्वय करें और कौशल ऊर्जा सोच-समझकर खर्च करें। हर चरण के लिए एक्शन बटन इस्तेमाल करें; लिखित उत्तर की आवश्यकता नहीं है।",
+        "Follow the required first-line, proof and certificate format in the prompt.": "प्रश्न में बताए गए पहली पंक्ति के उत्तर, प्रमाण और प्रमाण-पंक्ति के प्रारूप का पालन करें।",
+    },
+    "ko": {
+        "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION": "시간 순서 감사 · 서면 추론 조사",
+        "FRACTURE / ENERGY ROUTING": "프랙처 / 에너지 경로 제어",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "암호 작업대 / 다중 계층 신호",
+        "ASTRAL RAID / TACTICAL INCIDENT": "아스트랄 레이드 / 전술 사건",
+        "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "전체 사건 순서를 재구성하고 유일한 모순 관계를 찾으세요. 첫 번째 줄에는 정확히 다음 형식으로 입력해야 합니다: E-XX가 E-YY보다 먼저 발생했다.",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "그다음 모든 중간 사건을 언급하며 전체 인과 사슬을 {minimum}~140단어로 설명하세요.",
+        "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "별도의 줄에 다음 증명 형식을 정확히 입력하세요: PATH: E-XX > E-XX > ... > E-XX.",
+        "No multiple-choice answers are provided.": "객관식 선택지는 제공되지 않습니다.",
+        "Active links:": "활성 링크:",
+        "Reactor limit:": "반응로 한계:",
+        "units per link.": "단위/링크.",
+        "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "모든 활성 연결을 확인하고 유일한 과부하 링크를 격리한 뒤, 안정된 링크를 연결하고 방향이 어긋난 수정 노드를 정렬하세요.",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "첫 번째 줄에는 정확히 LINK X IS OVERLOADED라고 입력하세요. 이어서 표시된 부하량이 반응로 한계를 초과하는 이유와 다른 모든 링크가 안전한 이유를 설명하세요.",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "{minimum}~140단어의 증명을 작성하세요. 별도의 줄에 다음 증명을 정확히 추가하세요: AUDIT: A=load; B=load; ... (모든 링크를 알파벳순으로 포함하고 load를 화면의 실제 수치로 바꾸세요); OVERLOAD: X. 첫 번째와 마지막 줄의 X는 같은 링크 문자여야 합니다.",
+        "Ciphertext:": "암호문:",
+        "Key length:": "키 길이:",
+        "letters.": "글자.",
+        "Key clue:": "키 단서:",
+        "Second layer:": "두 번째 계층:",
+        "Caesar shift by": "카이사르 이동:",
+        "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "키 연구실에서 키를 찾고 비제네르 계층을 먼저 역변환한 다음 카이사르 이동을 되돌리세요. 해독한 보관 문구를 정확히 제출하세요.",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "첫 번째 줄에는 정확히 해독한 보관 문구만 입력하세요. 그런 다음 복구한 키, 비제네르 역변환 후의 중간 텍스트, 마지막 카이사르 역변환을 설명하는 80~140단어의 증명을 작성하세요. 별도의 줄에 정확히 입력하세요: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (각 항목을 실제 값으로 바꾸고 끝에 문장부호를 붙이지 마세요).",
+        "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "예고된 각 행동에 전술을 적용해 3턴 대응 계획을 세우세요. 협력하고 스킬 에너지를 신중하게 사용하세요. 각 턴은 액션 버튼으로 진행하며 서면 답변은 필요하지 않습니다.",
+        "Follow the required first-line, proof and certificate format in the prompt.": "문제에 안내된 첫 번째 답안 줄, 증명문 및 증명 코드 형식을 따르세요.",
+    },
+}
+
+_COUNT_TEMPLATES = {
+    "vi": "{events} sự kiện · {links} liên kết đã xác minh",
+    "ja": "{events}件のイベント · 検証済みリンク {links} 件",
+    "zh-CN": "{events} 个事件 · {links} 条已验证关联",
+    "hi": "{events} घटनाएँ · {links} सत्यापित कड़ियाँ",
+    "ko": "사건 {events}개 · 검증된 연결 {links}개",
+}
+_RELATION_TEMPLATES = {
+    "vi": "{left} xảy ra trước {right}",
+    "ja": "{left} は {right} より前に発生",
+    "zh-CN": "{left} 发生在 {right} 之前",
+    "hi": "{left}, {right} से पहले घटित हुआ",
+    "ko": "{left}은(는) {right}보다 먼저 발생",
+}
+
+
+def localize_arcade_prompt(language: str, value: object) -> str:
+    """Translate generated prompt prose while preserving exact puzzle tokens."""
+    locale = str(language or "en")
+    source = str(value or "")
+    if locale == "en":
+        return source
+    for original, translated in _PROMPT_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    count_template = _COUNT_TEMPLATES.get(locale)
+    if count_template:
+        source = re.sub(
+            r"(?m)^(\d+) events · (\d+) verified links$",
+            lambda match: count_template.format(events=match.group(1), links=match.group(2)),
+            source,
+        )
+    relation_template = _RELATION_TEMPLATES.get(locale)
+    if relation_template:
+        source = re.sub(
+            r"(?m)^• (E-\d+) precedes (E-\d+)$",
+            lambda match: "• " + relation_template.format(left=match.group(1), right=match.group(2)),
+            source,
+        )
+    return source
