@@ -2135,7 +2135,7 @@ class MuseumUpgradeConfirmView(AstrixView):
     result_level = None
     cost = 0
     async with _player_lock(self.cog, self.uid):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       level_key = "dig_lv" if self.upgrade_type == "excavation" else "museum_lv"
       unit_cost = 800 if self.upgrade_type == "excavation" else 1000
@@ -2731,7 +2731,7 @@ class MuseumView(AstrixView):
         return
       await defer_interaction(interaction)
       async with _player_lock(self.cog, self.uid):
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         if hasattr(self.cog, "_auto_curate_displays"):
           self.cog._auto_curate_displays(player)
@@ -2762,7 +2762,7 @@ class MuseumView(AstrixView):
       if not await self._check_owner(interaction):
         return
       await defer_interaction(interaction)
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       self.player = self.cog._get_player(self.uid, data)
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
@@ -2788,7 +2788,7 @@ class MuseumView(AstrixView):
       await defer_interaction(interaction)
       action_logs = []
       async with _player_lock(self.cog, self.uid):
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         if item_id not in player.get("owned_items", []):
           return await _localized_followup_send(
@@ -3526,7 +3526,7 @@ class GeodeView(AstrixView):
     await defer_interaction(interaction)
     message = ''
     async with _player_lock(self.cog, self.uid):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       cfg = GEODE_STONES[self.selected_stone]
       event = self.cog._get_active_event(data) if hasattr(self.cog, '_get_active_event') else None
@@ -3732,7 +3732,7 @@ class GeodeSectionView(AstrixLayoutView):
     await defer_interaction(interaction)
     message = ""
     async with _player_lock(self.cog, self.uid):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       cfg = GEODE_STONES[stone_key]
       event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
@@ -5012,7 +5012,7 @@ class MuseumShopView(AstrixView):
     await defer_interaction(interaction)
     auto_logs = []
     async with _player_lock(self.cog, self.uid):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       if item_id not in player.get("owned_items", []):
         return await _localized_followup_send(interaction, _view_locale(self), 
@@ -5059,7 +5059,7 @@ class MuseumShopView(AstrixView):
     # the player lock (same order as the cog) so two players cannot both pass.
     async with _global_lock(self.cog):
       async with _player_lock(self.cog, self.uid):
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         cnt = player.get("consumables", {}).get("fissure_beacon", 0)
         if cnt <= 0:
