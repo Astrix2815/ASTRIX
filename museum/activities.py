@@ -4,7 +4,10 @@ from __future__ import annotations
 import random
 import asyncio
 import io
+import secrets
 import unicodedata
+import hashlib
+import json
 from datetime import datetime, timezone
 
 import discord
@@ -340,7 +343,18 @@ def _memory_options(answer, mode, symbols, count=5):
         variants = list(dict.fromkeys(variants))
         random.shuffle(variants)
         choices.update(variants[:count - 1])
-    elif mode in {"position", "shift", "grid", "match"}:
+    elif mode == "grid":
+        try:
+            target = int(answer)
+        except (TypeError, ValueError):
+            target = 1
+        pool = [str(value) for value in range(1, max(2, len(symbols) + 1)) if value != target]
+        # Grid distractors must be other cell numbers, never unrelated glyphs.
+        if target > len(pool) + 1:
+            pool = [str(value) for value in range(1, target + 1) if value != target]
+        random.shuffle(pool)
+        choices.update(pool[:count - 1])
+    elif mode in {"position", "shift", "match"}:
         pool = list(dict.fromkeys(str(item) for item in symbols if str(item) != answer))
         random.shuffle(pool)
         choices.update(pool[:count - 1])
@@ -354,11 +368,68 @@ def _memory_options(answer, mode, symbols, count=5):
 
 
 
-def _make_cipher_challenge(language, difficulty=None):
+_CIPHER_ADVANCED_COPY = {
+    "en": {
+        "affine": "A=0, B=1, ... Z=25. A cipher transforms each letter with E(x)=(a×x+b) mod 26. Given a={a}, b={b}, decode: {encoded}.",
+        "affine_explanation": "Use the modular inverse of {a} to reverse the mapping, then remove offset {b}. The plaintext is {answer}.",
+        "modular": "A signal passes through two locked gates in order: y=({a}×x+{b}) mod {m}, then z=({c}×y+{d}) mod {m}. The final signal is z={z}. Recover the original x.",
+        "modular_explanation": "Reverse the second gate first, then the first. The original signal is {answer}.",
+    },
+    "vi": {
+        "affine": "Quy ước A=0, B=1, ... Z=25. Mật mã biến đổi từng chữ bằng E(x)=(a×x+b) mod 26. Với a={a}, b={b}, hãy giải mã: {encoded}.",
+        "affine_explanation": "Dùng nghịch đảo modulo của {a} để đảo phép biến đổi, sau đó bỏ độ lệch {b}. Bản rõ là {answer}.",
+        "modular": "Tín hiệu đi qua hai cổng theo thứ tự: y=({a}×x+{b}) mod {m}, sau đó z=({c}×y+{d}) mod {m}. Tín hiệu cuối là z={z}. Hãy tìm x ban đầu.",
+        "modular_explanation": "Đảo ngược cổng thứ hai trước, rồi đến cổng thứ nhất. Tín hiệu ban đầu là {answer}.",
+    },
+    "ja": {
+        "affine": "A=0, B=1, ... Z=25 とする。暗号は E(x)=(a×x+b) mod 26 で各文字を変換する。a={a}, b={b} のとき、{encoded} を解読せよ。",
+        "affine_explanation": "{a} のモジュラ逆数で変換を戻し、オフセット {b} を取り除く。平文は {answer}。",
+        "modular": "信号は2つのゲートを順に通る：y=({a}×x+{b}) mod {m}、次に z=({c}×y+{d}) mod {m}。最終信号は z={z}。元の x を求めよ。",
+        "modular_explanation": "まず2番目のゲートを逆変換し、次に1番目を逆変換する。元の信号は {answer}。",
+    },
+    "zh-CN": {
+        "affine": "设 A=0、B=1……Z=25。密码按 E(x)=(a×x+b) mod 26 转换每个字母。已知 a={a}、b={b}，解码：{encoded}。",
+        "affine_explanation": "使用 {a} 的模逆元撤销变换，再去除偏移量 {b}。明文为 {answer}。",
+        "modular": "信号依次通过两道闸门：y=({a}×x+{b}) mod {m}，然后 z=({c}×y+{d}) mod {m}。最终信号为 z={z}。求原始 x。",
+        "modular_explanation": "先逆转第二道闸门，再逆转第一道。原始信号为 {answer}。",
+    },
+    "hi": {
+        "affine": "A=0, B=1, ... Z=25 मानें। सिफर हर अक्षर को E(x)=(a×x+b) mod 26 से बदलता है। a={a}, b={b} होने पर {encoded} को डिकोड करें।",
+        "affine_explanation": "परिवर्तन को उलटने के लिए {a} का मॉड्यूलर व्युत्क्रम लें, फिर {b} ऑफ़सेट हटाएँ। मूल पाठ {answer} है।",
+        "modular": "संकेत क्रम से दो द्वारों से गुजरता है: y=({a}×x+{b}) mod {m}, फिर z=({c}×y+{d}) mod {m}। अंतिम संकेत z={z} है। मूल x ज्ञात करें।",
+        "modular_explanation": "पहले दूसरे द्वार को उलटें, फिर पहले को। मूल संकेत {answer} है।",
+    },
+    "ko": {
+        "affine": "A=0, B=1, ... Z=25로 둔다. 암호는 각 문자를 E(x)=(a×x+b) mod 26으로 변환한다. a={a}, b={b}일 때 {encoded}를 해독하라.",
+        "affine_explanation": "{a}의 모듈러 역원으로 변환을 되돌린 뒤 오프셋 {b}를 제거한다. 평문은 {answer}이다.",
+        "modular": "신호는 두 관문을 순서대로 통과한다: y=({a}×x+{b}) mod {m}, 다음 z=({c}×y+{d}) mod {m}. 최종 신호는 z={z}이다. 원래 x를 구하라.",
+        "modular_explanation": "두 번째 관문을 먼저 역연산한 뒤 첫 번째 관문을 역연산한다. 원래 신호는 {answer}이다.",
+    },
+}
+
+
+_CIPHER_VIGENERE_COPY = {
+    "en": ("Decrypt {ciphertext} using the repeating key {key}. A=0 through Z=25; subtract each key letter modulo 26.", "Subtract the repeating key shifts from the ciphertext. The plaintext is {answer}."),
+    "vi": ("Giải mã {ciphertext} bằng khóa lặp {key}. Quy ước A=0 đến Z=25; trừ độ dịch của từng chữ khóa theo modulo 26.", "Trừ lần lượt độ dịch của khóa lặp khỏi bản mã. Bản rõ là {answer}."),
+    "ja": ("反復鍵 {key} を使って {ciphertext} を解読せよ。A=0～Z=25 とし、各鍵文字の値を26で割った余りで減算する。", "鍵のシフトを繰り返し減算する。平文は {answer}。"),
+    "zh-CN": ("使用重复密钥 {key} 解密 {ciphertext}。规定 A=0 到 Z=25；按模26逐位减去密钥字母的数值。", "依次减去重复密钥的位移量。明文是 {answer}。"),
+    "hi": ("दोहराई जाने वाली कुंजी {key} से {ciphertext} को डिक्रिप्ट करें। A=0 से Z=25; हर कुंजी अक्षर का मान modulo 26 घटाएँ।", "दोहराई गई कुंजी के शिफ्ट घटाएँ। मूल पाठ {answer} है।"),
+    "ko": ("반복 키 {key}를 사용해 {ciphertext}를 해독하라. A=0부터 Z=25이며 각 키 문자의 값을 mod 26으로 뺀다.", "반복 키의 이동값을 차례로 뺀다. 평문은 {answer}이다."),
+}
+
+
+def _generate_cipher_challenge_raw(language, difficulty=None):
     """Generate a cipher puzzle whose numeric complexity follows the selected tier."""
-    mode = random.choice(("equation", "sequence", "binary", "caesar"))
+    tier_name = str(difficulty or random.choice(("easy", "medium", "hard"))).lower()
+    mode_pools = {
+        "easy": ("equation", "sequence", "binary", "caesar"),
+        "medium": ("equation", "sequence", "binary", "caesar", "affine"),
+        "hard": ("equation", "sequence", "binary", "caesar", "affine", "modular", "vigenere"),
+        "impossible": ("equation", "sequence", "binary", "caesar", "affine", "modular", "vigenere"),
+    }
+    mode = random.choice(mode_pools.get(tier_name, mode_pools["medium"]))
     tiers = {"easy": "I", "medium": "II", "hard": "III", "impossible": "IV"}
-    tier = tiers.get(str(difficulty or "").lower(), random.choice(("I", "II", "III")))
+    tier = tiers.get(tier_name, "II")
 
     if mode == "equation":
         upper = {"I": 12, "II": 34, "III": 48, "IV": 90}[tier]
@@ -399,6 +470,79 @@ def _make_cipher_challenge(language, difficulty=None):
         )
         explanation = _tr(language, "The next value is {answer}. {rule}", answer=answer, rule=rule)
         options = [answer, answer + step, max(1, answer - step), answer + step * 2, answer + 1]
+    elif mode == "affine":
+        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        multipliers = (3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25)
+        a = random.choice(multipliers)
+        b = random.randint(1, 25)
+        words = ("ORBIT", "NOVA", "COMET", "ASTRA", "LUNAR", "ECHOES", "QUASAR")
+        word = random.choice(words if tier in {"I", "II"} else ("QUASAR", "NEBULAE", "STELLAR", "PULSAR"))
+        encoded = "".join(alphabet[(a * alphabet.index(char) + b) % 26] for char in word)
+        locale = normalize_language(language)
+        template = _CIPHER_ADVANCED_COPY.get(locale, _CIPHER_ADVANCED_COPY["en"])["affine"]
+        prompt = template.format(a=a, b=b, encoded=encoded)
+        answer = word
+        explanation = _CIPHER_ADVANCED_COPY.get(locale, _CIPHER_ADVANCED_COPY["en"])["affine_explanation"].format(
+            answer=answer, a=a, b=b,
+        )
+        options = [answer]
+        for index in range(len(word)):
+            for replacement in alphabet:
+                if replacement == word[index]:
+                    continue
+                candidate = word[:index] + replacement + word[index + 1:]
+                if candidate not in options:
+                    options.append(candidate)
+        random.shuffle(options)
+        options = options[:5]
+    elif mode == "vigenere":
+        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        words = (
+            ("NEBULA", "STELLAR", "PULSAR", "QUASAR", "ORBITAL", "GALAXY")
+            if tier == "III"
+            else ("SUPERNOVA", "CONSTELLATION", "INTERSTELLAR", "MAGNETAR", "NEBULAE")
+        )
+        word = random.choice(words)
+        key_length = random.randint(3, 4) if tier == "III" else random.randint(4, 6)
+        key = "".join(random.choice(alphabet) for _ in range(key_length))
+        encoded = "".join(
+            alphabet[(alphabet.index(char) + alphabet.index(key[index % key_length])) % 26]
+            for index, char in enumerate(word)
+        )
+        locale = normalize_language(language)
+        prompt_template, explanation_template = _CIPHER_VIGENERE_COPY.get(
+            locale, _CIPHER_VIGENERE_COPY["en"],
+        )
+        prompt = prompt_template.format(ciphertext=encoded, key=key)
+        answer = word
+        explanation = explanation_template.format(answer=answer)
+        options = [answer]
+        for index in range(len(word)):
+            for replacement in alphabet:
+                if replacement == word[index]:
+                    continue
+                candidate = word[:index] + replacement + word[index + 1:]
+                if candidate not in options:
+                    options.append(candidate)
+        random.shuffle(options)
+        options = options[:5]
+    elif mode == "modular":
+        modulus = random.choice((29, 31, 37) if tier == "III" else (97, 101, 103))
+        a, c = random.choice((2, 3, 5, 7, 11, 13, 17, 19)), random.choice((2, 3, 5, 7, 11, 13, 17, 19))
+        b, d = random.randint(1, modulus - 1), random.randint(1, modulus - 1)
+        answer = random.randint(0, modulus - 1)
+        intermediate = (a * answer + b) % modulus
+        final_signal = (c * intermediate + d) % modulus
+        locale = normalize_language(language)
+        template = _CIPHER_ADVANCED_COPY.get(locale, _CIPHER_ADVANCED_COPY["en"])["modular"]
+        prompt = template.format(a=a, b=b, c=c, d=d, m=modulus, z=final_signal)
+        explanation = _CIPHER_ADVANCED_COPY.get(locale, _CIPHER_ADVANCED_COPY["en"])["modular_explanation"].format(
+            answer=answer,
+        )
+        options = list(dict.fromkeys(
+            (answer, (answer + 1) % modulus, (answer - 1) % modulus,
+             (answer + 2) % modulus, (answer - 2) % modulus)
+        ))
     elif mode == "binary":
         bits = random.randint(5, 6 if tier == "I" else 10 if tier == "II" else 13 if tier == "III" else 18)
         answer = random.randint(2 ** (bits - 1), (2 ** bits) - 1)
@@ -482,14 +626,83 @@ _EXPEDITION_HARD_COPY = {
 }
 
 
-def _make_expedition_challenge(language, difficulty="medium"):
-    """Generate one of four scanner-led encounters scaled to the selected tier."""
+_EXPEDITION_ROUTE_TERMS = {
+    "en": {"route": "Route", "stable": "stable", "unstable": "unstable", "fuel": "fuel", "total": "total"},
+    "vi": {"route": "Tuyến", "stable": "ổn định", "unstable": "bất ổn", "fuel": "nhiên liệu", "total": "tổng"},
+    "ja": {"route": "航路", "stable": "安定", "unstable": "不安定", "fuel": "燃料", "total": "合計"},
+    "zh-CN": {"route": "路线", "stable": "稳定", "unstable": "不稳定", "fuel": "燃料", "total": "总计"},
+    "hi": {"route": "मार्ग", "stable": "स्थिर", "unstable": "अस्थिर", "fuel": "ईंधन", "total": "कुल"},
+    "ko": {"route": "경로", "stable": "안정", "unstable": "불안정", "fuel": "연료", "total": "합계"},
+}
+
+
+_EXPEDITION_ROUTE_COPY = {
+    "en": "Choose the only route where BOTH segments are stable, each pressure reading is at or below {pressure_limit}%, and combined fuel use is at or below {fuel_limit}.\n{scan}",
+    "vi": "Chọn tuyến đường duy nhất thỏa mãn TẤT CẢ: cả HAI chặng đều ổn định, áp suất mỗi chặng không vượt {pressure_limit}%, và tổng nhiên liệu không vượt {fuel_limit}.\n{scan}",
+    "ja": "唯一の安全な航路を選べ。2区間とも安定し、各区間の圧力が{pressure_limit}%以下、合計燃料が{fuel_limit}以下であること。\n{scan}",
+    "zh-CN": "选择唯一符合全部条件的路线：两个区段都稳定，每段压力不超过{pressure_limit}%，总燃料消耗不超过{fuel_limit}。\n{scan}",
+    "hi": "एकमात्र मार्ग चुनें जिसमें दोनों खंड स्थिर हों, प्रत्येक का दबाव {pressure_limit}% या उससे कम हो, और कुल ईंधन {fuel_limit} से अधिक न हो।\n{scan}",
+    "ko": "유일하게 안전한 경로를 선택하라. 두 구간 모두 안정 상태이고, 각 구간 압력은 {pressure_limit}% 이하이며, 총 연료는 {fuel_limit} 이하여야 한다.\n{scan}",
+}
+
+
+def _generate_expedition_challenge_raw(language, difficulty="medium"):
+    """Generate scanner encounters with multi-constraint route planning at higher tiers."""
     difficulty = str(difficulty or "medium").lower()
     sectors = ("North", "East", "South", "West")
-    mode = random.choice(("hazard_scan", "resonance", "echo_map", "relic_trace"))
+    mode = random.choice(
+        ("hazard_scan", "resonance", "echo_map", "relic_trace", "route_plan")
+        if difficulty in {"hard", "impossible"} else
+        ("hazard_scan", "resonance", "echo_map", "relic_trace")
+    )
     answer = random.choice(sectors)
 
-    if mode == "hazard_scan":
+    if mode == "route_plan":
+        locale = normalize_language(language)
+        pressure_limit = random.randint(30, 36) if difficulty == "hard" else random.randint(18, 24)
+        fuel_limit = random.randint(12, 16) if difficulty == "hard" else random.randint(8, 11)
+        words = _EXPEDITION_ROUTE_TERMS.get(locale, _EXPEDITION_ROUTE_TERMS["en"])
+        route_names = tuple(f"{words['route']} {letter}" for letter in "ABCD")
+        route_pairs = [("North", "East"), ("East", "South"), ("South", "West"), ("West", "North")]
+        safe_index = random.randrange(4)
+        records = []
+        for index, (first, second) in enumerate(route_pairs):
+            if index == safe_index:
+                p1 = random.randint(max(1, pressure_limit - 8), pressure_limit)
+                p2 = random.randint(max(1, pressure_limit - 8), pressure_limit)
+                f1 = random.randint(2, max(2, fuel_limit // 2))
+                f2 = random.randint(2, max(2, fuel_limit - f1))
+                while f1 + f2 > fuel_limit:
+                    f2 = max(1, f2 - 1)
+                states = ("stable", "stable")
+            else:
+                failure = random.choice(("hazard", "pressure", "fuel"))
+                states = ("unstable", "stable") if failure == "hazard" else ("stable", "stable")
+                p1 = random.randint(pressure_limit + 1, pressure_limit + 15) if failure == "pressure" else random.randint(5, pressure_limit)
+                p2 = random.randint(5, pressure_limit)
+                f1 = random.randint(fuel_limit + 1, fuel_limit + 5) if failure == "fuel" else random.randint(2, max(2, fuel_limit // 2))
+                f2 = random.randint(2, 5)
+            total_fuel = f1 + f2
+            records.append(
+                f"{route_names[index]} ({_tr(language, first)} → {_tr(language, second)}): "
+                f"{words[states[0]]}, {p1}% / {f1} {words['fuel']}; "
+                f"{words[states[1]]}, {p2}% / {f2} {words['fuel']}; "
+                f"{words['total']} {total_fuel}"
+            )
+        answer = route_names[safe_index]
+        scan = "\n".join(records)
+        template = _EXPEDITION_ROUTE_COPY.get(locale, _EXPEDITION_ROUTE_COPY["en"])
+        prompt = template.format(pressure_limit=pressure_limit, fuel_limit=fuel_limit, scan=scan)
+        explanation = {
+            "en": "{route} is the only route satisfying both stability checks, both pressure limits and the combined fuel budget.",
+            "vi": "{route} là tuyến duy nhất đáp ứng cả hai điều kiện ổn định, giới hạn áp suất và ngân sách nhiên liệu.",
+            "ja": "{route}だけが、2区間の安定性・圧力制限・合計燃料の条件をすべて満たす。",
+            "zh-CN": "{route}是唯一同时满足两段稳定性、压力限制和总燃料预算的路线。",
+            "hi": "{route} ही एकमात्र मार्ग है जो दोनों स्थिरता जाँच, दबाव सीमा और कुल ईंधन बजट पूरा करता है।",
+            "ko": "{route}만이 두 구간의 안정성, 압력 제한, 총 연료 예산을 모두 충족한다.",
+        }.get(locale, "{route} is the only route satisfying both stability checks, both pressure limits and the combined fuel budget.").format(route=answer)
+        route_options = list(route_names)
+    elif mode == "hazard_scan":
         if difficulty in {"medium", "hard", "impossible"}:
             threshold = (random.randint(45, 55) if difficulty == "medium" else
                          random.randint(25, 35) if difficulty == "hard" else
@@ -623,7 +836,7 @@ def _make_expedition_challenge(language, difficulty="medium"):
             sector=_tr(language, answer), symbol=pair,
         )
 
-    options = list(sectors)
+    options = route_options if mode == "route_plan" else list(sectors)
     random.shuffle(options)
     return prompt, answer, options, explanation
 
@@ -715,6 +928,26 @@ _RAID_WEAKPOINT_RANK_COPY = {
     ),
 }
 
+_RAID_PHASE_SHIFT_EXPLANATION = {
+    "en": "The final shield order places {sector} in slot {slot}; phase {phase} resolves to that slot after all transformations.",
+    "vi": "Thứ tự khiên cuối cùng đặt {sector} ở vị trí {slot}; pha {phase} tương ứng vị trí đó sau toàn bộ biến đổi.",
+    "ja": "最終シールド順では{sector}区域が{slot}番目にある。すべての変換後、フェーズ{phase}はその位置に対応する。",
+    "zh-CN": "最终护盾顺序中，{sector}位于第{slot}位；完成全部变换后，第{phase}阶段对应此位置。",
+    "hi": "अंतिम ढाल क्रम में {sector} स्थान {slot} पर है; सभी बदलावों के बाद चरण {phase} इसी स्थान से मेल खाता है।",
+    "ko": "최종 보호막 순서에서 {sector} 구역은 {slot}번째에 있다. 모든 변환 후 {phase}단계는 해당 위치에 해당한다.",
+}
+
+
+_RAID_PHASE_SHIFT_COPY = {
+    "en": "The Warden's initial shield order is {cycle}. Apply these changes IN ORDER: {operations}. After all changes, which sector is unshielded at phase {phase}? The order repeats every four phases.",
+    "vi": "Thứ tự khiên ban đầu của Hộ Vệ là {cycle}. Áp dụng các thay đổi THEO ĐÚNG THỨ TỰ: {operations}. Sau tất cả thay đổi, khu vực nào mất khiên ở pha {phase}? Chu kỳ lặp lại sau mỗi bốn pha.",
+    "ja": "守護者の初期シールド順は {cycle}。次の変更を記載順に適用せよ：{operations}。すべて適用した後、フェーズ{phase}で無防備な区域は？順序は4フェーズごとに繰り返す。",
+    "zh-CN": "守卫的初始护盾顺序为{cycle}。请按顺序应用以下变化：{operations}。全部应用后，第{phase}阶段哪个区域没有护盾？顺序每四阶段循环一次。",
+    "hi": "रक्षक का प्रारंभिक ढाल क्रम {cycle} है। इन बदलावों को दिए गए क्रम में लागू करें: {operations}। सभी बदलावों के बाद चरण {phase} में कौन-सा क्षेत्र असुरक्षित है? क्रम हर चार चरण में दोहरता है।",
+    "ko": "수호자의 초기 보호막 순서는 {cycle}이다. 다음 변경을 순서대로 적용하라: {operations}. 모든 변경 후 {phase}단계에서 보호막이 없는 구역은? 순서는 네 단계마다 반복된다.",
+}
+
+
 _RAID_SECTORS = {
     "en": ("North", "East", "South", "West"),
     "vi": ("Bắc", "Đông", "Nam", "Tây"),
@@ -725,13 +958,15 @@ _RAID_SECTORS = {
 }
 
 
-def _make_raid_challenge(language, difficulty="medium"):
+def _generate_raid_challenge_raw(language, difficulty="medium"):
     """Generate a tactical encounter scaled to the selected difficulty."""
     difficulty = str(difficulty or "medium").lower()
     language = normalize_language(language)
     locale = language if language in _RAID_COPY else "en"
     sectors = _RAID_SECTORS[locale]
     mode, prompt_template, explanation_template = random.choice(_RAID_COPY[locale]["modes"])
+    if difficulty in {"hard", "impossible"} and random.random() < 0.55:
+        mode = "phase_shift"
     answer = random.choice(sectors)
 
     if mode == "weakpoint":
@@ -770,8 +1005,63 @@ def _make_raid_challenge(language, difficulty="medium"):
         random.shuffle(cycle)
         phase = random.randint(1, {"easy": 4, "medium": 10, "hard": 16, "impossible": 28}.get(difficulty, 10))
         answer = cycle[(phase - 1) % len(cycle)]
-        displayed_cycle = (cycle * 2)[:phase]
+        displayed_cycle = _repeat_cycle_to_phase(cycle, phase)
         values = {"cycle": " → ".join(displayed_cycle), "phase": phase, "sector": answer}
+    elif mode == "phase_shift":
+        initial = list(sectors)
+        random.shuffle(initial)
+        current = initial.copy()
+        operation_count = 2 if difficulty == "hard" else 4
+        operations = []
+        for _ in range(operation_count):
+            if random.choice(("rotate", "swap")) == "rotate":
+                shift = random.choice((1, 2, 3))
+                current = current[shift:] + current[:shift]
+                if locale == "vi":
+                    description = f"xoay trái {shift} vị trí"
+                elif locale == "ja":
+                    description = f"左へ{shift}位置回転"
+                elif locale == "zh-CN":
+                    description = f"向左轮换{shift}位"
+                elif locale == "hi":
+                    description = f"{shift} स्थान बाईं ओर घुमाएँ"
+                elif locale == "ko":
+                    description = f"왼쪽으로 {shift}칸 회전"
+                else:
+                    description = f"rotate left {shift} position(s)"
+            else:
+                first, second = random.sample(range(4), 2)
+                current[first], current[second] = current[second], current[first]
+                if locale == "vi":
+                    description = f"đổi chỗ vị trí {first + 1} và {second + 1}"
+                elif locale == "ja":
+                    description = f"{first + 1}番目と{second + 1}番目を交換"
+                elif locale == "zh-CN":
+                    description = f"交换第{first + 1}位和第{second + 1}位"
+                elif locale == "hi":
+                    description = f"स्थान {first + 1} और {second + 1} को बदलें"
+                elif locale == "ko":
+                    description = f"{first + 1}번과 {second + 1}번 위치 교환"
+                else:
+                    description = f"swap positions {first + 1} and {second + 1}"
+            operations.append(description)
+        phase = random.randint(5, 16 if difficulty == "hard" else 28)
+        answer = current[(phase - 1) % len(current)]
+        template = _RAID_PHASE_SHIFT_COPY.get(locale, _RAID_PHASE_SHIFT_COPY["en"])
+        values = {
+            "cycle": " → ".join(initial),
+            "operations": "; ".join(operations),
+            "phase": phase,
+        }
+        prompt = template.format(**values)
+        explanation = _RAID_PHASE_SHIFT_EXPLANATION.get(
+            locale, _RAID_PHASE_SHIFT_EXPLANATION["en"],
+        ).format(
+            sector=answer, slot=(phase - 1) % 4 + 1, phase=phase,
+        )
+        options = list(sectors)
+        random.shuffle(options)
+        return prompt, answer, options, explanation
     elif mode == "power":
         target = random.randint(*{"easy": (8, 20), "medium": (35, 90), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (35, 90)))
         if difficulty == "impossible":
@@ -816,7 +1106,41 @@ def _make_raid_challenge(language, difficulty="medium"):
     return prompt, answer, options, explanation
 
 
-def _make_memory_challenge(language, difficulty="medium"):
+_MEMORY_NBACK_COPY = {
+    "en": (
+        "Track this {n}-back signal stream: {sequence}",
+        "How many times does the current symbol exactly match the symbol {n} positions earlier? Ignore nearer repeats.",
+        "There are {count} exact {n}-back matches in the stream.",
+    ),
+    "vi": (
+        "Theo dõi chuỗi tín hiệu {n}-back này: {sequence}",
+        "Có bao nhiêu lần ký hiệu hiện tại trùng khớp chính xác với ký hiệu cách trước {n} vị trí? Bỏ qua các lần lặp gần hơn.",
+        "Chuỗi có {count} lần khớp chính xác theo quy tắc {n}-back.",
+    ),
+    "ja": (
+        "この{n}-back信号列を追跡せよ：{sequence}",
+        "現在の記号がちょうど{n}つ前の記号と一致する回数はいくつ？それより近い位置の繰り返しは無視すること。",
+        "この列には正確な{n}-back一致が{count}回ある。",
+    ),
+    "zh-CN": (
+        "追踪这组{n}-back信号序列：{sequence}",
+        "当前符号与恰好前面第{n}个位置的符号完全相同的情况有几次？忽略距离更近的重复。",
+        "序列中共有{count}次精确的{n}-back匹配。",
+    ),
+    "hi": (
+        "इस {n}-back संकेत क्रम को ट्रैक करें: {sequence}",
+        "वर्तमान चिह्न ठीक {n} स्थान पहले के चिह्न से कितनी बार मेल खाता है? उससे पास की पुनरावृत्तियों को अनदेखा करें।",
+        "इस क्रम में {count} सटीक {n}-back मिलान हैं।",
+    ),
+    "ko": (
+        "이 {n}-back 신호 흐름을 추적하라: {sequence}",
+        "현재 기호가 정확히 {n}칸 앞의 기호와 일치하는 횟수는? 더 가까운 반복은 무시하라.",
+        "이 흐름에는 정확한 {n}-back 일치가 {count}회 있다.",
+    ),
+}
+
+
+def _generate_memory_challenge_raw(language, difficulty="medium"):
     """Generate one of eight memory mechanics with tier-scaled recall load."""
     difficulty = str(difficulty or "medium").lower()
     sequence_lengths = {"easy": (4, 5), "medium": (10, 12), "hard": (14, 17), "impossible": (20, 26)}.get(difficulty, (6, 8))
@@ -922,16 +1246,34 @@ def _make_memory_challenge(language, difficulty="medium"):
                      count=length, sequence="  ".join(sequence))
         option_symbols = symbols
 
-    elif mode == "nback":  # Chrono Echo
-        length = nback_lengths
+    elif mode == "nback":  # Chrono Echo — continuous n-back updating with near-repeat lures
+        n_value = {"easy": 2, "medium": 2, "hard": 3, "impossible": 4}.get(difficulty, 2)
+        length = {"easy": 8, "medium": 12, "hard": 16, "impossible": 20}.get(difficulty, 12)
+        match_count = {"easy": 1, "medium": 2, "hard": 3, "impossible": 4}.get(difficulty, 2)
         symbol_count = {"easy": 4, "medium": 6, "hard": 8, "impossible": 10}.get(difficulty, 6)
         sequence = [random.choice(symbols[:symbol_count]) for _ in range(length)]
-        answer = sequence[-3]
-        reveal = _tr(language, "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
-                     count=length, sequence="  ".join(sequence))
-        question = _tr(language, "Which symbol appeared two beats before the final beat?")
-        explanation = _tr(language, "The two-back symbol was {answer}.", answer=answer)
-        option_mode, option_symbols = "position", symbols
+        match_positions = set(random.sample(range(n_value, length), match_count))
+        for index in range(n_value, length):
+            target = sequence[index - n_value]
+            if index in match_positions:
+                sequence[index] = target
+            else:
+                lure = sequence[index - 1] if index > 0 and sequence[index - 1] != target else None
+                alternatives = [item for item in symbols[:symbol_count] if item != target]
+                sequence[index] = lure if lure is not None and random.random() < 0.5 else random.choice(alternatives)
+        answer = str(sum(
+            sequence[index] == sequence[index - n_value]
+            for index in range(n_value, length)
+        ))
+        locale = normalize_language(language)
+        reveal_template, question_template, explanation_template = _MEMORY_NBACK_COPY.get(
+            locale, _MEMORY_NBACK_COPY["en"],
+        )
+        sequence_text = "  ".join(sequence)
+        reveal = reveal_template.format(n=n_value, sequence=sequence_text)
+        question = question_template.format(n=n_value)
+        explanation = explanation_template.format(n=n_value, count=answer)
+        option_mode, option_symbols = "count", symbols
 
     elif mode == "pattern":  # Pattern Forge
         motif_pool = symbols[:min(len(symbols), max(5, motif_sizes + 1))]
@@ -1333,8 +1675,13 @@ class ActivityAnswerModal(discord.ui.Modal):
     """Exact-answer entry for Impossible mode; no answer choices are exposed."""
 
     def __init__(self, parent):
-        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=900)
+        super().__init__(
+            title=_activity_text(parent.language, "Submit your exact answer"),
+            timeout=900,
+            custom_id=f"astrix:activity:v1:{parent.run_id}",
+        )
         self.parent = parent
+        self.run_id = parent.run_id
         self.answer_input = discord.ui.TextInput(
             placeholder=_activity_text(parent.language, "Type your answer here"),
             required=True, max_length=2000, style=discord.TextStyle.short,
@@ -1345,12 +1692,16 @@ class ActivityAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
-        self.parent.modal_open = False
+        if self.run_id != self.parent.run_id or self.parent.finished:
+            return await interaction.response.send_message(
+                ui_text(self.parent.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
         await defer_interaction(interaction, update_source=True)
-        await self.parent._resolve_answer(interaction, str(self.answer_input.value), modal_submit=True)
-
-    async def on_timeout(self):
-        self.parent.modal_open = False
+        await self.parent._resolve_answer(
+            interaction, str(self.answer_input.value),
+            modal_submit=True, run_id=self.run_id,
+        )
 
     async def on_error(self, interaction, error):
         try:
@@ -1375,7 +1726,8 @@ class ActivityGameView(discord.ui.View):
         self.difficulty, self.phone_mode = str(difficulty), bool(phone_mode)
         self.explanation, self.finished = explanation, False
         self.message = None
-        self.modal_open = False
+        self.run_id = secrets.token_hex(8)
+        self._resolving = False
         self.options = [str(option) for option in options]
         if self.difficulty == "impossible":
             enter = discord.ui.Button(
@@ -1432,33 +1784,40 @@ class ActivityGameView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
-        if self.modal_open:
-            return await interaction.response.send_message(
-                ui_text(self.language, "The answer form is already open."), ephemeral=True
-            )
-        self.modal_open = True
-        try:
-            await interaction.response.send_modal(ActivityAnswerModal(self))
-        except Exception:
-            # Discord can reject a modal if the interaction expired or the
-            # response was already acknowledged. Do not leave the challenge
-            # permanently locked behind a phantom open modal.
-            self.modal_open = False
-            raise
+        # Discord does not notify the bot when a user dismisses a modal.
+        # Every click may therefore open a fresh form without a stale modal flag.
+        await interaction.response.send_modal(ActivityAnswerModal(self))
 
-    async def _resolve_answer(self, interaction, choice, modal_submit=False):
+    async def _resolve_answer(self, interaction, choice, modal_submit=False, run_id=None):
+        # Claim synchronously before the first await so duplicate submissions
+        # cannot both reach the scoring path.
+        if self._resolving:
+            if modal_submit:
+                try:
+                    await interaction.followup.send(
+                        ui_text(self.language, "This action is already being processed."),
+                        ephemeral=True,
+                    )
+                except discord.HTTPException:
+                    pass
+            return
+        self._resolving = True
+        if run_id is not None and run_id != self.run_id:
+            self._resolving = False
+            return
+        if self.finished:
+            self._resolving = False
+            return
         if not await self.cog._interaction_allowed(interaction):
+            self._resolving = False
             return
         if interaction.user.id != self.owner_id:
+            self._resolving = False
             if not modal_submit:
                 return await interaction.response.send_message(
                     ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
                 )
             return
-        if self.finished:
-            return
-        # Claim the answer before the first await so rapid double-clicks cannot
-        # submit two scored results for the same Activity run.
         self.finished = True
         self.stop()
         if not modal_submit:
@@ -1641,8 +2000,14 @@ class RaidAnswerModal(discord.ui.Modal):
     """Exact tactical target entry for Impossible Raid encounters."""
 
     def __init__(self, parent):
-        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=900)
         self.parent = parent
+        self.run_id = parent.run_id
+        self.turn_index = parent.turn_index
+        super().__init__(
+            title=_activity_text(parent.language, "Submit your exact answer"),
+            timeout=900,
+            custom_id=f"astrix:raid:v1:{self.run_id}:{self.turn_index}",
+        )
         self.answer_input = discord.ui.TextInput(
             placeholder=_activity_text(parent.language, "Type your answer here"),
             required=True, max_length=100, style=discord.TextStyle.short,
@@ -1653,12 +2018,20 @@ class RaidAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
-        self.parent.modal_open = False
+        if (
+            self.run_id != self.parent.run_id
+            or self.turn_index != self.parent.turn_index
+            or self.parent.finished
+        ):
+            return await interaction.response.send_message(
+                ui_text(self.parent.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
         await defer_interaction(interaction, update_source=True)
-        await self.parent._resolve_target(interaction, str(self.answer_input.value), modal_submit=True)
-
-    async def on_timeout(self):
-        self.parent.modal_open = False
+        await self.parent._resolve_target(
+            interaction, str(self.answer_input.value), modal_submit=True,
+            expected_turn=self.turn_index, run_id=self.run_id,
+        )
 
     async def on_error(self, interaction, error):
         try:
@@ -1693,7 +2066,7 @@ class RaidBattleView(discord.ui.View):
         self.finished = False
         self._resolving = False
         self.message = None
-        self.modal_open = False
+        self.run_id = secrets.token_hex(8)
         self._build_buttons()
 
     def _build_buttons(self):
@@ -1745,7 +2118,7 @@ class RaidBattleView(discord.ui.View):
         await self.cog.open_hub(interaction)
 
     def _screen(self):
-        prompt, _, _, explanation = self.encounters[self.turn_index]
+        prompt, _, _, _ = self.encounters[self.turn_index]
         turn = self.turn_index + 1
         embed = discord.Embed(
             title=_activity_title(self.language, "raid"),
@@ -1766,7 +2139,7 @@ class RaidBattleView(discord.ui.View):
                 "PRACTICE" if not self.reward_eligible else f"TURN {turn}/3",
                 _activity_label(self.language, "raid"),
                 ui_text(self.language, "Private solo encounter · Only you can see this"),
-                prompt, explanation,
+                prompt, ui_text(self.language, "Private challenge · Only you can see this"),
                 [self.difficulty.upper(), f"TURN {turn}/3",
                  "NO AP" if not self.reward_eligible else f"UP TO {self.reward} AP"],
                 self.phone_mode, self.language,
@@ -1799,20 +2172,32 @@ class RaidBattleView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
-        if self.modal_open:
-            return await interaction.response.send_message(
-                ui_text(self.language, "The answer form is already open."), ephemeral=True
-            )
-        self.modal_open = True
+        # Dismissed Discord modals have no callback; always allow reopening.
         await interaction.response.send_modal(RaidAnswerModal(self))
 
-    async def _resolve_target(self, interaction, choice, modal_submit=False):
+    async def _resolve_target(
+        self, interaction, choice, modal_submit=False, expected_turn=None, run_id=None,
+    ):
+        if (
+            (run_id is not None and run_id != self.run_id)
+            or (expected_turn is not None and expected_turn != self.turn_index)
+            or self.finished
+        ):
+            if modal_submit:
+                try:
+                    await interaction.followup.send(
+                        ui_text(self.language, "This challenge has already ended."),
+                        ephemeral=True,
+                    )
+                except discord.HTTPException:
+                    pass
+            return
         # Claim the turn synchronously before the first await. Discord may
         # deliver duplicate submissions before the updated screen is visible.
         if self._resolving:
             if not modal_submit and not interaction_is_done(interaction):
                 await interaction.response.send_message(
-                    ui_text(self.language, "This turn is already being processed."),
+                    ui_text(self.language, "This action is already being processed."),
                     ephemeral=True,
                 )
             return
@@ -1950,6 +2335,112 @@ class RaidBattleView(discord.ui.View):
                 pass
         await _disable_activity_view_on_timeout(self)
 
+
+# Shared validation boundary for all four Activities. The generators remain
+# intentionally lightweight; every generated payload must pass this contract
+# before it can reach a Discord view or scoring callback.
+_ACTIVITY_DIFFICULTIES = frozenset({"easy", "medium", "hard", "impossible"})
+
+
+def _repeat_cycle_to_phase(cycle, phase):
+    cycle = list(cycle)
+    phase = max(0, int(phase))
+    if not cycle or phase == 0:
+        return []
+    repeats = (phase + len(cycle) - 1) // len(cycle)
+    return (cycle * repeats)[:phase]
+
+
+def _activity_fingerprint(game, difficulty, prompt, answer, options):
+    payload = {
+        "game": str(game),
+        "difficulty": str(difficulty).lower(),
+        "prompt": str(prompt),
+        "answer": _normalize_activity_answer(answer),
+        "options": sorted(_normalize_activity_answer(item) for item in options),
+    }
+    encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _validate_activity_payload(game, payload, difficulty):
+    expected_size = 5 if game == "memory" else 4
+    if not isinstance(payload, (tuple, list)) or len(payload) != expected_size:
+        raise ValueError(f"{game}: invalid generator tuple")
+    if game == "memory":
+        reveal, question, answer, options, explanation = payload
+        prompt = f"{reveal}\n{question}"
+    else:
+        prompt, answer, options, explanation = payload
+    if not all(str(value or "").strip() for value in (prompt, answer, explanation)):
+        raise ValueError(f"{game}: prompt, answer and explanation are required")
+    if not isinstance(options, (tuple, list)):
+        raise ValueError(f"{game}: options must be a sequence")
+    answer_text = str(answer).strip()
+    answer_key = _normalize_activity_answer(answer_text)
+    clean_options = []
+    seen = set()
+    for option in options:
+        value = str(option).strip()
+        key = _normalize_activity_answer(value)
+        if value and key not in seen:
+            seen.add(key)
+            clean_options.append(value)
+    if answer_key not in seen:
+        clean_options.insert(0, answer_text)
+        seen.add(answer_key)
+    if len(clean_options) < 2:
+        raise ValueError(f"{game}: at least two distinct choices are required")
+    if sum(_normalize_activity_answer(item) == answer_key for item in clean_options) != 1:
+        raise ValueError(f"{game}: answer must occur exactly once")
+    # A fixed upper bound protects Discord Select limits and malformed data.
+    if len(clean_options) > 25:
+        clean_options = clean_options[:25]
+        if not any(_normalize_activity_answer(item) == answer_key for item in clean_options):
+            clean_options[-1] = answer_text
+    if game == "memory":
+        return str(reveal), str(question), answer_text, clean_options, str(explanation)
+    return str(prompt), answer_text, clean_options, str(explanation)
+
+
+def _generate_valid_activity(game, generator, language, difficulty):
+    tier = str(difficulty or "medium").lower()
+    if tier not in _ACTIVITY_DIFFICULTIES:
+        tier = "medium"
+    last_error = None
+    for _ in range(8):
+        payload = generator(language, tier)
+        try:
+            return _validate_activity_payload(game, payload, tier)
+        except (TypeError, ValueError) as exc:
+            last_error = exc
+    raise RuntimeError(f"{game} generator failed validation after 8 attempts") from last_error
+
+
+def _make_memory_challenge(language, difficulty="medium"):
+    return _generate_valid_activity(
+        "memory", _generate_memory_challenge_raw, language, difficulty,
+    )
+
+
+def _make_cipher_challenge(language, difficulty=None):
+    return _generate_valid_activity(
+        "cipher", _generate_cipher_challenge_raw, language, difficulty,
+    )
+
+
+def _make_expedition_challenge(language, difficulty="medium"):
+    return _generate_valid_activity(
+        "expedition", _generate_expedition_challenge_raw, language, difficulty,
+    )
+
+
+def _make_raid_challenge(language, difficulty="medium"):
+    return _generate_valid_activity(
+        "raid", _generate_raid_challenge_raw, language, difficulty,
+    )
+
+
 class MemoryReadyView(discord.ui.View):
     def __init__(self, cog, owner_id, language, question, answer, options, explanation,
                  reward_eligible=True, difficulty="medium", reward=30, phone_mode=False):
@@ -2020,7 +2511,7 @@ class MemoryReadyView(discord.ui.View):
                 "memory", self.difficulty.upper(), "ANSWER PHASE",
                 _activity_label(self.language, "memory"),
                 ui_text(self.language, "Private challenge · Only you can see this"),
-                self.question, self.explanation,
+                self.question, ui_text(self.language, "Private challenge · Only you can see this"),
                 [self.difficulty.upper(), "NO AP" if not self.reward_eligible else f"UP TO {REWARDS['memory']} AP"],
                 self.phone_mode, self.language,
             )
@@ -2912,7 +3403,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
             _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
-            prompt, explanation,
+            prompt, ui_text(language, "Private challenge · Only you can see this"),
             [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {reward} AP"], phone_mode, language,
         )
         if visual is not None:
@@ -3229,10 +3720,22 @@ class AstralActivities(commands.Cog):
             samples = sorted(stats["score_samples"])
             score_p50 = samples[len(samples) // 2] if samples else 0
             score_range = f"Score p50 {score_p50} · range {samples[0]}–{samples[-1]}" if samples else "Score distribution: no scored samples"
-            tiers = stats["difficulty_counts"]
-            tier_line = " / ".join(
-                f"{tier.title()} {tiers[tier]}" for tier in ("easy", "medium", "hard", "impossible")
-            )
+            tier_stats = stats["difficulty_stats"]
+            tier_parts = []
+            for tier in ("easy", "medium", "hard", "impossible"):
+                tier_data = tier_stats[tier]
+                tier_starts = tier_data["starts"]
+                tier_completed = tier_data["completed"]
+                tier_win_rate = tier_data["successes"] / tier_completed * 100 if tier_completed else 0.0
+                tier_average_seconds = (
+                    tier_data["duration_ms_total"] / tier_completed / 1000
+                    if tier_completed else 0.0
+                )
+                tier_parts.append(
+                    f"{tier.title()} {tier_completed}/{tier_starts} · "
+                    f"win {tier_win_rate:.0f}% · {tier_average_seconds:.1f}s"
+                )
+            tier_line = " / ".join(tier_parts)
             lines.append(
                 f"**{label}** — {completed}/{starts} completed ({completion_rate:.1f}%) · "
                 f"{scored} scored / {stats['practice_completed']} practice · "
@@ -3240,7 +3743,7 @@ class AstralActivities(commands.Cog):
                 f"{stats['replays']} replays ({replay_rate:.1f}%)\n"
                 f"Avg {average_seconds:.1f}s · Avg score {average_score:.1f} · "
                 f"Avg AP {average_reward:.1f} · Errors {stats['errors']} ({error_rate:.1f}%) · Phone {phone_share:.1f}%\n"
-                f"{score_range}\nDifficulty runs: {tier_line}"
+                f"{score_range}\nDifficulty calibration (completed/started · win rate · avg time): {tier_line}"
             )
         total_rate = totals["completed"] / totals["starts"] * 100 if totals["starts"] else 0.0
         total_avg = totals["duration_ms_total"] / totals["completed"] / 1000 if totals["completed"] else 0.0

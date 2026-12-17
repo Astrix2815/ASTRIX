@@ -137,7 +137,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
         expected = {"easy": 1, "medium": 2, "hard": 3, "impossible": 4}
         for difficulty, count in expected.items():
             def choose(options):
-                if tuple(options) == modes:
+                if "echo_map" in options and set(options).issubset(set(modes) | {"route_plan"}):
                     return "echo_map"
                 return original_choice(options)
 
@@ -159,7 +159,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
         expected_max_gap = {"easy": 12, "medium": 22, "hard": 9, "impossible": 3}
         for difficulty, max_gap in expected_max_gap.items():
             def choose(options):
-                if tuple(options) == modes:
+                if "resonance" in options and set(options).issubset(set(modes) | {"route_plan"}):
                     return "resonance"
                 return original_choice(options)
 
@@ -186,7 +186,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
         }
         for difficulty, (length, pair_count) in expected.items():
             def choose(options):
-                if tuple(options) == modes:
+                if "relic_trace" in options and set(options).issubset(set(modes) | {"route_plan"}):
                     return "relic_trace"
                 return original_choice(options)
 
@@ -226,7 +226,8 @@ class ActivityImpossibleModeTests(unittest.TestCase):
                 return original_choice(options)
 
             with patch.object(activities.random, "choice", side_effect=choose):
-                prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
+                with patch.object(activities.random, "random", return_value=1.0):
+                    prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
             scan = prompt.split("Integrity readings: ", 1)[1].split(". Strike", 1)[0]
             integrity = {}
             for item in scan.split(" | "):
@@ -248,8 +249,9 @@ class ActivityImpossibleModeTests(unittest.TestCase):
                 return original_choice(options)
 
             with patch.object(activities.random, "choice", side_effect=choose):
-                with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
-                    prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
+                with patch.object(activities.random, "random", return_value=1.0):
+                    with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
+                        prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
             target = int(re.search(r"exactly (\d+) units", prompt).group(1))
             scan = prompt.split("Sector capacities: ", 1)[1].split(". Which sector", 1)[0]
             readings = [int(item.split(": ", 1)[1]) for item in scan.split(" | ")]
@@ -293,7 +295,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
         for mode, tier_counts in expected.items():
             for difficulty, count in tier_counts.items():
                 def choose(options):
-                    if tuple(options) == modes:
+                    if mode in options and set(options).issubset(set(modes) | {"affine", "modular", "vigenere"}):
                         return mode
                     return original_choice(options)
 
@@ -327,7 +329,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
         for mode, tier_values in expected.items():
             for difficulty, expected_value in tier_values.items():
                 def choose(options):
-                    if tuple(options) == modes:
+                    if mode in options and set(options).issubset(set(modes) | {"affine", "modular", "vigenere"}):
                         return mode
                     return original_choice(options)
 
@@ -362,8 +364,9 @@ class ActivityImpossibleModeTests(unittest.TestCase):
                 return original_choice(options)
 
             with patch.object(activities.random, "choice", side_effect=choose_shield):
-                with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
-                    prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
+                with patch.object(activities.random, "random", return_value=1.0):
+                    with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
+                        prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
             phase = int(re.search(r"phase (\d+)", prompt).group(1))
             self.assertEqual(phase, expected_phase[difficulty])
             self.assertIn(answer, options)
@@ -379,7 +382,8 @@ class ActivityImpossibleModeTests(unittest.TestCase):
                 return original_choice(options)
 
             with patch.object(activities.random, "choice", side_effect=choose_intercept):
-                prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
+                with patch.object(activities.random, "random", return_value=1.0):
+                    prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
             self.assertIn(expected_markers[difficulty], marker_pool_sizes)
             self.assertIn(answer, options)
 
