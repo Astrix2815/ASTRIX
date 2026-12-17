@@ -1102,6 +1102,14 @@ class ArcadeSessionView(discord.ui.View):
             f"**{tier.title()}**\n{build_text(self.language, result['text'])}",
             ephemeral=True,
         )
+        if len(self.session.hint_usage.get(current, [])) >= 3:
+            self._build_controls()
+            source_message = getattr(interaction, "message", None)
+            if source_message is not None:
+                try:
+                    await source_message.edit(view=self)
+                except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                    pass
 
     async def _show_rules(self, interaction: discord.Interaction):
         if not await self._authorized(interaction):
