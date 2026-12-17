@@ -316,12 +316,12 @@ class MuseumViewFilteringTests(unittest.TestCase):
     phone_buttons = {
         item.label: item
         for item in phone.children
-        if isinstance(item, __import__("discord").ui.Button)
+        if isinstance(item, discord.ui.Button)
     }
     self.assertIn("Upgrade Museum", phone_buttons)
     self.assertIn("Upgrade Excavation", phone_buttons)
-    self.assertEqual(phone_buttons["Museum Upgrade"].row, 0)
-    self.assertEqual(phone_buttons["Excavation Upgrade"].row, 1)
+    self.assertEqual(phone_buttons["Upgrade Museum"].row, 0)
+    self.assertEqual(phone_buttons["Upgrade Excavation"].row, 1)
     self.assertEqual(phone_buttons["Refresh"].row, 2)
     self.assertEqual(phone_buttons["Close"].row, 2)
     phone_embed = phone.build_embed()
