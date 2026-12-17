@@ -101,7 +101,7 @@ def record_activity_event(
     elif event == "replay":
         stats["replays"] = int(stats.get("replays", 0)) + 1
     elif event == "completed":
-        eligible = bool(session.get("reward_eligible", reward_eligible))
+        eligible = bool(reward_eligible or session.get("reward_eligible", False))
         sessions.pop(game, None)
         stats["completed"] = int(stats.get("completed", 0)) + 1
         stats["scored_completed" if eligible else "practice_completed"] = int(
