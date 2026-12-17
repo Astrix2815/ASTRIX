@@ -88,7 +88,9 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 encounter.validate()
                 self.assertEqual(encounter.mechanic, "layered_vigenere_caesar")
                 self.assertEqual(len(encounter.metadata["key"]), encounter.metadata["key_length"])
-                self.assertGreaterEqual(len(encounter.metadata["key"]), 3 + tuple(DIFFICULTY_ENCOUNTERS).index(tier))
+                rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
+                self.assertGreaterEqual(len(encounter.metadata["key"]), 3 + rank)
+                self.assertGreaterEqual(sum(char.isalpha() for char in encounter.answer), 10 + rank)
                 self.assertEqual(
                     decrypt_cipher_signal(
                         encounter.metadata["ciphertext"],
