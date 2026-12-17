@@ -10242,6 +10242,8 @@ for _locale, _message in _SINGLE_FLIGHT_COPY.items():
 
 _ACTIVITY_STATUS_COPY = {
     "vi": {
+        "Choose a tactical action first.": "Chọn một hành động chiến thuật trước.",
+
         "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.": "Dựng lại thứ tự sự kiện từ các ràng buộc thời gian đã xác thực, rồi tìm bản ghi mâu thuẫn duy nhất.",
         "Recover the repeating key, reverse the Vigenere layer, undo the Caesar shift, and verify the checksum.": "Tìm khóa lặp, giải ngược lớp Vigenère, đảo dịch chuyển Caesar và xác minh mã kiểm tra.",
         "Audit crystal loads, isolate the overloaded link, connect every stable link, and align the misdirected node.": "Kiểm tra tải tinh thể, cô lập liên kết quá tải, nối mọi liên kết an toàn và căn chỉnh nút bị lệch.",
@@ -10292,6 +10294,8 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "Thử thách này đã kết thúc.",
     },
     "ja": {
+        "Choose a tactical action first.": "先に戦術行動を選択してください。",
+
         "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.": "検証済みの時間制約から出来事の順序を再構築し、唯一矛盾する記録を特定します。",
         "Recover the repeating key, reverse the Vigenere layer, undo the Caesar shift, and verify the checksum.": "反復キーを解読し、ヴィジュネル層を逆変換してシーザーシフトを戻し、チェックサムを検証します。",
         "Audit crystal loads, isolate the overloaded link, connect every stable link, and align the misdirected node.": "結晶の負荷を調査し、過負荷リンクを隔離し、安全なリンクを接続して、ずれたノードを整列させます。",
@@ -10342,6 +10346,8 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "このチャレンジは終了しました。",
     },
     "zh-CN": {
+        "Choose a tactical action first.": "请先选择一个战术行动。",
+
         "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.": "根据已验证的时间约束重建事件顺序，并找出唯一矛盾的记录。",
         "Recover the repeating key, reverse the Vigenere layer, undo the Caesar shift, and verify the checksum.": "找出循环密钥，逆向还原维吉尼亚层，撤销凯撒位移，并验证校验码。",
         "Audit crystal loads, isolate the overloaded link, connect every stable link, and align the misdirected node.": "检查晶体负载，隔离过载连接，连接所有稳定链路，并校准偏移节点。",
@@ -10392,6 +10398,8 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "此挑战已结束。",
     },
     "hi": {
+        "Choose a tactical action first.": "पहले एक सामरिक कार्रवाई चुनें।",
+
         "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.": "सत्यापित समय संबंधों से घटनाओं का क्रम पुनर्निर्मित करें और एकमात्र विरोधाभासी रिकॉर्ड पहचानें।",
         "Recover the repeating key, reverse the Vigenere layer, undo the Caesar shift, and verify the checksum.": "दोहराई जाने वाली कुंजी खोजें, Vigenere परत को उलटें, Caesar शिफ्ट हटाएँ और चेकसम सत्यापित करें।",
         "Audit crystal loads, isolate the overloaded link, connect every stable link, and align the misdirected node.": "क्रिस्टल लोड जाँचें, ओवरलोड लिंक अलग करें, सभी सुरक्षित लिंक जोड़ें और गलत दिशा वाले नोड को संरेखित करें।",
@@ -10442,6 +10450,8 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
     },
     "ko": {
+        "Choose a tactical action first.": "먼저 전술 행동을 선택하세요。",
+
         "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.": "검증된 시간 제약으로 사건 순서를 재구성하고 유일하게 모순되는 기록을 찾으세요.",
         "Recover the repeating key, reverse the Vigenere layer, undo the Caesar shift, and verify the checksum.": "반복 키를 찾아 비제네르 계층을 역변환하고 카이사르 이동을 되돌린 뒤 체크섬을 확인하세요.",
         "Audit crystal loads, isolate the overloaded link, connect every stable link, and align the misdirected node.": "수정 부하를 점검하고 과부하 연결을 격리한 뒤 안전한 연결을 모두 잇고 어긋난 노드를 정렬하세요.",
