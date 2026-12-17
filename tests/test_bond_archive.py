@@ -9,6 +9,24 @@ def _slug(value):
 
 
 class BondArchiveDataTests(unittest.TestCase):
+    def test_bond_archive_pagination_arrows_are_icon_only(self):
+        from museum.cog import BondArchiveView
+
+        for phone_mode in (False, True):
+            with self.subTest(phone_mode=phone_mode):
+                view = BondArchiveView(
+                    user_id=123,
+                    entries=[],
+                    query="",
+                    game_meta={},
+                    language="en",
+                    phone_mode=phone_mode,
+                )
+                self.assertIsNone(view.previous_button.label)
+                self.assertIsNone(view.next_button.label)
+                self.assertTrue(view.previous_button._astrix_icon_only)
+                self.assertTrue(view.next_button._astrix_icon_only)
+
     def test_every_bond_member_resolves_in_its_declared_game(self):
         roster_slugs = {
             game: {_slug(name) for name in names}
