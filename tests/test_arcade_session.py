@@ -398,6 +398,18 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertLessEqual(max(row_counts.values()), 5)
         self.assertLessEqual(len(view.children), 40)
 
+    def test_pc_raid_target_is_only_available_during_guard(self):
+        session = build_session("raid", "expert", "raid-pc-target-context")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "raid", session, reward=20,
+            reward_eligible=True, phone_mode=False,
+        )
+        for turn, intent in enumerate(session.current.metadata["intents"]):
+            view.raid_turn = turn
+            view._build_controls()
+            labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+            self.assertEqual("Target" in labels, intent == "GUARD")
+
     def test_phone_cipher_uses_the_compact_modal_flow(self):
         session = build_session("cipher", "expert", "cipher-phone-ui")
         view = ArcadeSessionView(
