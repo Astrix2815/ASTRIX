@@ -1453,6 +1453,7 @@ class ActivityResultView(discord.ui.View):
         self.key, self.difficulty = key, difficulty
         self.phone_mode = bool(phone_mode)
         self.message = None
+        self.transitioning = False
         again = discord.ui.Button(
             label=ui_text(language, "Practice Again"),
             style=discord.ButtonStyle.primary, row=0,
@@ -1475,6 +1476,11 @@ class ActivityResultView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
+        self.transitioning = True
         await _defer_component(interaction, update_source=True)
         if hasattr(self.cog, "record_activity_replay"):
             await self.cog.record_activity_replay(self.owner_id, self.key, self.difficulty, self.phone_mode)
@@ -1488,6 +1494,12 @@ class ActivityResultView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."), ephemeral=True
+            )
+        self.transitioning = True
+        self.stop()
         await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
