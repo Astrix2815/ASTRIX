@@ -39,7 +39,9 @@ def _game_stats(telemetry, game):
         games[game] = stats
     stats.setdefault("score_samples", [])
     if not isinstance(stats.get("difficulty_counts"), dict):
-        stats["difficulty_counts"] = {"easy": 0, "medium": 0, "hard": 0, "impossible": 0}
+        stats["difficulty_counts"] = {}
+    for tier in ("easy", "medium", "hard", "impossible"):
+        stats["difficulty_counts"].setdefault(tier, 0)
     return stats
 
 
@@ -67,7 +69,9 @@ def record_activity_event(
     timestamp = float(time.time() if now is None else now)
     session = sessions.get(game) if isinstance(sessions.get(game), dict) else {}
     mode = bool(session.get("phone_mode", phone_mode))
-    tier = str(session.get("difficulty") or difficulty or "medium")
+    tier = str(session.get("difficulty") or difficulty or "medium").lower()
+    if tier not in {"easy", "medium", "hard", "impossible"}:
+        tier = "medium"
     duration_ms = max(0, int((timestamp - float(session.get("started_at", timestamp))) * 1000))
 
     if event == "started":
