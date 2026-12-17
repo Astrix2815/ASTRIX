@@ -30,7 +30,8 @@ def _game_stats(telemetry, game):
     stats = games.get(game)
     if not isinstance(stats, dict):
         stats = {
-            "starts": 0, "completed": 0, "scored_completed": 0, "practice_completed": 0,\n            "abandoned": 0, "timeouts": 0, "replays": 0,
+            "starts": 0, "completed": 0, "scored_completed": 0, "practice_completed": 0,
+            "abandoned": 0, "timeouts": 0, "replays": 0,
             "successes": 0, "errors": 0, "score_total": 0, "reward_total": 0,
             "duration_ms_total": 0, "abandoned_duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
             "phone_completed": 0, "pc_completed": 0, "score_samples": [],
@@ -132,7 +133,8 @@ def telemetry_summary(players):
     """Aggregate per-player counters for an owner-only operations view."""
     summary = {
         game: {
-            "starts": 0, "completed": 0, "scored_completed": 0, "practice_completed": 0,\n            "abandoned": 0, "timeouts": 0, "replays": 0,
+            "starts": 0, "completed": 0, "scored_completed": 0, "practice_completed": 0,
+            "abandoned": 0, "timeouts": 0, "replays": 0,
             "successes": 0, "errors": 0, "score_total": 0, "reward_total": 0,
             "duration_ms_total": 0, "abandoned_duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
             "phone_completed": 0, "pc_completed": 0,
