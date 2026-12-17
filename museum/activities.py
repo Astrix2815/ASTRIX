@@ -1631,13 +1631,6 @@ class ActivitiesHub(discord.ui.View):
                     ui_text(self.language, "This activity menu belongs to another player."),
                     ephemeral=True,
                 )
-            if self.transitioning:
-                return await interaction.response.send_message(
-                    ui_text(self.language, "This action is already being processed."),
-                    ephemeral=True,
-                )
-            self.transitioning = True
-            self.stop()
             await self.cog.open_intro(interaction, key)
         return callback
 
@@ -1998,7 +1991,7 @@ class ActivityGameView(discord.ui.View):
         visual = None
         if hasattr(self.cog, "_activity_file"):
             visual = await self.cog._activity_file_async(
-                f"results_{self.key}", self.difficulty.upper(),
+                "results", self.difficulty.upper(),
                 "PRACTICE COMPLETE" if not self.reward_eligible else "RESULT",
                 ui_text(self.language, "Challenge Cleared" if correct else "Challenge Complete"),
                 ui_text(self.language, "Private challenge · Only you can see this"),
