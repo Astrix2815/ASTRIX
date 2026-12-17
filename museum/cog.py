@@ -5178,6 +5178,7 @@ class MuseumGame(commands.Cog):
           current_zone = get_iana_timezone(current_zone).key
 
       async def save_personal_timezone(interaction, selected_zone):
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         async with self._global_lock():
           async with self._user_lock(ctx.author.id):
             latest = await asyncio.to_thread(self._load_saves)
@@ -5194,7 +5195,7 @@ class MuseumGame(commands.Cog):
               language,
               "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.",
           )
-        await interaction.response.send_message(message, ephemeral=True)
+        await interaction.followup.send(message, ephemeral=True)
 
       language = normalize_language(player.get("language"))
       view = TimezoneSelectView(

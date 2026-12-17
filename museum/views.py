@@ -8377,6 +8377,7 @@ class MuseumHubView(AstrixView):
             "Only the curator who opened this menu can change their language.",
             ephemeral=True,
         )
+      await defer_interaction(interaction, ephemeral=True, thinking=True)
       data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       language_view = LanguageSettingsView(

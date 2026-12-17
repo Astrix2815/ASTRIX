@@ -56,15 +56,19 @@ class AnswerFeedbackView(AstrixView):
         try:
             if not self.response_id:
                 return await interaction.response.send_message(ui_text(self.language, "This feedback control is no longer available."), ephemeral=True)
+            await defer_interaction(interaction, ephemeral=True, thinking=True)
             ok = await asyncio.to_thread(self.store.vote, self.guild_id, self.response_id, value)
             if not ok:
-                return await interaction.response.send_message(ui_text(self.language, "Feedback storage is unavailable or this answer has expired."), ephemeral=True)
+                return await interaction.followup.send(
+                    ui_text(self.language, "Feedback storage is unavailable or this answer has expired."),
+                    ephemeral=True,
+                )
             labels = {
                 "helpful": "Thanks — marked helpful.",
                 "incorrect": "Thanks — flagged for Owner review.",
                 "incomplete": "Thanks — marked as incomplete for review.",
             }
-            await interaction.response.send_message(ui_text(self.language, labels[value]), ephemeral=True)
+            await interaction.followup.send(ui_text(self.language, labels[value]), ephemeral=True)
         finally:
             self._voting_users.discard(user_key)
 
