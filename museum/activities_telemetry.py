@@ -11,6 +11,13 @@ import time
 EVENT_LIMIT = 100
 SCORE_SAMPLE_LIMIT = 50
 VALID_GAMES = {"memory", "cipher", "expedition", "raid"}
+DIFFICULTY_TIERS = ("easy", "medium", "hard", "impossible")
+_TIER_COUNTERS = (
+    "starts", "completed", "successes", "scored_completed",
+    "practice_completed", "abandoned", "timeouts", "replays", "errors",
+    "score_total", "reward_total", "duration_ms_total",
+    "abandoned_duration_ms_total",
+)
 
 
 def _telemetry(player):
@@ -23,6 +30,10 @@ def _telemetry(player):
     if not isinstance(value.get("events"), list):
         value["events"] = []
     return value
+
+
+def _new_tier_stats():
+    return {key: 0 for key in _TIER_COUNTERS}
 
 
 def _game_stats(telemetry, game):
@@ -40,8 +51,17 @@ def _game_stats(telemetry, game):
     stats.setdefault("score_samples", [])
     if not isinstance(stats.get("difficulty_counts"), dict):
         stats["difficulty_counts"] = {}
-    for tier in ("easy", "medium", "hard", "impossible"):
+    for tier in DIFFICULTY_TIERS:
         stats["difficulty_counts"].setdefault(tier, 0)
+    if not isinstance(stats.get("difficulty_stats"), dict):
+        stats["difficulty_stats"] = {}
+    for tier in DIFFICULTY_TIERS:
+        existing = stats["difficulty_stats"].get(tier)
+        if not isinstance(existing, dict):
+            existing = _new_tier_stats()
+            stats["difficulty_stats"][tier] = existing
+        for counter in _TIER_COUNTERS:
+            existing.setdefault(counter, 0)
     return stats
 
 
@@ -73,19 +93,21 @@ def record_activity_event(
     session = sessions.get(game) if isinstance(sessions.get(game), dict) else {}
     mode = bool(session.get("phone_mode", phone_mode))
     tier = str(session.get("difficulty") or difficulty or "medium").lower()
-    if tier not in {"easy", "medium", "hard", "impossible"}:
+    if tier not in DIFFICULTY_TIERS:
         tier = "medium"
     try:
         started_at = float(session.get("started_at", timestamp))
     except (TypeError, ValueError, OverflowError):
         started_at = timestamp
     duration_ms = max(0, int((timestamp - started_at) * 1000))
+    tier_stats = stats["difficulty_stats"][tier]
 
     if event == "started":
         mode = bool(phone_mode)
         tier = str(difficulty or "medium").lower()
-        if tier not in {"easy", "medium", "hard", "impossible"}:
+        if tier not in DIFFICULTY_TIERS:
             tier = "medium"
+        tier_stats = stats["difficulty_stats"][tier]
         sessions[game] = {
             "started_at": timestamp,
             "difficulty": tier,
@@ -94,12 +116,13 @@ def record_activity_event(
         }
         stats["starts"] = int(stats.get("starts", 0)) + 1
         stats["difficulty_counts"][tier] = int(stats["difficulty_counts"].get(tier, 0)) + 1
-        session = sessions[game]
+        tier_stats["starts"] += 1
         stats["phone_starts" if phone_mode else "pc_starts"] = int(
             stats.get("phone_starts" if phone_mode else "pc_starts", 0)
         ) + 1
     elif event == "replay":
         stats["replays"] = int(stats.get("replays", 0)) + 1
+        tier_stats["replays"] += 1
     elif event == "completed":
         eligible = bool(reward_eligible or session.get("reward_eligible", False))
         sessions.pop(game, None)
@@ -108,10 +131,18 @@ def record_activity_event(
             stats.get("scored_completed" if eligible else "practice_completed", 0)
         ) + 1
         stats["successes"] = int(stats.get("successes", 0)) + int(bool(success))
+        tier_stats["completed"] += 1
+        tier_stats["successes"] += int(bool(success))
+        tier_stats["scored_completed" if eligible else "practice_completed"] += 1
         if eligible:
-            stats["score_total"] = int(stats.get("score_total", 0)) + max(0, int(score or 0))
-            stats["reward_total"] = int(stats.get("reward_total", 0)) + max(0, int(reward or 0))
+            awarded_score = max(0, int(score or 0))
+            awarded_reward = max(0, int(reward or 0))
+            stats["score_total"] = int(stats.get("score_total", 0)) + awarded_score
+            stats["reward_total"] = int(stats.get("reward_total", 0)) + awarded_reward
+            tier_stats["score_total"] += awarded_score
+            tier_stats["reward_total"] += awarded_reward
         stats["duration_ms_total"] = int(stats.get("duration_ms_total", 0)) + duration_ms
+        tier_stats["duration_ms_total"] += duration_ms
         stats["phone_completed" if mode else "pc_completed"] = int(
             stats.get("phone_completed" if mode else "pc_completed", 0)
         ) + 1
@@ -124,17 +155,23 @@ def record_activity_event(
             return 0
         sessions.pop(game, None)
         stats["abandoned"] = int(stats.get("abandoned", 0)) + 1
+        tier_stats["abandoned"] += 1
+        stats["abandoned_duration_ms_total"] = int(stats.get("abandoned_duration_ms_total", 0)) + duration_ms
+        tier_stats["abandoned_duration_ms_total"] += duration_ms
         if event == "timeout":
             stats["timeouts"] = int(stats.get("timeouts", 0)) + 1
-        stats["abandoned_duration_ms_total"] = int(stats.get("abandoned_duration_ms_total", 0)) + duration_ms
+            tier_stats["timeouts"] += 1
     elif event == "error":
         stats["errors"] = int(stats.get("errors", 0)) + 1
+        tier_stats["errors"] += 1
         if game in sessions:
             sessions.pop(game, None)
             stats["abandoned"] = int(stats.get("abandoned", 0)) + 1
+            tier_stats["abandoned"] += 1
             stats["abandoned_duration_ms_total"] = int(
                 stats.get("abandoned_duration_ms_total", 0)
             ) + duration_ms
+            tier_stats["abandoned_duration_ms_total"] += duration_ms
 
     _append_event(telemetry, {
         "event": event,
@@ -160,7 +197,8 @@ def telemetry_summary(players):
             "successes": 0, "errors": 0, "score_total": 0, "reward_total": 0,
             "duration_ms_total": 0, "abandoned_duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
             "phone_completed": 0, "pc_completed": 0,
-            "difficulty_counts": {"easy": 0, "medium": 0, "hard": 0, "impossible": 0},
+            "difficulty_counts": {tier: 0 for tier in DIFFICULTY_TIERS},
+            "difficulty_stats": {tier: _new_tier_stats() for tier in DIFFICULTY_TIERS},
             "score_samples": [],
         }
         for game in VALID_GAMES
@@ -179,8 +217,16 @@ def telemetry_summary(players):
             for key in summary[game]:
                 if key == "difficulty_counts":
                     counts = source.get(key) if isinstance(source.get(key), dict) else {}
-                    for tier in summary[game][key]:
+                    for tier in DIFFICULTY_TIERS:
                         summary[game][key][tier] += max(0, int(counts.get(tier, 0) or 0))
+                elif key == "difficulty_stats":
+                    tier_data = source.get(key) if isinstance(source.get(key), dict) else {}
+                    for tier in DIFFICULTY_TIERS:
+                        source_tier = tier_data.get(tier) if isinstance(tier_data.get(tier), dict) else {}
+                        for counter in _TIER_COUNTERS:
+                            summary[game][key][tier][counter] += max(
+                                0, int(source_tier.get(counter, 0) or 0)
+                            )
                 elif key == "score_samples":
                     samples = source.get(key) if isinstance(source.get(key), list) else []
                     summary[game][key].extend(
