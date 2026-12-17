@@ -53,6 +53,20 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("release_view_interaction(self)", curate)
 
 
+    def test_team_auto_equip_toggle_is_single_flight(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        wrapper = source.split("async def _on_auto_equip_toggle(interaction", 1)[1].split(
+            "auto_equip_btn.callback = _on_auto_equip_toggle", 1
+        )[0]
+        implementation = source.split("async def _on_auto_equip_toggle_impl", 1)[1].split(
+            "async def _on_auto_equip_toggle(interaction", 1
+        )[0]
+        self.assertIn("claim_view_interaction(self)", wrapper)
+        self.assertIn("release_view_interaction(self)", wrapper)
+        self.assertIn("finally:", wrapper)
+        self.assertIn("async with _player_lock(self.cog, self.uid)", implementation)
+
+
     def test_activities_layout_toggle_is_single_flight(self):
         source = (ROOT / "museum" / "activities.py").read_text(encoding="utf-8")
         hub = source.split("class ActivitiesHub", 1)[1].split(
