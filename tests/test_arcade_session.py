@@ -75,10 +75,28 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )
         session = ArcadeSession("paradox", "expert", "reasoning-required", encounters)
         self.assertFalse(session.submit(f"{first} precedes {second}", require_explanation=True)["correct"])
+        intermediate = encounter.metadata["required_intermediate_events"][0]
         self.assertTrue(session.submit(
-            f"{first} precedes {second} because the verified chain places the second event earlier",
+            f"{first} precedes {second} because {intermediate} is between them in the verified chain",
             require_explanation=True,
         )["correct"])
+
+    def test_higher_tier_fracture_requires_load_and_limit_evidence(self):
+        encounter = generate_fracture_encounter("fracture-evidence", 0, "expert")
+        letter = chr(65 + encounter.metadata["overloaded_index"])
+        load = encounter.metadata["loads"][encounter.metadata["overloaded_index"]]
+        limit = encounter.metadata["capacity"]
+        encounters = (
+            encounter,
+            *(generate_fracture_encounter("fracture-evidence", index, "expert")
+              for index in range(1, 5)),
+        )
+        session = ArcadeSession("fracture", "expert", "fracture-evidence", encounters)
+        result = session.submit(
+            f"LINK {letter} IS OVERLOADED because load {load} exceeds limit {limit}",
+            require_explanation=True,
+        )
+        self.assertTrue(result["correct"])
 
 
 class ArcadeLocalizationTests(unittest.TestCase):
