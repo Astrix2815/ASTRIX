@@ -552,12 +552,13 @@ class PulseSelect(discord.ui.Select):
     async def callback(self, interaction: discord.Interaction):
         if interaction.guild is None:
             return await interaction.response.send_message(ui_text(self.language, "Use this survey inside its server."), ephemeral=True)
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         try:
             await asyncio.to_thread(self.store.cast_pulse_vote, interaction.guild.id,
                                     self.pulse_id, interaction.user.id, int(self.values[0]))
         except (ReportUnavailable, ValueError) as exc:
-            return await interaction.response.send_message(ui_text(self.language, str(exc)), ephemeral=True)
-        await interaction.response.send_message(
+            return await interaction.followup.send(ui_text(self.language, str(exc)), ephemeral=True)
+        await interaction.followup.send(
             ui_text(self.language, "Thanks — your response was recorded privately. You can change your choice while the survey is open."),
             ephemeral=True,
         )
