@@ -1357,10 +1357,12 @@ class ActivityGameView(discord.ui.View):
             return
         if self.finished:
             return
-        if not modal_submit:
-            await _defer_component(interaction, update_source=True)
+        # Claim the answer synchronously before yielding; rapid double-clicks
+        # must never award or persist the same run twice.
         self.finished = True
         self.stop()
+        if not modal_submit:
+            await _defer_component(interaction, update_source=True)
         for item in self.children:
             item.disabled = True
         correct = _normalize_activity_answer(choice) == _normalize_activity_answer(self.answer)
@@ -1818,9 +1820,11 @@ class MemoryReadyView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
-        await _defer_component(interaction, update_source=True)
+        # Claim the reveal transition before the first await so duplicate
+        # clicks cannot create multiple answer screens for one memory run.
         self.finished = True
         self.stop()
+        await _defer_component(interaction, update_source=True)
         embed = discord.Embed(
             title=ui_text(self.language, LABELS["memory"]),
             description=self.question,
