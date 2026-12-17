@@ -90,6 +90,33 @@ class SlowCallbackAcknowledgementTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(events[2][0], "followup")
         self.assertTrue(events[2][2]["ephemeral"])
 
+    def test_timezone_save_defers_before_loading_and_saving_player_data(self):
+        source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        callback = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "save_personal_timezone"
+        )
+        calls = [node for node in ast.walk(callback) if isinstance(node, ast.Call)]
+        defer = next(node for node in calls if ast.unparse(node.func) == "defer_interaction")
+        load = next(node for node in calls if ast.unparse(node.func) == "asyncio.to_thread")
+        self.assertLess(defer.lineno, load.lineno)
+        self.assertIn("interaction.followup.send", ast.unparse(callback))
+
+    def test_museum_language_settings_defers_before_save_lookup(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        callback = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "_open_language_settings"
+        )
+        calls = [node for node in ast.walk(callback) if isinstance(node, ast.Call)]
+        defer = next(node for node in calls if ast.unparse(node.func) == "defer_interaction")
+        load = next(node for node in calls if ast.unparse(node.func) == "asyncio.to_thread")
+        self.assertLess(defer.lineno, load.lineno)
+
     def test_owner_reload_button_defers_before_loading_extension(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
