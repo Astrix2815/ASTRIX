@@ -220,6 +220,25 @@ _CIPHER_FIRST_LINE_COPY = {
     "ko": "첫 번째 줄에는 정확히 해독한 보관 문구만 입력하세요.",
 }
 
+
+_ARENA_COPY = {
+ "vi": {
+  "a collapsing observatory":"đài quan sát đang sụp đổ","the drowned archive":"kho lưu trữ chìm dưới nước","a fractured moon":"mặt trăng rạn vỡ","the inverted citadel":"thành trì đảo ngược","a silent orbital foundry":"xưởng quỹ đạo tĩnh lặng","the eclipse chamber":"buồng nhật thực","a gravity-warped library":"thư viện bị bẻ cong trọng lực","the prism cathedral":"thánh đường lăng kính","a derelict starship":"phi thuyền bỏ hoang","the event-horizon bridge":"cây cầu chân trời sự kiện","a frozen reactor vault":"hầm lò phản ứng đóng băng","the nebula forge":"lò rèn tinh vân","the shattered ringworld":"thế giới vòng nhẫn tan vỡ","a mirror dimension":"chiều không gian phản chiếu","the chronal prison":"nhà ngục thời gian","the last beacon station":"trạm đèn hiệu cuối cùng","a submerged engine hall":"đại sảnh động cơ ngập nước","the void garden":"khu vườn hư không","the broken constellation":"chòm sao tan vỡ","the singularity platform":"nền tảng điểm kỳ dị",
+ },
+ "ja": {
+  "a collapsing observatory":"崩壊しつつある天文台","the drowned archive":"水没したアーカイブ","a fractured moon":"砕けた月","the inverted citadel":"反転した城塞","a silent orbital foundry":"静寂の軌道工場","the eclipse chamber":"蝕の間","a gravity-warped library":"重力が歪んだ図書館","the prism cathedral":"プリズム大聖堂","a derelict starship":"放棄された宇宙船","the event-horizon bridge":"事象の地平線の橋","a frozen reactor vault":"凍結した炉心保管庫","the nebula forge":"星雲の鍛冶場","the shattered ringworld":"砕けたリングワールド","a mirror dimension":"鏡像次元","the chronal prison":"時間牢獄","the last beacon station":"最後のビーコン基地","a submerged engine hall":"水没した機関ホール","the void garden":"虚無の庭","the broken constellation":"壊れた星座","the singularity platform":"特異点プラットフォーム",
+ },
+ "zh-CN": {
+  "a collapsing observatory":"正在坍塌的天文台","the drowned archive":"被淹没的档案馆","a fractured moon":"破碎的月球","the inverted citadel":"倒置堡垒","a silent orbital foundry":"寂静的轨道铸造厂","the eclipse chamber":"日蚀密室","a gravity-warped library":"重力扭曲的图书馆","the prism cathedral":"棱镜大教堂","a derelict starship":"废弃星舰","the event-horizon bridge":"事件视界之桥","a frozen reactor vault":"冻结的反应堆仓库","the nebula forge":"星云锻造场","the shattered ringworld":"破碎的环世界","a mirror dimension":"镜像维度","the chronal prison":"时间牢笼","the last beacon station":"最后的信标站","a submerged engine hall":"被淹没的引擎大厅","the void garden":"虚空花园","the broken constellation":"破碎的星座","the singularity platform":"奇点平台",
+ },
+ "hi": {
+  "a collapsing observatory":"ढहती वेधशाला","the drowned archive":"डूबा हुआ अभिलेखागार","a fractured moon":"खंडित चंद्रमा","the inverted citadel":"उलटा दुर्ग","a silent orbital foundry":"मौन कक्षीय कारखाना","the eclipse chamber":"ग्रहण कक्ष","a gravity-warped library":"गुरुत्वाकर्षण से विकृत पुस्तकालय","the prism cathedral":"प्रिज़्म गिरजाघर","a derelict starship":"परित्यक्त अंतरिक्षयान","the event-horizon bridge":"इवेंट होराइज़न पुल","a frozen reactor vault":"जमा हुआ रिएक्टर कक्ष","the nebula forge":"नीहारिका भट्ठी","the shattered ringworld":"टूटी हुई वलय-दुनिया","a mirror dimension":"दर्पण आयाम","the chronal prison":"कालिक कारागार","the last beacon station":"अंतिम संकेत-चौकी","a submerged engine hall":"जलमग्न इंजन कक्ष","the void garden":"शून्य उद्यान","the broken constellation":"टूटा तारामंडल","the singularity platform":"विलक्षणता मंच",
+ },
+ "ko": {
+  "a collapsing observatory":"붕괴하는 천문대","the drowned archive":"침수된 기록 보관소","a fractured moon":"균열 난 달","the inverted citadel":"뒤집힌 성채","a silent orbital foundry":"고요한 궤도 주조소","the eclipse chamber":"식의 방","a gravity-warped library":"중력이 뒤틀린 도서관","the prism cathedral":"프리즘 대성당","a derelict starship":"버려진 우주선","the event-horizon bridge":"사건의 지평선 다리","a frozen reactor vault":"얼어붙은 원자로 금고","the nebula forge":"성운 대장간","the shattered ringworld":"부서진 링월드","a mirror dimension":"거울 차원","the chronal prison":"시간 감옥","the last beacon station":"마지막 신호소","a submerged engine hall":"침수된 엔진 홀","the void garden":"공허의 정원","the broken constellation":"부서진 별자리","the singularity platform":"특이점 플랫폼",
+ },
+}
+
 _COUNT_TEMPLATES = {
     "vi": "{events} sự kiện · {links} liên kết đã xác minh",
     "ja": "{events}件のイベント · 検証済みリンク {links} 件",
@@ -264,7 +283,7 @@ _DYNAMIC_ARCADE_COPY = {
  },
  "hi": {
   "the hunter constellation":"शिकारी तारामंडल","the constellation that contains Vega":"वेगा वाला तारामंडल","the bright star in Lyra":"लाइरा का चमकीला तारा","the brightest star in the night sky":"रात के आकाश का सबसे चमकीला तारा","the chained princess constellation":"जंजीरों में बँधी राजकुमारी का तारामंडल","a rapidly rotating neutron star":"तेज़ी से घूमता न्यूट्रॉन तारा","the point directly overhead":"पर्यवेक्षक के ठीक ऊपर का बिंदु","the W-shaped northern constellation":"W आकार का उत्तरी तारामंडल","the zodiac constellation pointing toward the Milky Way's center":"आकाशगंगा के केंद्र की ओर संकेत करने वाला राशि तारामंडल","the small northern constellation named for a three-sided shape":"तीन भुजाओं के आकार पर नामित छोटा उत्तरी तारामंडल","a facility for observing celestial objects":"खगोलीय पिंडों का निरीक्षण करने की सुविधा","Saturn's irregularly shaped moon":"शनि का अनियमित आकार वाला चंद्रमा","the annual meteor shower that peaks in August":"अगस्त में चरम पर पहुँचने वाली वार्षिक उल्का-वर्षा","relating to Earth's equator":"पृथ्वी की भूमध्य रेखा से संबंधित","a named pattern of stars in the sky":"आकाश में तारों का नामित समूह",
-  "Incident":"घटना","Hostile:":"शत्रु:","Arena:":"युद्धक्षेत्र:","Party integrity:":"दल का स्वास्थ्य:","Warden integrity:":"वार्डन का स्वास्थ्य:","Skill energy:":"कौशल ऊर्जा:","Environmental anomaly:":"पर्यावरणीय विसंगति:","Telegraphed sequence:":"पूर्व-सूचित क्रम:","Doctrine:":"रणनीति:",
+  "Incident":"घटना कोड","Hostile:":"शत्रु:","Arena:":"युद्धक्षेत्र:","Party integrity:":"दल का स्वास्थ्य:","Warden integrity:":"वार्डन का स्वास्थ्य:","Skill energy:":"कौशल ऊर्जा:","Environmental anomaly:":"पर्यावरणीय विसंगति:","Telegraphed sequence:":"पूर्व-सूचित क्रम:","Doctrine:":"रणनीति:",
   "Fortress Counter":"किले का पलटवार","Disruption Breach":"विघटन भेदन","Overload Reversal":"अधिभार पलटाव","Precision Guard":"सटीक रक्षा",
   "Brace against CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"CHARGE के विरुद्ध बचाव करें, GUARD के दौरान प्रहार करें और चार्ज कौशल से CHANNEL तोड़ें",
   "Interrupt CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"CHARGE रोकें, GUARD के दौरान प्रहार करें और चार्ज कौशल से CHANNEL तोड़ें",
@@ -326,6 +345,8 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     for original, translated in _DYNAMIC_ARCADE_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
     for original, translated in _EXTRA_PROMPT_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _ARENA_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
     count_template = _COUNT_TEMPLATES.get(locale)
     if count_template:
