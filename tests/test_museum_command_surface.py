@@ -132,12 +132,12 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             "class RestorationProgressView", 1
         )[0]
         self.assertIn("if self.phone_mode:", index)
-        self.assertIn('placeholder="Choose Index category..."', index)
+        self.assertIn('ui_text(self.language, "Choose Index category...")', index)
         self.assertIn("options=category_options", index)
         self.assertIn("else:", index)
         self.assertIn("for tab_key, label, emoji in self.CATEGORY_TABS", index)
         self.assertIn("if self.phone_mode:", unlock)
-        self.assertIn('placeholder="Choose collection type..."', unlock)
+        self.assertIn('ui_text(self.language, "Choose collection type...")', unlock)
         self.assertIn("options=type_options", unlock)
         self.assertIn("for t_key, t_label, t_emoji in self.TYPE_FILTERS", unlock)
 
