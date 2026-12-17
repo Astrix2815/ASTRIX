@@ -316,7 +316,7 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         for index, tier in enumerate(("initiate", "adept", "expert", "master", "nightmare", "impossible")):
             start = 100 + index * 20
             record_activity_event(
-                player, "started", "paradox" if False else "memory",
+                player, "started", "memory",
                 difficulty=tier, reward_eligible=True, now=start,
             )
             record_activity_event(
