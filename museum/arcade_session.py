@@ -466,7 +466,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
            "after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: "
            "DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... "
            "(replace each placeholder with the actual value; no trailing punctuation)."
-
+           if tier_rank == 5 else "")
     )
     encounter = Encounter(
         encounter_id=f"CIP-{index + 1:02d}",
