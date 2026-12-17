@@ -281,6 +281,8 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertEqual(pc_buttons["Excavation · 800 Coins"].row, 0)
     self.assertEqual(pc_buttons["Refresh"].row, 1)
     self.assertEqual(pc_buttons["Close"].row, 1)
+    self.assertIs(pc_buttons["Museum · 4,000 Coins"].style, discord.ButtonStyle.secondary)
+    self.assertIs(pc_buttons["Excavation · 800 Coins"].style, discord.ButtonStyle.secondary)
     pc_embed = pc.build_embed()
     self.assertTrue(pc_embed.fields[0].inline)
     self.assertTrue(pc_embed.fields[1].inline)
