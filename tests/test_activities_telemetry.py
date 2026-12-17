@@ -42,6 +42,8 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(duration, 4000)
         self.assertEqual(stats["abandoned"], 1)
         self.assertEqual(stats["pc_starts"], 1)
+        self.assertEqual(stats["duration_ms_total"], 0)
+        self.assertEqual(stats["abandoned_duration_ms_total"], 4000)
         self.assertNotIn("cipher", player["astral_activity_sessions"])
 
     def test_replay_and_practice_completion_do_not_create_rewards(self):
