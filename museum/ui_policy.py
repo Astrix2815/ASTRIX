@@ -56,6 +56,54 @@ def plan_action_rows(actions, *, phone_mode: bool, max_rows: int = 5):
     ] or [[]]
 
 
+
+# Recognizable icon-only actions receive a visible text name. Discord does not
+# expose web-style aria-label/tooltip attributes on message buttons, so the
+# component label is the accessible name announced by supported clients.
+_BUTTON_EMOJI_LABELS = {
+    "◀": "Previous", "◀️": "Previous", "⬅": "Back", "⬅️": "Back",
+    "▶": "Next", "▶️": "Next", "➡": "Next", "➡️": "Next",
+    "🔍": "Search", "🔎": "Search", "✖": "Clear", "✖️": "Clear",
+    "❌": "Clear", "↩": "Back", "↩️": "Back", "🔙": "Back",
+    "🏠": "Home", "🔄": "Refresh", "❔": "Help", "❓": "Help",
+    "🎁": "Claim", "📖": "Details", "📚": "Guide",
+    "📦": "Inventory", "⏱": "Cooldown", "⏱️": "Cooldown",
+    "⚡": "Use", "🪨": "Geode", "🛠": "Tools", "🛠️": "Tools",
+}
+
+
+def accessible_button_label(item) -> str | None:
+    """Return a concise human-readable name for a known icon-only Discord button.
+
+    Prefer a semantic custom_id when available; otherwise use a conservative
+    emoji vocabulary. Unknown artwork/game icons remain untouched rather than
+    receiving a misleading generic label.
+    """
+    if getattr(item, "label", None):
+        return None
+    custom_id = str(getattr(item, "custom_id", "") or "").casefold()
+    custom_labels = (
+        (("previous", "prev", "page_back"), "Previous"),
+        (("next", "page_forward"), "Next"),
+        (("search", "find"), "Search"),
+        (("clear", "reset"), "Clear"),
+        (("back", "return", "close"), "Back"),
+        (("home",), "Home"),
+        (("refresh", "reload"), "Refresh"),
+        (("claim", "collect"), "Claim"),
+        (("detail", "inspect"), "Details"),
+        (("inventory", "items"), "Inventory"),
+        (("cooldown",), "Cooldown"),
+        (("help", "guide"), "Help"),
+    )
+    for tokens, label in custom_labels:
+        if any(token in custom_id for token in tokens):
+            return label
+    emoji = getattr(item, "emoji", None)
+    if emoji is None:
+        return None
+    return _BUTTON_EMOJI_LABELS.get(str(emoji).strip())
+
 def disable_view(view) -> int:
     """Disable every interactive child and return the number changed."""
     changed = 0
