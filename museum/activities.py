@@ -2919,9 +2919,9 @@ class AstralActivities(commands.Cog):
 
         # Prefix command remains a public channel panel; controls are requester-locked.
         if visual is not None:
-            await ctx.send(embed=embed, view=view, file=visual)
+            view.message = await ctx.send(embed=embed, view=view, file=visual)
         else:
-            await ctx.send(embed=embed, view=view)
+            view.message = await ctx.send(embed=embed, view=view)
 
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
     async def activities_admin(self, ctx):
