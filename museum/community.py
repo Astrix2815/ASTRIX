@@ -39,21 +39,33 @@ class AnswerFeedbackView(discord.ui.View):
         self.guild_id = int(guild_id)
         self.language = normalize_language(language)
         self.response_id = 0
+        # Feedback messages are public: serialize only duplicate votes from
+        # the same member, never block other members voting concurrently.
+        self._voting_users: set[str] = set()
         localize_view(self, self.language)
 
-    @single_flight_view_callback
     async def _vote(self, interaction: discord.Interaction, value: str):
-        if not self.response_id:
-            return await interaction.response.send_message(ui_text(self.language, "This feedback control is no longer available."), ephemeral=True)
-        ok = await asyncio.to_thread(self.store.vote, self.guild_id, self.response_id, value)
-        if not ok:
-            return await interaction.response.send_message(ui_text(self.language, "Feedback storage is unavailable or this answer has expired."), ephemeral=True)
-        labels = {
-            "helpful": "Thanks — marked helpful.",
-            "incorrect": "Thanks — flagged for Owner review.",
-            "incomplete": "Thanks — marked as incomplete for review.",
-        }
-        await interaction.response.send_message(ui_text(self.language, labels[value]), ephemeral=True)
+        user_key = str(interaction.user.id)
+        if user_key in self._voting_users:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Your feedback is already being saved. Please wait."),
+                ephemeral=True,
+            )
+        self._voting_users.add(user_key)
+        try:
+            if not self.response_id:
+                return await interaction.response.send_message(ui_text(self.language, "This feedback control is no longer available."), ephemeral=True)
+            ok = await asyncio.to_thread(self.store.vote, self.guild_id, self.response_id, value)
+            if not ok:
+                return await interaction.response.send_message(ui_text(self.language, "Feedback storage is unavailable or this answer has expired."), ephemeral=True)
+            labels = {
+                "helpful": "Thanks — marked helpful.",
+                "incorrect": "Thanks — flagged for Owner review.",
+                "incomplete": "Thanks — marked as incomplete for review.",
+            }
+            await interaction.response.send_message(ui_text(self.language, labels[value]), ephemeral=True)
+        finally:
+            self._voting_users.discard(user_key)
 
     @discord.ui.button(label="Helpful", emoji="👍", style=discord.ButtonStyle.success)
     async def helpful(self, interaction: discord.Interaction, button: discord.ui.Button):
