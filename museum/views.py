@@ -1737,10 +1737,318 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
+def build_upgrade_confirmation_embed(language: str, upgrade_type: str, level: int, balance: int, target_level: int | None = None) -> discord.Embed:
+  """Build the same ASTRIX-styled purchase preview for every upgrade entry point."""
+  locale = normalize_language(language)
+  is_excavation = upgrade_type == "excavation"
+  unit_cost = 800 if is_excavation else 1000
+  target = min(100, max(level + 1, int(target_level or (level + 1))))
+  cost = sum(range(level, target)) * unit_cost
+  if is_excavation:
+    title = "Confirm Excavation Upgrade"
+    description = (
+        f"**Excavation Level:** {level} → **{target}**\n"
+        f"**Cost:** {cost:,} Coins\n"
+        f"**Your balance:** {balance:,} → {balance - cost:,} Coins\n\n"
+        "**Benefit:** Improves Coin rewards from expeditions."
+    )
+  elif target > level + 1:
+    title = "Confirm Bulk Museum Upgrade"
+    description = (
+        f"**Museum Level:** {level} → **{target}** "
+        f"(+{target - level} levels)\n"
+        f"**Total cost:** {cost:,} Coins\n"
+        f"**Remaining balance:** {balance - cost:,} Coins\n\n"
+        f"**Benefit:** Display capacity increases from **{level + 2}** "
+        f"to **{target + 2}** Curios."
+    )
+  else:
+    title = "Confirm Museum Upgrade"
+    description = (
+        f"**Museum Level:** {level} → **{target}**\n"
+        f"**Cost:** {cost:,} Coins\n"
+        f"**Your balance:** {balance:,} → {balance - cost:,} Coins\n\n"
+        f"**Benefit:** Display capacity increases from **{level + 2}** "
+        f"to **{target + 2}** Curios."
+    )
+  embed = discord.Embed(
+      title=ui_text(locale, title),
+      description=ui_text(locale, description),
+      color=discord.Color.from_rgb(*_ui.PRIMARY),
+  )
+  embed.set_footer(text=ui_text(locale, "No Coins are spent until you confirm."))
+  return embed
+
+
+class MuseumProgressionView(discord.ui.View):
+  """Private, responsive hub for Museum and Excavation level upgrades."""
+
+  def __init__(self, cog, user_id: int, player: dict, parent_view=None):
+    super().__init__(timeout=900)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = player if isinstance(player, dict) else {}
+    self.language = normalize_language(self.player.get("language", "en"))
+    self.phone_mode = bool(self.player.get("phone_mode"))
+    self.parent_view = parent_view
+    self.message = None
+    self._rebuild_controls()
+
+  def _levels_and_balance(self):
+    player = self.player if isinstance(self.player, dict) else {}
+    museum_level = max(1, min(100, int(player.get("museum_lv", 1) or 1)))
+    excavation_level = max(1, min(100, int(player.get("dig_lv", 1) or 1)))
+    balance = max(0, int(player.get("coins", 0) or 0))
+    return museum_level, excavation_level, balance
+
+  def build_embed(self, notice: str | None = None) -> discord.Embed:
+    museum_level, excavation_level, balance = self._levels_and_balance()
+    embed = discord.Embed(
+        title=ui_text(self.language, "Upgrade Center"),
+        description=ui_text(
+            self.language,
+            "Choose a system to upgrade. Review the next level and Coin cost before confirming.",
+        ),
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
+    )
+
+    if museum_level >= 100:
+      museum_value = ui_text(self.language, "MAX LEVEL — Fully upgraded.")
+    else:
+      museum_cost = museum_level * 1000
+      museum_value = ui_text(
+          self.language,
+          f"Level: **{museum_level}** → **{museum_level + 1}**\n"
+          f"Next cost: **{museum_cost:,} Coins**\n"
+          f"Display slots: **{museum_level + 2}** → **{museum_level + 3}** Curios",
+      )
+      if balance < museum_cost:
+        museum_value += "\n" + ui_text(
+            self.language, f"Short by {museum_cost - balance:,} Coins."
+        )
+
+    if excavation_level >= 100:
+      excavation_value = ui_text(self.language, "MAX LEVEL — Fully upgraded.")
+    else:
+      excavation_cost = excavation_level * 800
+      excavation_value = ui_text(
+          self.language,
+          f"Level: **{excavation_level}** → **{excavation_level + 1}**\n"
+          f"Next cost: **{excavation_cost:,} Coins**\n"
+          "Effect: Better Coin rewards from expeditions.",
+      )
+      if balance < excavation_cost:
+        excavation_value += "\n" + ui_text(
+            self.language, f"Short by {excavation_cost - balance:,} Coins."
+        )
+
+    embed.add_field(
+        name=ui_text(self.language, "Museum Upgrade"),
+        value=museum_value,
+        inline=not self.phone_mode,
+    )
+    embed.add_field(
+        name=ui_text(self.language, "Excavation Upgrade"),
+        value=excavation_value,
+        inline=not self.phone_mode,
+    )
+    embed.add_field(
+        name=ui_text(self.language, "Coin Balance"),
+        value=f"**{balance:,} Coins**",
+        inline=False,
+    )
+    if notice:
+      embed.description = (embed.description or "") + "\n\n" + ui_text(self.language, notice)
+    embed.set_footer(
+        text=ui_text(self.language, "Prices and balance are checked again before purchase.")
+    )
+    return embed
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    museum_level, excavation_level, balance = self._levels_and_balance()
+    museum_cost = museum_level * 1000
+    excavation_cost = excavation_level * 800
+
+    museum_label = (
+        ui_text(self.language, "Museum · MAX")
+        if museum_level >= 100
+        else (
+            ui_text(self.language, "Upgrade Museum")
+            if self.phone_mode
+            else ui_text(self.language, f"Upgrade Museum · {museum_cost:,} Coins")
+        )
+    )
+    excavation_label = (
+        ui_text(self.language, "Excavation · MAX")
+        if excavation_level >= 100
+        else (
+            ui_text(self.language, "Upgrade Excavation")
+            if self.phone_mode
+            else ui_text(self.language, f"Upgrade Excavation · {excavation_cost:,} Coins")
+        )
+    )
+    museum_button = discord.ui.Button(
+        label=museum_label,
+        emoji="🏛️",
+        style=discord.ButtonStyle.secondary,
+        disabled=(museum_level >= 100 or balance < museum_cost),
+        row=0,
+    )
+    excavation_button = discord.ui.Button(
+        label=excavation_label,
+        emoji="⛏️",
+        style=discord.ButtonStyle.secondary,
+        disabled=(excavation_level >= 100 or balance < excavation_cost),
+        row=1 if self.phone_mode else 0,
+    )
+    museum_button.callback = self._open_museum_upgrade
+    excavation_button.callback = self._open_excavation_upgrade
+    self.add_item(museum_button)
+    self.add_item(excavation_button)
+
+    refresh_button = discord.ui.Button(
+        label=ui_text(self.language, "Refresh"),
+        emoji="🔄",
+        style=discord.ButtonStyle.secondary,
+        row=2 if self.phone_mode else 1,
+    )
+    close_button = discord.ui.Button(
+        label=ui_text(self.language, "Close"),
+        emoji="✖️",
+        style=discord.ButtonStyle.secondary,
+        row=2 if self.phone_mode else 1,
+    )
+    refresh_button.callback = self._refresh_panel
+    close_button.callback = self._close
+    self.add_item(refresh_button)
+    self.add_item(close_button)
+
+  async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) == self.uid:
+      return True
+    await interaction.response.send_message(
+        ui_text(self.language, "Your upgrade panel belongs to another player."),
+        ephemeral=True,
+    )
+    return False
+
+  async def _reload_player(self):
+    data = await asyncio.to_thread(self.cog._load_saves)
+    self.player = self.cog._get_player(self.uid, data)
+    self.language = normalize_language(self.player.get("language", self.language))
+    self.phone_mode = bool(self.player.get("phone_mode"))
+    return self.player
+
+  async def _refresh_panel(self, interaction: discord.Interaction):
+    if not await self.interaction_check(interaction):
+      return
+    await interaction.response.defer()
+    await self._reload_player()
+    self._rebuild_controls()
+    await interaction.edit_original_response(embed=self.build_embed(), view=self)
+
+  async def _close(self, interaction: discord.Interaction):
+    if not await self.interaction_check(interaction):
+      return
+    await interaction.response.edit_message(
+        content=ui_text(self.language, "Upgrade Center closed."),
+        embed=None,
+        view=None,
+    )
+
+  async def _open_upgrade(self, interaction: discord.Interaction, upgrade_type: str):
+    if not await self.interaction_check(interaction):
+      return
+    await interaction.response.defer()
+    await self._reload_player()
+    museum_level, excavation_level, balance = self._levels_and_balance()
+    is_excavation = upgrade_type == "excavation"
+    level = excavation_level if is_excavation else museum_level
+    unit_cost = 800 if is_excavation else 1000
+    cost = level * unit_cost
+    label = "Excavation" if is_excavation else "Museum"
+    if level >= 100:
+      self._rebuild_controls()
+      await interaction.edit_original_response(
+          embed=self.build_embed(f"Your {label} has already reached the maximum level."),
+          view=self,
+      )
+      return
+    if balance < cost:
+      self._rebuild_controls()
+      await interaction.edit_original_response(
+          embed=self.build_embed(
+              f"Insufficient Coins. You need {cost:,}, but have {balance:,}."
+          ),
+          view=self,
+      )
+      return
+    confirm_view = MuseumUpgradeConfirmView(
+        self.cog,
+        interaction.user.id,
+        self.language,
+        self,
+        expected_level=level,
+        upgrade_type=upgrade_type,
+    )
+    confirm_view.message = interaction.message
+    localize_view(confirm_view, self.language)
+    await interaction.edit_original_response(
+        embed=build_upgrade_confirmation_embed(
+            self.language, upgrade_type, level, balance
+        ),
+        view=confirm_view,
+    )
+
+  async def _open_museum_upgrade(self, interaction: discord.Interaction):
+    await self._open_upgrade(interaction, "museum")
+
+  async def _open_excavation_upgrade(self, interaction: discord.Interaction):
+    await self._open_upgrade(interaction, "excavation")
+
+  async def refresh_parent_gallery(self, player: dict | None = None):
+    parent = self.parent_view
+    if parent is None:
+      return
+    try:
+      if player is not None:
+        parent.player = player
+      else:
+        data = await asyncio.to_thread(parent.cog._load_saves)
+        parent.player = parent.cog._get_player(parent.uid, data)
+      parent._rebuild_controls()
+      embed, files = await asyncio.to_thread(parent.build_payload, parent.player)
+      locale = _view_locale(parent)
+      if parent.image_message is not None:
+        await _localized_message_edit(parent.image_message, locale, attachments=files)
+        if parent.message is not None:
+          await _localized_message_edit(parent.message, locale, embed=embed, view=parent)
+      elif parent.message is not None:
+        if files:
+          embed.set_image(url=f"attachment://{files[0].filename}")
+        await _localized_message_edit(
+            parent.message, locale, embed=embed, attachments=files, view=parent
+        )
+    except (discord.NotFound, discord.Forbidden, discord.HTTPException, AttributeError, TypeError):
+      pass
+
+  async def on_timeout(self):
+    for item in self.children:
+      if isinstance(item, discord.ui.Button):
+        item.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
+
 class MuseumUpgradeConfirmView(discord.ui.View):
   """Private, owner-only confirmation for Museum level purchases."""
 
-  def __init__(self, cog, user_id: int, language: str, parent_view=None, target_level: int | None = None, expected_level: int | None = None, upgrade_type: str = "museum"):
+  def __init__(self, cog, user_id: int, language: str, parent_view=None, target_level: int | None = None, expected_level: int | None = None, upgrade_type: str = "museum", phone_mode: bool | None = None):
     super().__init__(timeout=600)
     self.cog = cog
     self.uid = str(user_id)
@@ -1749,6 +2057,13 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     self.target_level = target_level
     self.expected_level = expected_level
     self.upgrade_type = "excavation" if upgrade_type == "excavation" else "museum"
+    self.phone_mode = bool(
+        phone_mode if phone_mode is not None else getattr(parent_view, "phone_mode", False)
+    )
+    if self.phone_mode:
+      for item in self.children:
+        if isinstance(item, discord.ui.Button) and item.label == "Cancel":
+          item.row = 1
 
   async def interaction_check(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) == self.uid:
@@ -1774,7 +2089,7 @@ class MuseumUpgradeConfirmView(discord.ui.View):
   async def confirm_upgrade(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self.interaction_check(interaction):
       return
-    await interaction.response.defer(ephemeral=True, thinking=True)
+    await interaction.response.defer()
     error = None
     result_level = None
     cost = 0
@@ -1805,27 +2120,61 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     for child in self.children:
       child.disabled = True
     if error:
+      if await self._return_to_progression(interaction, error):
+        return
       await interaction.edit_original_response(
           content=ui_text(self.language, error), view=self
       )
       return
+    success_message = (
+        f"Upgrade complete! Excavation Lv.{result_level} unlocked. "
+        f"Spent {cost:,} Coins. Expedition Coin rewards are now improved."
+        if self.upgrade_type == "excavation"
+        else f"Upgrade complete! Museum Lv.{result_level} unlocked. "
+             f"Spent {cost:,} Coins. Your display capacity is now {result_level + 2}."
+    )
+    if await self._return_to_progression(interaction, success_message):
+      return
     await interaction.edit_original_response(
-        content=ui_text(
-            self.language,
-            (
-                f"Upgrade complete! Excavation Lv.{result_level} unlocked. "
-                f"Spent {cost:,} Coins. Expedition Coin rewards are now improved."
-                if self.upgrade_type == "excavation"
-                else f"Upgrade complete! Museum Lv.{result_level} unlocked. "
-                     f"Spent {cost:,} Coins. Your display capacity is now {result_level + 2}."
-            )
-        ),
+        content=ui_text(self.language, success_message),
         view=self,
     )
+
+  async def _return_to_progression(self, interaction, notice: str) -> bool:
+    parent = self.parent_view
+    if not isinstance(parent, MuseumProgressionView):
+      return False
+    try:
+      data = await asyncio.to_thread(self.cog._load_saves)
+      player = self.cog._get_player(self.uid, data)
+      parent.player = player
+      parent.language = normalize_language(player.get("language", self.language))
+      parent.phone_mode = bool(player.get("phone_mode"))
+      parent._rebuild_controls()
+      await interaction.edit_original_response(
+          content=None,
+          embed=parent.build_embed(notice=notice),
+          view=parent,
+      )
+      await parent.refresh_parent_gallery(player)
+      return True
+    except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+      return False
 
   @discord.ui.button(label="Cancel", emoji="✖️", style=discord.ButtonStyle.secondary)
   async def cancel_upgrade(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self.interaction_check(interaction):
+      return
+    if isinstance(self.parent_view, MuseumProgressionView):
+      await interaction.response.defer()
+      await self.parent_view._reload_player()
+      self.parent_view._rebuild_controls()
+      await interaction.edit_original_response(
+          embed=self.parent_view.build_embed(
+              notice="Upgrade cancelled. No Coins were spent."
+          ),
+          view=self.parent_view,
+      )
       return
     for child in self.children:
       child.disabled = True
@@ -2151,6 +2500,7 @@ class MuseumView(discord.ui.View):
     self.page = getattr(self, "page", 0)
     self.player = getattr(self, "player", {}) or {}
     self.language = getattr(self, "language", "en")
+    self.phone_mode = bool(getattr(self, "phone_mode", self.player.get("phone_mode", False)))
     self.clear_items()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     categories = sorted(
@@ -2255,7 +2605,7 @@ class MuseumView(discord.ui.View):
     )
     clear_filters_btn = discord.ui.Button(
         label=ui_text(self.language, "Reset"), emoji="🔄", style=discord.ButtonStyle.secondary,
-        row=2,
+        row=3 if self.phone_mode else 2,
         disabled=(
             self.category_filter == "All"
             and self.sort_order == "az"
@@ -2266,48 +2616,44 @@ class MuseumView(discord.ui.View):
         self.cog._has_active_item(self.player, "auto_curate")
         if hasattr(self.cog, "_has_active_item") else False
     )
-    auto_btn = discord.ui.Button(
-        label="Curate Now", emoji="✨", style=discord.ButtonStyle.success,
-        disabled=not curate_active, row=3
-    )
-    upgrade_cost = int(self.player.get("museum_lv", 1) or 1) * 1000
-    upgrade_btn = discord.ui.Button(
-        label=f"Upgrade · {upgrade_cost:,} Coins", emoji="⬆️", style=discord.ButtonStyle.primary, row=3,
-        disabled=int(self.player.get("museum_lv", 1) or 1) >= 100,
-    )
-    excavation_cost = int(self.player.get("dig_lv", 1) or 1) * 800
-    excavation_upgrade_btn = discord.ui.Button(
-        label=f"Excavation · {excavation_cost:,} Coins",
-        emoji="⛏️", style=discord.ButtonStyle.primary, row=4,
-        disabled=int(self.player.get("dig_lv", 1) or 1) >= 100,
+    auto_curate_owned = "auto_curate" in self.player.get("owned_items", [])
+    auto_upgrade_owned = "auto_upgrade" in self.player.get("owned_items", [])
+    auto_curate_enabled = bool(self.player.get("item_toggles", {}).get("auto_curate", False))
+    auto_upgrade_enabled = bool(self.player.get("item_toggles", {}).get("auto_upgrade", False))
+    management_row = 4 if self.phone_mode else 3
+
+    # Keep costly level purchases out of the crowded gallery controls. The
+    # single entry point opens a private, responsive Upgrade Center.
+    progression_btn = discord.ui.Button(
+        label=ui_text(self.language, "Upgrades"),
+        emoji="⬆️",
+        style=discord.ButtonStyle.primary,
+        row=3,
     )
     refresh_btn = discord.ui.Button(
-        label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=3
+        label=ui_text(self.language, "Refresh"),
+        emoji="🔄",
+        style=discord.ButtonStyle.secondary,
+        row=management_row,
     )
-    auto_curate_owned = "auto_curate" in self.player.get("owned_items", [])
-    auto_curate_enabled = bool(self.player.get("item_toggles", {}).get("auto_curate", False))
+    auto_btn = discord.ui.Button(
+        label=ui_text(self.language, "Curate Now"),
+        emoji="✨",
+        style=discord.ButtonStyle.success,
+        row=management_row,
+    ) if curate_active else None
     curate_toggle_btn = discord.ui.Button(
-        label=(
-            f"Auto-Curate: {'ON' if auto_curate_enabled else 'OFF'}"
-            if auto_curate_owned else "Auto-Curate: LOCKED"
-        ),
+        label=f"{ui_text(self.language, 'Auto-Curate')}: {'ON' if auto_curate_enabled else 'OFF'}",
         emoji="🖼️",
-        style=discord.ButtonStyle.primary if auto_curate_owned and auto_curate_enabled else discord.ButtonStyle.secondary,
-        disabled=not auto_curate_owned,
-        row=3,
-    )
-    auto_upgrade_owned = "auto_upgrade" in self.player.get("owned_items", [])
-    auto_upgrade_enabled = bool(self.player.get("item_toggles", {}).get("auto_upgrade", False))
+        style=discord.ButtonStyle.secondary,
+        row=management_row,
+    ) if auto_curate_owned else None
     upgrade_toggle_btn = discord.ui.Button(
-        label=(
-            f"Auto-Upgrade: {'ON' if auto_upgrade_enabled else 'OFF'}"
-            if auto_upgrade_owned else "Auto-Upgrade: LOCKED"
-        ),
+        label=f"{ui_text(self.language, 'Auto-Upgrade')}: {'ON' if auto_upgrade_enabled else 'OFF'}",
         emoji="⚙️",
-        style=discord.ButtonStyle.primary if auto_upgrade_owned and auto_upgrade_enabled else discord.ButtonStyle.secondary,
-        disabled=not auto_upgrade_owned,
-        row=3,
-    )
+        style=discord.ButtonStyle.secondary,
+        row=management_row,
+    ) if auto_upgrade_owned else None
 
     async def search(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2353,86 +2699,21 @@ class MuseumView(discord.ui.View):
       embed, files = await asyncio.to_thread(self.build_payload, player)
       await self._update_gallery(interaction, embed, files)
 
-    async def upgrade(interaction: discord.Interaction):
+    async def open_progression(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
+      await interaction.response.defer(ephemeral=True, thinking=True)
       data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
-      level = int(player.get("museum_lv", 1) or 1)
-      cost = level * 1000
-      balance = int(player.get("coins", 0) or 0)
-      if level >= 100:
-        return await _localized_interaction_send(
-            interaction, _view_locale(self),
-            "Your Museum has already reached the maximum level.",
-            ephemeral=True,
-        )
-      if balance < cost:
-        return await _localized_interaction_send(
-            interaction, _view_locale(self),
-            f"Insufficient Coins. Upgrade requires {cost:,} Coins; "
-            f"your balance is {balance:,}.",
-            ephemeral=True,
-        )
-      embed = discord.Embed(
-          title=ui_text(_view_locale(self), "Confirm Museum Upgrade"),
-          description=(
-              f"**Museum Level:** {level} → **{level + 1}**\n"
-              f"**Cost:** {cost:,} Coins\n"
-              f"**Your balance:** {balance:,} → {balance - cost:,} Coins\n\n"
-              f"**Benefit:** Display capacity increases from **{level + 2}** "
-              f"to **{level + 3}** Curios."
-          ),
-          color=discord.Color.from_rgb(*_ui.PRIMARY),
+      self.player = player
+      progression_view = MuseumProgressionView(
+          self.cog, interaction.user.id, player, parent_view=self
       )
-      confirm_view = MuseumUpgradeConfirmView(
-          self.cog, interaction.user.id, _view_locale(self), self,
-          expected_level=level,
+      message = await interaction.edit_original_response(
+          embed=progression_view.build_embed(),
+          view=progression_view,
       )
-      await _localized_interaction_send(
-          interaction, _view_locale(self),
-          embed=embed, view=confirm_view, ephemeral=True,
-      )
-
-    async def upgrade_excavation(interaction: discord.Interaction):
-      if not await self._check_owner(interaction):
-        return
-      data = await asyncio.to_thread(self.cog._load_saves)
-      player = self.cog._get_player(self.uid, data)
-      level = int(player.get("dig_lv", 1) or 1)
-      cost = level * 800
-      balance = int(player.get("coins", 0) or 0)
-      if level >= 100:
-        return await _localized_interaction_send(
-            interaction, _view_locale(self),
-            "Your Excavation has already reached the maximum level.",
-            ephemeral=True,
-        )
-      if balance < cost:
-        return await _localized_interaction_send(
-            interaction, _view_locale(self),
-            f"Insufficient Coins. Excavation upgrade requires {cost:,} Coins; "
-            f"your balance is {balance:,}.",
-            ephemeral=True,
-        )
-      embed = discord.Embed(
-          title=ui_text(_view_locale(self), "Confirm Upgrade"),
-          description=(
-              f"**Excavation Level:** {level} → **{level + 1}**\n"
-              f"**Cost:** {cost:,} Coins\n"
-              f"**Your balance:** {balance:,} → {balance - cost:,} Coins\n\n"
-              "**Benefit:** Improves Coin rewards from expeditions."
-          ),
-          color=discord.Color.from_rgb(*_ui.PRIMARY),
-      )
-      confirm_view = MuseumUpgradeConfirmView(
-          self.cog, interaction.user.id, _view_locale(self), self,
-          expected_level=level, upgrade_type="excavation",
-      )
-      await _localized_interaction_send(
-          interaction, _view_locale(self),
-          embed=embed, view=confirm_view, ephemeral=True,
-      )
+      progression_view.message = message
 
     async def refresh(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2485,19 +2766,22 @@ class MuseumView(discord.ui.View):
     search_btn.callback = search
     prev_btn.callback = lambda i: change_page(i, -1)
     next_btn.callback = lambda i: change_page(i, 1)
-    auto_btn.callback = auto_curate
-    upgrade_btn.callback = upgrade
-    excavation_upgrade_btn.callback = upgrade_excavation
+    progression_btn.callback = open_progression
     refresh_btn.callback = refresh
-    curate_toggle_btn.callback = lambda i: toggle_automation(i, "auto_curate")
-    upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
+    if auto_btn is not None:
+      auto_btn.callback = auto_curate
+    if curate_toggle_btn is not None:
+      curate_toggle_btn.callback = lambda i: toggle_automation(i, "auto_curate")
+    if upgrade_toggle_btn is not None:
+      upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
     clear_filters_btn.callback = clear_filters
     for item in (
         search_btn, prev_btn, page_btn, next_btn, clear_filters_btn,
-        auto_btn, upgrade_btn, refresh_btn, curate_toggle_btn,
-        upgrade_toggle_btn, excavation_upgrade_btn,
+        progression_btn, refresh_btn, auto_btn, curate_toggle_btn,
+        upgrade_toggle_btn,
     ):
-      self.add_item(item)
+      if item is not None:
+        self.add_item(item)
 
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
