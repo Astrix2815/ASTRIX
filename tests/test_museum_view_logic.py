@@ -1,7 +1,11 @@
 import unittest
 
+import discord
+
 from museum.cog import MuseumGame
-from museum.views import InventoryView, MuseumUpgradeConfirmView, MuseumView
+from museum.views import (
+    InventoryView, MuseumProgressionView, MuseumUpgradeConfirmView, MuseumView,
+)
 
 
 class MuseumViewFilteringTests(unittest.TestCase):
@@ -248,42 +252,107 @@ class MuseumViewFilteringTests(unittest.TestCase):
         ["ASTRIX Curio"],
     )
 
-  def test_museum_upgrade_requires_owner_confirmation_and_shows_price(self):
+  def test_upgrade_center_is_compact_on_pc_and_stacked_on_phone(self):
     class FakeCog:
       artifact_pool = {}
 
     player = {
         "museum_lv": 4,
+        "dig_lv": 1,
         "coins": 9000,
         "completed": [],
         "displayed": [],
+        "owned_items": [],
+        "item_toggles": {},
         "language": "en",
     }
     gallery = MuseumView(FakeCog(), 123, player, display_name="Tester")
-    upgrade = next(
-        item for item in gallery.children
-        if getattr(item, "label", "").startswith("Upgrade")
-    )
-    self.assertIn("4,000 Coins", upgrade.label)
-    excavation = next(
-        item for item in gallery.children
-        if getattr(item, "label", "").startswith("Excavation")
-    )
-    self.assertIn("800 Coins", excavation.label)
+    gallery_labels = {item.label for item in gallery.children if getattr(item, "label", None)}
+    self.assertIn("Upgrades", gallery_labels)
+    self.assertFalse(any(label.startswith("Excavation ·") for label in gallery_labels))
+    self.assertFalse(any(label.startswith("Upgrade ·") for label in gallery_labels))
+    self.assertFalse(any("LOCKED" in label for label in gallery_labels))
+    gallery_buttons = {
+        item.label: item
+        for item in gallery.children
+        if isinstance(item, discord.ui.Button)
+    }
+    self.assertEqual(gallery_buttons["Upgrades"].row, 3)
+    self.assertEqual(gallery_buttons["Reset"].row, 2)
 
-    confirmation = MuseumUpgradeConfirmView(
+    phone_gallery = MuseumView(
+        FakeCog(), 123, {**player, "phone_mode": True}, display_name="Tester"
+    )
+    phone_gallery_buttons = {
+        item.label: item
+        for item in phone_gallery.children
+        if isinstance(item, discord.ui.Button)
+    }
+    self.assertEqual(phone_gallery_buttons["Search"].row, 2)
+    self.assertEqual(phone_gallery_buttons["Next"].row, 2)
+    self.assertEqual(phone_gallery_buttons["Reset"].row, 3)
+    self.assertEqual(phone_gallery_buttons["Upgrades"].row, 3)
+    self.assertEqual(phone_gallery_buttons["Refresh"].row, 4)
+
+    pc = MuseumProgressionView(FakeCog(), 123, player)
+    pc_buttons = {item.label: item for item in pc.children if isinstance(item, discord.ui.Button)}
+    self.assertIn("Upgrade Museum · 4,000 Coins", pc_buttons)
+    self.assertIn("Upgrade Excavation · 800 Coins", pc_buttons)
+    self.assertEqual(pc_buttons["Museum · 4,000 Coins"].row, 0)
+    self.assertEqual(pc_buttons["Excavation · 800 Coins"].row, 0)
+    self.assertEqual(pc_buttons["Refresh"].row, 1)
+    self.assertEqual(pc_buttons["Close"].row, 1)
+    self.assertIs(pc_buttons["Museum · 4,000 Coins"].style, discord.ButtonStyle.secondary)
+    self.assertIs(pc_buttons["Excavation · 800 Coins"].style, discord.ButtonStyle.secondary)
+    pc_embed = pc.build_embed()
+    self.assertTrue(pc_embed.fields[0].inline)
+    self.assertTrue(pc_embed.fields[1].inline)
+    self.assertFalse(pc_embed.fields[2].inline)
+
+    phone_player = {**player, "phone_mode": True}
+    phone = MuseumProgressionView(FakeCog(), 123, phone_player)
+    phone_buttons = {
+        item.label: item
+        for item in phone.children
+        if isinstance(item, __import__("discord").ui.Button)
+    }
+    self.assertIn("Upgrade Museum", phone_buttons)
+    self.assertIn("Upgrade Excavation", phone_buttons)
+    self.assertEqual(phone_buttons["Museum Upgrade"].row, 0)
+    self.assertEqual(phone_buttons["Excavation Upgrade"].row, 1)
+    self.assertEqual(phone_buttons["Refresh"].row, 2)
+    self.assertEqual(phone_buttons["Close"].row, 2)
+    phone_embed = phone.build_embed()
+    self.assertFalse(phone_embed.fields[0].inline)
+    self.assertFalse(phone_embed.fields[1].inline)
+
+  def test_upgrade_confirmation_respects_saved_phone_layout_and_owner(self):
+    class FakeCog:
+      artifact_pool = {}
+
+    desktop = MuseumUpgradeConfirmView(
         FakeCog(), 123, "en", expected_level=4
     )
-    self.assertEqual(confirmation.timeout, 600)
+    self.assertEqual(desktop.timeout, 600)
     self.assertEqual(
-        {item.label for item in confirmation.children},
+        {item.label for item in desktop.children},
         {"Confirm Upgrade", "Cancel"},
     )
-    self.assertEqual(confirmation.expected_level, 4)
-    excavation_confirmation = MuseumUpgradeConfirmView(
+    self.assertEqual(desktop.expected_level, 4)
+    self.assertEqual({item.row for item in desktop.children}, {None})
+
+    phone = MuseumUpgradeConfirmView(
+        FakeCog(), 123, "en", expected_level=4, phone_mode=True
+    )
+    phone_rows = {item.label: item.row for item in phone.children}
+    self.assertIsNone(phone_rows["Confirm Upgrade"])
+    self.assertEqual(phone_rows["Cancel"], 1)
+
+    excavation = MuseumUpgradeConfirmView(
         FakeCog(), 123, "en", expected_level=2, upgrade_type="excavation"
     )
-    self.assertEqual(excavation_confirmation.upgrade_type, "excavation")
+    self.assertEqual(excavation.upgrade_type, "excavation")
+
 
 if __name__ == "__main__":
   unittest.main()
