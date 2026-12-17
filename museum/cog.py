@@ -2561,16 +2561,17 @@ class MuseumGame(commands.Cog):
         if rewards:
           self._evaluate_achievements(player)
           self._run_auto_upgrade(player)
-      lines = []
-      for quest in WEEKLY_QUESTS:
-        current = min(int(state["progress"].get(quest["id"], 0) or 0), int(quest["target"]))
-        status = "Claimed" if quest["id"] in state["claimed"] else ("Ready" if current >= quest["target"] else f"{current}/{quest['target']}")
-        lines.append(f"• **{quest['name']}** — {status}\n  {quest['desc']} · +{quest['reward_coins']:,} Coins · +{quest['reward_shards']} Shards")
       await self._save_data(data)
-      response = "📅 **Weekly Quests · Week of " + state["week_start"] + "**\n" + "\n".join(lines) + "\n\nUse the weekly_claim action to collect completed rewards."
-      if rewards:
-        response += "\n\n" + "\n".join(rewards)
-      return await self._send_localized(ctx, response)
+      quest_view = DailyQuestView(
+          self, ctx.author.id, player=player,
+          newly_claimed=rewards,
+          phone_mode=is_phone_mode(player),
+          weekly=True,
+      )
+      embed, file = await asyncio.to_thread(quest_view.build_payload)
+      message = await self._send_localized(ctx, embed=embed, file=file, view=quest_view)
+      quest_view.message = message
+      return message
     dq = self._ensure_daily_quests(player)
     progress = dq["progress"]
     claimed = set(dq["claimed"])
@@ -5248,44 +5249,49 @@ class MuseumGame(commands.Cog):
 class DailyQuestView(discord.ui.View):
   """Interactive Quest board with a real Claim All action and mobile-first artwork."""
 
-  def __init__(self, cog, user_id, player, newly_claimed=None, phone_mode=False):
+  def __init__(self, cog, user_id, player, newly_claimed=None, phone_mode=False, weekly=False):
     super().__init__(timeout=1800)
     self.cog = cog
     self.user_id = str(user_id)
     self.player = dict(player or {})
     self.language = str(self.player.get("language") or "en")
     self.phone_mode = bool(phone_mode)
+    self.weekly = bool(weekly)
+    self.quests = WEEKLY_QUESTS if self.weekly else DAILY_QUESTS
+    self.state_key = "weekly_quests" if self.weekly else "daily_quests"
     self.newly_claimed = list(newly_claimed or [])
     self.show_details = True
     self.message = None
     self._build_controls()
 
   def _quest_state(self):
-    dq = self.player.get("daily_quests") or {}
-    progress = dq.get("progress") or {}
-    claimed = set(dq.get("claimed") or [])
+    state = self.player.get(self.state_key) or {}
+    progress = state.get("progress") or {}
+    claimed = set(state.get("claimed") or [])
     claimable = [
-        q for q in DAILY_QUESTS
+        q for q in self.quests
         if int(progress.get(q.get("id"), 0) or 0) >= int(q.get("target", 1) or 1)
         and q.get("id") not in claimed
     ]
-    return dq, progress, claimed, claimable
+    return state, progress, claimed, claimable
 
   def build_payload(self):
     from museum import stitch_renderers
-    dq, progress, claimed, claimable = self._quest_state()
-    quest_date = str(dq.get("date") or "Today")
+    quest_state, progress, claimed, claimable = self._quest_state()
+    quest_date = str(quest_state.get("week_start") if self.weekly else quest_state.get("date") or "Today")
     image = stitch_renderers.render_quest_banner(
-        DAILY_QUESTS, progress, claimed, quest_date,
+        self.quests, progress, claimed, quest_date,
         phone_mode=self.phone_mode, show_details=self.show_details,
         _locale=self.language,
     )
     payload = stitch_renderers.to_png_bytes(image)
-    file = discord.File(io.BytesIO(payload), filename="astrix_daily_quests.png")
+    filename = "astrix_weekly_quests.png" if self.weekly else "astrix_daily_quests.png"
+    file = discord.File(io.BytesIO(payload), filename=filename)
+    period_label = "Weekly" if self.weekly else "Daily"
     embed = discord.Embed(
-        title=f"📋 ASTRIX · Daily Quests · {quest_date}",
+        title=f"📋 ASTRIX · {period_label} Quests · {quest_date}",
         description=(
-            f"**{len(claimed)}/{len(DAILY_QUESTS)} claimed** · "
+            f"**{len(claimed)}/{len(self.quests)} claimed** · "
             f"**{len(claimable)} ready to claim**\n"
             "Quest progress updates automatically as you play."
         ),
@@ -5304,7 +5310,7 @@ class DailyQuestView(discord.ui.View):
           inline=False,
       )
     embed = localize_embed(embed, self.language)
-    embed.set_image(url="attachment://astrix_daily_quests.png")
+    embed.set_image(url=f"attachment://{filename}")
     embed.set_footer(text=f"ASTRIX Quest Log · {len(claimable)} claimable")
     return embed, file
 
@@ -5355,25 +5361,8 @@ class DailyQuestView(discord.ui.View):
       data = self.cog._load_saves()
       player = self.cog._get_player(self.user_id, data)
       player["started"] = True
-      dq = self.cog._ensure_daily_quests(player)
-      progress = dq.get("progress") or {}
-      claimed = set(dq.get("claimed") or [])
-      shard_key = self.cog._shard_key()
-      shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
-      newly_claimed = []
-      for quest in DAILY_QUESTS:
-        qid = quest["id"]
-        current = int(progress.get(qid, 0) or 0)
-        target = max(1, int(quest.get("target", 1) or 1))
-        if current < target or qid in claimed:
-          continue
-        claimed.add(qid)
-        coins = int(quest.get("reward_coins", 0) or 0)
-        shards = int(quest.get("reward_shards", 0) or 0)
-        player["coins"] = int(player.get("coins", 0) or 0) + coins
-        player[shard_key] = int(player.get(shard_key, 0) or 0) + shards
-        newly_claimed.append(f"✓ {quest['name']} · +{coins:,} Coins · +{shards} {shard_name}")
-      dq["claimed"] = list(claimed)
+      state = self.cog._ensure_weekly_quests(player) if self.weekly else self.cog._ensure_daily_quests(player)
+      newly_claimed = await self.cog._claim_quest_rewards(player, state, self.quests)
       if newly_claimed:
         self.cog._evaluate_achievements(player)
         self.cog._run_auto_upgrade(player)
