@@ -627,7 +627,7 @@ def _generate_expedition_challenge_raw(language, difficulty="medium"):
                 f"{states[1]}, {p2}% / {f2} fuel; total {total_fuel}"
             )
         answer = route_names[safe_index]
-        scan = "\\n".join(records)
+        scan = "\n".join(records)
         template = _EXPEDITION_ROUTE_COPY.get(locale, _EXPEDITION_ROUTE_COPY["en"])
         prompt = template.format(pressure_limit=pressure_limit, fuel_limit=fuel_limit, scan=scan)
         explanation = _tr(
