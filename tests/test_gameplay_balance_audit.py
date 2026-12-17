@@ -10,9 +10,9 @@ from museum.gameplay_balance_audit import (
 
 
 POOL = {
-    "A": {"section": "Characters", "game": "HSR", "rarity": "Common", "category": "Alpha"},
-    "B": {"section": "Characters", "game": "ZZZ", "rarity": "Rare", "category": "Beta"},
-    "C": {"section": "Armaments", "game": "HSR", "rarity": "Epic", "category": "Gamma"},
+    "A": {"section": "Curios", "game": "ASTRIX", "id": "CUR-001", "rarity": "Common", "category": "Alpha"},
+    "B": {"section": "Curios", "game": "ASTRIX", "id": "CUR-002", "rarity": "Rare", "category": "Beta"},
+    "C": {"section": "Curios", "game": "ASTRIX", "id": "CUR-003", "rarity": "Epic", "category": "Gamma"},
     "Curio": {"section": "Curios", "game": "ASTRIX", "id": "CUR-001", "rarity": "Rare", "category": "Alpha"},
     "Excluded": {"section": "Curios", "game": "HSR", "id": "HSR-CURIO-1", "rarity": "Epic", "category": "Other"},
 }
