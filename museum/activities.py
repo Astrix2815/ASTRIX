@@ -3313,8 +3313,8 @@ class AstralActivities(commands.Cog):
         except (discord.NotFound, discord.HTTPException, AttributeError):
             pass
 
-    async def open_game(self, interaction, key, difficulty="medium", force_practice=False):
-        # Defense in depth: every entry point must enforce the category allowlist.
+    async def open_game(self, interaction, key, difficulty="adept", force_practice=False):
+        """Start a validated multi-encounter Arcade session."""
         if not await self._interaction_allowed(interaction):
             return
         game = self._game()
@@ -3323,107 +3323,71 @@ class AstralActivities(commands.Cog):
                 "The Museum systems are still loading. Please try again.", ephemeral=True
             )
         await _defer_component(
-            interaction, update_source=(key != "raid" and _interaction_message_is_ephemeral(interaction)),
+            interaction, update_source=_interaction_message_is_ephemeral(interaction),
         )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = is_phone_mode(player)
-        difficulty = str(difficulty or "medium").lower()
-        if difficulty not in {"easy", "medium", "hard", "impossible"}:
-            difficulty = "medium"
-        reward = _difficulty_reward(key, difficulty)
+        difficulty = str(difficulty or "adept").lower()
+        aliases = {"easy": "initiate", "medium": "adept", "hard": "expert"}
+        difficulty = aliases.get(difficulty, difficulty)
+        if difficulty not in {"initiate", "adept", "expert", "master", "nightmare", "impossible"}:
+            difficulty = "adept"
+
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
-        # A completed daily reward, a full daily cap or an explicit Practice Again
-        # action switches this run to practice mode and can never award AP.
         reward_eligible = _reward_eligible(record, key) and not force_practice
-        await self.record_activity_start(
-            interaction.user.id, key, difficulty, phone_mode, reward_eligible,
-        )
-        if key == "memory":
-            reveal, question, answer, options, explanation = _make_memory_challenge(language, difficulty)
-            options = _difficulty_options(answer, options, difficulty, language)
-            embed = discord.Embed(
-                title=_activity_title(language, key),
-                description=_activity_banner(language, key, not reward_eligible) + f"\n\n{reveal}",
-                color=_ACTIVITY_COLORS[key],
+        reward = _difficulty_reward(key, difficulty)
+        game_id = {"memory": "paradox", "expedition": "fracture"}.get(key, key)
+
+        try:
+            from museum.arcade_session import build_session
+            from museum.arcade_discord import ArcadeSessionView
+
+            session_seed = secrets.token_hex(8)
+            session = build_session(
+                game_id,
+                difficulty,
+                session_seed,
+                legacy_generators={
+                    "cipher": _make_cipher_challenge,
+                    "raid": _make_raid_challenge,
+                },
+                language=language,
             )
-            embed.set_footer(text=_activity_footer(language, not reward_eligible))
-            visual = await self._activity_file_async(
-                key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
-                _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
-                reveal, ui_text(language, "Memorize the sequence, then press Ready when you are prepared."),
-                [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {reward} AP"], phone_mode, language,
+            await self.record_activity_start(
+                interaction.user.id, key, difficulty, phone_mode, reward_eligible,
             )
-            if visual is not None:
-                embed.set_image(url="attachment://astral_arcade.png")
-            view = MemoryReadyView(
-                self, interaction.user.id, language,
-                question, answer, options, explanation,
-                reward_eligible=reward_eligible, difficulty=difficulty, reward=reward,
-                phone_mode=phone_mode,
-            )
-            await interaction.edit_original_response(
-                embed=embed, view=view, attachments=[visual] if visual is not None else [],
-            )
-            try:
-                view.message = await interaction.original_response()
-            except (discord.NotFound, discord.HTTPException):
-                pass
-            return
-        elif key == "cipher":
-            prompt, answer, options, explanation = _make_cipher_challenge(language, difficulty)
-            options = _difficulty_options(answer, options, difficulty, language)
-        elif key == "expedition":
-            prompt, answer, options, explanation = _make_expedition_challenge(language, difficulty)
-            options = _difficulty_options(answer, options, difficulty, language)
-        elif key == "raid":
-            encounters = []
-            for _ in range(3):
-                prompt, answer, options, explanation = _make_raid_challenge(language, difficulty)
-                options = _difficulty_options(answer, options, difficulty, language)
-                encounters.append((prompt, answer, options, explanation))
-            view = RaidBattleView(
-                self, interaction.user.id, language, encounters, reward=reward,
-                reward_eligible=reward_eligible, difficulty=difficulty,
+            view = ArcadeSessionView(
+                self,
+                interaction.user.id,
+                language,
+                key,
+                session,
+                reward=reward,
+                reward_eligible=reward_eligible,
                 phone_mode=phone_mode,
             )
             await view.start(interaction)
-            return
-        else:
-            return await interaction.edit_original_response(
-                content=ui_text(language, "This activity is not available."),
-                embed=None, view=None, attachments=[],
+        except Exception as exc:
+            try:
+                await self.record_activity_error(interaction.user.id, key)
+            except Exception:
+                pass
+            print(
+                f"[ASTRIX] Arcade session start failed ({key}/{difficulty}): "
+                f"{type(exc).__name__}: {exc}",
+                flush=True,
             )
-        embed = discord.Embed(
-            title=_activity_title(language, key),
-            description=(
-                _activity_banner(language, key, not reward_eligible)
-                + "\n\n"
-                + (prompt if key == "raid" else ui_text(language, prompt))
-            ),
-            color=_ACTIVITY_COLORS[key],
-        )
-        embed.set_footer(text=_activity_footer(language, not reward_eligible))
-        visual = await self._activity_file_async(
-            key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
-            _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
-            prompt, ui_text(language, "Private challenge · Only you can see this"),
-            [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {reward} AP"], phone_mode, language,
-        )
-        if visual is not None:
-            embed.set_image(url="attachment://astral_arcade.png")
-        view = ActivityGameView(
-            self, interaction.user.id, language, key, answer, options,
-            reward, explanation, reward_eligible=reward_eligible,
-            difficulty=difficulty, phone_mode=phone_mode,
-        )
-        await interaction.edit_original_response(
-            embed=embed, view=view, attachments=[visual] if visual is not None else [],
-        )
-        try:
-            view.message = await interaction.original_response()
-        except (discord.NotFound, discord.HTTPException):
-            pass
+            message = ui_text(
+                language,
+                "This Arcade session could not be initialized. Your reward eligibility is unchanged; return to the hub and try again.",
+            )
+            try:
+                await interaction.edit_original_response(
+                    content=message, embed=None, view=None, attachments=[],
+                )
+            except (discord.NotFound, discord.HTTPException):
+                pass
 
     async def _sync_roles_for_user(self, uid):
         game = self._game()
