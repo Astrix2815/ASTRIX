@@ -7,7 +7,8 @@ import discord
 from museum import abilities, pity
 from museum.phone_mode import (
     PhoneTextPager, build_phone_overview_embed,
-    build_phone_overview_content,
+    build_phone_overview_content, is_phone_mode, set_phone_mode,
+    get_saved_phone_mode,
 )
 from museum.config import DAILY_QUESTS, PULL_CONFIG
 from museum.i18n import ui_text
@@ -690,3 +691,56 @@ class RemainingPhoneModeCoverageTests(unittest.TestCase):
         help_source = (root / "bot.py").read_text(encoding="utf-8")
         self.assertNotIn("async def loadout_cmd", cog)
         self.assertNotIn('"loadout", True', help_source)
+
+
+class ExplicitModePreferenceTests(unittest.TestCase):
+    def test_phone_mode_is_explicit_and_never_inferred_from_legacy_flags(self):
+        self.assertFalse(is_phone_mode({}))
+        self.assertFalse(is_phone_mode({"accessible_mode": True}))
+        self.assertTrue(is_phone_mode({"phone_mode": True}))
+        self.assertFalse(is_phone_mode({"phone_mode": False, "accessible_mode": True}))
+        self.assertFalse(is_phone_mode(None))
+
+    def test_set_phone_mode_marks_the_choice_as_explicit(self):
+        player = {"accessible_mode": True}
+        self.assertTrue(set_phone_mode(player, True))
+        self.assertTrue(player["phone_mode"])
+        self.assertTrue(player["phone_mode_choice_v1"])
+        self.assertFalse(set_phone_mode(player, False))
+        self.assertFalse(player["phone_mode"])
+        self.assertTrue(player["phone_mode_choice_v1"])
+
+    def test_saved_mode_uses_the_lightweight_player_snapshot(self):
+        class FakeCog:
+            def __init__(self):
+                self.requested = None
+
+            def _load_player_snapshot(self, user_id):
+                self.requested = user_id
+                return {"phone_mode": True}
+
+            def _load_saves(self):
+                raise AssertionError("full save file should not be loaded")
+
+        cog = FakeCog()
+        self.assertTrue(get_saved_phone_mode(cog, 12345))
+        self.assertEqual(cog.requested, "12345")
+
+    def test_activity_views_receive_the_current_saved_mode(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "activities.py").read_text(encoding="utf-8")
+        hub = source.split("class ActivitiesHub", 1)[1].split(
+            "class ActivityIntroView", 1
+        )[0]
+        difficulty = source.split("class ActivityDifficultyView", 1)[1].split(
+            "class ActivityAnswerModal", 1
+        )[0]
+        self.assertIn("phone_mode=False", hub)
+        self.assertIn("self.phone_mode = bool(phone_mode)", hub)
+        self.assertIn("phone_mode=phone_mode", source.split("async def open_hub", 1)[1].split("async def open_intro", 1)[0])
+        self.assertIn("phone_mode=phone_mode", source.split("async def open_difficulty", 1)[1].split("async def open_game", 1)[0])
+        self.assertIn("self.phone_mode = bool(phone_mode)", difficulty)
+        self.assertIn("set_phone_mode(saved, mode)", hub)
+
