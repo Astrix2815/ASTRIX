@@ -243,7 +243,7 @@ class AnswerModalLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("already being processed", interaction.followup.messages[0][0][0])
 
 
-class PuzzleValidationAndBalanceTests(unittest.TestCase):
+class PuzzleValidationAndBalanceTests(unittest.IsolatedAsyncioTestCase):
     def test_all_games_validate_large_batches_across_core_languages_and_tiers(self):
         locales = ("en", "vi", "ja", "zh-CN", "hi", "ko")
         tiers = ("easy", "medium", "hard", "impossible")
