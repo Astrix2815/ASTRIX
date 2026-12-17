@@ -17,7 +17,7 @@ import discord
 from discord import app_commands
 from museum.i18n import localize_view, localize_modal, normalize_language, ui_text
 from museum.help_i18n import help_text
-from museum.ui_policy import disable_view, defer_interaction
+from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 from museum.health import bot_is_ready
 from museum.maintenance import audit_runtime
 from museum.build_guides import is_build_game_channel, resolve_build_guide, GUIDE_ROSTERS
@@ -329,7 +329,7 @@ def _install_interaction_localization():
         print(
             f"[ASTRIX Interaction] slow_view_callback "
             f"custom_id={getattr(item, 'custom_id', None)!r} "
-            f"elapsed={elapsed:.2f}s acknowledged={interaction.response.is_done()}",
+            f"elapsed={elapsed:.2f}s acknowledged={interaction_is_done(interaction)}",
             flush=True,
         )
       _ASTRIX_ACTIVE_LOCALE.reset(token)
@@ -349,7 +349,7 @@ def _install_interaction_localization():
         print(
             f"[ASTRIX Interaction] slow_modal_callback "
             f"modal={type(self).__name__} elapsed={elapsed:.2f}s "
-            f"acknowledged={interaction.response.is_done()}",
+            f"acknowledged={interaction_is_done(interaction)}",
             flush=True,
         )
       _ASTRIX_ACTIVE_LOCALE.reset(token)
@@ -470,7 +470,7 @@ async def _defer_slash_commands(ctx: commands.Context):
   or a cold start can exceed that, so defer first; replies become follow-ups.
   """
   interaction = ctx.interaction
-  if interaction is not None and not interaction.response.is_done():
+  if interaction is not None and not interaction_is_done(interaction):
     try:
       await ctx.defer()
     except discord.HTTPException as exc:
@@ -787,7 +787,7 @@ async def _send_character_lookup(
     )
   game_title = GAME_FOLDERS[game_code]
   clean_query = (query or "").strip()
-  if ctx.interaction is not None and not ctx.interaction.response.is_done():
+  if ctx.interaction is not None and not interaction_is_done(ctx.interaction):
     await ctx.defer()
   if not clean_query:
     stems = list(GUIDE_ROSTERS.get(game_key, ()))
@@ -2396,7 +2396,7 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
   traceback.print_exception(type(original), original, original.__traceback__)
   try:
     message = "Something went wrong while running that command. The error was recorded for the server admins."
-    if interaction.response.is_done():
+    if interaction_is_done(interaction):
       await interaction.followup.send(message, ephemeral=True)
     else:
       await interaction.response.send_message(message, ephemeral=True)
