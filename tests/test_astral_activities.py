@@ -109,6 +109,18 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
             "Target the Warden only during GUARD.",
             "Performance Score", "Hint Penalty",
             "Hints reduce performance score; AP rewards are unchanged.",
+            "Encounter", "Encounters", "Correct answers", "Hints used",
+            "Selected record", "Pinned facts", "Selected node", "Isolated",
+            "Checksum", "Accepted", "Warden", "Intent", "Order", "Unselected",
+            "Passed", "EVIDENCE SELECTED", "CRYSTAL NODE SELECTED",
+            "SIGNAL TRANSFORMED", "CHECKSUM VERIFIED", "WARDEN CORE TARGETED",
+            "STRUCTURAL EDITING", "LINK CONNECTED", "LINK ISOLATED",
+            "LAST ACTION UNDONE", "KEY ACCEPTED", "KEY REJECTED",
+            "RESONANCE STABILIZED", "SIMULATION PASSED", "STABILIZATION FAILED",
+            "FAILURE RECOVERY", "TACTICAL VICTORY", "TACTICAL FAILURE",
+            "FACT UNPINNED", "FACT PINNED", "CORRECT · NEXT ENCOUNTER",
+            "INCORRECT · RETRY AVAILABLE", "Tactical Order", "Warden Phase",
+            "SESSION RESULTS",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             for phrase in phrases:
