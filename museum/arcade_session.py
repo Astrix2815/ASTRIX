@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import hashlib
+import math
 import random
 import unicodedata
 from typing import Callable, Iterable
@@ -42,6 +43,15 @@ def normalize_answer(value: object) -> str:
     """Normalize harmless Unicode, case and whitespace differences."""
     text = unicodedata.normalize("NFKC", str(value or "")).strip().casefold()
     return " ".join(text.split())
+
+
+def question_fingerprint(encounter: "Encounter") -> str:
+    """Compact stable identity for a generated question and its expected solution."""
+    material = "\\0".join((
+        encounter.game, encounter.mechanic, normalize_answer(encounter.prompt),
+        normalize_answer(encounter.answer),
+    )).encode("utf-8")
+    return hashlib.sha256(material).digest()[:8].hex()
 
 
 @dataclass(frozen=True)
@@ -81,7 +91,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     rng = _stable_rng(seed, "paradox", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    event_count = 4 + rank
+    event_count = 4 + rank * 2
     events = [f"E-{number:02d}" for number in rng.sample(range(1, 100), event_count)]
     order = list(events)
     rng.shuffle(order)
@@ -89,14 +99,21 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     # A complete causal chain makes every relation provable, but higher tiers
     # require reasoning across longer transitive paths rather than more clicks.
     verified_pairs = [(order[pos], order[pos + 1]) for pos in range(event_count - 1)]
+    # Higher tiers force longer transitive deductions. Impossible must
+    # reconstruct a path with at least six intermediate events, not merely
+    # spot a reversed adjacent pair.
+    minimum_gap = 2 + rank
     candidate_pool = [
         (order[left], order[right])
         for left in range(event_count)
         for right in range(left + 1, event_count)
-        if rank == 0 or right - left >= 2
+        if right - left >= minimum_gap
     ]
     candidate_true_pairs = rng.sample(candidate_pool, 3)
     false_pair = (candidate_true_pairs[0][1], candidate_true_pairs[0][0])
+    earlier_index = order.index(false_pair[1])
+    later_index = order.index(false_pair[0])
+    intermediate_events = order[earlier_index + 1:later_index]
     statements = [
         f"{left} occurred before {right}"
         for left, right in candidate_true_pairs
@@ -111,11 +128,17 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         encounter_id=f"PAR-{index + 1:02d}",
         game="paradox",
         prompt=(
-            "TEMPORAL ORDER AUDIT\n"
+            "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION\n"
             f"{event_count} events · {len(verified_pairs)} verified links\n"
             f"{constraints}\n\n"
-            "Identify the single contradictory record:\n"
-            + "\n".join(f"{chr(65 + pos)}. {value}" for pos, value in enumerate(options))
+            "Reconstruct the event order. Identify the contradictory relation and "
+            "write it as E-XX occurred before E-YY. Prove the direction using "
+            "the complete chain; no answer choices are provided."
+            + (" Include a short justification naming an intermediate event."
+               if rank >= 2 else "")
+            + (" IMPOSSIBLE: submit a rigorous proof of at least 79 words, "
+               "name the full transitive path, and justify why the reverse order is impossible."
+               if rank == 5 else "")
         ),
         answer=answer,
         options=options,
@@ -131,6 +154,15 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "events": events,
             "verified_pairs": verified_pairs,
             "candidate_true_pairs": candidate_true_pairs,
+            "accepted_answers": [
+                f"{false_pair[0]} before {false_pair[1]}",
+                f"{false_pair[0]} precedes {false_pair[1]}",
+                f"{false_pair[0]} happened before {false_pair[1]}",
+                f"{false_pair[0]} came before {false_pair[1]}",
+            ],
+            "required_intermediate_events": intermediate_events,
+            "requires_explanation": rank >= 2,
+            "minimum_explanation_words": 4 + rank * 15,
             "tier_rank": rank,
         },
     )
@@ -143,7 +175,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rng = _stable_rng(seed, "fracture", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    link_count = 4 + rank
+    link_count = 4 + rank * 2
     limit = rng.randint(84, 112)
     safe_loads = [rng.randint(max(20, limit - 42), limit - 1) for _ in range(link_count - 1)]
     overloaded = rng.randint(limit + 4, limit + 35)
@@ -158,6 +190,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rotate_index = next(pos for pos in range(link_count) if pos != answer_index)
     initial_angles = [120] * link_count
     initial_angles[rotate_index] = 90
+    overloaded_letter = chr(65 + answer_index)
     encounter = Encounter(
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
@@ -166,7 +199,12 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             f"Active links: {link_count} · Reactor limit: {limit} units per link.\n"
             "Inspect every active connection, isolate the only overloaded link, "
             "connect all stable links, and align the misdirected crystal node.\n"
-            + "\n".join(f"{chr(65 + pos)}. {value}" for pos, value in enumerate(options))
+            + "\n"
+            + "Write the overloaded link identifier and explain why its load violates the reactor limit. "
+            + "You may inspect the crystal controls to validate your diagnosis."
+            + (" IMPOSSIBLE: provide at least 64 words of proof, cite the exact load and limit, "
+               "and explain why every other link satisfies the capacity constraint."
+               if rank == 5 else "")
         ),
         answer=answer,
         options=options,
@@ -182,6 +220,16 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "capacity": limit,
             "loads": values,
             "overloaded_index": answer_index,
+            "accepted_answers": [
+                overloaded_letter,
+                f"LINK {overloaded_letter}",
+                f"LINK {overloaded_letter} IS OVERLOADED",
+                f"{overloaded_letter} IS OVERLOADED",
+                f"LINK {overloaded_letter} LOAD {overloaded}",
+            ],
+            "requires_explanation": rank >= 2,
+            "minimum_explanation_words": 4 + rank * 12,
+            "required_evidence": [str(overloaded), str(limit)],
             "rotate_index": rotate_index,
             "initial_angles": initial_angles,
             "target_angle": 120,
@@ -203,6 +251,41 @@ _CIPHER_WORDS = (
     "DIMENSIONAL ANCHOR", "ECLIPSE TRANSMISSION",
     "SINGULARITY ENGINE", "QUANTUM CONSTELLATION",
 )
+_CIPHER_PREFIXES = (
+    "ASTRAL", "CELESTIAL", "QUANTUM", "STELLAR", "LUNAR", "ORBITAL",
+    "NEBULAR", "COSMIC", "CHRONO", "INTERSTELLAR", "DIMENSIONAL",
+    "GRAVITATIONAL", "ECLIPTIC", "SOLAR", "GALACTIC", "VOID",
+    "PHOTON", "SINGULARITY", "ECLIPSE", "HYPERSPACE", "PULSAR",
+    "MAGNETAR", "DARKMATTER", "SUPERNOVA", "ASTROPHYSICAL",
+    "TRANSDIMENSIONAL", "STARDUST", "IONIC", "PLASMA",
+    "ASTROMETRIC", "INTERGALACTIC", "EXTRASOLAR", "HYPERCHRONIC",
+    "MULTIVERSAL", "SUBQUANTUM", "ELECTROMAGNETIC", "ASTROLOGICAL",
+    "SUPRANOVA", "NEUTRINO", "HELIOSPHERIC", "MAGNETOSPHERIC",
+    "PROTOPLANETARY", "COSMOGRAPHIC", "PHOTONIC", "NEBULOSITY",
+    "ASTRODYNAMIC", "CHRONOSPHERIC", "LUMINESCENT", "PLANETARY",
+    "SIDEREAL", "SPECTRAL", "TEMPORAL", "SPACETIME", "EXTRADIMENSIONAL",
+    "PARALLACTIC", "GRAVITONIC", "SOLARWIND", "STELLARWIND",
+)
+_CIPHER_NOUNS = (
+    "ARCHIVE", "RELAY", "OBSERVATORY", "CONSTELLATION", "HORIZON",
+    "ENGINE", "PROTOCOL", "CARTOGRAPHY", "TRANSMISSION", "ANCHOR",
+    "CATALOGUE", "BEACON", "MATRIX", "SINGULARITY", "GATEWAY",
+    "CHRONICLE", "RESONANCE", "CATALYST", "ARRAY", "CONVERGENCE",
+    "NEXUS", "FREQUENCY", "PARALLAX", "MEMORY", "SEQUENCE",
+    "CORE", "EQUINOX", "VECTOR", "REACTOR", "MANIFOLD",
+    "ARCHIPELAGO", "CIPHER", "LABYRINTH", "TELEMETRY", "CONDUIT",
+    "SYNTHESIS", "CATACLYSM", "BLUEPRINT", "ALGORITHM", "ARCHITECTURE",
+    "EXPERIMENT", "HYPOTHESIS", "OBSERVATION", "SIMULATION", "CATALOG",
+    "REPOSITORY", "DYNAMICS", "EQUILIBRIUM", "SPECTRUM", "SPECTROGRAPH",
+    "TELESCOPE", "NAVIGATOR", "STARFORGE", "WAYSTATION", "CHAMBER",
+    "CORRIDOR", "SANCTUARY", "MONOLITH", "CONVERTER", "RESONATOR",
+)
+_EXPANDED_CIPHER_PHRASES = tuple(
+    f"{prefix} {noun}"
+    for prefix in _CIPHER_PREFIXES
+    for noun in _CIPHER_NOUNS
+)
+
 _CIPHER_KEYS = (
     "ORION", "LYRA", "VEGA", "SIRIUS", "ANDROMEDA", "PULSAR", "ZENITH",
     "CASSIOPEIA", "SAGITTARIUS", "TRIANGULUM", "OBSERVATORY",
@@ -266,7 +349,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     minimum_letters = 10 + tier_rank
     phrase_pool = [
-        item for item in _CIPHER_WORDS
+        item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
         if len(_letters_only(item)) >= minimum_letters
     ]
     key_pool = [item for item in _CIPHER_KEYS if len(item) >= 3 + tier_rank]
@@ -274,6 +357,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     key = rng.choice(key_pool or list(_CIPHER_KEYS))
     shift = rng.randint(2 + tier_rank, 9 + tier_rank)
     plaintext = phrase.upper()
+    if tier_rank >= 3:
+        plaintext += f"-{rng.randint(0, 99999):05d}"
     intermediate = _caesar_encrypt(plaintext, shift)
     ciphertext = _vigenere_encrypt(intermediate, key)
     key_clues = {
@@ -296,7 +381,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     key_length = len(key)
     distractors = set()
     while len(distractors) < 3:
-        candidate = rng.choice(_CIPHER_WORDS)
+        candidate = rng.choice(phrase_pool)
         if candidate != plaintext:
             distractors.add(candidate)
     options = list(distractors) + [plaintext]
@@ -310,6 +395,9 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         f"Second layer: Caesar shift by {shift}.\n"
         "Recover the key in Key Lab, reverse the Vigenere layer, then undo "
         "the Caesar shift. Submit the exact archive phrase."
+        + (" IMPOSSIBLE: include at least 79 words explaining the recovered key, "
+           "the intermediate transformation, and why the decoded phrase is valid."
+           if tier_rank == 5 else "")
     )
     encounter = Encounter(
         encounter_id=f"CIP-{index + 1:02d}",
@@ -325,6 +413,9 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         metadata={
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
             "caesar_shift": shift, "plaintext": plaintext,
+            "requires_explanation": tier_rank >= 3,
+            "minimum_explanation_words": 4 + tier_rank * 15,
+            "required_evidence": [key, str(shift)] if tier_rank >= 3 else [],
             "tier_rank": tier_rank,
         },
     )
@@ -333,6 +424,96 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
 
 
 _RAID_INTENTS = ("CHARGE", "GUARD", "CHANNEL")
+_RAID_DOCTRINES = (
+    (
+        "Fortress Counter",
+        {"CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill"},
+        "Brace against CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill",
+    ),
+    (
+        "Disruption Breach",
+        {"CHARGE": "interrupt", "GUARD": "attack", "CHANNEL": "skill"},
+        "Interrupt CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill",
+    ),
+    (
+        "Overload Reversal",
+        {"CHARGE": "skill", "GUARD": "attack", "CHANNEL": "interrupt"},
+        "Use a charged skill against CHARGE, strike during GUARD, and interrupt CHANNEL",
+    ),
+    (
+        "Precision Guard",
+        {"CHARGE": "defend", "GUARD": "skill", "CHANNEL": "interrupt"},
+        "Defend against CHARGE, use a charged skill during GUARD, and interrupt CHANNEL",
+    ),
+)
+_RAID_WARDENS = (
+    "The Hollow Regent", "Vesper-9", "The Glass Sovereign", "Null Archivist",
+    "The Ashen Executor", "Chronos Warden", "The Pale Cartographer",
+    "Oblivion Engine", "The Fracture King", "The Silent Matriarch",
+    "The Starless Judge", "Axiom Devourer", "The Rift Colossus",
+    "The Drowned Oracle", "The Last Astronomer", "The Umbral Marshal",
+    "The Shattered Saint", "The Paradox Beast", "The Infinite Maw",
+    "The Eclipse Curator", "The Entropy Knight", "The Celestial Tyrant",
+    "The Memory Eater", "The Quantum Herald", "The Void Sovereign",
+)
+_RAID_ARENAS = (
+    "a collapsing observatory", "the drowned archive", "a fractured moon",
+    "the inverted citadel", "a silent orbital foundry", "the eclipse chamber",
+    "a gravity-warped library", "the prism cathedral", "a derelict starship",
+    "the event-horizon bridge", "a frozen reactor vault", "the nebula forge",
+    "the shattered ringworld", "a mirror dimension", "the chronal prison",
+    "the last beacon station", "a submerged engine hall", "the void garden",
+    "the broken constellation", "the singularity platform",
+)
+_RAID_ANOMALIES = (
+    "gravity reverses after each telegraph", "the arena leaks unstable energy",
+    "visibility is reduced by spectral interference", "the floor shifts between turns",
+    "chronal echoes repeat the previous intent", "the reactor periodically surges",
+    "the Warden's signals arrive out of phase", "dimensional static masks weak signals",
+    "the arena drains unused energy", "the party's formation is under pressure",
+    "the core emits misleading decoy pulses", "the battlefield distorts distance",
+    "residual energy amplifies the next strike", "the Warden is protected by a phase veil",
+    "the environment destabilizes after every missed response",
+)
+
+
+def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
+    """Return a conservative theoretical upper bound for generated variants.
+
+    These are combinatorial design-space estimates, not a claim that every
+    possible variant has been materialized or hand-authored.
+    """
+    tier = normalize_difficulty(difficulty)
+    rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
+    if game == "paradox":
+        events = 4 + rank * 2
+        minimum_gap = 2 + rank
+        pair_count = sum(events - gap for gap in range(minimum_gap, events))
+        # One ordered event chain, three sampled true relations, then a
+        # shuffle of the four displayed statements.
+        return math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4)
+    if game == "fracture":
+        links = 4 + rank * 2
+        return 29 * (42 ** (links - 1)) * 32 * math.factorial(links)
+    if game == "cipher":
+        minimum_letters = 10 + rank
+        phrases = [
+            item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
+            if len(_letters_only(item)) >= minimum_letters
+        ]
+        keys = [item for item in _CIPHER_KEYS if len(item) >= 3 + rank]
+        suffix_variants = 100000 if rank >= 3 else 1
+        shift_variants = (9 + rank) - (2 + rank) + 1
+        return max(1, len(phrases)) * suffix_variants * max(1, len(keys)) * shift_variants
+    if game == "raid":
+        protocol_variants = 2 * 4 if rank == 5 else 1
+        boss_health_variants = 3
+        return (
+            900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
+            * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
+            * math.factorial(3) * boss_health_variants * protocol_variants
+        )
+    raise ValueError(f"Unknown Arcade game: {game}")
 
 
 def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
@@ -342,31 +523,67 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     intents = list(_RAID_INTENTS)
     rng.shuffle(intents)
-    # Every intent must be answered: any two offensive windows deal at most
-    # 72 damage, while the three correct responses deal at least 90.
-    boss_hp = 74 + rank * 2 + rng.randint(0, 2)
+    # Two correct actions can deal at most 86 damage; all three doctrine
+    # responses deal at least 110, so the full tactical sequence is required.
+    boss_hp = 96 + rank * 2 + rng.randint(0, 2)
     player_hp = 100 - rank * 3
     energy = 2 + (1 if rank >= 3 else 0)
+    incident_code = rng.randint(100000, 999999)
+    warden = rng.choice(_RAID_WARDENS)
+    arena = rng.choice(_RAID_ARENAS)
+    anomaly = rng.choice(_RAID_ANOMALIES)
+    sequence = " → ".join(intents)
+    doctrine_name, solution, directive = rng.choice(_RAID_DOCTRINES)
+    doctrine_directive = directive
+    encoded_protocol = None
+    if rank == 5:
+        action_codes = {"attack": 0, "defend": 1, "skill": 2, "interrupt": 3}
+        multiplier = rng.choice((1, 3))
+        offset = rng.randrange(4)
+        encoded_protocol = {
+            intent: (multiplier * action_codes[solution[intent]] + offset) % 4
+            for intent in ("CHARGE", "GUARD", "CHANNEL")
+        }
+        doctrine_directive = (
+            f"Encoded doctrine protocol: CHARGE={encoded_protocol['CHARGE']}, "
+            f"GUARD={encoded_protocol['GUARD']}, CHANNEL={encoded_protocol['CHANNEL']}. "
+            f"Decode each value with x = {multiplier} × (y - {offset}) mod 4. "
+            "Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT"
+        )
     encounter = Encounter(
         encounter_id=f"RAID-{index + 1:02d}",
         game="raid",
         prompt=(
-            "ASTRAL RAID / WARDEN PHASE\n"
-            f"Warden integrity: {boss_hp}. Party integrity: {player_hp}.\n"
-            f"Skill energy: {energy}.\n"
-            "Three tactical turns remain. Read each telegraphed intent, interrupt "
-            "CHANNEL before it resolves, defend against CHARGE, and exploit GUARD "
-            "recovery windows. Coordinate and spend skill energy deliberately."
+            "ASTRAL RAID / TACTICAL INCIDENT\n"
+            f"Incident {incident_code} · Hostile: {warden}. Arena: {arena}.\n"
+            f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
+            f"Environmental anomaly: {anomaly}.\n"
+            f"Telegraphed sequence: {sequence}.\n"
+            f"Doctrine: {doctrine_name}. {doctrine_directive}.\n"
+            "Build a three-turn response plan by applying the doctrine to each "
+            "telegraphed intent. Coordinate and spend skill energy deliberately."
         ),
         answer="TACTICAL VICTORY",
         options=("TACTICAL VICTORY", "TACTICAL FAILURE"),
         explanation="The Warden was defeated while the party retained integrity.",
-        observation_hint="CHANNEL is the highest-priority interrupt threat; CHARGE deals direct party damage.",
-        reasoning_hint="Use Interrupt against CHANNEL, Defend against CHARGE, and Attack during GUARD.",
-        guidance_hint="The encounter provides three turns: one skill charge, one interrupt window, and one attack opportunity.",
+        observation_hint=f"Apply the {doctrine_name} doctrine to the full telegraphed sequence, not just the current intent.",
+        reasoning_hint=(
+            f"Doctrine mapping: CHARGE → {solution['CHARGE']}; "
+            f"GUARD → {solution['GUARD']}; CHANNEL → {solution['CHANNEL']}."
+        ),
+        guidance_hint=f"Reserve skill energy for the {next(intent for intent, action in solution.items() if action == 'skill')} response.",
         mechanic="three_turn_boss_phase",
         metadata={
             "intents": intents,
+            "incident_code": incident_code,
+            "encoded_protocol": encoded_protocol,
+            "protocol_multiplier": multiplier if rank == 5 else None,
+            "protocol_offset": offset if rank == 5 else None,
+            "warden": warden,
+            "arena": arena,
+            "anomaly": anomaly,
+            "doctrine": doctrine_name,
+            "solution": solution,
             "boss_hp": boss_hp,
             "player_hp": player_hp,
             "energy": energy,
@@ -379,7 +596,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
 
 
 def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targeted: bool = False) -> dict:
-    """Pure, deterministic Warden turn resolver shared by Discord and tests."""
+    """Resolve a tactical turn against the encounter's generated doctrine."""
     if encounter.game != "raid":
         raise ValueError("Raid resolver requires a Raid encounter")
     action = str(action or "").strip().lower()
@@ -396,40 +613,41 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
         raise ValueError("Target the Warden before attacking")
     if action == "skill" and int(current.get("energy", 0)) < 1:
         raise ValueError("Not enough skill energy")
+
     intent = encounter.metadata["intents"][turn]
+    solution = encounter.metadata.get("solution", {
+        "CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill",
+    })
+    expected_action = solution.get(intent)
     tier_rank = int(encounter.metadata.get("tier_rank", 0))
     charge_damage = 25 + tier_rank * 4
     channel_damage = 30 + tier_rank * 5
     bonus = 8 if current.get("coordinate_bonus") else 0
     line = f"Turn {turn + 1}: {action.upper()} against {intent}."
-    if intent == "CHARGE":
-        if action == "defend":
-            current["boss_hp"] -= 18 + bonus
-            current["log"].append(line + f" Guard absorbed the charge and countered for {18 + bonus}.")
-        else:
-            current["player_hp"] -= charge_damage
-            current["log"].append(line + f" Party integrity -{charge_damage}.")
+
+    if action == "skill":
+        current["energy"] -= 1
+    if action == expected_action:
+        strike_damage = {
+            "attack": 40,
+            "defend": 28,
+            "skill": 46,
+            "interrupt": 36,
+        }[action] + bonus
+        current["boss_hp"] -= strike_damage
+        current["log"].append(
+            line + f" Doctrine matched. Warden integrity -{strike_damage}."
+        )
+    elif intent == "CHARGE":
+        current["player_hp"] -= charge_damage
+        current["log"].append(line + f" Charge resolved; party integrity -{charge_damage}.")
     elif intent == "CHANNEL":
-        if action == "interrupt":
-            current["boss_hp"] -= 28 + bonus
-            current["log"].append(line + " Channel interrupted.")
-        elif action == "skill":
-            current["energy"] -= 1
-            current["boss_hp"] -= 38 + bonus
-            current["log"].append(line + " Skill ruptured the channel.")
-        else:
-            current["player_hp"] -= channel_damage
-            current["log"].append(line + f" Channel resolved; Party -{channel_damage}.")
+        current["player_hp"] -= channel_damage
+        current["log"].append(line + f" Channel resolved; party integrity -{channel_damage}.")
     else:
-        if action == "attack":
-            current["boss_hp"] -= 34 + bonus
-            current["log"].append(line + " Core exposed; Warden damaged.")
-        elif action == "skill":
-            current["energy"] -= 1
-            current["boss_hp"] -= 18 + bonus
-            current["log"].append(line + " Skill pierced the guard.")
-        else:
-            current["log"].append(line + " Warden recovered; no damage dealt.")
+        current["boss_hp"] += 12
+        current["log"].append(line + " The Warden recovered 12 integrity.")
+
     current["coordinate_bonus"] = False
     current["turn"] = turn + 1
     current["victory"] = current["boss_hp"] <= 0 and current["player_hp"] > 0
@@ -498,13 +716,48 @@ class ArcadeSession:
     def progress(self) -> tuple[int, int]:
         return (self.current_index, len(self.encounters))
 
-    def submit(self, answer: object) -> dict:
+    def submit(self, answer: object, *, require_explanation: bool = False) -> dict:
         """Record one attempt; incorrect answers preserve the current encounter."""
         if self.finished or self.current is None:
             return {"accepted": False, "reason": "session_finished", "finished": True}
         self.action_count += 1
         self.attempts += 1
-        correct = normalize_answer(answer) == normalize_answer(self.current.answer)
+        accepted = [self.current.answer, *self.current.metadata.get("accepted_answers", ())]
+        candidate = normalize_answer(answer)
+        # Accept a correct core conclusion followed by the player's explanation.
+        matched_core = next((
+            normalize_answer(item) for item in accepted
+            if candidate == normalize_answer(item)
+            or (
+                candidate.startswith(normalize_answer(item))
+                and candidate[len(normalize_answer(item)):].startswith((" ", ".", ",", ";", ":"))
+            )
+        ), None)
+        explanation = candidate[len(matched_core):].lstrip(" .,:;!?-") if matched_core else ""
+        requires_explanation = (
+            require_explanation and bool(self.current.metadata.get("requires_explanation"))
+        )
+        minimum_words = max(4, int(self.current.metadata.get("minimum_explanation_words", 4)))
+        explanation_valid = len(explanation.split()) >= minimum_words
+        required_events = self.current.metadata.get("required_intermediate_events", ())
+        if required_events:
+            # Impossible Paradox asks for the complete transitive chain, not
+            # a single conveniently named intermediate event. Lower tiers
+            # retain the lighter evidence threshold.
+            evidence_check = (
+                all(normalize_answer(event) in explanation for event in required_events)
+                if int(self.current.metadata.get("tier_rank", 0)) >= 5
+                else any(normalize_answer(event) in explanation for event in required_events)
+            )
+            explanation_valid = explanation_valid and evidence_check
+        required_evidence = self.current.metadata.get("required_evidence", ())
+        if required_evidence:
+            explanation_valid = explanation_valid and all(
+                normalize_answer(item) in explanation for item in required_evidence
+            )
+        correct = matched_core is not None and (
+            not requires_explanation or explanation_valid
+        )
         if not correct:
             self.wrong_answers += 1
             return {
@@ -574,23 +827,39 @@ class ArcadeSession:
 
 def build_session(game: str, difficulty: str, seed: int | str,
                   legacy_generators: dict[str, Callable] | None = None,
-                  language: str = "en") -> ArcadeSession:
-    """Build and validate a complete session before publishing it to Discord."""
+                  language: str = "en",
+                  seen_fingerprints: Iterable[str] | None = None) -> ArcadeSession:
+    """Build a session while avoiding saved and within-session question repeats."""
     game = str(game or "").strip().lower()
     tier = normalize_difficulty(difficulty)
     count = encounter_count(tier)
+    seen = {str(value) for value in (seen_fingerprints or ())}
+    session_seen = set()
+    generators = {
+        "paradox": generate_paradox_encounter,
+        "fracture": generate_fracture_encounter,
+        "cipher": generate_cipher_encounter,
+        "raid": generate_raid_encounter,
+    }
+    generator = generators.get(game)
+    if generator is None:
+        raise ValueError(f"Unknown Arcade game: {game}")
     encounters = []
     for index in range(count):
-        if game == "paradox":
-            encounter = generate_paradox_encounter(seed, index, tier)
-        elif game == "fracture":
-            encounter = generate_fracture_encounter(seed, index, tier)
-        elif game == "cipher":
-            encounter = generate_cipher_encounter(seed, index, tier)
-        elif game == "raid":
-            encounter = generate_raid_encounter(seed, index, tier)
-        else:
-            raise ValueError(f"Unknown Arcade game: {game}")
+        encounter = None
+        for attempt in range(256):
+            candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
+            candidate = generator(candidate_seed, index, tier)
+            fingerprint = question_fingerprint(candidate)
+            if fingerprint not in seen and fingerprint not in session_seen:
+                encounter = candidate
+                session_seen.add(fingerprint)
+                break
+        if encounter is None:
+            raise RuntimeError(
+                f"Could not find an unseen {game} question after 256 generation attempts; "
+                "refusing to repeat a saved question."
+            )
         encounters.append(encounter)
     return ArcadeSession(
         game=game, difficulty=tier, seed=str(seed),
