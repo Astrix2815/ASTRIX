@@ -112,6 +112,27 @@ class ArcadeLocalizationTests(unittest.TestCase):
         self.assertIn("エネルギー経路制御", translated_fracture)
         self.assertNotIn("ENERGY ROUTING", translated_fracture)
 
+    def test_impossible_proof_prompts_and_raid_incident_code_are_localized(self):
+        paradox = generate_paradox_encounter("locale-impossible", 0, "impossible")
+        vi = build_text("vi", paradox.prompt)
+        self.assertIn("CẤP BẤT KHẢ THI", vi)
+        self.assertNotIn("IMPOSSIBLE:", vi)
+
+        fracture = generate_fracture_encounter("locale-impossible", 0, "impossible")
+        ja = build_text("ja", fracture.prompt)
+        self.assertIn("不可能難易度", ja)
+        self.assertNotIn("IMPOSSIBLE:", ja)
+
+        cipher = generate_cipher_encounter("locale-impossible", 0, "impossible")
+        zh = build_text("zh-CN", cipher.prompt)
+        self.assertIn("不可能难度", zh)
+        self.assertNotIn("IMPOSSIBLE:", zh)
+
+        raid = generate_raid_encounter("locale-impossible", 0, "impossible")
+        hi = build_text("hi", raid.prompt)
+        self.assertIn("घटना कोड", hi)
+        self.assertNotIn("Incident ", hi)
+
     def test_raid_doctrine_and_directive_are_localized_inside_template(self):
         raid = generate_raid_encounter("locale-raid", 0, "expert")
         translated = build_text("vi", raid.prompt)
