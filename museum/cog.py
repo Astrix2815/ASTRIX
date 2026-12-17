@@ -4953,7 +4953,7 @@ class MuseumGame(commands.Cog):
     art_path = _resolve_build_artwork({
         "name": data.get("name", character), "game": data.get("game")
     })
-    player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
+    player_locale = self._get_player(str(ctx.author.id), await asyncio.to_thread(self._load_saves)).get("language", "en")
     view = BuildGuideView(data, owner_id=ctx.author.id, art_path=art_path, language=player_locale, cog=self)
     embed, file = await asyncio.to_thread(view.build_payload)
     await self._send_localized(ctx, embed=embed, file=file, view=view)
