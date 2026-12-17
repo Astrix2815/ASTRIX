@@ -559,6 +559,7 @@ class ParadoxComparisonCallbackTests(unittest.IsolatedAsyncioTestCase):
             reward_eligible=True, phone_mode=False,
         )
         answer_index = session.current.options.index(session.current.answer)
+        view.selected_option_index = answer_index
         view.pinned_indices = [answer_index, (answer_index + 1) % len(session.current.options)]
         interaction = SimpleNamespace(
             user=SimpleNamespace(id=123),
