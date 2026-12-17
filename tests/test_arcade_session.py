@@ -13,6 +13,7 @@ from museum.arcade_session import (
     generate_cipher_encounter,
     generate_raid_encounter,
     decrypt_cipher_signal,
+    resolve_raid_turn,
     normalize_difficulty,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
@@ -103,6 +104,44 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     38 + 34,
                 )
                 self.assertEqual(encounter.metadata["turns"], 3)
+
+    def test_every_raid_phase_has_a_valid_three_turn_winning_strategy(self):
+        for tier in DIFFICULTY_ENCOUNTERS:
+            for seed in range(100):
+                encounter = generate_raid_encounter(seed, seed % 8, tier)
+                state = {
+                    "boss_hp": encounter.metadata["boss_hp"],
+                    "player_hp": encounter.metadata["player_hp"],
+                    "energy": encounter.metadata["energy"],
+                    "turn": 0,
+                    "coordinate_bonus": False,
+                    "log": [],
+                }
+                for intent in encounter.metadata["intents"]:
+                    action = {
+                        "CHARGE": "defend",
+                        "GUARD": "attack",
+                        "CHANNEL": "skill",
+                    }[intent]
+                    state = resolve_raid_turn(
+                        encounter, state, action, targeted=(action == "attack"),
+                    )
+                self.assertTrue(state["victory"], (tier, seed, encounter.metadata, state))
+
+    def test_raid_resolver_rejects_invalid_or_unsafe_actions(self):
+        encounter = generate_raid_encounter("raid-invalid", 0, "adept")
+        state = {
+            "boss_hp": encounter.metadata["boss_hp"],
+            "player_hp": encounter.metadata["player_hp"],
+            "energy": 0,
+            "turn": 0,
+            "coordinate_bonus": False,
+            "log": [],
+        }
+        with self.assertRaises(ValueError):
+            resolve_raid_turn(encounter, state, "attack", targeted=False)
+        with self.assertRaises(ValueError):
+            resolve_raid_turn(encounter, state, "skill", targeted=True)
 
     def test_seeded_generation_is_reproducible(self):
         self.assertEqual(
