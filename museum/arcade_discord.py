@@ -52,6 +52,44 @@ class ArcadeAnswerModal(discord.ui.Modal):
         )
 
 
+class CipherKeyModal(discord.ui.Modal):
+    def __init__(self, view: "ArcadeSessionView"):
+        super().__init__(
+            title=ui_text(view.language, "Cipher Key Lab")[:45],
+            custom_id=f"arcade-key:{view.run_id}:{view.session.current_index}",
+            timeout=300,
+        )
+        self.session_view = view
+        self.run_id = view.run_id
+        self.encounter_index = view.session.current_index
+        self.key = discord.ui.TextInput(
+            label=ui_text(view.language, "Candidate key")[:45],
+            placeholder=ui_text(view.language, "Enter the recovered key")[:100],
+            required=True,
+            min_length=2,
+            max_length=16,
+        )
+        self.add_item(self.key)
+
+    async def on_submit(self, interaction: discord.Interaction):
+        view = self.session_view
+        if not await view._authorized(interaction):
+            return
+        if self.run_id != view.run_id or self.encounter_index != view.session.current_index:
+            return await interaction.response.send_message(
+                ui_text(view.language, "This Key Lab has expired. Reopen it from the current encounter."),
+                ephemeral=True,
+            )
+        candidate = "".join(char for char in str(self.key.value).upper() if char.isalpha())
+        view.cipher_candidate_key = candidate
+        expected = view.session.current.metadata["key"]
+        await interaction.response.send_message(
+            ui_text(view.language, "Key accepted by the lab." if candidate == expected
+                    else "Key rejected. Recheck the clue and try again."),
+            ephemeral=True,
+        )
+
+
 class ArcadeSessionView(discord.ui.View):
     """One Discord message, one owner, many validated encounters."""
 
@@ -87,6 +125,18 @@ class ArcadeSessionView(discord.ui.View):
         self.fracture_angles = list(self.session.current.metadata.get('initial_angles', [])) if self.session.current is not None else []
         self.fracture_history = []
         self.fracture_simulation_passed = False
+        self.fracture_stabilized = False
+        self.cipher_candidate_key = ""
+        self.cipher_transform_ready = False
+        self.cipher_validated = False
+        self.raid_turn = 0
+        self.raid_boss_hp = int(self.session.current.metadata.get("boss_hp", 0)) if self.session.current else 0
+        self.raid_player_hp = int(self.session.current.metadata.get("player_hp", 0)) if self.session.current else 0
+        self.raid_energy = int(self.session.current.metadata.get("energy", 0)) if self.session.current else 0
+        self.raid_action = None
+        self.raid_targeted = False
+        self.raid_coordinate_bonus = False
+        self.raid_log = []
         self._build_controls()
 
     def _build_controls(self):
@@ -97,85 +147,62 @@ class ArcadeSessionView(discord.ui.View):
 
         if self.record_key in {"memory", "expedition"}:
             if self.record_key == "memory" and self.session.difficulty == "impossible":
-                answer = discord.ui.Button(
-                    label=ui_text(self.language, "Enter Answer"),
-                    style=discord.ButtonStyle.primary,
-                    row=0,
-                )
+                answer = discord.ui.Button(label=ui_text(self.language, "Enter Answer"),
+                                           style=discord.ButtonStyle.primary, row=0)
                 answer.callback = self._open_answer_modal
                 self.add_item(answer)
                 self._add_button("Timeline", self._show_timeline, row=1)
             else:
-                placeholder = (
-                    "Select Event Record" if self.record_key == "memory"
-                    else "Select Crystal Link"
-                )
+                placeholder = "Select Event Record" if self.record_key == "memory" else "Select Crystal Link"
                 selector = discord.ui.Select(
                     placeholder=ui_text(self.language, placeholder),
-                    min_values=1,
-                    max_values=1,
+                    min_values=1, max_values=1,
                     options=[
-                        discord.SelectOption(
-                            label=ui_text(self.language, option)[:100],
-                            value=str(index),
-                        )
+                        discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
                         for index, option in enumerate(encounter.options)
                     ],
                     row=0,
                 )
                 selector.callback = self._select_answer
                 self.add_item(selector)
-
                 if self.record_key == "memory":
                     self._add_button("Timeline", self._show_timeline, row=1)
                     self._add_button("Inspect", self._inspect_selected, row=1)
-                    self._add_button(
-                        "Pin Fact", self._pin_fact, row=1,
-                        disabled=self.selected_option_index is None,
-                    )
+                    self._add_button("Pin Fact", self._pin_fact, row=1, disabled=self.selected_option_index is None)
                     if len(self.pinned_indices) == 2:
                         self._add_button("Compare", self._compare_facts, row=1)
                     if self.selected_option_index is not None:
                         self._add_button("Submit", self._submit_selected, row=1)
                 else:
                     self._add_button("Inspect Crystal", self._inspect_selected, row=1)
-                    self._add_button("Rotate", self._rotate_crystal, row=1,
-                                     disabled=self.fracture_selected_index is None)
-                    self._add_button("Connect", self._connect_crystal, row=1,
-                                     disabled=self.fracture_selected_index is None)
-                    self._add_button("Isolate", self._isolate_crystal, row=1,
-                                     disabled=self.fracture_selected_index is None)
-                    self._add_button("Undo", self._undo_fracture, row=1,
-                                     disabled=not self.fracture_history)
+                    self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
+                    self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
+                    self._add_button("Isolate", self._isolate_crystal, row=1, disabled=self.fracture_selected_index is None)
+                    self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
+                    self._add_button("Stabilize", self._stabilize_crystal, row=2)
                     self._add_button("Simulate", self._simulate_fracture, row=2)
                     if self.fracture_simulation_passed:
-                        self._add_button("Execute", self._execute_fracture, row=2,
-                                         style=discord.ButtonStyle.success)
-        elif self.session.difficulty == "impossible":
-            answer = discord.ui.Button(
-                label=ui_text(self.language, "Enter Answer"),
-                style=discord.ButtonStyle.primary,
-                row=0,
-            )
-            answer.callback = self._open_answer_modal
-            self.add_item(answer)
-        else:
-            selector = discord.ui.Select(
-                placeholder=ui_text(self.language, "Choose your answer"),
-                min_values=1,
-                max_values=1,
-                options=[
-                    discord.SelectOption(
-                        label=ui_text(self.language, option)[:100],
-                        value=str(index),
-                    )
-                    for index, option in enumerate(encounter.options)
-                ],
-                row=0,
-            )
-            selector.callback = self._select_answer
-            self.add_item(selector)
-
+                        self._add_button("Execute", self._execute_fracture, row=2, style=discord.ButtonStyle.success)
+        elif self.record_key == "cipher":
+            self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
+            self._add_button("Frequency", self._cipher_frequency, row=0)
+            self._add_button("Pattern", self._cipher_pattern, row=0)
+            self._add_button("Transform", self._cipher_transform, row=0)
+            self._add_button("Compare", self._cipher_compare, row=0)
+            self._add_button("Validate", self._cipher_validate, row=1,
+                             disabled=not self.cipher_transform_ready)
+            self._add_button("Submit", self._open_answer_modal, row=1,
+                             disabled=not self.cipher_validated, style=discord.ButtonStyle.success)
+        elif self.record_key == "raid":
+            self._add_button("Scout", self._raid_scout, row=0)
+            self._add_button("Target", self._raid_target, row=0)
+            self._add_button("Attack", self._raid_choose_action, row=1)
+            self._add_button("Defend", self._raid_choose_action, row=1)
+            self._add_button("Skill", self._raid_choose_action, row=1)
+            self._add_button("Interrupt", self._raid_choose_action, row=2)
+            self._add_button("Coordinate", self._raid_choose_action, row=2)
+            self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
+                             disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
         if self.record_key not in {"memory", "expedition"}:
             self._add_button("Hint", self._show_hint, row=1)
             self._add_button("Rules", self._show_rules, row=1)
