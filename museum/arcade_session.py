@@ -267,7 +267,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             + (f" Write a {4 + rank * 12 if rank < 5 else 64}–140-word proof citing the exact "
                "overloaded load and reactor limit, and explaining why every other link is safe."
                if rank >= 2 else "")
-            + (" On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... "
+            + (" IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load; B=load; ..."
                "(include every link in alphabetical order and replace each load with its displayed number); "
                "OVERLOAD: X. The X in the first and last lines must be the same link letter."
                if rank == 5 else "")
@@ -467,7 +467,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
            f"Then write a {4 + tier_rank * 15 if tier_rank < 5 else 80}–140-word proof explaining "
            "the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal."
            if tier_rank >= 3 else "")
-        + (" On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; "
+        + (" IMPOSSIBLE: On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; "
            "INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; "
            "no trailing punctuation)."
            if tier_rank == 5 else "")
