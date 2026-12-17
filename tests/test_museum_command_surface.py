@@ -264,8 +264,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
     def test_weapon_armament_archive_is_cross_game_and_not_build_channel_gated(self):
         cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         command = cog.split(
-            '  @commands.hybrid_command(\\n      name="weapon"', 1
-        )[1].split('\\n\\n  @commands.hybrid_command(', 1)[0]
+            '  @commands.hybrid_command(\n      name="weapon"', 1
+        )[1].split('\n\n  @commands.hybrid_command(', 1)[0]
         self.assertIn('aliases=["armament", "lightcone", "wengine"]', command)
         self.assertNotIn("get_build_game_for_channel", command)
         self.assertNotIn("This Build Archive is only available in its assigned game channel", command)
