@@ -127,6 +127,7 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(summary["pc_starts"], 1)
         self.assertEqual(summary["score_total"], 30)
         self.assertEqual(summary["difficulty_counts"]["medium"], 2)
+        self.assertEqual(summary["score_samples"], [15, 15])
 
 
 if __name__ == "__main__":
