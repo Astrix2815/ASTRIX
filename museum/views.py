@@ -1961,7 +1961,7 @@ class MuseumProgressionView(discord.ui.View):
     if not await self.interaction_check(interaction):
       return
     await interaction.response.defer()
-    player = await self._reload_player()
+    await self._reload_player()
     museum_level, excavation_level, balance = self._levels_and_balance()
     is_excavation = upgrade_type == "excavation"
     level = excavation_level if is_excavation else museum_level
