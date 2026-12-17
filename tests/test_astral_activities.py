@@ -1,7 +1,7 @@
 import random
 import unittest
 from datetime import datetime, timezone
-from unittest.mock import patch
+from unittest.mock import patch, AsyncMock
 from types import SimpleNamespace
 
 from _loader import load
