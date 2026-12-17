@@ -10242,6 +10242,8 @@ for _locale, _message in _SINGLE_FLIGHT_COPY.items():
 
 _ACTIVITY_STATUS_COPY = {
     "vi": {
+        "Choose one of four games, then select one of six difficulty tiers.": "Chọn một trong bốn trò chơi, sau đó chọn một trong sáu cấp độ khó.",
+
         "Choose a tactical action first.": "Chọn một hành động chiến thuật trước.",
 
         "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.": "Dựng lại thứ tự sự kiện từ các ràng buộc thời gian đã xác thực, rồi tìm bản ghi mâu thuẫn duy nhất.",
@@ -10294,6 +10296,8 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "Thử thách này đã kết thúc.",
     },
     "ja": {
+        "Choose one of four games, then select one of six difficulty tiers.": "4つのゲームから1つ選び、6段階の難易度から選択してください。",
+
         "Choose a tactical action first.": "先に戦術行動を選択してください。",
 
         "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.": "検証済みの時間制約から出来事の順序を再構築し、唯一矛盾する記録を特定します。",
@@ -10346,6 +10350,8 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "このチャレンジは終了しました。",
     },
     "zh-CN": {
+        "Choose one of four games, then select one of six difficulty tiers.": "从四款游戏中选择一款，然后选择六个难度等级之一。",
+
         "Choose a tactical action first.": "请先选择一个战术行动。",
 
         "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.": "根据已验证的时间约束重建事件顺序，并找出唯一矛盾的记录。",
@@ -10398,6 +10404,8 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "此挑战已结束。",
     },
     "hi": {
+        "Choose one of four games, then select one of six difficulty tiers.": "चार खेलों में से एक चुनें, फिर छह कठिनाई स्तरों में से एक चुनें।",
+
         "Choose a tactical action first.": "पहले एक सामरिक कार्रवाई चुनें।",
 
         "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.": "सत्यापित समय संबंधों से घटनाओं का क्रम पुनर्निर्मित करें और एकमात्र विरोधाभासी रिकॉर्ड पहचानें।",
@@ -10450,6 +10458,8 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
     },
     "ko": {
+        "Choose one of four games, then select one of six difficulty tiers.": "네 가지 게임 중 하나를 선택한 다음 여섯 가지 난이도 중 하나를 선택하세요。",
+
         "Choose a tactical action first.": "먼저 전술 행동을 선택하세요。",
 
         "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.": "검증된 시간 제약으로 사건 순서를 재구성하고 유일하게 모순되는 기록을 찾으세요.",
