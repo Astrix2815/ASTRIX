@@ -106,6 +106,7 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
             "Compare two pinned facts before submitting.",
             "CAUSAL COMPARISON VERIFIED",
             "Neither pinned record resolves the contradiction. Unpin one and inspect another record.",
+            "Target the Warden only during GUARD.",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             for phrase in phrases:
