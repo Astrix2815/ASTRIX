@@ -120,27 +120,32 @@ class ArcadeSessionView(discord.ui.View):
         self.message = None
         self.finished = False
         self._resolving = False
+        self._reset_encounter_state()
+        self._build_controls()
+
+    def _reset_encounter_state(self):
+        encounter = self.session.current
         self.selected_option_index = None
         self.pinned_indices = []
         self.fracture_selected_index = None
         self.fracture_connected = set()
         self.fracture_isolated_index = None
-        self.fracture_angles = list(self.session.current.metadata.get('initial_angles', [])) if self.session.current is not None else []
+        self.fracture_angles = list(encounter.metadata.get("initial_angles", [])) if encounter else []
         self.fracture_history = []
         self.fracture_simulation_passed = False
         self.fracture_stabilized = False
         self.cipher_candidate_key = ""
         self.cipher_transform_ready = False
         self.cipher_validated = False
+        self.cipher_transformed_text = ""
         self.raid_turn = 0
-        self.raid_boss_hp = int(self.session.current.metadata.get("boss_hp", 0)) if self.session.current else 0
-        self.raid_player_hp = int(self.session.current.metadata.get("player_hp", 0)) if self.session.current else 0
-        self.raid_energy = int(self.session.current.metadata.get("energy", 0)) if self.session.current else 0
+        self.raid_boss_hp = int(encounter.metadata.get("boss_hp", 0)) if encounter else 0
+        self.raid_player_hp = int(encounter.metadata.get("player_hp", 0)) if encounter else 0
+        self.raid_energy = int(encounter.metadata.get("energy", 0)) if encounter else 0
         self.raid_action = None
         self.raid_targeted = False
         self.raid_coordinate_bonus = False
         self.raid_log = []
-        self._build_controls()
 
     def _build_controls(self):
         self.clear_items()
@@ -838,17 +843,8 @@ class ArcadeSessionView(discord.ui.View):
             if result.get("finished"):
                 await self._finish(interaction)
                 return
-            self.selected_option_index = None
-            self.pinned_indices = []
-            self.fracture_selected_index = None
-            self.fracture_connected = set()
-            self.fracture_isolated_index = None
-            self.fracture_angles = list(
-                self.session.current.metadata.get("initial_angles", [])
-                if self.session.current is not None else []
-            )
-            self.fracture_history = []
-            self.fracture_simulation_passed = False
+            if result.get("correct") or self.record_key == "raid":
+                self._reset_encounter_state()
             self._build_controls()
             label = (
                 "CORRECT · NEXT ENCOUNTER"
