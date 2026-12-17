@@ -46,18 +46,16 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 1,
             )
             true_pairs = encounter.metadata["verified_pairs"]
-            for left, right in true_pairs:
-                self.assertNotEqual(
-                    encounter.answer,
-                    f"{left} occurred before {right}",
-                )
-            self.assertIn(
+            candidate_pairs = encounter.metadata["candidate_true_pairs"]
+            order = [true_pairs[0][0], *(right for _, right in true_pairs)]
+            positions = {event: position for position, event in enumerate(order)}
+            self.assertTrue(all(positions[left] < positions[right] for left, right in candidate_pairs))
+            self.assertEqual(
                 encounter.answer,
-                (
-                    f"{right} occurred before {left}"
-                    for left, right in true_pairs[:1]
-                ),
+                f"{candidate_pairs[0][1]} occurred before {candidate_pairs[0][0]}",
             )
+            self.assertEqual(len(encounter.metadata["events"]), 5)
+            self.assertEqual(len(true_pairs), 4)
 
     def test_fracture_has_exactly_one_overloaded_link(self):
         for seed in range(250):
@@ -66,11 +64,22 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             capacity = encounter.metadata["capacity"]
             loads = encounter.metadata["loads"]
             self.assertEqual(sum(value > capacity for value in loads), 1)
-            self.assertEqual(len(encounter.options), 4)
+            self.assertEqual(len(encounter.options), 5)
+            self.assertEqual(len(loads), 5)
             self.assertEqual(
                 sum(option == encounter.answer for option in encounter.options),
                 1,
             )
+
+    def test_paradox_and_fracture_complexity_scale_with_all_six_tiers(self):
+        for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
+            paradox = generate_paradox_encounter("tier-scale", rank, tier)
+            fracture = generate_fracture_encounter("tier-scale", rank, tier)
+            self.assertEqual(len(paradox.metadata["events"]), 4 + rank)
+            self.assertEqual(len(paradox.metadata["verified_pairs"]), 3 + rank)
+            self.assertEqual(len(fracture.metadata["loads"]), 4 + rank)
+            self.assertEqual(len(fracture.options), 4 + rank)
+            self.assertEqual(sum(load > fracture.metadata["capacity"] for load in fracture.metadata["loads"]), 1)
 
     def test_cipher_is_deterministic_and_has_a_layered_reversible_signal(self):
         for tier in DIFFICULTY_ENCOUNTERS:
