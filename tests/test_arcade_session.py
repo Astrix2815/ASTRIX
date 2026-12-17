@@ -77,8 +77,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("paradox", "expert", "reasoning-required", encounters)
         self.assertFalse(session.submit(f"{first} precedes {second}", require_explanation=True)["correct"])
         intermediate = encounter.metadata["required_intermediate_events"][0]
+        filler = " ".join(["because"] * 35)
         self.assertTrue(session.submit(
-            f"{first} precedes {second} because {intermediate} is between them in the verified chain",
+            f"{first} precedes {second} because {intermediate} is between them in the verified chain {filler}",
             require_explanation=True,
         )["correct"])
 
@@ -108,7 +109,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
               for index in range(1, 8)),
         )
         session = ArcadeSession("fracture", "impossible", "complete-fracture-proof", encounters)
-        filler = " ".join(f"analysis{index}" for index in range(70))
+        filler = " ".join(["analysis"] * 70)
         self.assertFalse(session.submit(
             f"LINK {letter} IS OVERLOADED because load {load} exceeds capacity {limit} {filler.replace(str(limit), '')}",
             require_explanation=True,
@@ -127,7 +128,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
               for index in range(1, 8)),
         )
         session = ArcadeSession("cipher", "impossible", "complete-cipher-proof", encounters)
-        filler = " ".join(f"derivation{index}" for index in range(85))
+        filler = " ".join(["derivation"] * 85)
         self.assertFalse(session.submit(
             f"{encounter.answer} because the recovered key is {key} {filler}",
             require_explanation=True,
@@ -148,8 +149,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
               for index in range(1, 5)),
         )
         session = ArcadeSession("fracture", "expert", "fracture-evidence", encounters)
+        filler = " ".join(["therefore"] * 30)
         result = session.submit(
-            f"LINK {letter} IS OVERLOADED because load {load} exceeds limit {limit}",
+            f"LINK {letter} IS OVERLOADED because load {load} exceeds limit {limit} {filler}",
             require_explanation=True,
         )
         self.assertTrue(result["correct"])
@@ -770,7 +772,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
         self.assertIn("Simulate", labels)
         selector = next(item for item in view.children if isinstance(item, discord.ui.Select))
-        self.assertEqual(len(selector.options), 6)
+        self.assertEqual(len(selector.options), 8)
         self.assertNotIn("Stabilize", labels)
         self.assertNotIn("Inspect Crystal", labels)
         self.assertNotIn("Undo", labels)
