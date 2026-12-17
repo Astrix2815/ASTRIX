@@ -6947,33 +6947,62 @@ class UnlockedCollectionView(discord.ui.View):
     chunk = items[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
 
-    # Row 0: Type filter buttons
-    for t_key, t_label, t_emoji in self.TYPE_FILTERS:
-      btn = discord.ui.Button(
-          label=t_label,
-          emoji=t_emoji,
-          style=(
-              discord.ButtonStyle.primary
-              if self.type_filter == t_key
-              else discord.ButtonStyle.secondary
-          ),
+    async def _set_type_filter(interaction: discord.Interaction, selected_type: str):
+      if not await self._check_owner(interaction):
+        return
+      await defer_interaction(interaction)
+      self.type_filter = selected_type
+      self.page = 0
+      self.cursor = 0
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
+
+    if self.phone_mode:
+      type_options = [
+          discord.SelectOption(
+              label=label,
+              value=key,
+              emoji=emoji,
+              default=(self.type_filter == key),
+          )
+          for key, label, emoji in self.TYPE_FILTERS
+      ]
+      type_select = discord.ui.Select(
+          placeholder="Choose collection type...",
+          min_values=1,
+          max_values=1,
+          options=type_options,
           row=0,
       )
 
-      async def _on_type(interaction: discord.Interaction, tk: str = t_key):
-        if not await self._check_owner(interaction):
+      async def _on_type_select(interaction: discord.Interaction):
+        selected = (interaction.data or {}).get("values") or []
+        valid_types = {key for key, _, _ in self.TYPE_FILTERS}
+        if selected and selected[0] in valid_types:
+          await _set_type_filter(interaction, selected[0])
           return
-        if not interaction.response.is_done():
-          await defer_interaction(interaction)
-        self.type_filter = tk
-        self.page = 0
-        self.cursor = 0
-        self._rebuild_controls()
-        emb, fls = await asyncio.to_thread(self.build_payload)
-        await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
+        await _localized_interaction_send(
+            interaction, _view_locale(self), "Choose a valid collection type.",
+            ephemeral=True,
+        )
 
-      btn.callback = _on_type
-      self.add_item(btn)
+      type_select.callback = _on_type_select
+      self.add_item(type_select)
+    else:
+      for t_key, t_label, t_emoji in self.TYPE_FILTERS:
+        btn = discord.ui.Button(
+            label=t_label,
+            emoji=t_emoji,
+            style=(
+                discord.ButtonStyle.primary
+                if self.type_filter == t_key
+                else discord.ButtonStyle.secondary
+            ),
+            row=0,
+        )
+        btn.callback = lambda interaction, tk=t_key: _set_type_filter(interaction, tk)
+        self.add_item(btn)
 
     status_options = [
         discord.SelectOption(label="All Entries", value="All", emoji="🌌", default=self.status_filter == "All"),
