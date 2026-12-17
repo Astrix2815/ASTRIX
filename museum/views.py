@@ -5421,7 +5421,7 @@ class MuseumIndexView(discord.ui.View):
           for tab_key, label, emoji in self.CATEGORY_TABS
       ]
       category_select = discord.ui.Select(
-          placeholder="Choose Index category...",
+          placeholder=ui_text(self.language, "Choose Index category..."),
           min_values=1,
           max_values=1,
           options=category_options,
@@ -6970,7 +6970,7 @@ class UnlockedCollectionView(discord.ui.View):
           for key, label, emoji in self.TYPE_FILTERS
       ]
       type_select = discord.ui.Select(
-          placeholder="Choose collection type...",
+          placeholder=ui_text(self.language, "Choose collection type..."),
           min_values=1,
           max_values=1,
           options=type_options,
