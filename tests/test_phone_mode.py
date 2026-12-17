@@ -569,7 +569,7 @@ class PhoneComponentRenderAcknowledgementTests(unittest.TestCase):
             ("async def _next_slots(self, interaction):", "self._render()"),
             ("async def _toggle_details(self, interaction):", "self._render()"),
             ("async def _update(self, interaction):", "self._render()"),
-            ("async def _on_select(self, interaction: discord.Interaction):", "self._refresh_player()"),
+            ("async def _on_select(self, interaction: discord.Interaction):", "await asyncio.to_thread(self._refresh_player)"),
         ]
         for signature, expensive_call in checks:
             block = source.split(signature, 1)[1].split("\n  async def ", 1)[0]
