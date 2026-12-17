@@ -681,12 +681,19 @@ class ArcadeSessionView(discord.ui.View):
         overloaded = metadata["overloaded_index"]
         rotate_index = metadata["rotate_index"]
         required_connections = set(range(len(metadata["loads"]))) - {overloaded}
-        self.fracture_simulation_passed = (
+        configuration_valid = (
             self.fracture_isolated_index == overloaded
             and self.fracture_connected == required_connections
             and self.fracture_angles[rotate_index] == metadata["target_angle"]
-            and self.fracture_stabilized
         )
+        if self.phone_mode:
+            self.fracture_stabilized = configuration_valid
+            self.fracture_simulation_passed = configuration_valid
+            if configuration_valid:
+                await self.submit_answer(interaction, encounter.answer)
+                return
+        else:
+            self.fracture_simulation_passed = configuration_valid and self.fracture_stabilized
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
         await self._refresh(
