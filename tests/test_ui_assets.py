@@ -19,6 +19,13 @@ class UIAssetTests(unittest.TestCase):
       self.assertEqual(image.width, 760)
       self.assertGreater(image.height, 200)
 
+  def test_arcade_renderer_matches_pc_and_phone_stitch_artboards(self):
+    from museum.stitch_renderers import render_activity_banner
+    pc = render_activity_banner("cipher", "EXPERT", prompt="Cipher test", phone_mode=False)
+    phone = render_activity_banner("cipher", "EXPERT", prompt="Cipher test", phone_mode=True)
+    self.assertEqual((pc.width, pc.height), (1200, 770))
+    self.assertEqual((phone.width, phone.height), (460, 960))
+
   def test_unknown_panel_kind_falls_back_to_index(self):
     image = render_panel_image("unknown-panel", "TEST", width=600)
     self.assertEqual(image.width, 600)
