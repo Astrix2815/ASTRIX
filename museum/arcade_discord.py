@@ -788,6 +788,8 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Execute unlocks only after a successful simulation."),
                 ephemeral=True,
             )
+        if self.session.difficulty == "impossible":
+            return await self._open_answer_modal(interaction)
         await self.submit_answer(interaction, self.session.current.answer)
 
 
