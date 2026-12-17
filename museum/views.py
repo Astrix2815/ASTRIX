@@ -7149,7 +7149,7 @@ class UnlockedCollectionView(discord.ui.View):
         label="Clear Filters",
         emoji="🔄",
         style=discord.ButtonStyle.secondary,
-        row=0,
+        row=4,
     )
 
     async def _on_prev(interaction: discord.Interaction):
