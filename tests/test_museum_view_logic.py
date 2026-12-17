@@ -1,7 +1,7 @@
 import unittest
 
 from museum.cog import MuseumGame
-from museum.views import InventoryView, MuseumView
+from museum.views import InventoryView, MuseumUpgradeConfirmView, MuseumView
 
 
 class MuseumViewFilteringTests(unittest.TestCase):
@@ -247,6 +247,34 @@ class MuseumViewFilteringTests(unittest.TestCase):
         cog._museum_eligible_names(["Old Game Relic", "ASTRIX Curio"]),
         ["ASTRIX Curio"],
     )
+
+  def test_museum_upgrade_requires_owner_confirmation_and_shows_price(self):
+    class FakeCog:
+      artifact_pool = {}
+
+    player = {
+        "museum_lv": 4,
+        "coins": 9000,
+        "completed": [],
+        "displayed": [],
+        "language": "en",
+    }
+    gallery = MuseumView(FakeCog(), 123, player, display_name="Tester")
+    upgrade = next(
+        item for item in gallery.children
+        if getattr(item, "label", "").startswith("Upgrade")
+    )
+    self.assertIn("4,000 Coins", upgrade.label)
+
+    confirmation = MuseumUpgradeConfirmView(
+        FakeCog(), 123, "en", expected_level=4
+    )
+    self.assertEqual(confirmation.timeout, 300)
+    self.assertEqual(
+        {item.label for item in confirmation.children},
+        {"Confirm Upgrade", "Cancel"},
+    )
+    self.assertEqual(confirmation.expected_level, 4)
 
 if __name__ == "__main__":
   unittest.main()
