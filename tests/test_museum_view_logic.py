@@ -269,7 +269,7 @@ class MuseumViewFilteringTests(unittest.TestCase):
     confirmation = MuseumUpgradeConfirmView(
         FakeCog(), 123, "en", expected_level=4
     )
-    self.assertEqual(confirmation.timeout, 300)
+    self.assertEqual(confirmation.timeout, 600)
     self.assertEqual(
         {item.label for item in confirmation.children},
         {"Confirm Upgrade", "Cancel"},
