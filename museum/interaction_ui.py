@@ -57,7 +57,18 @@ async def _send_interaction_error(interaction, owner, *, surface: str) -> None:
 
 
 class AstrixView(discord.ui.View):
-    """Base View that reports unexpected callback failures privately."""
+    """Base View that reports callback failures and expires controls safely."""
+
+    async def on_timeout(self) -> None:
+        from museum.ui_policy import disable_view
+
+        disable_view(self)
+        message = getattr(self, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                _LOG.debug("Could not update expired ASTRIX view %s", type(self).__name__)
 
     async def on_error(self, interaction, error, item) -> None:
         _LOG.exception(
