@@ -776,6 +776,28 @@ class ArcadeSessionView(discord.ui.View):
             f"Correct {self.session.correct_answers} · "
             f"Hints {sum(len(items) for items in self.session.hint_usage.values())}"
         )
+        if encounter is not None and self.record_key == "cipher":
+            detail += (
+                f"\nKEY LAB: {'READY' if self.cipher_candidate_key == encounter.metadata['key'] else 'LOCKED'}"
+                f" · TRANSFORM: {'READY' if self.cipher_transform_ready else 'PENDING'}"
+                f" · CHECKSUM: {'PASS' if self.cipher_validated else 'PENDING'}"
+            )
+        elif encounter is not None and self.record_key == "raid":
+            intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
+            detail += (
+                f"\nWARDEN {max(0, self.raid_boss_hp)} · PARTY {max(0, self.raid_player_hp)}"
+                f" · ENERGY {self.raid_energy} · TURN {min(self.raid_turn + 1, 3)}/3"
+                f" · INTENT {intent} · ORDER {self.raid_action or 'NONE'}"
+            )
+        elif encounter is not None and self.record_key == "memory":
+            detail += f"\nEVIDENCE SELECTED: {self.selected_option_index is not None} · PINNED: {len(self.pinned_indices)}/2"
+        elif encounter is not None and self.record_key == "expedition":
+            detail += (
+                f"\nNODE: {self.fracture_selected_index + 1 if self.fracture_selected_index is not None else 'NONE'}"
+                f" · LINKS: {len(self.fracture_connected)}/3"
+                f" · ISOLATED: {self.fracture_isolated_index is not None}"
+                f" · STABLE: {self.fracture_stabilized}"
+            )
         return await self.cog._activity_file_async(
             self.record_key,
             self.session.difficulty.upper(),
