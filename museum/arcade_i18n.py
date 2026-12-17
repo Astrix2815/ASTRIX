@@ -307,6 +307,34 @@ _ARENA_COPY = {
  },
 }
 
+_RAID_PROTOCOL_COPY = {
+    "vi": {
+        "Encoded doctrine protocol:": "Mật mã học thuyết:",
+        "Decode each value with x = ": "Giải mã từng giá trị theo công thức x = ",
+        "Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT": "Bảng hành động: 0=ATTACK (TẤN CÔNG), 1=DEFEND (PHÒNG THỦ), 2=SKILL (KỸ NĂNG), 3=INTERRUPT (NGẮT)"
+    },
+    "ja": {
+        "Encoded doctrine protocol:": "符号化された戦術プロトコル：",
+        "Decode each value with x = ": "各値を次の式で復号：x = ",
+        "Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT": "アクションキー：0=ATTACK（攻撃）、1=DEFEND（防御）、2=SKILL（スキル）、3=INTERRUPT（妨害）"
+    },
+    "zh-CN": {
+        "Encoded doctrine protocol:": "编码战术协议：",
+        "Decode each value with x = ": "使用以下公式解码每个数值：x = ",
+        "Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT": "动作对照：0=ATTACK（攻击），1=DEFEND（防御），2=SKILL（技能），3=INTERRUPT（打断）"
+    },
+    "hi": {
+        "Encoded doctrine protocol:": "कूटबद्ध रणनीति प्रोटोकॉल:",
+        "Decode each value with x = ": "हर मान को इस सूत्र से डिकोड करें: x = ",
+        "Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT": "क्रिया कुंजी: 0=ATTACK (हमला), 1=DEFEND (बचाव), 2=SKILL (कौशल), 3=INTERRUPT (रोकना)"
+    },
+    "ko": {
+        "Encoded doctrine protocol:": "암호화된 전술 프로토콜:",
+        "Decode each value with x = ": "각 값을 다음 식으로 해독하세요: x = ",
+        "Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT": "행동 키: 0=ATTACK(공격), 1=DEFEND(방어), 2=SKILL(스킬), 3=INTERRUPT(차단)"
+    }
+}
+
 _COUNT_TEMPLATES = {
     "vi": "{events} sự kiện · {links} liên kết đã xác minh",
     "ja": "{events}件のイベント · 検証済みリンク {links} 件",
@@ -408,6 +436,8 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             lambda match: word_templates["cipher"].format(minimum=match.group(1)),
             source,
         )
+    for original, translated in _RAID_PROTOCOL_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
     causal_copy = _CAUSAL_GRAPH_COPY.get(locale, {})
     for original, translated in causal_copy.items():
         source = source.replace(original, translated)
