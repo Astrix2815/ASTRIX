@@ -1302,9 +1302,12 @@ class ActivityAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
+        self.parent.modal_open = False
         await defer_interaction(interaction, update_source=True)
         await self.parent._resolve_answer(interaction, str(self.answer_input.value), modal_submit=True)
 
+    async def on_timeout(self):
+        self.parent.modal_open = False
 
     async def on_error(self, interaction, error):
         try:
@@ -1600,9 +1603,12 @@ class RaidAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
+        self.parent.modal_open = False
         await defer_interaction(interaction, update_source=True)
         await self.parent._resolve_target(interaction, str(self.answer_input.value), modal_submit=True)
 
+    async def on_timeout(self):
+        self.parent.modal_open = False
 
     async def on_error(self, interaction, error):
         try:
