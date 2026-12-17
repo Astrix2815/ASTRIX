@@ -141,7 +141,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
 
             with patch.object(activities.random, "choice", side_effect=choose):
                 prompt, answer, options, explanation = activities._make_expedition_challenge("en", difficulty)
-            target = int(re.search(r"frequency (\\d+)", prompt).group(1))
+            target = int(re.search(r"frequency (\d+)", prompt).group(1))
             scan = prompt.split("Scanner readings — ", 1)[1].split(". Which sector", 1)[0]
             readings = [int(part.split(": ", 1)[1]) for part in scan.split(" | ")]
             gaps = [abs(value - target) for value in readings if value != target]
@@ -225,7 +225,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
             with patch.object(activities.random, "choice", side_effect=choose):
                 with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
                     prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
-            target = int(re.search(r"exactly (\\d+) units", prompt).group(1))
+            target = int(re.search(r"exactly (\d+) units", prompt).group(1))
             scan = prompt.split("Sector capacities: ", 1)[1].split(". Which sector", 1)[0]
             readings = [int(item.split(": ", 1)[1]) for item in scan.split(" | ")]
             gaps = [abs(value - target) for value in readings if value != target]
