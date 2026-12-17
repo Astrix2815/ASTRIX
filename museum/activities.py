@@ -3244,7 +3244,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Personal challenge · Only the player who opened this panel can use its controls."),
-            _activity_text(language, "Choose one of four games, then select Easy, Medium, Hard or Impossible.") + "\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer."),
+            _activity_text(language, "Choose one of four games, then select one of six difficulty tiers.") + "\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer."),
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
@@ -3317,7 +3317,7 @@ class AstralActivities(commands.Cog):
         reward_eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
         tier_lines = []
-        for tier in ("initiate", "adept", "expert", "master", "nightmare", "impossible", "easy", "medium", "hard"):
+        for tier in ("initiate", "adept", "expert", "master", "nightmare", "impossible"):
             amount = _difficulty_reward(key, tier) if reward_eligible else 0
             percent = int(DIFFICULTY_MULTIPLIERS[tier] * 100)
             tier_lines.append(f"**{_activity_text(language, tier.title()) if tier == 'impossible' else ui_text(language, tier.title())}** · {percent}% · **{amount} AP**")
