@@ -90,7 +90,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     rng = _stable_rng(seed, "paradox", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    event_count = 4 + rank
+    event_count = 4 + rank * 2
     events = [f"E-{number:02d}" for number in rng.sample(range(1, 100), event_count)]
     order = list(events)
     rng.shuffle(order)
@@ -154,6 +154,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             ],
             "required_intermediate_events": intermediate_events,
             "requires_explanation": rank >= 2,
+            "minimum_explanation_words": 4 + rank * 15,
             "tier_rank": rank,
         },
     )
@@ -166,7 +167,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rng = _stable_rng(seed, "fracture", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    link_count = 4 + rank
+    link_count = 4 + rank * 2
     limit = rng.randint(84, 112)
     safe_loads = [rng.randint(max(20, limit - 42), limit - 1) for _ in range(link_count - 1)]
     overloaded = rng.randint(limit + 4, limit + 35)
@@ -216,6 +217,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 f"LINK {overloaded_letter} LOAD {overloaded}",
             ],
             "requires_explanation": rank >= 2,
+            "minimum_explanation_words": 4 + rank * 12,
             "required_evidence": [str(overloaded), str(limit)],
             "rotate_index": rotate_index,
             "initial_angles": initial_angles,
@@ -344,6 +346,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     key = rng.choice(key_pool or list(_CIPHER_KEYS))
     shift = rng.randint(2 + tier_rank, 9 + tier_rank)
     plaintext = phrase.upper()
+    if tier_rank >= 3:
+        plaintext += f"-{rng.randint(0, 9999):04d}"
     intermediate = _caesar_encrypt(plaintext, shift)
     ciphertext = _vigenere_encrypt(intermediate, key)
     key_clues = {
@@ -395,6 +399,9 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         metadata={
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
             "caesar_shift": shift, "plaintext": plaintext,
+            "requires_explanation": tier_rank >= 3,
+            "minimum_explanation_words": 4 + tier_rank * 15,
+            "required_evidence": [key, str(shift)] if tier_rank >= 3 else [],
             "tier_rank": tier_rank,
         },
     )
@@ -468,6 +475,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     boss_hp = 96 + rank * 2 + rng.randint(0, 2)
     player_hp = 100 - rank * 3
     energy = 2 + (1 if rank >= 3 else 0)
+    incident_code = rng.randint(100000, 999999)
     warden = rng.choice(_RAID_WARDENS)
     arena = rng.choice(_RAID_ARENAS)
     anomaly = rng.choice(_RAID_ANOMALIES)
@@ -478,7 +486,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
         game="raid",
         prompt=(
             "ASTRAL RAID / TACTICAL INCIDENT\n"
-            f"Hostile: {warden}. Arena: {arena}.\n"
+            f"Incident {incident_code} · Hostile: {warden}. Arena: {arena}.\n"
             f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
             f"Environmental anomaly: {anomaly}.\n"
             f"Telegraphed sequence: {sequence}.\n"
@@ -498,6 +506,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
         mechanic="three_turn_boss_phase",
         metadata={
             "intents": intents,
+            "incident_code": incident_code,
             "warden": warden,
             "arena": arena,
             "anomaly": anomaly,
@@ -656,7 +665,8 @@ class ArcadeSession:
         requires_explanation = (
             require_explanation and bool(self.current.metadata.get("requires_explanation"))
         )
-        explanation_valid = len(explanation.split()) >= 4
+        minimum_words = max(4, int(self.current.metadata.get("minimum_explanation_words", 4)))
+        explanation_valid = len(explanation.split()) >= minimum_words
         required_events = self.current.metadata.get("required_intermediate_events", ())
         if required_events:
             explanation_valid = explanation_valid and any(
