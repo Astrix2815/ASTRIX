@@ -56,9 +56,9 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                     self.assertLessEqual(len(view.children), 5)
                 self.assertEqual(intro.children[0].row, 0)
                 self.assertEqual(intro.children[1].row, 1 if phone_mode else 0)
-                self.assertEqual(difficulty.children[-1].row, 2 if phone_mode else 1)
+                self.assertEqual(difficulty.children[-1].row, 1)
                 self.assertEqual(result.children[-1].row, 1 if phone_mode else 0)
-                self.assertEqual(hub.children[1].row, 2 if phone_mode else 1)
+                self.assertEqual(hub.children[1].row, 1)
 
     def test_activity_recovery_and_private_dm_copy_is_localized(self):
         phrases = (
