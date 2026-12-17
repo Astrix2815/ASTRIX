@@ -3513,8 +3513,8 @@ class AstralActivities(commands.Cog):
         )
 
     @commands.hybrid_group(
-        name="activities", aliases=["activity", "mini"],
-        description="Play skill-based Astral Activities", invoke_without_command=True,
+        name="activities", aliases=["arcade", "activity", "mini"],
+        description="Open ASTRAL ARCADE and play multi-encounter challenges", invoke_without_command=True,
     )
     async def activities(self, ctx):
         # Slash invocations must be acknowledged before any player-save lookup.
