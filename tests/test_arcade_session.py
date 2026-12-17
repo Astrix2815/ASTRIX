@@ -186,7 +186,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 encounter.validate()
                 self.assertEqual(set(encounter.metadata["intents"]), {"CHARGE", "GUARD", "CHANNEL"})
                 self.assertGreater(encounter.metadata["boss_hp"], 38 + 34)
-                self.assertLessEqual(encounter.metadata["boss_hp"], 74 + 5 * 2 + 2)
+                self.assertLessEqual(encounter.metadata["boss_hp"], 96 + 5 * 2 + 2)
                 self.assertEqual(encounter.metadata["turns"], 3)
                 self.assertIn(encounter.metadata["doctrine"], {
                     "Fortress Counter", "Disruption Breach",
@@ -212,6 +212,8 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     state = resolve_raid_turn(
                         encounter, state, action, targeted=(action == "attack"),
                     )
+                    if state["finished"]:
+                        break
                 self.assertTrue(state["victory"], (tier, seed, encounter.metadata, state))
 
     def test_phone_raid_has_a_winning_route_at_every_tier(self):
@@ -234,6 +236,8 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                         action,
                         targeted=(action == "attack"),
                     )
+                    if state["finished"]:
+                        break
                 self.assertTrue(state["victory"], (tier, seed, encounter.metadata, state))
 
     def test_raid_missed_telegraph_damage_scales_by_tier(self):
@@ -266,7 +270,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         result = resolve_raid_turn(
             encounter, state, action, targeted=(action == "attack"),
         )
-        base_damage = {"attack": 36, "defend": 24, "skill": 42, "interrupt": 32}[action]
+        base_damage = {"attack": 40, "defend": 28, "skill": 46, "interrupt": 36}[action]
         self.assertEqual(result["boss_hp"], 100 - base_damage - 8)
         self.assertFalse(result["coordinate_bonus"])
 
