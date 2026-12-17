@@ -177,3 +177,26 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             source,
         )
     return source
+
+
+def normalize_localized_arcade_answer(language: str, value: object) -> str:
+    """Convert localized first-line conclusions to the canonical validator form."""
+    locale = str(language or "en")
+    lines = str(value or "").splitlines()
+    if not lines:
+        return str(value or "")
+    first = lines[0].strip()
+    patterns = {
+        "vi": r"^(E-\d+)\s+xảy ra trước\s+(E-\d+)$",
+        "ja": r"^(E-\d+)\s+は\s+(E-\d+)\s+より前に発生$",
+        "zh-CN": r"^(E-\d+)\s+发生在\s+(E-\d+)\s+之前$",
+        "hi": r"^(E-\d+),\s*(E-\d+)\s*से पहले घटित हुआ$",
+        "ko": r"^(E-\d+)(?:은|는|은\\(는\\))\s*(E-\d+)\s*보다 먼저 발생$",
+    }
+    pattern = patterns.get(locale)
+    if pattern:
+        match = re.fullmatch(pattern, first, flags=re.IGNORECASE)
+        if match:
+            lines[0] = f"{match.group(1)} occurred before {match.group(2)}"
+            return "\n".join(lines)
+    return str(value or "")
