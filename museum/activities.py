@@ -1329,6 +1329,7 @@ class ActivityGameView(discord.ui.View):
         self.difficulty, self.phone_mode = str(difficulty), bool(phone_mode)
         self.explanation, self.finished = explanation, False
         self.message = None
+        self.modal_open = False
         self.options = [str(option) for option in options]
         if self.difficulty == "impossible":
             enter = discord.ui.Button(
@@ -1385,6 +1386,11 @@ class ActivityGameView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
+        if self.modal_open:
+            return await interaction.response.send_message(
+                ui_text(self.language, "The answer form is already open."), ephemeral=True
+            )
+        self.modal_open = True
         await interaction.response.send_modal(ActivityAnswerModal(self))
 
     async def _resolve_answer(self, interaction, choice, modal_submit=False):
@@ -1398,10 +1404,12 @@ class ActivityGameView(discord.ui.View):
             return
         if self.finished:
             return
-        if not modal_submit:
-            await _defer_component(interaction, update_source=True)
+        # Claim the answer before the first await so rapid double-clicks cannot
+        # submit two scored results for the same Activity run.
         self.finished = True
         self.stop()
+        if not modal_submit:
+            await _defer_component(interaction, update_source=True)
         for item in self.children:
             item.disabled = True
         correct = _normalize_activity_answer(choice) == _normalize_activity_answer(self.answer)
@@ -1488,12 +1496,14 @@ class ActivityGameView(discord.ui.View):
             pass
 
     async def on_timeout(self):
-        if not self.finished and hasattr(self.cog, "record_activity_timeout"):
+        was_active = not self.finished
+        self.finished = True
+        self.stop()
+        if was_active and hasattr(self.cog, "record_activity_timeout"):
             try:
                 await self.cog.record_activity_timeout(self.owner_id, self.key)
             except Exception:
                 pass
-        self.finished = True
         await _disable_activity_view_on_timeout(self)
 
 class ActivityResultView(discord.ui.View):
@@ -1627,6 +1637,7 @@ class RaidBattleView(discord.ui.View):
         self.finished = False
         self._resolving = False
         self.message = None
+        self.modal_open = False
         self._build_buttons()
 
     def _build_buttons(self):
@@ -1732,6 +1743,11 @@ class RaidBattleView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
+        if self.modal_open:
+            return await interaction.response.send_message(
+                ui_text(self.language, "The answer form is already open."), ephemeral=True
+            )
+        self.modal_open = True
         await interaction.response.send_modal(RaidAnswerModal(self))
 
     async def _resolve_target(self, interaction, choice, modal_submit=False):
@@ -1868,12 +1884,14 @@ class RaidBattleView(discord.ui.View):
             pass
 
     async def on_timeout(self):
-        if not self.finished and hasattr(self.cog, "record_activity_timeout"):
+        was_active = not self.finished
+        self.finished = True
+        self.stop()
+        if was_active and hasattr(self.cog, "record_activity_timeout"):
             try:
                 await self.cog.record_activity_timeout(self.owner_id, "raid")
             except Exception:
                 pass
-        self.finished = True
         await _disable_activity_view_on_timeout(self)
 
 class MemoryReadyView(discord.ui.View):
@@ -1978,12 +1996,14 @@ class MemoryReadyView(discord.ui.View):
             pass
 
     async def on_timeout(self):
-        if not self.finished and hasattr(self.cog, "record_activity_timeout"):
+        was_active = not self.finished
+        self.finished = True
+        self.stop()
+        if was_active and hasattr(self.cog, "record_activity_timeout"):
             try:
                 await self.cog.record_activity_timeout(self.owner_id, "memory")
             except Exception:
                 pass
-            self.finished = True
         await _disable_activity_view_on_timeout(self)
 
 class AstralActivities(commands.Cog):
@@ -3008,7 +3028,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Choose a challenge"),
-            ui_text(language, "4 GAMES · 3 DIFFICULTIES"),
+            ui_text(language, "4 GAMES · 4 DIFFICULTIES"),
             ui_text(language, "One scored attempt per game daily · unlimited practice"),
             [f"{int(record.get('points', 0))}/{DAILY_CAP} AP",
              f"{len(available)}/4 RUNS LEFT"],
@@ -3267,7 +3287,7 @@ class AstralActivities(commands.Cog):
         if key not in LABELS:
             return await ctx.send("Invalid game. Use memory, cipher, expedition, or raid.")
         if tier not in DIFFICULTY_MULTIPLIERS:
-            return await ctx.send("Invalid difficulty. Use easy, medium, or hard.")
+            return await ctx.send("Invalid difficulty. Use easy, medium, hard or impossible.")
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge("en", tier)
             prompt = f"{reveal}\n\n**Question:** {question}"
