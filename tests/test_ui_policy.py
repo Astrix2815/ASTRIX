@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 from museum.ui_policy import (
     claim_view_interaction,
+    accessible_button_label,
     defer_interaction,
     interaction_is_done,
     disable_view,
@@ -215,6 +216,41 @@ class UiPolicyTests(unittest.TestCase):
             self.assertEqual(response.calls, [{"ephemeral": False, "thinking": True}])
 
         asyncio.run(run())
+
+
+class AccessibleButtonNameTests(unittest.TestCase):
+    def test_known_icon_only_navigation_buttons_get_semantic_names(self):
+        cases = [
+            ("◀️", "Previous"), ("▶️", "Next"), ("🔎", "Search"),
+            ("✖️", "Clear"), ("🔙", "Back"), ("🏠", "Home"),
+            ("🔄", "Refresh"), ("📖", "Details"),
+        ]
+        for emoji, expected in cases:
+            with self.subTest(emoji=emoji):
+                button = SimpleNamespace(label=None, emoji=emoji, custom_id=None)
+                self.assertEqual(accessible_button_label(button), expected)
+
+    def test_semantic_custom_id_takes_precedence_over_unknown_emoji(self):
+        button = SimpleNamespace(label=None, emoji="🌀", custom_id="astrix_previous_page")
+        self.assertEqual(accessible_button_label(button), "Previous")
+
+    def test_existing_labels_and_unknown_icons_are_preserved(self):
+        named = SimpleNamespace(label="Open archive", emoji="🔎", custom_id="search")
+        unknown = SimpleNamespace(label=None, emoji="🌌", custom_id=None)
+        self.assertIsNone(accessible_button_label(named))
+        self.assertIsNone(accessible_button_label(unknown))
+
+
+class AccessibleButtonLocalizationTests(unittest.TestCase):
+    def test_icon_only_button_gets_localized_name_on_first_render(self):
+        import discord
+        from museum.i18n import localize_view, ui_text
+
+        view = discord.ui.View()
+        button = discord.ui.Button(emoji="🔎")
+        view.add_item(button)
+        localize_view(view, "vi")
+        self.assertEqual(button.label, ui_text("vi", "Search"))
 
 
 if __name__ == "__main__":

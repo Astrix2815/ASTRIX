@@ -10617,7 +10617,19 @@ def localize_view(view, language: str | None):
         except Exception:
             return view
 
+    from museum.ui_policy import accessible_button_label
+
     for item in _walk_ui_components(view):
+        # Discord has no custom aria-label for message buttons. Add a concise
+        # visible name to familiar icon-only actions before capturing the
+        # original text, so localization works on the first render.
+        if hasattr(item, "emoji") and getattr(item, "label", None) is None:
+            label = accessible_button_label(item)
+            if label:
+                try:
+                    item.label = label
+                except (AttributeError, TypeError):
+                    pass
         key = id(item)
         options = getattr(item, "options", []) or []
         option_ids = tuple(id(option) for option in options)
