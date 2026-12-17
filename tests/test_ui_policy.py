@@ -58,6 +58,15 @@ class UiPolicyTests(unittest.TestCase):
         self.assertTrue(view.children[0].disabled)
         self.assertTrue(view.children[1].disabled)
 
+    def test_disable_view_walks_nested_layout_children(self):
+        nested = SimpleNamespace(disabled=False)
+        view = SimpleNamespace(
+            children=[],
+            walk_children=lambda: iter([nested]),
+        )
+        self.assertEqual(disable_view(view), 1)
+        self.assertTrue(nested.disabled)
+
     def test_defer_acknowledges_once(self):
         class Response:
             done = False
