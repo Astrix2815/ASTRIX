@@ -521,7 +521,7 @@ class PhoneOverviewView(discord.ui.View):
         async with self.cog._user_lock(int(self.requester_id)):
             data = self.cog._load_saves()
             player = self.cog._get_player(self.requester_id, data)
-            player["phone_mode"] = not bool(player.get("phone_mode"))
+            set_phone_mode(player, not is_phone_mode(player))
             await self.cog._save_data(data)
             self.player = player
         self._sync_buttons()
