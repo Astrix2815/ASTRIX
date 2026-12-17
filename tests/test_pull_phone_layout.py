@@ -47,6 +47,31 @@ class PullPhoneLayoutTests(unittest.TestCase):
                 self.assertEqual({str(item.emoji) for item in arrows}, {"◀️", "▶️"})
                 self.assertTrue(all(item.label is None for item in arrows))
 
+    def test_open_pull_refreshes_saved_phone_mode_and_language(self):
+        class FakeCog:
+            def __init__(self):
+                self.player = {"phone_mode": False, "language": "en"}
+
+            def _load_player_snapshot(self, user_id):
+                return dict(self.player)
+
+        cog = FakeCog()
+        view = PullBannerView(
+            cog=cog,
+            user_id=123,
+            results=[{"name": "Acheron", "game": "HSR", "rarity": "Mythic"}],
+        )
+        self.assertFalse(view.phone_mode)
+        self.assertEqual(view.per_page, 4)
+
+        cog.player.update({"phone_mode": True, "language": "vi"})
+        self.assertTrue(view._refresh_saved_preferences())
+        self.assertTrue(view.phone_mode)
+        self.assertEqual(view.per_page, 1)
+        self.assertEqual(view.language, "vi")
+        self.assertTrue(view.show_detail)
+        self.assertEqual(view.page, 0)
+
     def test_phone_mode_shows_one_artwork_detail_per_page_without_extra_picker(self):
         with patch("museum.views._saved_phone_mode", return_value=True):
             view = PullBannerView(
