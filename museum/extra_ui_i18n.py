@@ -407,9 +407,14 @@ _ARCADE_PROMPT_BASES = {
     "fracture": "FRACTURE / ENERGY ROUTING\nActive links: {links} · Reactor limit: {limit} units per link.\nInspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.\n\nWrite the overloaded link identifier and explain why its load violates the reactor limit. You may inspect the crystal controls to validate your diagnosis.",
     "cipher": "CIPHER WORKBENCH / LAYERED SIGNAL\nCiphertext: {ciphertext}\nKey length: {length} letters.\nKey clue: {clue}.\nSecond layer: Caesar shift by {shift}.\nRecover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.",
 }
+_ARCADE_IMPOSSIBLE_SOURCE_SUFFIXES = {
+    "paradox": " IMPOSSIBLE: submit a rigorous proof of at least 79 words, name the full transitive path, and justify why the reverse order is impossible.",
+    "fracture": " IMPOSSIBLE: provide at least 64 words of proof, cite the exact load and limit, and explain why every other link satisfies the capacity constraint.",
+    "cipher": " IMPOSSIBLE: include at least 79 words explaining the recovered key, the intermediate transformation, and why the decoded phrase is valid.",
+}
 for (const_locale, suffixes) in _ARCADE_IMPOSSIBLE_SUFFIXES.items():
     for game, suffix in suffixes.items():
         base = _ARCADE_PROMPT_BASES[game]
         translated = EXTRA_UI_PHRASES[const_locale].get(base)
         if translated:
-            EXTRA_UI_PHRASES[const_locale][base + suffix] = translated + suffix
+            EXTRA_UI_PHRASES[const_locale][base + _ARCADE_IMPOSSIBLE_SOURCE_SUFFIXES[game]] = translated + suffix
