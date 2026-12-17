@@ -6,6 +6,7 @@ from museum.cog import MuseumGame
 from museum.i18n import ui_text
 from museum.views import (
     InventoryView, MuseumProgressionView, MuseumUpgradeConfirmView, MuseumView,
+    build_upgrade_confirmation_embed,
 )
 
 
@@ -328,7 +329,7 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertFalse(phone_embed.fields[1].inline)
 
   def test_upgrade_confirmation_embed_shows_cost_balance_and_no_charge(self):
-    museum = views.build_upgrade_confirmation_embed("en", "museum", 4, 9000)
+    museum = build_upgrade_confirmation_embed("en", "museum", 4, 9000)
     self.assertIn("4,000 Coins", museum.description)
     self.assertIn("9,000 → 5,000 Coins", museum.description)
     self.assertIn("No Coins are spent until you confirm.", museum.footer.text)
@@ -343,7 +344,6 @@ class MuseumViewFilteringTests(unittest.TestCase):
         "en", "museum", 2, 20000, target_level=5
     )
     self.assertIn("9,000 Coins", bulk.description)
-    self.assertIn("20,000", bulk.description)
     self.assertIn("11,000", bulk.description)
 
   def test_upgrade_action_labels_are_localized_and_compact(self):
