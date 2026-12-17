@@ -48,6 +48,7 @@ from museum.ui_assets import render_panel_image
 from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
 from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 from museum.phone_mode import is_phone_mode, get_saved_phone_mode
+from museum.ui_policy import disable_view
 
 # Shared bounded render caches: keep Museum artwork warm across command invocations.
 @lru_cache(maxsize=16)
@@ -906,10 +907,8 @@ if "render_team_banner" not in globals():
 
 
 async def _disable_view_on_timeout(view):
-  """Disable stale Discord controls and update the attached message when possible."""
-  for item in getattr(view, "children", []):
-    if hasattr(item, "disabled"):
-      item.disabled = True
+  """Disable stale controls, including nested LayoutView components."""
+  disable_view(view)
   message = getattr(view, "message", None)
   if message is not None:
     try:
