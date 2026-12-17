@@ -348,6 +348,28 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertLessEqual(max(row_counts.values()), 5)
         self.assertLessEqual(len(view.children), 40)
 
+    def test_pc_paradox_requires_a_verified_comparison_before_submit(self):
+        session = build_session("paradox", "expert", "paradox-pc-gate")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=False,
+        )
+        answer_index = session.current.options.index(session.current.answer)
+        view.selected_option_index = answer_index
+        view._build_controls()
+        self.assertNotIn(
+            "Submit",
+            {item.label for item in view.children if isinstance(item, discord.ui.Button)},
+        )
+
+        view.pinned_indices = [answer_index, (answer_index + 1) % len(session.current.options)]
+        view.paradox_compared = True
+        view._build_controls()
+        self.assertIn(
+            "Submit",
+            {item.label for item in view.children if isinstance(item, discord.ui.Button)},
+        )
+
     def test_cipher_view_exposes_a_workbench_not_a_multiple_choice_answer(self):
         session = build_session("cipher", "master", "cipher-ui")
         view = ArcadeSessionView(
@@ -464,6 +486,40 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             row_counts[item.row] = row_counts.get(item.row, 0) + 1
         self.assertLessEqual(max(row_counts.values()), 5)
         self.assertLessEqual(len(view.children), 40)
+
+
+
+class ParadoxSubmitGuardTests(unittest.IsolatedAsyncioTestCase):
+    class FakeCog:
+        async def _interaction_allowed(self, interaction):
+            return True
+
+    class FakeResponse:
+        def __init__(self):
+            self.sent = []
+
+        def is_done(self):
+            return False
+
+        async def send_message(self, content, **kwargs):
+            self.sent.append((content, kwargs))
+
+    async def test_direct_pc_submit_is_rejected_without_comparison(self):
+        session = build_session("paradox", "expert", "paradox-submit-guard")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=False,
+        )
+        view.selected_option_index = session.current.options.index(session.current.answer)
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=123),
+            response=self.FakeResponse(),
+        )
+        await view._submit_selected(interaction)
+        self.assertEqual(session.attempts, 0)
+        self.assertEqual(len(interaction.response.sent), 1)
+        self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
+
 
 
 
