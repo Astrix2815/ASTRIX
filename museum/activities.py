@@ -1481,7 +1481,7 @@ class ActivitiesHub(discord.ui.View):
                     description=(
                         f"{ui_text(self.language, 'Spendable AP')}: **{int(player.get('astral_activity_spendable_ap', 0)):,}**\n"
                         f"{ui_text(self.language, 'Weekly resource budget')}: **{WEEKLY_RESOURCE_AP_CAP - remaining}/{WEEKLY_RESOURCE_AP_CAP} AP used**\n\n"
-                        + ui_text(self.language, "Coins — 10 AP → 100 Coins (2,000 Coins/week)") + "\n"
+                        + ui_text(self.language, "Coins — 10 AP → 100 Coins (10,000 Coins/week)") + "\n"
                         + ui_text(self.language, "Target Fragment — 60 AP each (2/week)") + "\n"
                         + ui_text(self.language, "Astral Shard — 80 AP (2/week)") + "\n"
                         + ui_text(self.language, "Rough Geode — 70 AP (3/week)") + "\n"
