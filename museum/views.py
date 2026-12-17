@@ -48,7 +48,7 @@ from museum.ui_assets import render_panel_image
 from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
 from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 from museum.phone_mode import is_phone_mode, get_saved_phone_mode
-from museum.ui_policy import disable_view, defer_interaction, single_flight_view_callback
+from museum.ui_policy import disable_view, defer_interaction, plan_action_rows, single_flight_view_callback
 
 # Shared bounded render caches: keep Museum artwork warm across command invocations.
 @lru_cache(maxsize=16)
@@ -5749,13 +5749,23 @@ class AchievementsView(discord.ui.View):
     self.PER_PAGE = 3 if self.phone_mode else type(self).PER_PAGE
     self.page = 0
     self.total_pages = max(1, (len(ACHIEVEMENTS) + self.PER_PAGE - 1) // self.PER_PAGE)
+    # Keep pagination compact on PC, but stack controls vertically on
+    # Phone Mode so the touch targets do not sit side-by-side.
+    row_plan = plan_action_rows(
+        ("previous", "next"), phone_mode=self.phone_mode, max_rows=4
+    )[0]
+    action_rows = {
+        action: row_index + 1
+        for row_index, row in enumerate(row_plan)
+        for action in row
+    }
     self.prev_button = discord.ui.Button(
         label="Previous", emoji="◀", style=discord.ButtonStyle.secondary,
-        row=1, disabled=True,
+        row=action_rows["previous"], disabled=True,
     )
     self.next_button = discord.ui.Button(
         label="Next", emoji="▶", style=discord.ButtonStyle.primary,
-        row=1, disabled=self.total_pages <= 1,
+        row=action_rows["next"], disabled=self.total_pages <= 1,
     )
     self.prev_button.callback = self._on_prev
     self.next_button.callback = self._on_next
