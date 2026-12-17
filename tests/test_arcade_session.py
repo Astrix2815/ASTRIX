@@ -10,6 +10,8 @@ from museum.arcade_session import (
     encounter_count,
     generate_fracture_encounter,
     generate_paradox_encounter,
+    generate_cipher_encounter,
+    generate_raid_encounter,
     normalize_difficulty,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
@@ -67,6 +69,31 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 1,
             )
 
+    def test_cipher_is_deterministic_and_has_a_layered_reversible_signal(self):
+        for tier in DIFFICULTY_ENCOUNTERS:
+            for seed in range(50):
+                encounter = generate_cipher_encounter(seed, seed % 8, tier)
+                encounter.validate()
+                self.assertEqual(encounter.mechanic, "layered_vigenere_caesar")
+                self.assertEqual(len(encounter.metadata["key"]), encounter.metadata["key_length"])
+                self.assertIn(encounter.answer, encounter.options)
+                self.assertEqual(
+                    generate_cipher_encounter(seed, seed % 8, tier),
+                    encounter,
+                )
+
+    def test_raid_has_a_solvable_three_intent_cycle(self):
+        for tier in DIFFICULTY_ENCOUNTERS:
+            for seed in range(100):
+                encounter = generate_raid_encounter(seed, seed % 8, tier)
+                encounter.validate()
+                self.assertEqual(set(encounter.metadata["intents"]), {"CHARGE", "GUARD", "CHANNEL"})
+                self.assertLessEqual(
+                    encounter.metadata["boss_hp"],
+                    38 + 34,
+                )
+                self.assertEqual(encounter.metadata["turns"], 3)
+
     def test_seeded_generation_is_reproducible(self):
         self.assertEqual(
             generate_paradox_encounter("stable", 2),
@@ -121,25 +148,14 @@ class ArcadeSessionStateTests(unittest.TestCase):
             "session_finished",
         )
 
-    def test_legacy_cipher_and_raid_generators_are_adapted(self):
-        def generator(language, difficulty):
-            return (
-                f"Decode this {difficulty} signal",
-                "NOVA",
-                ["NOVA", "LUNA", "ORBIT", "VEGA"],
-                "NOVA is the validated signal.",
-            )
-
+    def test_cipher_and_raid_sessions_use_their_dedicated_engines(self):
         for game in ("cipher", "raid"):
-            session = build_session(
-                game,
-                "master",
-                f"{game}-seed",
-                legacy_generators={game: generator},
-            )
+            session = build_session(game, "master", f"{game}-seed")
             self.assertEqual(len(session.encounters), 6)
             self.assertTrue(all(item.game == game for item in session.encounters))
             self.assertTrue(all(item.answer in item.options for item in session.encounters))
+            expected = "layered_vigenere_caesar" if game == "cipher" else "three_turn_boss_phase"
+            self.assertTrue(all(item.mechanic == expected for item in session.encounters))
 
 
 class ArcadeDiscordViewTests(unittest.TestCase):
