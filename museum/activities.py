@@ -497,9 +497,13 @@ def _generate_cipher_challenge_raw(language, difficulty=None):
         options = options[:5]
     elif mode == "vigenere":
         alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-        words = ("NEBULA", "STELLAR", "PULSAR", "QUASAR", "ORBITAL", "GALAXY")
-        word = random.choice(words if tier == "III" else ("NEBULAE", "STELLAR", "QUASAR", "ORBITAL", "GALAXY"))
-        key_length = random.randint(3, 4 if tier == "III" else 5)
+        words = (
+            ("NEBULA", "STELLAR", "PULSAR", "QUASAR", "ORBITAL", "GALAXY")
+            if tier == "III"
+            else ("SUPERNOVA", "CONSTELLATION", "INTERSTELLAR", "MAGNETAR", "NEBULAE")
+        )
+        word = random.choice(words)
+        key_length = random.randint(3, 4) if tier == "III" else random.randint(4, 6)
         key = "".join(random.choice(alphabet) for _ in range(key_length))
         encoded = "".join(
             alphabet[(alphabet.index(char) + alphabet.index(key[index % key_length])) % 26]
