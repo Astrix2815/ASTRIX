@@ -215,5 +215,34 @@ class FissureBeaconRaceTests(unittest.IsolatedAsyncioTestCase):
     self.assertIn("_fissure_cooldown_until", store)
 
 
+class CatalogActionRowOverflowTests(unittest.TestCase):
+  def _assert_rows_fit(self, view):
+    widths = {}
+    for item in view.children:
+      row = int(getattr(item, "row", 0) or 0)
+      widths[row] = widths.get(row, 0) + int(getattr(item, "width", 1) or 1)
+    self.assertTrue(widths)
+    self.assertTrue(
+        all(width <= 5 for width in widths.values()),
+        f"Discord action row overflow: {widths}",
+    )
+
+  def test_unlock_and_index_views_fit_in_phone_and_pc_modes(self):
+    from unittest.mock import patch
+
+    cog = SimpleNamespace(index_entries=[], artifact_pool={})
+    target = SimpleNamespace(display_name="Tester")
+    for phone_mode in (True, False):
+      with self.subTest(phone_mode=phone_mode):
+        with patch.object(views, "_saved_phone_mode", return_value=phone_mode), \
+             patch.object(views, "_saved_locale", return_value="en"):
+          unlock = views.UnlockedCollectionView(
+              cog, "1", target, entries=[], unlocked_chars=[], unlocked_arms=[]
+          )
+          index = views.MuseumIndexView(cog, 1)
+        self._assert_rows_fit(unlock)
+        self._assert_rows_fit(index)
+
+
 if __name__ == "__main__":
   unittest.main()
