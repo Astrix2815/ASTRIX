@@ -4431,7 +4431,6 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         placeholder = f"Filters · {self.logic.cat_key.replace('_', ' ').title()} · {self.logic.game_filter} · {self.logic.tier_filter}"
       filter_options.append(discord.SelectOption(
           label="Reset filters", value="reset:all", emoji="🔄",
-          description="Clear active filters and search",
       ))
       filter_select = discord.ui.Select(
           placeholder=placeholder[:150],
