@@ -109,3 +109,83 @@ def simulate_target_completion(
             observed_tiers[target_tier] / total_pulls, 6
         ),
     }
+
+
+def supply_pool_summary(
+    artifact_pool: dict[str, dict],
+    currency: str = "coins",
+) -> dict[str, dict[str, float | int]]:
+    """Summarize the exact eligible item pools and weights used by live pulls.
+
+    Eligibility mirrors MuseumCog._refresh_tier_cache. Astral Shards apply the
+    same 1.25 item weight to Characters and Armaments; ASTRIX Curios retain
+    weight 1.0. Coins sample every eligible item uniformly within its rarity.
+    """
+    currency = "shards" if str(currency).lower() in {"shards", "astral_shards"} else "coins"
+    armament_sections = {
+        "armaments", "weapons", "light cones", "lightcones",
+        "w-engines", "wengines", "signature", "signatures",
+    }
+    summary = {
+        tier: {"count": 0, "weight": 0.0}
+        for tier in pity.TIER_ORDER
+    }
+    for info in (artifact_pool or {}).values():
+        if not isinstance(info, dict):
+            continue
+        section = str(info.get("section") or "").strip().lower()
+        game = str(info.get("game") or "").strip().upper()
+        is_character = section in {"character", "characters"}
+        is_armament = section in armament_sections
+        is_astrix_curio = (
+            game == "ASTRIX"
+            and section in {"curio", "curios"}
+            and str(info.get("id") or "").startswith("CUR-")
+        )
+        if not (is_character or is_armament or is_astrix_curio):
+            continue
+        tier = info.get("rarity", "Common")
+        if tier not in summary:
+            tier = "Common"
+        weight = 1.25 if currency == "shards" and (is_character or is_armament) else 1.0
+        summary[tier]["count"] += 1
+        summary[tier]["weight"] += weight
+    return summary
+
+
+def target_share_from_pool(
+    artifact_pool: dict[str, dict],
+    target_name: str,
+    currency: str = "coins",
+) -> float:
+    """Return a target entry's exact within-rarity selection probability."""
+    if target_name not in (artifact_pool or {}):
+        raise ValueError("target entry is not present in the live artifact pool")
+    target = artifact_pool[target_name]
+    if not isinstance(target, dict):
+        raise ValueError("target entry has no valid pool metadata")
+    section = str(target.get("section") or "").strip().lower()
+    game = str(target.get("game") or "").strip().upper()
+    armament_sections = {
+        "armaments", "weapons", "light cones", "lightcones",
+        "w-engines", "wengines", "signature", "signatures",
+    }
+    is_character = section in {"character", "characters"}
+    is_armament = section in armament_sections
+    is_astrix_curio = (
+        game == "ASTRIX"
+        and section in {"curio", "curios"}
+        and str(target.get("id") or "").startswith("CUR-")
+    )
+    if not (is_character or is_armament or is_astrix_curio):
+        raise ValueError("target entry is excluded from the live Supply Crate pool")
+    tier = target.get("rarity", "Common")
+    if tier not in pity.TIER_ORDER:
+        tier = "Common"
+    summary = supply_pool_summary(artifact_pool, currency)
+    total_weight = float(summary[tier]["weight"])
+    if total_weight <= 0:
+        raise ValueError("target rarity has no eligible Supply Crate entries")
+    currency = "shards" if str(currency).lower() in {"shards", "astral_shards"} else "coins"
+    target_weight = 1.25 if currency == "shards" and (is_character or is_armament) else 1.0
+    return target_weight / total_weight
