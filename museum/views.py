@@ -1891,14 +1891,14 @@ class MuseumProgressionView(discord.ui.View):
     museum_button = discord.ui.Button(
         label=museum_label,
         emoji="🏛️",
-        style=discord.ButtonStyle.primary,
+        style=discord.ButtonStyle.secondary,
         disabled=(museum_level >= 100 or balance < museum_cost),
         row=0,
     )
     excavation_button = discord.ui.Button(
         label=excavation_label,
         emoji="⛏️",
-        style=discord.ButtonStyle.primary,
+        style=discord.ButtonStyle.secondary,
         disabled=(excavation_level >= 100 or balance < excavation_cost),
         row=1 if self.phone_mode else 0,
     )
@@ -2155,8 +2155,10 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     if not await self.interaction_check(interaction):
       return
     if isinstance(self.parent_view, MuseumProgressionView):
+      await interaction.response.defer()
+      await self.parent_view._reload_player()
       self.parent_view._rebuild_controls()
-      await interaction.response.edit_message(
+      await interaction.edit_original_response(
           embed=self.parent_view.build_embed(
               notice="Upgrade cancelled. No Coins were spent."
           ),
@@ -2487,6 +2489,7 @@ class MuseumView(discord.ui.View):
     self.page = getattr(self, "page", 0)
     self.player = getattr(self, "player", {}) or {}
     self.language = getattr(self, "language", "en")
+    self.phone_mode = bool(getattr(self, "phone_mode", self.player.get("phone_mode", False)))
     self.clear_items()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     categories = sorted(
@@ -2631,13 +2634,13 @@ class MuseumView(discord.ui.View):
     curate_toggle_btn = discord.ui.Button(
         label=f"{ui_text(self.language, 'Auto-Curate')}: {'ON' if auto_curate_enabled else 'OFF'}",
         emoji="🖼️",
-        style=discord.ButtonStyle.primary if auto_curate_enabled else discord.ButtonStyle.secondary,
+        style=discord.ButtonStyle.secondary,
         row=management_row,
     ) if auto_curate_owned else None
     upgrade_toggle_btn = discord.ui.Button(
         label=f"{ui_text(self.language, 'Auto-Upgrade')}: {'ON' if auto_upgrade_enabled else 'OFF'}",
         emoji="⚙️",
-        style=discord.ButtonStyle.primary if auto_upgrade_enabled else discord.ButtonStyle.secondary,
+        style=discord.ButtonStyle.secondary,
         row=management_row,
     ) if auto_upgrade_owned else None
 
