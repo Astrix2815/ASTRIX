@@ -241,5 +241,17 @@ class AccessibleButtonNameTests(unittest.TestCase):
         self.assertIsNone(accessible_button_label(unknown))
 
 
+class AccessibleButtonLocalizationTests(unittest.TestCase):
+    def test_icon_only_button_gets_localized_name_on_first_render(self):
+        import discord
+        from museum.i18n import localize_view, ui_text
+
+        view = discord.ui.View()
+        button = discord.ui.Button(emoji="🔎")
+        view.add_item(button)
+        localize_view(view, "vi")
+        self.assertEqual(button.label, ui_text("vi", "Search"))
+
+
 if __name__ == "__main__":
     unittest.main()
