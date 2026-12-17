@@ -427,6 +427,63 @@ class ResponsiveSecondaryScreenTests(unittest.TestCase):
     self.assertEqual(phone_rows[next(label for label in phone_rows if label.startswith("Buy ("))], 1)
     self.assertTrue(any(row == 2 for label, row in phone_rows.items() if label.startswith(("Toggle:", "Use Item"))))
 
+  def test_open_shop_refreshes_saved_phone_mode_before_rebuilding(self):
+    class FakeCog:
+      def __init__(self):
+        self.player = {
+            "owned_items": ["afk_radar", "auto_curate", "auto_upgrade", "auto_equip_best"],
+            "consumables": {}, "item_toggles": {}, "coins": 100000,
+            "astral_shards": 100000, "language": "en", "phone_mode": False,
+        }
+
+      def _item_toggle_default(self, item_id):
+        return False
+
+      def _shard_key(self):
+        return "astral_shards"
+
+      def _load_player_snapshot(self, user_id):
+        return dict(self.player)
+
+    cog = FakeCog()
+    view = MuseumShopView(cog, 123, dict(cog.player))
+    self.assertFalse(view.phone_mode)
+
+    cog.player["phone_mode"] = True
+    view._refresh_player()
+    view._rebuild_controls()
+
+    rows = {
+        item.label: item.row
+        for item in view.children
+        if isinstance(item, discord.ui.Button)
+    }
+    self.assertTrue(view.phone_mode)
+    self.assertEqual(rows[next(label for label in rows if label.startswith("Buy ("))], 1)
+    automation = [
+        row for label, row in rows.items()
+        if label.startswith(("Auto Curate:", "Auto Upgrade:", "Equip Best:"))
+    ]
+    self.assertEqual(len(automation), 3)
+    self.assertEqual(set(automation), {3})
+
+  def test_open_geode_refreshes_saved_phone_mode_before_render(self):
+    from museum.views import GeodeSectionView
+
+    class FakeCog:
+      def _load_saves(self):
+        return {}
+
+      def _get_player(self, user_id, data):
+        return {"language": "en", "phone_mode": True, "stones": {}}
+
+    from types import SimpleNamespace
+    view = SimpleNamespace(cog=FakeCog(), uid="123", phone_mode=False)
+
+    GeodeSectionView._load_player(view)
+
+    self.assertTrue(view.phone_mode)
+
   def test_achievements_phone_layout_uses_compact_page_size(self):
     desktop = AchievementsView(123, [], None)
     phone = AchievementsView(123, [], None, phone_mode=True)

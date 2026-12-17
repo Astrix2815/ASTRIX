@@ -193,5 +193,28 @@ class CurioGeodeArtworkTests(unittest.TestCase):
       self.assertEqual(url, supplied)
 
 
+  def test_crack_results_pagination_arrows_are_icon_only(self):
+    import discord
+    from museum.views import GeodeCrackResultsView
+
+    for language in ("en", "vi", "ja", "zh-CN", "hi", "ko"):
+      with self.subTest(language=language):
+        view = GeodeCrackResultsView(
+            owner_id=123,
+            stone_name="Rough Geode Stone",
+            stone_emoji="🪨",
+            results=[{"name": "Acheron", "game": "HSR", "rarity": "Mythic"}],
+            language=language,
+        )
+        arrows = [
+            item for item in view.children
+            if isinstance(item, discord.ui.Button)
+            and str(item.emoji) in {"◀️", "▶️"}
+        ]
+        self.assertEqual(len(arrows), 2)
+        self.assertTrue(all(item.label is None for item in arrows))
+        self.assertTrue(all(item._astrix_icon_only for item in arrows))
+        self.assertEqual({item.row for item in arrows}, {0})
+
 if __name__ == "__main__":
   unittest.main()
