@@ -4309,11 +4309,11 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self._header(items, total_pages)
 
     if self.phone_mode:
+      # Keep the primary Search action full-width on phones. Reset is a
+      # secondary action and lives in the combined filter menu below.
       search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
       search.callback = self._search
-      reset = discord.ui.Button(label="Reset", emoji="🔄", style=discord.ButtonStyle.secondary)
-      reset.callback = self._clear
-      self.add_item(discord.ui.ActionRow(search, reset))
+      self.add_item(discord.ui.ActionRow(search))
     else:
       # Stitch-style action directory: explain each action on the left and put
       # its single, obvious button on the right instead of stacking a button bar.
@@ -4429,6 +4429,10 @@ class _SectionedCatalogView(discord.ui.LayoutView):
             discord.SelectOption(label="Sort: Z–A", value="sort:za"),
         ])
         placeholder = f"Filters · {self.logic.cat_key.replace('_', ' ').title()} · {self.logic.game_filter} · {self.logic.tier_filter}"
+      filter_options.append(discord.SelectOption(
+          label="Reset filters", value="reset:all", emoji="🔄",
+          description="Clear active filters and search",
+      ))
       filter_select = discord.ui.Select(
           placeholder=placeholder[:150],
           options=filter_options[:25],
@@ -4574,7 +4578,16 @@ class _SectionedCatalogView(discord.ui.LayoutView):
       return
     value = (interaction.data or {}).get("values", [""])[0]
     kind, _, selected = value.partition(":")
-    if kind == "type" and self.kind == "unlock":
+    if kind == "reset":
+      self.logic.game_filter = "All"
+      self.logic.search_query = ""
+      self.logic.sort_order = "az"
+      if self.kind == "unlock":
+        self.logic.type_filter = "All"
+        self.logic.status_filter = "Unlocked"
+      else:
+        self.logic.tier_filter = "All"
+    elif kind == "type" and self.kind == "unlock":
       self.logic.type_filter = selected
     elif kind == "status" and self.kind == "unlock":
       self.logic.status_filter = selected
