@@ -92,6 +92,15 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )
         self.assertIn("asyncio.to_thread(guide.build_payload)", picker)
 
+    def test_upgrade_center_uses_responsive_action_row_planning(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        progression = source.split("class MuseumProgressionView", 1)[1].split(
+            "class MuseumUpgradeConfirmView", 1
+        )[0]
+        self.assertIn('("museum", "excavation", "refresh", "close")', progression)
+        for action in ("museum", "excavation", "refresh", "close"):
+            self.assertIn(f'row=action_rows["{action}"]', progression)
+
     def test_achievement_navigation_uses_phone_and_pc_action_row_plans(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         achievements = source.split("class AchievementsView", 1)[1].split(
