@@ -108,3 +108,7 @@ class SupplyPoolWeightAuditTests(unittest.TestCase):
   def test_unknown_target_is_rejected(self):
     with self.assertRaises(ValueError):
       simulation.target_share_from_pool(self.pool, "Missing", "coins")
+
+
+if __name__ == "__main__":
+  unittest.main()
