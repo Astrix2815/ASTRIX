@@ -2549,6 +2549,28 @@ def _character_art_slug_candidates(name: str) -> list[str]:
   return candidates
 
 
+def infer_character_game(name: str, info: dict | None = None) -> str | None:
+  """Infer a missing roster game only when its character art is unambiguous."""
+  img_map = build_image_index()
+  candidates = _character_art_slug_candidates(name)
+  if isinstance(info, dict):
+    for candidate in _character_art_slug_candidates(str(info.get("slug") or "")):
+      if candidate not in candidates:
+        candidates.append(candidate)
+  if not candidates:
+    return None
+
+  matches: list[str] = []
+  for game in SUPPORTED_GAMES:
+    if any(
+        img_map.get((f"{game}:character", candidate))
+        or find_local_image(img_map, game, candidate, folder_hint="character")
+        for candidate in candidates
+    ):
+      matches.append(game)
+  return matches[0] if len(matches) == 1 else None
+
+
 def find_local_character_art(name: str, info: dict | None = None) -> str | None:
   """Resolve character art through one shared, case-insensitive asset index."""
   # Do not trust a cached local_image blindly: old registry entries may point
@@ -3153,7 +3175,7 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
   sets_seen: dict[tuple[str, str], dict] = {}
 
   for slug, (cname, wpns, sets, lore) in KNOWN_CHAR_DATA.items():
-    game = GAME_BY_SLUG.get(slug, "HSR")
+    game = GAME_BY_SLUG.get(slug) or infer_character_game(cname, {"slug": slug},) or "HSR"
     rarity = infer_rarity(slug)
     local_char_img = find_local_image(
         img_map, game, slug, folder_hint="character"
