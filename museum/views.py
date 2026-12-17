@@ -1340,8 +1340,12 @@ class PullBannerView(discord.ui.View):
           return
         if not interaction_is_done(interaction):
           await defer_interaction(interaction)
-        self.cursor = int(interaction.data["values"][0])
-        self.show_detail = True
+        selected_cursor = int(interaction.data["values"][0])
+        if self.phone_mode and selected_cursor == self.cursor and self.show_detail:
+          self.show_detail = False
+        else:
+          self.cursor = selected_cursor
+          self.show_detail = True
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
         await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
@@ -5534,6 +5538,11 @@ class MuseumIndexView(discord.ui.View):
         discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤"),
         discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠"),
     ])
+    if self.phone_mode:
+      tier_options.append(discord.SelectOption(
+          label="Reset filters", value="__RESET__", emoji="🔄",
+          description="Clear game, rarity, sort and search filters",
+      ))
     sort_label = "A–Z" if self.sort_order == "az" else "Z–A"
     tier_select = discord.ui.Select(
         placeholder=f"Rarity / Sort: {sort_label}",
@@ -5552,6 +5561,11 @@ class MuseumIndexView(discord.ui.View):
         self.sort_order = "az"
       elif selected_filter == "__SORT_ZA__":
         self.sort_order = "za"
+      elif selected_filter == "__RESET__":
+        self.game_filter = "All"
+        self.tier_filter = "All"
+        self.sort_order = "az"
+        self.search_query = ""
       else:
         self.tier_filter = selected_filter
       self.page = 0
@@ -5579,7 +5593,10 @@ class MuseumIndexView(discord.ui.View):
             )
         )
       entry_select = discord.ui.Select(
-          placeholder="Select an entry on this page to inspect...",
+          placeholder=(
+              "Select an entry to view details; select it again to hide"
+              if self.phone_mode else "Select an entry on this page to inspect..."
+          ),
           min_values=1,
           max_values=1,
           options=entry_options,
@@ -5590,8 +5607,12 @@ class MuseumIndexView(discord.ui.View):
         if not await self._check_owner(interaction):
           return
         await defer_interaction(interaction)
-        self.cursor = int(interaction.data["values"][0])
-        self.show_detail = True
+        selected_cursor = int(interaction.data["values"][0])
+        if self.phone_mode and selected_cursor == self.cursor and self.show_detail:
+          self.show_detail = False
+        else:
+          self.cursor = selected_cursor
+          self.show_detail = True
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
         await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
@@ -5686,7 +5707,10 @@ class MuseumIndexView(discord.ui.View):
     detail_btn.callback = _on_detail
     reset_btn.callback = _on_reset
 
-    for b in (prev_btn, next_btn, search_btn, detail_btn, reset_btn):
+    action_buttons = (prev_btn, next_btn, search_btn)
+    if not self.phone_mode:
+      action_buttons += (detail_btn, reset_btn)
+    for b in action_buttons:
       self.add_item(b)
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
@@ -7024,6 +7048,11 @@ class UnlockedCollectionView(discord.ui.View):
         discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤"),
         discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠"),
     ]
+    if self.phone_mode:
+      status_options.append(discord.SelectOption(
+          label="Reset filters", value="__RESET__", emoji="🔄",
+          description="Clear collection, status, game, sort and search filters",
+      ))
     status_select = discord.ui.Select(placeholder="Collection status...", options=status_options, row=1)
 
     async def _on_status(interaction: discord.Interaction):
@@ -7035,6 +7064,12 @@ class UnlockedCollectionView(discord.ui.View):
         self.sort_order = "az"
       elif selected_filter == "__SORT_ZA__":
         self.sort_order = "za"
+      elif selected_filter == "__RESET__":
+        self.type_filter = "All"
+        self.status_filter = "Unlocked"
+        self.game_filter = "All"
+        self.sort_order = "az"
+        self.search_query = ""
       else:
         self.status_filter = selected_filter
       self.page = 0
@@ -7103,7 +7138,10 @@ class UnlockedCollectionView(discord.ui.View):
             )
         )
       entry_select = discord.ui.Select(
-          placeholder="Select unlocked item to view image & detail...",
+          placeholder=(
+              "Select an item to view details; select it again to hide"
+              if self.phone_mode else "Select unlocked item to view image & detail..."
+          ),
           options=entry_options,
           row=3,
       )
@@ -7210,7 +7248,10 @@ class UnlockedCollectionView(discord.ui.View):
     detail_btn.callback = _on_detail
     reset_btn.callback = _on_reset
 
-    for b in (prev_btn, next_btn, search_btn, detail_btn, reset_btn):
+    action_buttons = (prev_btn, next_btn, search_btn)
+    if not self.phone_mode:
+      action_buttons += (detail_btn, reset_btn)
+    for b in action_buttons:
       self.add_item(b)
 
   def _build_grid_file(self, chunk: list[dict]) -> discord.File | None:
