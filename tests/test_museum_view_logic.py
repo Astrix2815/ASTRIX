@@ -5,7 +5,8 @@ import discord
 from museum.cog import MuseumGame
 from museum.i18n import ui_text
 from museum.views import (
-    InventoryView, MuseumProgressionView, MuseumUpgradeConfirmView, MuseumView,
+    AchievementsView, GeodeSectionView, InventoryView, MuseumProgressionView,
+    MuseumShopView, MuseumUpgradeConfirmView, MuseumView,
     build_upgrade_confirmation_embed,
 )
 
@@ -380,6 +381,113 @@ class MuseumViewFilteringTests(unittest.TestCase):
         FakeCog(), 123, "en", expected_level=2, upgrade_type="excavation"
     )
     self.assertEqual(excavation.upgrade_type, "excavation")
+
+
+class ResponsiveSecondaryScreenTests(unittest.TestCase):
+  def test_shop_actions_use_distinct_pc_and_phone_rows(self):
+    class FakeCog:
+      def _item_toggle_default(self, item_id):
+        return False
+
+      def _shard_key(self):
+        return "astral_shards"
+
+    player = {
+        "owned_items": ["afk_radar", "auto_curate", "auto_upgrade", "auto_equip_best"],
+        "consumables": {},
+        "item_toggles": {},
+        "coins": 100000,
+        "astral_shards": 100000,
+        "language": "en",
+    }
+    pc = MuseumShopView(FakeCog(), 123, player)
+    phone = MuseumShopView(FakeCog(), 123, {**player, "phone_mode": True})
+
+    def rows(view):
+      return {
+          item.label: item.row
+          for item in view.children
+          if isinstance(item, discord.ui.Button)
+      }
+
+    pc_rows = rows(pc)
+    phone_rows = rows(phone)
+    pc_automation = [label for label in pc_rows if label.startswith(("Auto Curate:", "Auto Upgrade:", "Equip Best:"))]
+    phone_automation = [label for label in phone_rows if label.startswith(("Auto Curate:", "Auto Upgrade:", "Equip Best:"))]
+    self.assertEqual(len(pc_automation), 3)
+    self.assertEqual(len(phone_automation), 3)
+    self.assertEqual({pc_rows[label] for label in pc_automation}, {2})
+    self.assertEqual({phone_rows[label] for label in phone_automation}, {3})
+    self.assertEqual(phone_rows[next(label for label in phone_rows if label.startswith("Buy ("))], 1)
+    self.assertTrue(any(row == 2 for label, row in phone_rows.items() if label.startswith(("Toggle:", "Use Item"))))
+
+  def test_achievements_phone_layout_uses_compact_page_size(self):
+    desktop = AchievementsView(123, [], None)
+    phone = AchievementsView(123, [], None, phone_mode=True)
+    self.assertEqual(desktop.PER_PAGE, 5)
+    self.assertEqual(phone.PER_PAGE, 3)
+
+  def test_shop_hides_unowned_automation_switches(self):
+    class FakeCog:
+      def _item_toggle_default(self, item_id):
+        return False
+
+      def _shard_key(self):
+        return "astral_shards"
+
+    view = MuseumShopView(FakeCog(), 123, {
+        "owned_items": [],
+        "consumables": {},
+        "item_toggles": {},
+        "coins": 100000,
+        "astral_shards": 100000,
+        "language": "en",
+        "phone_mode": True,
+    })
+    labels = [
+        item.label for item in view.children
+        if isinstance(item, discord.ui.Button)
+    ]
+    self.assertFalse(any("LOCKED" in label for label in labels))
+    self.assertFalse(any(label.startswith(("Auto Curate:", "Auto Upgrade:", "Equip Best:")) for label in labels))
+    self.assertFalse(any(label.startswith(("Toggle:", "Use Item")) for label in labels))
+
+  def test_geode_crack_five_requires_five_owned_stones(self):
+    class FakeCog:
+      def __init__(self, player):
+        self.player = player
+
+      def _load_saves(self):
+        return {"123": self.player}
+
+      def _get_player(self, uid, data):
+        return data[str(uid)]
+
+      def _get_active_event(self, data):
+        return None
+
+    def crack_five_button(count):
+      player = {
+          "coins": 100000,
+          "stones": {"rough": count, "astral": 0, "primordial": 0},
+          "language": "en",
+          "phone_mode": True,
+      }
+      view = GeodeSectionView(FakeCog(player), 123, player)
+      buttons = []
+      for child in view.children:
+        if isinstance(child, discord.ui.ActionRow):
+          buttons.extend(
+              item for item in child.children
+              if isinstance(item, discord.ui.Button)
+          )
+        elif isinstance(child, discord.ui.Button):
+          buttons.append(child)
+      return next(button for button in buttons if button.label == "Crack 5")
+
+    self.assertTrue(crack_five_button(1).disabled)
+    self.assertTrue(crack_five_button(4).disabled)
+    self.assertFalse(crack_five_button(5).disabled)
 
 
 if __name__ == "__main__":

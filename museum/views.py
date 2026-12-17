@@ -3629,7 +3629,7 @@ class GeodeSectionView(discord.ui.LayoutView):
     one = discord.ui.Button(label="Crack 1", emoji="💥", style=discord.ButtonStyle.primary,
         disabled=int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 1)
     five = discord.ui.Button(label="Crack 5", emoji="💠", style=discord.ButtonStyle.primary,
-        disabled=int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 1)
+        disabled=int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 5)
     one.callback = lambda interaction: self._crack(interaction, 1)
     five.callback = lambda interaction: self._crack(interaction, 5)
     self.add_item(discord.ui.ActionRow(one, five))
@@ -3955,7 +3955,10 @@ class SectionedTeamView(discord.ui.LayoutView):
       )
       next_button.callback = self._next_slots
       self.add_item(discord.ui.ActionRow(details_button, previous, page_label, next_button))
-      self.add_item(discord.ui.ActionRow(auto_button, clear, refresh))
+      phone_actions = [clear, refresh]
+      if owned_auto:
+        phone_actions.insert(0, auto_button)
+      self.add_item(discord.ui.ActionRow(*phone_actions))
     else:
       self.add_item(discord.ui.Section(
           discord.ui.TextDisplay(
@@ -4718,7 +4721,7 @@ class MuseumShopView(discord.ui.View):
     buy_btn.callback = self._on_buy
     self.add_item(buy_btn)
 
-    if cfg.get("toggleable") and cfg.get("category") != "Automation":
+    if cfg.get("toggleable") and cfg.get("category") != "Automation" and owned:
       enabled = bool(
           self.player.get("item_toggles", {}).get(self.selected_id, self.cog._item_toggle_default(self.selected_id))
       )
@@ -4731,24 +4734,24 @@ class MuseumShopView(discord.ui.View):
           ),
           emoji="🔁",
           disabled=not owned,
-          row=1,
+          row=2 if self.phone_mode else 1,
       )
       toggle_btn.callback = self._on_toggle
       self.add_item(toggle_btn)
 
-    if cfg.get("consumable"):
+    if cfg.get("consumable") and cons_cnt > 0:
       use_btn = discord.ui.Button(
           label=f"Use Item ({cons_cnt})",
           style=discord.ButtonStyle.danger,
           emoji="🏮",
           disabled=cons_cnt <= 0,
-          row=1,
+          row=2 if self.phone_mode else 1,
       )
       use_btn.callback = self._on_use
       self.add_item(use_btn)
 
-    # Keep every Automation pass switch visible together, not hidden behind
-    # the selected-item dropdown.
+    # Keep owned Automation switches together; unowned passes stay discoverable
+    # in the item selector with their price and description.
     automation_items = [
         (item_id, item_cfg)
         for item_id, item_cfg in SHOP_ITEMS.items()
@@ -4761,8 +4764,12 @@ class MuseumShopView(discord.ui.View):
     }
     for item_id, item_cfg in automation_items[:5]:
       is_owned = item_id in self.player.get("owned_items", [])
+      # The item selector already exposes unowned passes and their prices.
+      # Do not duplicate them as dead, disabled LOCKED switches below it.
+      if not is_owned:
+        continue
       enabled = bool(self.player.get("item_toggles", {}).get(item_id, self.cog._item_toggle_default(item_id)))
-      state = ("ON" if enabled else "OFF") if is_owned else "LOCKED"
+      state = "ON" if enabled else "OFF"
       control = discord.ui.Button(
           label=f"{short_labels.get(item_id, item_cfg['name'])}: {state}"[:80],
           style=(
@@ -4772,7 +4779,7 @@ class MuseumShopView(discord.ui.View):
           ),
           emoji=item_cfg.get("emoji"),
           disabled=not is_owned,
-          row=2,
+          row=3 if self.phone_mode else 2,
       )
       control.callback = lambda interaction, target=item_id: self._toggle_item(
           interaction, target
@@ -8140,6 +8147,7 @@ class MuseumHubView(discord.ui.View):
           target_view = AchievementsView(
               int(self.uid), player.get("achievements", []),
               player.get("equipped_title"),
+              phone_mode=bool(player.get("phone_mode")),
           )
           embed = target_view.build_embed()
 
