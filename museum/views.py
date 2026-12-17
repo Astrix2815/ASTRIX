@@ -12,6 +12,7 @@ import time
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 import discord
+from museum.interaction_ui import AstrixView, AstrixLayoutView, AstrixModal
 from discord.ext import commands
 from museum.config import (
     ACHIEVEMENTS,
@@ -926,7 +927,7 @@ async def _disable_view_on_timeout(view):
       pass
 
 
-class PullBannerView(discord.ui.View):
+class PullBannerView(AstrixView):
 
   SINGLE_COST = int(PULL_CONFIG.get("coins", {}).get("single", 450))
   PITY_CAP = 10
@@ -1740,7 +1741,7 @@ class PullBannerView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
+class _MuseumSearchModal(AstrixModal, title="Search your exhibition"):
   query = discord.ui.Label(
       text="Entry name",
       component=discord.ui.TextInput(
@@ -1825,7 +1826,7 @@ def build_upgrade_confirmation_embed(language: str, upgrade_type: str, level: in
   return embed
 
 
-class MuseumProgressionView(discord.ui.View):
+class MuseumProgressionView(AstrixView):
   """Private, responsive hub for Museum and Excavation level upgrades."""
 
   def __init__(self, cog, user_id: int, player: dict, parent_view=None):
@@ -2091,7 +2092,7 @@ class MuseumProgressionView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class MuseumUpgradeConfirmView(discord.ui.View):
+class MuseumUpgradeConfirmView(AstrixView):
   """Private, owner-only confirmation for Museum level purchases."""
 
   def __init__(self, cog, user_id: int, language: str, parent_view=None, target_level: int | None = None, expected_level: int | None = None, upgrade_type: str = "museum", phone_mode: bool | None = None):
@@ -2223,7 +2224,7 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     )
 
 
-class MuseumView(discord.ui.View):
+class MuseumView(AstrixView):
   """Searchable four-card gallery of the curator's restored collection."""
 
   PER_PAGE = 4
@@ -2858,7 +2859,7 @@ class MuseumView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
+class _InventorySearchModal(AstrixModal, title="Search Inventory"):
   query_input = discord.ui.Label(
       text="Item name / keyword",
       component=discord.ui.TextInput(
@@ -2899,7 +2900,7 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
     """Leave the parent view usable when this search modal expires."""
     return
 
-class InventoryView(discord.ui.View):
+class InventoryView(AstrixView):
   """Paginated list of a curator's owned Armaments, Curios, Geodes and items."""
 
   CATEGORIES = [
@@ -3274,7 +3275,7 @@ class InventoryView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class GeodeCrackResultsView(discord.ui.View):
+class GeodeCrackResultsView(AstrixView):
   """Compact, artwork-first result pager for one- or five-stone crack batches."""
 
   def __init__(
@@ -3401,7 +3402,7 @@ class GeodeCrackResultsView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class GeodeView(discord.ui.View):
+class GeodeView(AstrixView):
 
   def __init__(self, cog, user_id: int, player: dict):
     super().__init__(timeout=43200)
@@ -3573,7 +3574,7 @@ class GeodeView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class GeodeSectionView(discord.ui.LayoutView):
+class GeodeSectionView(AstrixLayoutView):
   """Compact Geode panel with item descriptions and right-side purchase actions."""
 
   def __init__(self, cog, user_id: int, player: dict):
@@ -3781,7 +3782,7 @@ class GeodeSectionView(discord.ui.LayoutView):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class _TeamSlotSectionModal(discord.ui.Modal):
+class _TeamSlotSectionModal(AstrixModal):
   def __init__(self, parent, slot: int):
     self.parent_view = parent
     self.slot = slot
@@ -3891,7 +3892,7 @@ class _TeamSlotSectionModal(discord.ui.Modal):
       )
 
 
-class SectionedTeamView(discord.ui.LayoutView):
+class SectionedTeamView(AstrixLayoutView):
   """Four concise team rows with one edit action aligned to the right."""
 
   def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
@@ -4127,7 +4128,7 @@ class SectionedTeamView(discord.ui.LayoutView):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class _SectionedCatalogSearchModal(discord.ui.Modal):
+class _SectionedCatalogSearchModal(AstrixModal):
   def __init__(self, parent):
     self.parent_view = parent
     super().__init__(title=ui_text(parent.language, "Search Collection"))
@@ -4175,7 +4176,7 @@ class _SectionedCatalogSearchModal(discord.ui.Modal):
       )
 
 
-class _SectionedCatalogView(discord.ui.LayoutView):
+class _SectionedCatalogView(AstrixLayoutView):
   """Reusable V2 list: each entry is a text section with a right-side Detail button."""
 
   def __init__(self, logic, kind: str):
@@ -4721,7 +4722,7 @@ class SectionedIndexView(_SectionedCatalogView):
     super().__init__(logic, "index")
 
 
-class MuseumShopView(discord.ui.View):
+class MuseumShopView(AstrixView):
 
   def __init__(self, cog, user_id: int, player: dict):
     super().__init__(timeout=43200)
@@ -5111,7 +5112,7 @@ class MuseumShopView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name"):
+class _IndexNameSearchModal(AstrixModal, title="Search Museum Index by Name"):
   query_input = discord.ui.Label(
       text="Name / Keyword",
       component=discord.ui.TextInput(
@@ -5150,7 +5151,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
     """Leave the parent view usable when this search modal expires."""
     return
 
-class MuseumIndexView(discord.ui.View):
+class MuseumIndexView(AstrixView):
 
   CATEGORY_TABS = [
       ("characters", "Characters", "🧙"),
@@ -5887,7 +5888,7 @@ class MuseumIndexView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class AchievementsView(discord.ui.View):
+class AchievementsView(AstrixView):
 
   PER_PAGE = 5
 
@@ -5997,7 +5998,7 @@ class AchievementsView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
+class _TeamArmamentSearchModal(AstrixModal, title="Search Armaments"):
   query_input = discord.ui.Label(
       text="Armament name",
       component=discord.ui.TextInput(
@@ -6034,7 +6035,7 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
     view.message = message
 
 
-class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
+class _TeamCharacterSearchModal(AstrixModal, title="Search Characters"):
   query_input = discord.ui.Label(
       text="Character name",
       component=discord.ui.TextInput(
@@ -6074,7 +6075,7 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
     """Leave the parent view usable when this search modal expires."""
     return
 
-class TeamView(discord.ui.View):
+class TeamView(AstrixView):
 
   def __init__(
       self,
@@ -6872,7 +6873,7 @@ class TeamView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
+class _UnlockNameSearchModal(AstrixModal, title="Search Collection"):
   query_input = discord.ui.Label(
       text="Name / Keyword",
       component=discord.ui.TextInput(
@@ -6916,7 +6917,7 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
     """Leave the parent view usable when this search modal expires."""
     return
 
-class UnlockedCollectionView(discord.ui.View):
+class UnlockedCollectionView(AstrixView):
 
   TYPE_FILTERS = [
       ("All", "All Unlocked", "✨"),
@@ -7572,7 +7573,7 @@ class RestorationProgressView(UnlockedCollectionView):
     return embeds, files
 
 
-class CuratorProfileView(discord.ui.View):
+class CuratorProfileView(AstrixView):
   """Profile: one banner + one navigation dropdown (row 0) + a detail multi-select (row 1)."""
 
   # One dropdown (row 0) switches between these banner tabs; each renders its own page.
@@ -8004,7 +8005,7 @@ class CuratorProfileView(discord.ui.View):
     return self._build_tab_payload()
 
 
-class LanguageSettingsView(discord.ui.View):
+class LanguageSettingsView(AstrixView):
   """Interactive, persistent language selector scoped to one Discord user."""
 
   def __init__(self, cog, user_id: int | str, language: str = "en"):
@@ -8118,7 +8119,7 @@ class LanguageSettingsView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class MuseumHubView(discord.ui.View):
+class MuseumHubView(AstrixView):
   """Unified entry point for ASTRIX's existing interactive game screens."""
 
   MENU_OPTIONS = [

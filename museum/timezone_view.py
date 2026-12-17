@@ -5,6 +5,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import discord
+from museum.interaction_ui import AstrixView, AstrixLayoutView, AstrixModal
 
 from museum.community_timezone import validate_timezone
 from museum.i18n import normalize_language, ui_text, localize_view, localize_modal
@@ -47,7 +48,7 @@ def _offset_label(zone_name: str) -> str:
     return f"UTC{offset}"
 
 
-class TimezoneSelectView(discord.ui.View):
+class TimezoneSelectView(AstrixView):
     """Owner-only timezone picker; changes are persisted only after Save."""
 
     def __init__(self, user_id: int, current_timezone: str,
@@ -158,7 +159,7 @@ class TimezoneSelectView(discord.ui.View):
             except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                 pass
 
-class TimezoneSearchModal(discord.ui.Modal, title="Find a timezone"):
+class TimezoneSearchModal(AstrixModal, title="Find a timezone"):
     """Allow any valid IANA timezone, beyond the 24 quick picks."""
 
     timezone_name = discord.ui.Label(

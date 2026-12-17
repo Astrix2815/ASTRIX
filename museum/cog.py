@@ -7,6 +7,7 @@ import os
 import random
 import re
 import discord
+from museum.interaction_ui import AstrixView, AstrixLayoutView, AstrixModal
 from discord.ext import commands, tasks
 from museum import pity as pity_lib
 from museum.abilities import (
@@ -487,7 +488,7 @@ def _default_registry() -> tuple[dict[str, dict], list[dict]]:
   return pool, entries
 
 
-class RedeemCodeCopyView(discord.ui.View):
+class RedeemCodeCopyView(AstrixView):
   """Buttons reveal a private, copy-ready code to the clicking user."""
   def __init__(self):
     super().__init__(timeout=None)
@@ -5246,7 +5247,7 @@ class MuseumGame(commands.Cog):
 
 
 
-class DailyQuestView(discord.ui.View):
+class DailyQuestView(AstrixView):
   """Interactive Quest board with a real Claim All action and mobile-first artwork."""
 
   def __init__(self, cog, user_id, player, newly_claimed=None, phone_mode=False, weekly=False):
@@ -5376,7 +5377,7 @@ class DailyQuestView(discord.ui.View):
   async def on_timeout(self):
     await _disable_cog_view_on_timeout(self)
 
-class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
+class _BondSearchModal(AstrixModal, title="Search Bond Archive"):
   query = discord.ui.Label(
       text="Character name",
       component=discord.ui.TextInput(
@@ -5411,7 +5412,7 @@ class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
       )
 
 
-class BondArchiveView(discord.ui.View):
+class BondArchiveView(AstrixView):
   """Single-message Bond Archive with card artwork, inspection and search."""
 
   def __init__(self, user_id: int, entries: list[dict], query: str,

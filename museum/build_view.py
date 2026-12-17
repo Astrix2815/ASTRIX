@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import discord
+from museum.interaction_ui import AstrixView, AstrixLayoutView, AstrixModal
 import io
 import os
 import re
@@ -194,7 +195,7 @@ def _name(item):
     return _clean(item)
 
 
-class BuildGuideView(discord.ui.View):
+class BuildGuideView(AstrixView):
     """Image-first Stitch archive with native Discord navigation controls."""
     TABS = ("overview", "equipment", "synergy", "advanced")
     LABELS = ("Overview", "Equipment", "Synergy", "Advanced")
@@ -365,7 +366,7 @@ class BuildGuideView(discord.ui.View):
     async def on_timeout(self):
         await _disable_build_view_on_timeout(self)
 
-class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
+class _BuildSearchModal(AstrixModal, title="Search Characters"):
     query = discord.ui.Label(
         text="Character name",
         component=discord.ui.TextInput(
@@ -412,7 +413,7 @@ class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
             )
 
 
-class BuildCharacterPickerView(discord.ui.LayoutView):
+class BuildCharacterPickerView(AstrixLayoutView):
     """Searchable, paginated character directory that opens the Stitch Build Guide."""
 
     PER_PAGE = 25
