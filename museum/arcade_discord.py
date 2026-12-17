@@ -86,10 +86,11 @@ class CipherKeyModal(discord.ui.Modal):
         candidate = "".join(char for char in str(self.key.value).upper() if char.isalpha())
         view.cipher_candidate_key = candidate
         expected = view.session.current.metadata["key"]
-        await interaction.response.send_message(
-            ui_text(view.language, "Key accepted by the lab." if candidate == expected
-                    else "Key rejected. Recheck the clue and try again."),
-            ephemeral=True,
+        await defer_interaction(interaction, update_source=True)
+        view._build_controls()
+        await view._refresh(
+            interaction,
+            "KEY ACCEPTED" if candidate == expected else "KEY REJECTED",
         )
 
 
@@ -437,13 +438,13 @@ class ArcadeSessionView(discord.ui.View):
             for char in intermediate
         )
         self.cipher_transform_ready = True
-        await defer_interaction(interaction)
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "SIGNAL TRANSFORMED")
         await interaction.followup.send(
             f"**TRANSFORM OUTPUT**\n{self.cipher_transformed_text}\nUse Validate to check the recovered phrase.",
             ephemeral=True,
         )
-        self._build_controls()
-        await self._refresh(interaction, "SIGNAL TRANSFORMED")
 
     async def _cipher_compare(self, interaction):
         if not await self._authorized(interaction):
