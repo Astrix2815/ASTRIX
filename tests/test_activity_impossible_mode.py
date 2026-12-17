@@ -1,3 +1,4 @@
+import asyncio
 import random
 import re
 import unittest
@@ -56,6 +57,23 @@ class ActivityImpossibleModeTests(unittest.TestCase):
         self.assertFalse(any(isinstance(item, discord.ui.Select) for item in view.children))
         self.assertTrue(any(isinstance(item, discord.ui.Button) for item in view.children))
         self.assertTrue(any(item.label == "Enter Answer" for item in view.children))
+
+    def test_raid_view_ignores_duplicate_submission_while_turn_is_resolving(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+        view = activities.RaidBattleView(
+            FakeCog(), 7, "en",
+            [(f"Turn {index}", "North", ["North", "East", "South", "West"], "North")
+             for index in range(3)],
+            difficulty="impossible",
+        )
+        view._resolving = True
+        asyncio.run(view._resolve_target(None, "North", modal_submit=True))
+        self.assertEqual(view.turn_index, 0)
+        self.assertEqual(view.correct_count, 0)
+        self.assertEqual(view.round_results, [])
 
     def test_impossible_raid_view_hides_target_selector(self):
         class FakeCog:
