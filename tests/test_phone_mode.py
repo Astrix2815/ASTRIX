@@ -423,7 +423,7 @@ class PhoneViewTimeoutTests(unittest.TestCase):
                     if class_name == "BuildGuideView":
                         self.assertIn("await message.edit(view=view)", source)
                     if class_name == "BuildCharacterPickerView":
-                        self.assertIn("walk_children", source)
+                        self.assertIn("disable_view(view)", source)
 
 class PhoneCommandAcknowledgementCoverageTests(unittest.TestCase):
     def test_slow_hybrid_commands_defer_before_blocking_work(self):
