@@ -80,6 +80,60 @@ class Encounter:
             raise ValueError("Encounter must contain exactly one matching answer")
 
 
+def _has_exact_certificate_line(explanation: str, expected: str) -> bool:
+    """Require a standalone, exact proof certificate rather than keyword evidence."""
+    target = normalize_answer(expected)
+    return any(normalize_answer(line) == target for line in str(explanation).splitlines())
+
+
+def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
+    """Validate an Impossible proof certificate against generated ground truth."""
+    if int(encounter.metadata.get("tier_rank", 0)) < 5:
+        return True
+    if encounter.game == "paradox":
+        path = encounter.metadata.get("proof_path", ())
+        return bool(path) and _has_exact_certificate_line(
+            explanation, "PATH: " + " > ".join(path)
+        )
+    if encounter.game == "fracture":
+        loads = encounter.metadata.get("proof_loads", {})
+        capacity = int(encounter.metadata.get("capacity", 0))
+        overloaded = chr(65 + int(encounter.metadata.get("overloaded_index", -1)))
+        audit = "AUDIT: " + "; ".join(
+            f"{label}={int(load)}" for label, load in sorted(loads.items())
+        )
+        actual = [label for label, load in loads.items() if int(load) > capacity]
+        return (
+            bool(loads) and actual == [overloaded]
+            and _has_exact_certificate_line(explanation, audit)
+            and _has_exact_certificate_line(explanation, f"OVERLOAD: {overloaded}")
+        )
+    if encounter.game == "cipher":
+        key = str(encounter.metadata.get("key", ""))
+        shift = int(encounter.metadata.get("caesar_shift", -1))
+        ciphertext = str(encounter.metadata.get("ciphertext", ""))
+        intermediate = []
+        cursor = 0
+        for char in ciphertext:
+            if "A" <= char.upper() <= "Z":
+                key_shift = ord(key[cursor % len(key)].upper()) - 65
+                intermediate.append(chr((ord(char.upper()) - 65 - key_shift) % 26 + 65))
+                cursor += 1
+            else:
+                intermediate.append(char)
+        intermediate_text = "".join(intermediate)
+        plaintext = decrypt_cipher_signal(ciphertext, key, shift)
+        if plaintext != str(encounter.metadata.get("plaintext", "")):
+            return False
+        expected = (
+            f"DECRYPTION: KEY={key}; SHIFT={shift}; "
+            f"INTERMEDIATE={intermediate_text}; PLAINTEXT={plaintext}"
+        )
+        return _has_exact_certificate_line(explanation, expected)
+    # Raid is proved by its three resolved tactical turns, not free-form text.
+    return encounter.game == "raid"
+
+
 def _stable_rng(seed: int | str, game: str, index: int) -> random.Random:
     material = f"astral-arcade:v1:{seed}:{game}:{index}".encode("utf-8")
     digest = hashlib.sha256(material).digest()
@@ -137,7 +191,8 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             + (" Include a short justification naming an intermediate event."
                if rank >= 2 else "")
             + (" IMPOSSIBLE: submit a rigorous proof of at least 79 words, "
-               "name the full transitive path, and justify why the reverse order is impossible."
+               "add a separate exact certificate line: PATH: E-XX > E-XX > ... " 
+               "with every event in causal order, then justify why the reverse order is impossible."
                if rank == 5 else "")
         ),
         answer=answer,
@@ -161,6 +216,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
                 f"{false_pair[0]} came before {false_pair[1]}",
             ],
             "required_intermediate_events": intermediate_events,
+            "proof_path": order,
             "requires_explanation": rank >= 2,
             "minimum_explanation_words": 4 + rank * 15,
             "tier_rank": rank,
@@ -203,7 +259,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             + "Write the overloaded link identifier and explain why its load violates the reactor limit. "
             + "You may inspect the crystal controls to validate your diagnosis."
             + (" IMPOSSIBLE: provide at least 64 words of proof, cite the exact load and limit, "
-               "and explain why every other link satisfies the capacity constraint."
+               "and explain why every other link satisfies the capacity constraint. Add exact lines: "
+               "AUDIT: A=load; B=load; ... for every link, and OVERLOAD: X."
                if rank == 5 else "")
         ),
         answer=answer,
@@ -219,6 +276,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         metadata={
             "capacity": limit,
             "loads": values,
+            "proof_loads": {chr(65 + pos): load for pos, load in enumerate(values)},
             "overloaded_index": answer_index,
             "accepted_answers": [
                 overloaded_letter,
@@ -396,7 +454,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         "Recover the key in Key Lab, reverse the Vigenere layer, then undo "
         "the Caesar shift. Submit the exact archive phrase."
         + (" IMPOSSIBLE: include at least 79 words explaining the recovered key, "
-           "the intermediate transformation, and why the decoded phrase is valid."
+           "the intermediate transformation, and why the decoded phrase is valid. Add an exact line: "
+           "DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... ."
            if tier_rank == 5 else "")
     )
     encounter = Encounter(
@@ -412,7 +471,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         mechanic="layered_vigenere_caesar",
         metadata={
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
-            "caesar_shift": shift, "plaintext": plaintext,
+            "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
             "requires_explanation": tier_rank >= 3,
             "minimum_explanation_words": 4 + tier_rank * 15,
             "required_evidence": [key, str(shift)] if tier_rank >= 3 else [],
@@ -754,6 +813,11 @@ class ArcadeSession:
         if required_evidence:
             explanation_valid = explanation_valid and all(
                 normalize_answer(item) in explanation for item in required_evidence
+            )
+        if int(self.current.metadata.get("tier_rank", 0)) >= 5:
+            explanation_valid = (
+                explanation_valid
+                and validate_impossible_proof(self.current, explanation)
             )
         correct = matched_core is not None and (
             not requires_explanation or explanation_valid
