@@ -4877,8 +4877,9 @@ class MuseumShopView(AstrixView):
     # Keep the open Shop aligned with the latest explicit saved preference.
     self.phone_mode = is_phone_mode(self.player)
 
-  def build_embed(self) -> discord.Embed:
-    self._refresh_player()
+  def build_embed(self, *, refresh: bool = True) -> discord.Embed:
+    if refresh:
+      self._refresh_player()
     cfg = SHOP_ITEMS.get(self.selected_id, {})
     owned = self.selected_id in self.player.get("owned_items", [])
     cons_cnt = self.player.get("consumables", {}).get(self.selected_id, 0)
@@ -4981,10 +4982,11 @@ class MuseumShopView(AstrixView):
       return
     await defer_interaction(interaction)
     self.selected_id = interaction.data["values"][0]
-    self._refresh_player()
+    await asyncio.to_thread(self._refresh_player)
     self._rebuild_controls()
+    embed = self.build_embed(refresh=False)
     await _localized_original_edit(interaction, _view_locale(self),
-        embed=self.build_embed(), view=self
+        embed=embed, view=self
     )
 
   @single_flight_view_callback
@@ -4996,10 +4998,11 @@ class MuseumShopView(AstrixView):
         self.uid, self.selected_id, channel=interaction.channel
     )
     msg = ui_text(self.player.get("language"), msg)
-    self._refresh_player()
+    await asyncio.to_thread(self._refresh_player)
     self._rebuild_controls()
+    embed = self.build_embed(refresh=False)
     await _localized_original_edit(interaction, _view_locale(self), 
-        embed=self.build_embed(), view=self
+        embed=embed, view=self
     )
     await _localized_followup_send(interaction, _view_locale(self), msg, ephemeral=True)
 
@@ -5033,8 +5036,9 @@ class MuseumShopView(AstrixView):
     self.selected_id = item_id
     self.player = player
     self._rebuild_controls()
+    embed = self.build_embed(refresh=False)
     await _localized_original_edit(interaction, _view_locale(self), 
-        embed=self.build_embed(), view=self
+        embed=embed, view=self
     )
     state = "ON" if not cur else "OFF"
     message = ui_text(
@@ -5099,10 +5103,11 @@ class MuseumShopView(AstrixView):
         hours=2.0,
         name=f"{interaction.user.display_name}'s Geode Fissure",
     )
-    self._refresh_player()
+    await asyncio.to_thread(self._refresh_player)
     self._rebuild_controls()
+    embed = self.build_embed(refresh=False)
     await _localized_original_edit(interaction, _view_locale(self), 
-        embed=self.build_embed(), view=self
+        embed=embed, view=self
     )
     await _localized_followup_send(interaction, _view_locale(self), 
         ui_text(
