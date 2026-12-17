@@ -1378,19 +1378,29 @@ class ActivitiesHub(discord.ui.View):
         self.message = None
         self.transitioning = False
         self._layout_toggle_processing = False
-        game_options = [discord.SelectOption(label=_activity_label(language, key)[:100], value=key, emoji=emoji)
-                        for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️"))]
-        game_select = discord.ui.Select(placeholder=ui_text(language, "Choose a game"),
-                                        min_values=1, max_values=1, options=game_options, row=0)
-        game_select.callback = self._select_game
-        self.add_item(game_select)
+        game_buttons = (
+            ("memory", "✨", discord.ButtonStyle.primary),
+            ("expedition", "◇", discord.ButtonStyle.success),
+            ("cipher", "⌘", discord.ButtonStyle.primary),
+            ("raid", "⚔", discord.ButtonStyle.danger),
+        )
+        for index, (key, emoji, style) in enumerate(game_buttons):
+            button = discord.ui.Button(
+                label=_activity_label(language, key)[:80],
+                emoji=emoji,
+                style=style,
+                row=(index // 2) if self.phone_mode else 0,
+                custom_id=f"arcade:hub:{key}",
+            )
+            button.callback = self._callback(key)
+            self.add_item(button)
         menu_options = [discord.SelectOption(label=ui_text(language, label)[:100], value=key, emoji=emoji)
                         for key, label, emoji in (
                             ("layout", "Phone / PC Layout", "📱"), ("statistics", "Statistics", "📊"),
                             ("exchange", "Resource Exchange", "💱"), ("cosmetics", "Cosmetics", "✨"),
                             ("season", "Season Rewards", "🏅"), ("achievements", "Achievements", "🏆"), ("history", "History", "📜"))]
         menu_select = discord.ui.Select(placeholder=ui_text(language, "More options"),
-                                        min_values=1, max_values=1, options=menu_options, row=1)
+                                        min_values=1, max_values=1, options=menu_options, row=2 if self.phone_mode else 1)
         menu_select.callback = self._select_menu
         self.add_item(menu_select)
         localize_view(self, language)
@@ -1981,7 +1991,7 @@ class ActivityGameView(discord.ui.View):
         visual = None
         if hasattr(self.cog, "_activity_file"):
             visual = await self.cog._activity_file_async(
-                "results", self.difficulty.upper(),
+                f"results_{self.key}", self.difficulty.upper(),
                 "PRACTICE COMPLETE" if not self.reward_eligible else "RESULT",
                 ui_text(self.language, "Challenge Cleared" if correct else "Challenge Complete"),
                 ui_text(self.language, "Private challenge · Only you can see this"),
@@ -2400,7 +2410,7 @@ class RaidBattleView(discord.ui.View):
         if hasattr(self.cog, "_activity_file"):
             visual = await asyncio.to_thread(
                 self.cog._activity_file,
-                "results", self.difficulty.upper(),
+                f"results_{self.key}", self.difficulty.upper(),
                 "PRACTICE COMPLETE" if not self.reward_eligible else "RAID COMPLETE",
                 ui_text(self.language, "✦ RAID COMPLETE"),
                 ui_text(self.language, "Private solo encounter · Only you can see this"),

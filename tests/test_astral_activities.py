@@ -29,8 +29,10 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
         ]
         raid = activities.RaidBattleView(cog, 42, "en", encounters)
 
-        self.assertEqual(len(hub.children), 2)
-        self.assertTrue(all(type(item).__name__ == "Select" for item in hub.children))
+        self.assertEqual(len(hub.children), 5)
+        self.assertEqual(sum(type(item).__name__ == "Select" for item in hub.children), 1)
+        self.assertEqual(sum(type(item).__name__ == "Button" for item in hub.children), 4)
+        self.assertEqual([item.row for item in hub.children if type(item).__name__ == "Button"], [0, 0, 0, 0])
         for view in (difficulty, game, raid):
             with self.subTest(view=type(view).__name__):
                 self.assertEqual(sum(type(item).__name__ == "Select" for item in view.children), 1)
@@ -58,7 +60,9 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                 self.assertEqual(intro.children[1].row, 1 if phone_mode else 0)
                 self.assertEqual(difficulty.children[-1].row, 1)
                 self.assertEqual(result.children[-1].row, 1 if phone_mode else 0)
-                self.assertEqual(hub.children[1].row, 1)
+                self.assertEqual(hub.children[-1].row, 2 if phone_mode else 1)
+                button_rows = [item.row for item in hub.children if type(item).__name__ == "Button"]
+                self.assertEqual(button_rows, [0, 0, 1, 1] if phone_mode else [0, 0, 0, 0])
 
     def test_activity_recovery_and_private_dm_copy_is_localized(self):
         phrases = (
