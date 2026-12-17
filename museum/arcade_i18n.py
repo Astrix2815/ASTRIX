@@ -138,6 +138,50 @@ _PROMPT_COPY = {
     },
 }
 
+
+_EXTRA_PROMPT_COPY = {
+ "vi": {
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"Sau đó giải thích toàn bộ chuỗi trong {minimum}–140 từ và nêu tên mọi sự kiện trung gian.",
+  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"phần chứng minh phải dài 80–140 từ (các dòng chứng nhận không được tính). Dòng PATH phải liệt kê mỗi sự kiện đúng một lần theo thứ tự nhân quả, từ sớm nhất đến muộn nhất, sử dụng chính xác mã sự kiện hiển thị phía trên. Hãy giải thích vì sao quan hệ mâu thuẫn bị đảo chiều không thể đúng.",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"Viết phần chứng minh dài {minimum}–140 từ, nêu chính xác tải của liên kết quá tải và giới hạn lò phản ứng, đồng thời giải thích vì sao mọi liên kết khác đều an toàn.",
+  "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"Trên các dòng riêng, thêm đúng các chứng nhận: AUDIT: A=tải; B=tải; ... (liệt kê mọi liên kết theo thứ tự chữ cái và thay tải bằng con số hiển thị); OVERLOAD: X. Chữ X ở dòng đầu và dòng cuối phải là cùng một mã liên kết.",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"Dòng đầu tiên chỉ được chứa chính xác cụm từ lưu trữ đã giải mã. Sau đó viết phần chứng minh dài {minimum}–140 từ, giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng.",
+  "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"Trên một dòng riêng, ghi chính xác: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (thay từng chỗ trống bằng giá trị thực tế; không thêm dấu câu ở cuối).",
+ },
+ "ja": {
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum}～140語で説明してください。",
+  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"証明文は80～140語にしてください（証明コード行は語数に含みません）。PATH行には、表示された正確なイベントIDを使い、最も早い出来事から最も遅い出来事まで、すべてのイベントを因果順に一度ずつ記載してください。逆向きの矛盾した関係が成立しない理由を説明してください。",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"過負荷リンクの正確な負荷値とリアクター上限を示し、他のすべてのリンクが安全な理由を{minimum}～140語で証明してください。",
+  "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"別々の行に次の証明を追加してください：AUDIT: A=load; B=load; ...（すべてのリンクをアルファベット順に記載し、loadを表示された数値に置き換える）；OVERLOAD: X。最初と最後の行のXは同じリンク文字にしてください。",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"1行目には復号したアーカイブの語句のみを正確に記入してください。続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を{minimum}～140語で説明してください。",
+  "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"別の行に次を正確に記入してください：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（各...を実際の値に置き換え、末尾に句読点を付けないでください）。",
+ },
+ "zh-CN": {
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"然后用{minimum}–140词解释完整因果链，并写出每一个中间事件。",
+  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"证明正文必须为80–140词（证明代码行不计入词数）。PATH行必须使用上方显示的准确事件编号，按因果顺序从最早到最晚将每个事件恰好列出一次。解释为何反向的矛盾关系不可能成立。",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"写出{minimum}–140词的证明，列明过载链路的准确负载和反应堆上限，并解释其他所有链路为何安全。",
+  "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"另起两行填写以下证明：AUDIT: A=load; B=load; ...（按字母顺序列出每条链路，并将load替换为界面显示的数值）；OVERLOAD: X。首行和末行中的X必须是同一个链路字母。",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"第一行只能填写准确解出的档案短语。然后用{minimum}–140词证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。",
+  "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"另起一行严格填写：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（将每个占位符替换为实际值，末尾不要添加标点）。",
+ },
+ "hi": {
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"इसके बाद हर मध्यवर्ती घटना का नाम लेते हुए पूरी शृंखला को {minimum}–140 शब्दों में समझाएँ।",
+  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"प्रमाण 80–140 शब्दों का होना चाहिए (प्रमाण-पंक्तियाँ शब्द-गणना में शामिल नहीं हैं)। PATH पंक्ति में ऊपर दिए गए सटीक घटना IDs का उपयोग करते हुए सबसे पहले से सबसे बाद तक हर घटना को कारण-क्रम में ठीक एक बार लिखें। समझाएँ कि उलटा विरोधाभासी संबंध सही क्यों नहीं हो सकता।",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"ओवरलोड लिंक का सटीक लोड और रिएक्टर सीमा बताते हुए {minimum}–140 शब्दों का प्रमाण दें और समझाएँ कि बाकी सभी लिंक सुरक्षित क्यों हैं।",
+  "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"अलग-अलग पंक्तियों में ये सटीक प्रमाण जोड़ें: AUDIT: A=load; B=load; ... (हर लिंक को वर्णक्रम में शामिल करें और load को दिखाए गए अंक से बदलें); OVERLOAD: X। पहली और अंतिम पंक्ति का X एक ही लिंक अक्षर होना चाहिए।",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"पहली पंक्ति में केवल सटीक डिकोड किया गया संग्रह-वाक्यांश लिखें। फिर प्राप्त कुंजी, Vigenère उलटने के बाद के मध्यवर्ती पाठ और अंतिम Caesar उलटाव को समझाते हुए {minimum}–140 शब्दों का प्रमाण दें।",
+  "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"अलग पंक्ति में बिल्कुल यह लिखें: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (हर स्थान पर वास्तविक मान भरें; अंत में विराम-चिह्न न लगाएँ)।",
+ },
+ "ko": {
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"그다음 모든 중간 사건을 언급하며 전체 인과 사슬을 {minimum}~140단어로 설명하세요.",
+  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"증명문은 80~140단어여야 합니다(증명 코드 줄은 단어 수에 포함되지 않습니다). PATH 줄에는 위에 표시된 정확한 사건 ID를 사용해 가장 이른 사건부터 가장 늦은 사건까지 모든 사건을 인과 순서대로 한 번씩 나열하세요. 반대 방향의 모순 관계가 성립할 수 없는 이유를 설명하세요.",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"과부하 링크의 정확한 부하량과 반응로 한계를 제시하고 다른 모든 링크가 안전한 이유를 {minimum}~140단어로 증명하세요.",
+  "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"별도의 줄에 다음 증명을 정확히 추가하세요: AUDIT: A=load; B=load; ... (모든 링크를 알파벳순으로 포함하고 load를 화면의 실제 수치로 바꾸세요); OVERLOAD: X. 첫 번째와 마지막 줄의 X는 같은 링크 문자여야 합니다.",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"첫 번째 줄에는 정확히 해독한 보관 문구만 입력하세요. 그런 다음 복구한 키, 비제네르 역변환 후의 중간 텍스트, 마지막 카이사르 역변환을 설명하는 {minimum}~140단어의 증명을 작성하세요.",
+  "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"별도의 줄에 정확히 입력하세요: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (각 항목을 실제 값으로 바꾸고 끝에 문장부호를 붙이지 마세요).",
+ },
+}
+
 _COUNT_TEMPLATES = {
     "vi": "{events} sự kiện · {links} liên kết đã xác minh",
     "ja": "{events}件のイベント · 検証済みリンク {links} 件",
@@ -222,6 +266,8 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     for original, translated in _PROMPT_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
     for original, translated in _DYNAMIC_ARCADE_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _EXTRA_PROMPT_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
     count_template = _COUNT_TEMPLATES.get(locale)
     if count_template:
