@@ -1888,19 +1888,29 @@ class MuseumProgressionView(discord.ui.View):
             else ui_text(self.language, f"Upgrade Excavation · {excavation_cost:,} Coins")
         )
     )
+    row_plan = plan_action_rows(
+        ("museum", "excavation", "refresh", "close"),
+        phone_mode=self.phone_mode,
+        max_rows=5,
+    )[0]
+    action_rows = {
+        action: row_index
+        for row_index, row in enumerate(row_plan)
+        for action in row
+    }
     museum_button = discord.ui.Button(
         label=museum_label,
         emoji="🏛️",
         style=discord.ButtonStyle.secondary,
         disabled=(museum_level >= 100 or balance < museum_cost),
-        row=0,
+        row=action_rows["museum"],
     )
     excavation_button = discord.ui.Button(
         label=excavation_label,
         emoji="⛏️",
         style=discord.ButtonStyle.secondary,
         disabled=(excavation_level >= 100 or balance < excavation_cost),
-        row=1 if self.phone_mode else 0,
+        row=action_rows["excavation"],
     )
     museum_button.callback = self._open_museum_upgrade
     excavation_button.callback = self._open_excavation_upgrade
@@ -1911,13 +1921,13 @@ class MuseumProgressionView(discord.ui.View):
         label=ui_text(self.language, "Refresh"),
         emoji="🔄",
         style=discord.ButtonStyle.secondary,
-        row=2 if self.phone_mode else 1,
+        row=action_rows["refresh"],
     )
     close_button = discord.ui.Button(
         label=ui_text(self.language, "Close"),
         emoji="✖️",
         style=discord.ButtonStyle.secondary,
-        row=2 if self.phone_mode else 1,
+        row=action_rows["close"],
     )
     refresh_button.callback = self._refresh_panel
     close_button.callback = self._close
