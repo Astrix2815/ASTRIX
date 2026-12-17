@@ -8144,11 +8144,13 @@ class MuseumHubView(AstrixView):
       ("achievements", "Achievements", "🏅", "Milestones and curator titles"),
   ]
 
-  def __init__(self, cog, user_id: int | str, display_name: str = "Curator"):
+  def __init__(self, cog, user_id: int | str, display_name: str = "Curator",
+               language: str = "en"):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
     self.display_name = display_name
+    self.language = normalize_language(language)
     self.message = None
     self._rebuild_controls()
 
@@ -8157,12 +8159,7 @@ class MuseumHubView(AstrixView):
 
   def _rebuild_controls(self):
     self.clear_items()
-    try:
-      hub_data = self.cog._load_saves()
-      hub_player = hub_data.get(self.uid, {}) if isinstance(hub_data, dict) else {}
-      self.language = normalize_language(hub_player.get("language") if isinstance(hub_player, dict) else "en")
-    except Exception:
-      self.language = "en"
+    self.language = normalize_language(getattr(self, "language", "en"))
     options = [
         discord.SelectOption(
             label=ui_text(self.language, label),
@@ -8368,16 +8365,8 @@ class MuseumHubView(AstrixView):
     select.callback = _open_destination
     self.add_item(select)
 
-    try:
-      hub_data = self.cog._load_saves()
-      hub_player = hub_data.get(self.uid, {}) if isinstance(hub_data, dict) else {}
-      hub_language = normalize_language(
-          hub_player.get("language") if isinstance(hub_player, dict) else "en"
-      )
-    except Exception:
-      hub_language = "en"
     language_btn = discord.ui.Button(
-        label=language_text(hub_language, "button"), emoji="🌐",
+        label=language_text(self.language, "button"), emoji="🌐",
         style=discord.ButtonStyle.secondary, row=1,
     )
 
