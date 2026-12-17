@@ -126,6 +126,21 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     )
                 self.assertTrue(state["victory"], (tier, seed, encounter.metadata, state))
 
+    def test_raid_coordinate_bonus_applies_once_to_the_next_strike(self):
+        encounter = generate_raid_encounter("coordinate-bonus", 0, "expert")
+        guard_turn = encounter.metadata["intents"].index("GUARD")
+        state = {
+            "boss_hp": 100,
+            "player_hp": 100,
+            "energy": 2,
+            "turn": guard_turn,
+            "coordinate_bonus": True,
+            "log": [],
+        }
+        result = resolve_raid_turn(encounter, state, "attack", targeted=True)
+        self.assertEqual(result["boss_hp"], 100 - 34 - 8)
+        self.assertFalse(result["coordinate_bonus"])
+
     def test_raid_resolver_rejects_invalid_or_unsafe_actions(self):
         encounter = generate_raid_encounter("raid-invalid", 0, "adept")
         state = {
