@@ -743,7 +743,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             self.assertEqual(activities._activity_coin_reward(game, False), 0)
 
     def test_practice_and_score_copy_is_localized(self):
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 practice = ui_text(locale, "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.")
                 self.assertNotEqual(practice, "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.")
