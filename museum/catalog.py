@@ -2576,6 +2576,24 @@ def find_local_character_art(name: str, info: dict | None = None) -> str | None:
       if found and os.path.isfile(found):
         return found
 
+  # Older roster entries may have an incomplete GAME_BY_SLUG mapping and
+  # therefore arrive tagged as HSR even though their only portrait lives in
+  # GI/ZZZ/WUWA/AE. Recover artwork only when the filename identifies exactly
+  # one other game's character asset; never guess between duplicate names.
+  unique_game_matches: dict[str, str] = {}
+  for game in SUPPORTED_GAMES:
+    if game in games_to_try:
+      continue
+    for candidate in candidates:
+      found = img_map.get((f"{game}:character", candidate))
+      if not found:
+        found = find_local_image(img_map, game, candidate, folder_hint="character")
+      if found and os.path.isfile(found):
+        unique_game_matches[game] = found
+        break
+  if len(unique_game_matches) == 1:
+    return next(iter(unique_game_matches.values()))
+
   # Support legacy cached artwork, including canonical aliases.
   cache_dir = "/tmp/astrix_char_cache"
   if os.path.isdir(cache_dir):
