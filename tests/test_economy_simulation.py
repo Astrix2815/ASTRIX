@@ -68,3 +68,43 @@ class SupplyCrateEconomySimulationTests(unittest.TestCase):
 
 if __name__ == "__main__":
   unittest.main()
+
+
+
+class SupplyPoolWeightAuditTests(unittest.TestCase):
+  def setUp(self):
+    self.pool = {
+        "A": {"section": "Characters", "game": "HSR", "rarity": "Mythic"},
+        "B": {"section": "Characters", "game": "HSR", "rarity": "Mythic"},
+        "Weapon": {"section": "Weapons", "game": "HSR", "rarity": "Mythic"},
+        "Curio": {"section": "Curios", "game": "ASTRIX", "id": "CUR-001", "rarity": "Mythic"},
+        "Legacy Relic": {"section": "Relics", "game": "HSR", "rarity": "Mythic"},
+        "Common": {"section": "Characters", "game": "GI", "rarity": "Common"},
+    }
+
+  def test_coins_use_uniform_weight_for_eligible_items_only(self):
+    summary = simulation.supply_pool_summary(self.pool, "coins")
+    self.assertEqual(summary["Mythic"]["count"], 4)
+    self.assertEqual(summary["Mythic"]["weight"], 4.0)
+    self.assertEqual(summary["Common"]["count"], 1)
+
+  def test_shards_apply_character_and_armament_weight_but_not_curio_weight(self):
+    summary = simulation.supply_pool_summary(self.pool, "shards")
+    self.assertEqual(summary["Mythic"]["count"], 4)
+    self.assertEqual(summary["Mythic"]["weight"], 4.75)
+    self.assertAlmostEqual(
+        simulation.target_share_from_pool(self.pool, "Curio", "shards"),
+        1 / 4.75,
+    )
+    self.assertAlmostEqual(
+        simulation.target_share_from_pool(self.pool, "A", "shards"),
+        1.25 / 4.75,
+    )
+
+  def test_legacy_relics_are_excluded_from_live_supply_pool(self):
+    with self.assertRaises(ValueError):
+      simulation.target_share_from_pool(self.pool, "Legacy Relic", "coins")
+
+  def test_unknown_target_is_rejected(self):
+    with self.assertRaises(ValueError):
+      simulation.target_share_from_pool(self.pool, "Missing", "coins")
