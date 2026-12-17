@@ -8,7 +8,7 @@ import re
 _CAUSAL_GRAPH_COPY = {
     "vi": {
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / ĐIỀU TRA ĐỒ THỊ NHÂN QUẢ",
-        "EVENT INDEX:": "DANH MỤC SỰ KIỆN:"
+        "EVENT INDEX:": "DANH MỤC SỰ KIỆN:",
         "DISPUTED CLAIMS:": "CÁC MỆNH ĐỀ CẦN ĐỐI CHIẾU:",
         "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "NHIỆM VỤ: Tìm duy nhất mệnh đề đảo ngược chiều nhân quả đã được chứng minh. Không cần dựng một dòng thời gian tuyệt đối: dữ kiện tạo thành đồ thị phân nhánh, nên các sự kiện không liên quan có thể không có thứ tự cố định. Dòng đầu tiên phải ghi chính xác mệnh đề sai theo mẫu: E-XX xảy ra trước E-YY. Hãy giải thích các bản ghi đã xác minh tạo thành đường đi liên tục chứng minh chiều ngược lại và vì sao mệnh đề đang xét không thể đúng.",
         "PROOF FORMAT (required):": "ĐỊNH DẠNG CHỨNG MINH (bắt buộc):",
@@ -20,7 +20,7 @@ _CAUSAL_GRAPH_COPY = {
     },
     "ja": {
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / 因果グラフ調査",
-        "EVENT INDEX:": "イベント一覧："
+        "EVENT INDEX:": "イベント一覧：",
         "DISPUTED CLAIMS:": "検証対象の主張：",
         "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "課題：証明済みの因果方向を逆転させている唯一の主張を特定してください。全イベントの時系列を復元する必要はありません。証拠は分岐グラフを形成しており、無関係なイベント間に固定順序はない場合があります。1行目に誤った主張を「E-XX は E-YY より前に発生」と正確に記入してください。反対方向を証明する連続した経路を、どの検証済み記録が構成するのか、なぜ対象の主張が成立しないのかを説明してください。",
         "PROOF FORMAT (required):": "証明形式（必須）：",
@@ -32,7 +32,7 @@ _CAUSAL_GRAPH_COPY = {
     },
     "zh-CN": {
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / 因果关系图调查",
-        "EVENT INDEX:": "事件索引："
+        "EVENT INDEX:": "事件索引：",
         "DISPUTED CLAIMS:": "待核验的命题：",
         "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "任务：找出唯一一个颠倒了已证实因果方向的命题。无需重建完整时间线：证据构成分支图，无关事件之间可能不存在固定顺序。第一行必须准确写出错误命题：E-XX 发生在 E-YY 之前。说明哪些已验证记录构成连续路径并证明相反方向，以及为什么该命题不可能成立。",
         "PROOF FORMAT (required):": "证明格式（必填）：",
@@ -44,7 +44,7 @@ _CAUSAL_GRAPH_COPY = {
     },
     "hi": {
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / कारणात्मक ग्राफ़ जाँच",
-        "EVENT INDEX:": "घटना सूची:"
+        "EVENT INDEX:": "घटना सूची:",
         "DISPUTED CLAIMS:": "जाँच के लिए दावे:",
         "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "कार्य: उस एकमात्र दावे को पहचानें जो सिद्ध कारणात्मक दिशा को उलटता है। पूरी समयरेखा बनाना आवश्यक नहीं है: साक्ष्य एक शाखित ग्राफ़ बनाते हैं और असंबंधित घटनाओं का निश्चित क्रम नहीं भी हो सकता। पहली पंक्ति में गलत दावा ठीक इस रूप में लिखें: E-XX, E-YY से पहले घटित हुआ। बताएँ कि कौन-से सत्यापित रिकॉर्ड विपरीत दिशा सिद्ध करने वाला सतत मार्ग बनाते हैं और इसलिए विवादित दावा असंभव क्यों है।",
         "PROOF FORMAT (required):": "प्रमाण का प्रारूप (अनिवार्य):",
@@ -56,7 +56,7 @@ _CAUSAL_GRAPH_COPY = {
     },
     "ko": {
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / 인과 그래프 조사",
-        "EVENT INDEX:": "사건 목록:"
+        "EVENT INDEX:": "사건 목록:",
         "DISPUTED CLAIMS:": "검증할 주장:",
         "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "과제: 입증된 인과 방향을 뒤집는 단 하나의 주장을 찾으세요. 전체 시간순을 재구성할 필요는 없습니다. 증거는 분기 그래프를 이루며 서로 무관한 사건 사이에는 고정된 순서가 없을 수 있습니다. 첫 줄에는 틀린 주장을 정확히 `E-XX가 E-YY보다 먼저 발생` 형식으로 적으세요. 반대 방향을 입증하는 연속 경로를 어떤 검증 기록이 구성하는지, 해당 주장이 왜 성립할 수 없는지 설명하세요.",
         "PROOF FORMAT (required):": "증명 형식(필수):",
