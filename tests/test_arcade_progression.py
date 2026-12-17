@@ -81,6 +81,41 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertEqual(arcade.EXCHANGE_RATES["shards"]["ap"], 80)
         self.assertEqual(arcade.WEEKLY_RESOURCE_AP_CAP, 400)
 
+    def test_mythic_fragment_exchange_is_expensive_and_weekly_limited(self):
+        player = {"astral_activity_spendable_ap": 500}
+        result = arcade.exchange_ap(player, "mythic_fragments", 1, "2026-W50")
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["cost"], 250)
+        self.assertEqual(result["reward"], 1)
+        self.assertEqual(player["mythic_fragments"], 1)
+        self.assertEqual(player["astral_activity_spendable_ap"], 250)
+        second = arcade.exchange_ap(player, "mythic_fragments", 1, "2026-W50")
+        self.assertFalse(second["ok"])
+        self.assertEqual(second["reason"], "weekly_cap")
+
+    def test_seasonal_cosmetics_are_owned_and_equippable_only_during_active_season(self):
+        from datetime import datetime, timezone
+        week = datetime.now(timezone.utc).strftime("%G-W%V")
+        season_id = arcade.season_for_week(week)
+        player = {"astral_activity_spendable_ap": 500}
+        bought = arcade.purchase_cosmetic(player, "seasonal_nebula_frame", week)
+        self.assertTrue(bought["ok"])
+        self.assertIn("seasonal_nebula_frame", player["astral_arcade_seasonal_cosmetics"][season_id])
+        self.assertTrue(arcade.equip_cosmetic(player, "seasonal_nebula_frame")["ok"])
+        self.assertEqual(player["astral_arcade_seasonal_equipped_frame"], "seasonal_nebula_frame")
+        player["astral_arcade_seasonal_cosmetics"] = {"expired-season": ["seasonal_nebula_frame"]}
+        expired = arcade.equip_cosmetic(player, "seasonal_nebula_frame")
+        self.assertFalse(expired["ok"])
+        self.assertEqual(expired["reason"], "not_owned")
+
+    def test_season_rank_score_is_separate_from_spendable_and_lifetime_ap(self):
+        player = {}
+        arcade.record_arcade_result(player, "memory", 80, True, season_points=6400)
+        self.assertEqual(player["astral_activity_points"], 80)
+        self.assertEqual(player["astral_activity_spendable_ap"], 80)
+        self.assertEqual(player["astral_activity_season"]["points"], 6400)
+        self.assertEqual(player["astral_activity_season"]["ap_earned"], 80)
+
     def test_fragment_exchange_targets_entry_and_can_complete_it(self):
         player = {
             "astral_activity_spendable_ap": 60,
