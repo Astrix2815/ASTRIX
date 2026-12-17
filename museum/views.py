@@ -1373,20 +1373,24 @@ class PullBannerView(discord.ui.View):
         style=discord.ButtonStyle.primary,
         row=action_row,
     )
+    # The paired arrows already communicate page navigation; avoid repeating
+    # "Prev"/"Next" beside them in the Pull action row.
     prev_btn = discord.ui.Button(
-        label="Prev",
+        label=None,
         emoji="◀️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page <= 0),
         row=action_row,
     )
     next_btn = discord.ui.Button(
-        label="Next",
+        label=None,
         emoji="▶️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page >= total_pages - 1),
         row=action_row,
     )
+    prev_btn._astrix_icon_only = True
+    next_btn._astrix_icon_only = True
 
     async def _on_p1(interaction: discord.Interaction):
       await self._do_pull_count(interaction, 1)
