@@ -10312,7 +10312,7 @@ _ACTIVITY_STATUS_COPY = {
         "Link": "Liên kết",
         "Checksum": "Mã kiểm tra",
         "Accepted": "Đã chấp nhận",
-        "Warden": "Warden",
+        "Warden": "Kẻ Canh Giữ",
         "Intent": "Ý đồ",
         "Order": "Lệnh",
         "Unselected": "Chưa chọn",
