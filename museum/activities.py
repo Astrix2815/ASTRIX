@@ -564,14 +564,68 @@ _EXPEDITION_HARD_COPY = {
 }
 
 
+_EXPEDITION_ROUTE_COPY = {
+    "en": "Choose the only route where BOTH segments are stable, each pressure reading is at or below {pressure_limit}%, and combined fuel use is at or below {fuel_limit}.\n{scan}",
+    "vi": "Chọn tuyến đường duy nhất thỏa mãn TẤT CẢ: cả HAI chặng đều ổn định, áp suất mỗi chặng không vượt {pressure_limit}%, và tổng nhiên liệu không vượt {fuel_limit}.\n{scan}",
+    "ja": "唯一の安全な航路を選べ。2区間とも安定し、各区間の圧力が{pressure_limit}%以下、合計燃料が{fuel_limit}以下であること。\n{scan}",
+    "zh-CN": "选择唯一符合全部条件的路线：两个区段都稳定，每段压力不超过{pressure_limit}%，总燃料消耗不超过{fuel_limit}。\n{scan}",
+    "hi": "एकमात्र मार्ग चुनें जिसमें दोनों खंड स्थिर हों, प्रत्येक का दबाव {pressure_limit}% या उससे कम हो, और कुल ईंधन {fuel_limit} से अधिक न हो।\n{scan}",
+    "ko": "유일하게 안전한 경로를 선택하라. 두 구간 모두 안정 상태이고, 각 구간 압력은 {pressure_limit}% 이하이며, 총 연료는 {fuel_limit} 이하여야 한다.\n{scan}",
+}
+
+
 def _generate_expedition_challenge_raw(language, difficulty="medium"):
-    """Generate one of four scanner-led encounters scaled to the selected tier."""
+    """Generate scanner encounters with multi-constraint route planning at higher tiers."""
     difficulty = str(difficulty or "medium").lower()
     sectors = ("North", "East", "South", "West")
-    mode = random.choice(("hazard_scan", "resonance", "echo_map", "relic_trace"))
+    mode = random.choice(
+        ("hazard_scan", "resonance", "echo_map", "relic_trace", "route_plan")
+        if difficulty in {"hard", "impossible"} else
+        ("hazard_scan", "resonance", "echo_map", "relic_trace")
+    )
     answer = random.choice(sectors)
 
-    if mode == "hazard_scan":
+    if mode == "route_plan":
+        locale = normalize_language(language)
+        pressure_limit = random.randint(30, 36) if difficulty == "hard" else random.randint(18, 24)
+        fuel_limit = random.randint(12, 16) if difficulty == "hard" else random.randint(8, 11)
+        route_names = ("Route A", "Route B", "Route C", "Route D")
+        route_pairs = [("North", "East"), ("East", "South"), ("South", "West"), ("West", "North")]
+        safe_index = random.randrange(4)
+        records = []
+        for index, (first, second) in enumerate(route_pairs):
+            if index == safe_index:
+                p1 = random.randint(max(1, pressure_limit - 8), pressure_limit)
+                p2 = random.randint(max(1, pressure_limit - 8), pressure_limit)
+                f1 = random.randint(2, max(2, fuel_limit // 2))
+                f2 = random.randint(2, max(2, fuel_limit - f1))
+                while f1 + f2 > fuel_limit:
+                    f2 = max(1, f2 - 1)
+                states = ("stable", "stable")
+            else:
+                failure = random.choice(("hazard", "pressure", "fuel"))
+                states = ("unstable", "stable") if failure == "hazard" else ("stable", "stable")
+                p1 = random.randint(pressure_limit + 1, pressure_limit + 15) if failure == "pressure" else random.randint(5, pressure_limit)
+                p2 = random.randint(5, pressure_limit)
+                f1 = random.randint(fuel_limit + 1, fuel_limit + 5) if failure == "fuel" else random.randint(2, max(2, fuel_limit // 2))
+                f2 = random.randint(2, 5)
+            total_fuel = f1 + f2
+            records.append(
+                f"{route_names[index]} ({first} → {second}): "
+                f"{states[0]}, {p1}% / {f1} fuel; "
+                f"{states[1]}, {p2}% / {f2} fuel; total {total_fuel}"
+            )
+        answer = route_names[safe_index]
+        scan = "\\n".join(records)
+        template = _EXPEDITION_ROUTE_COPY.get(locale, _EXPEDITION_ROUTE_COPY["en"])
+        prompt = template.format(pressure_limit=pressure_limit, fuel_limit=fuel_limit, scan=scan)
+        explanation = _tr(
+            language,
+            "{route} is the only route satisfying both stability checks, both pressure limits and the combined fuel budget.",
+            route=answer,
+        )
+        route_options = list(route_names)
+    elif mode == "hazard_scan":
         if difficulty in {"medium", "hard", "impossible"}:
             threshold = (random.randint(45, 55) if difficulty == "medium" else
                          random.randint(25, 35) if difficulty == "hard" else
@@ -705,7 +759,7 @@ def _generate_expedition_challenge_raw(language, difficulty="medium"):
             sector=_tr(language, answer), symbol=pair,
         )
 
-    options = list(sectors)
+    options = route_options if mode == "route_plan" else list(sectors)
     random.shuffle(options)
     return prompt, answer, options, explanation
 
