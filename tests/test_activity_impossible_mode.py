@@ -23,8 +23,12 @@ class ActivityImpossibleModeTests(unittest.TestCase):
 
     def test_impossible_mode_has_full_daily_reward_ceiling_without_inflating_economy(self):
         for game, cap in activities.REWARDS.items():
-            self.assertEqual(activities._difficulty_reward(game, "impossible"), cap)
-        self.assertEqual(sum(activities.REWARDS.values()), activities.DAILY_CAP)
+            self.assertEqual(activities._difficulty_reward(game, "impossible"), cap * 2)
+        self.assertEqual(sum(activities.REWARDS.values()), activities.DAILY_CAP // 2)
+        self.assertEqual(
+            sum(activities._difficulty_reward(game, "impossible") for game in activities.REWARDS),
+            activities.DAILY_CAP,
+        )
 
     def test_all_generators_accept_impossible_and_return_ground_truth(self):
         for _ in range(150):
@@ -92,7 +96,9 @@ class ActivityImpossibleModeTests(unittest.TestCase):
 
     def test_hard_memory_load_is_materially_above_medium(self):
         self.assertEqual(activities._normalize_activity_answer("A  → B"), "a→b")
-        self.assertEqual(activities.DIFFICULTY_MULTIPLIERS["impossible"], 1.0)
+        self.assertEqual(activities.DIFFICULTY_MULTIPLIERS["hard"], 1.0)
+        self.assertEqual(activities.DIFFICULTY_MULTIPLIERS["nightmare"], 1.5)
+        self.assertEqual(activities.DIFFICULTY_MULTIPLIERS["impossible"], 2.0)
 
 
     def test_memory_echo_and_chrono_symbol_pools_scale_across_all_tiers(self):

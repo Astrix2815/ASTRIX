@@ -3,6 +3,7 @@
 Keep canonical character names, game names, equipment names, and player-authored
 recommendations unchanged. Only fixed interface copy is translated here.
 """
+import re
 from museum.i18n import PHRASES, normalize_language, ui_text
 
 PHRASES.setdefault("vi", {}).update({
@@ -1310,10 +1311,33 @@ for _locale, _entries in BUILD_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
 def build_text(language, value):
-    """Translate fixed Build Archive UI copy; preserve unknown/game data."""
+    """Translate fixed UI copy and dynamic Arcade doctrine protocol fragments."""
     locale = normalize_language(language)
-    return ui_text(locale, str(value)) if locale != "en" else str(value)
+    source = str(value)
+    if locale == "en":
+        return source
 
+    # This protocol is embedded in a larger generated Raid dossier, so it
+    # cannot be translated by the complete-phrase matcher alone.
+    from museum.extra_ui_i18n import _ARCADE_ENCODED_DOCTRINE_TRANSLATIONS
+    protocol_pattern = (
+        r"Encoded doctrine protocol: CHARGE=(\d+), GUARD=(\d+), CHANNEL=(\d+)\. "
+        r"Decode each value with x = (\d+) × \(y - (\d+)\) mod 4\. "
+        r"Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT"
+    )
+    translation = _ARCADE_ENCODED_DOCTRINE_TRANSLATIONS.get(locale)
+    if translation:
+        source = re.sub(
+            protocol_pattern,
+            lambda match: translation.format(
+                charge=match.group(1), guard=match.group(2),
+                channel=match.group(3), multiplier=match.group(4),
+                offset=match.group(5),
+            ),
+            source,
+            flags=re.IGNORECASE,
+        )
+    return ui_text(locale, source)
 
 def build_catalog_text(language, value):
     """Translate generated Build prose, including its dynamic focus-tag list."""

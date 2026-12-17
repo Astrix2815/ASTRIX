@@ -25,17 +25,17 @@ class ArcadeAnswerModal(discord.ui.Modal):
         super().__init__(
             title=ui_text(view.language, "Submit Answer")[:45],
             custom_id=f"arcade-answer:{view.run_id}:{view.session.current_index}",
-            timeout=300,
+            timeout=900,
         )
         self.session_view = view
         self.run_id = view.run_id
         self.encounter_index = view.session.current_index
         self.answer = discord.ui.TextInput(
-            placeholder=ui_text(view.language, "Type your exact answer here")[:100],
+            placeholder=ui_text(view.language, "Write your conclusion and reasoning")[:100],
             required=True,
             min_length=1,
-            max_length=200,
-            style=discord.TextStyle.short,
+            max_length=1000,
+            style=discord.TextStyle.paragraph,
         )
         self.add_item(discord.ui.Label(
             text=ui_text(view.language, "Your answer")[:45],
@@ -57,7 +57,7 @@ class CipherKeyModal(discord.ui.Modal):
         super().__init__(
             title=ui_text(view.language, "Cipher Key Lab")[:45],
             custom_id=f"arcade-key:{view.run_id}:{view.session.current_index}",
-            timeout=300,
+            timeout=900,
         )
         self.session_view = view
         self.run_id = view.run_id
@@ -113,7 +113,9 @@ class ArcadeSessionView(discord.ui.View):
         reward_eligible: bool = True,
         phone_mode: bool = False,
     ):
-        super().__init__(timeout=3600)
+        # Keep long-running score runs usable; each button click receives a fresh
+        # Discord interaction token, so this is the in-process view lifetime only.
+        super().__init__(timeout=21600)
         self.cog = cog
         self.owner_id = int(owner_id)
         self.language = language
@@ -160,48 +162,38 @@ class ArcadeSessionView(discord.ui.View):
         if encounter is None:
             return
 
-        if self.record_key in {"memory", "expedition"}:
-            if self.record_key == "memory" and self.session.difficulty == "impossible":
-                answer = discord.ui.Button(label=ui_text(self.language, "Enter Answer"),
-                                           style=discord.ButtonStyle.primary, row=0)
-                answer.callback = self._open_answer_modal
-                self.add_item(answer)
-                self._add_button("Timeline", self._show_timeline, row=1)
+        if self.record_key == "memory":
+            # Paradox is a written investigation, not a multiple-choice quiz.
+            self._add_button("Written Answer", self._open_answer_modal, row=0,
+                             style=discord.ButtonStyle.primary)
+            self._add_button("Timeline", self._show_timeline, row=0)
+        elif self.record_key == "expedition":
+            selector = discord.ui.Select(
+                placeholder=ui_text(self.language, "Select Crystal Link"),
+                min_values=1, max_values=1,
+                options=[
+                    discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
+                    for index, option in enumerate(encounter.options)
+                ],
+                row=0,
+            )
+            selector.callback = self._select_answer
+            self.add_item(selector)
+            if not self.phone_mode:
+                self._add_button("Inspect Crystal", self._inspect_selected, row=1)
+                self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
+            self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
+            self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
+            self._add_button("Isolate", self._isolate_crystal, row=1, disabled=self.fracture_selected_index is None)
+            if self.phone_mode:
+                self._add_button("Simulate", self._simulate_fracture, row=2)
             else:
-                placeholder = "Select Event Record" if self.record_key == "memory" else "Select Crystal Link"
-                selector = discord.ui.Select(
-                    placeholder=ui_text(self.language, placeholder),
-                    min_values=1, max_values=1,
-                    options=[
-                        discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
-                        for index, option in enumerate(encounter.options)
-                    ],
-                    row=0,
-                )
-                selector.callback = self._select_answer
-                self.add_item(selector)
-                if self.record_key == "memory":
-                    self._add_button("Timeline", self._show_timeline, row=1)
-                    self._add_button("Inspect", self._inspect_selected, row=1)
-                    self._add_button("Pin Fact", self._pin_fact, row=1, disabled=self.selected_option_index is None)
-                    if len(self.pinned_indices) == 2:
-                        self._add_button("Compare", self._compare_facts, row=1)
-                    if self.selected_option_index is not None and not self.phone_mode and self.paradox_compared:
-                        self._add_button("Submit", self._submit_selected, row=1)
-                else:
-                    if not self.phone_mode:
-                        self._add_button("Inspect Crystal", self._inspect_selected, row=1)
-                        self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
-                    self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
-                    self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
-                    self._add_button("Isolate", self._isolate_crystal, row=1, disabled=self.fracture_selected_index is None)
-                    if self.phone_mode:
-                        self._add_button("Simulate", self._simulate_fracture, row=2)
-                    else:
-                        self._add_button("Stabilize", self._stabilize_crystal, row=2)
-                        self._add_button("Simulate", self._simulate_fracture, row=2)
-                        if self.fracture_simulation_passed:
-                            self._add_button("Execute", self._execute_fracture, row=2, style=discord.ButtonStyle.success)
+                self._add_button("Stabilize", self._stabilize_crystal, row=2)
+                self._add_button("Simulate", self._simulate_fracture, row=2)
+                if self.fracture_simulation_passed:
+                    self._add_button("Execute", self._execute_fracture, row=2, style=discord.ButtonStyle.success)
+            self._add_button("Written Diagnosis", self._open_answer_modal, row=2,
+                             style=discord.ButtonStyle.primary)
         elif self.record_key == "cipher":
             self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
             if not self.phone_mode:
@@ -216,14 +208,20 @@ class ArcadeSessionView(discord.ui.View):
         elif self.record_key == "raid":
             intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
             if not self.phone_mode:
-                if self.raid_turn == 0:
+                if self.raid_turn == 0 and self.session.difficulty != "impossible":
                     self._add_button("Scout", self._raid_scout, row=0)
                 if intent == "GUARD":
                     self._add_button("Target", self._raid_target, row=0)
-                self._add_button("Attack", self._raid_action_callback("attack"), row=1)
+                solution = encounter.metadata.get("solution", {
+                    "CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill",
+                })
+                self._add_button(
+                    "Attack", self._raid_action_callback("attack"), row=1,
+                    disabled=intent != "GUARD",
+                )
                 self._add_button("Defend", self._raid_action_callback("defend"), row=1)
                 self._add_button("Skill", self._raid_action_callback("skill"), row=1)
-                if intent == "CHANNEL":
+                if self.session.difficulty == "impossible" or intent == "CHANNEL" or solution[intent] == "interrupt":
                     self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
                 self._add_button(
                     "Coordinate",
@@ -236,18 +234,34 @@ class ArcadeSessionView(discord.ui.View):
             else:
                 # Phone mode exposes only the correct context action for the
                 # telegraphed intent; no redundant/invalid attack controls.
-                primary = {
-                    "CHARGE": ("Defend", "defend"),
-                    "GUARD": ("Attack", "attack"),
-                    "CHANNEL": ("Interrupt", "interrupt"),
-                }[intent]
-                self._add_button(
-                    primary[0],
-                    self._raid_action_callback(primary[1]),
-                    row=0,
-                )
-                if intent == "GUARD":
-                    self._add_button("Target", self._raid_target, row=0)
+                solution = encounter.metadata.get("solution", {
+                    "CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill",
+                })
+                if self.session.difficulty == "impossible":
+                    for label, action in (
+                        ("Attack", "attack"), ("Defend", "defend"),
+                        ("Skill", "skill"), ("Interrupt", "interrupt"),
+                    ):
+                        self._add_button(
+                            label, self._raid_action_callback(action), row=0,
+                            disabled=(action == "attack" and intent != "GUARD"),
+                        )
+                    if intent == "GUARD":
+                        self._add_button("Target", self._raid_target, row=1)
+                else:
+                    primary = {
+                        "attack": ("Attack", "attack"),
+                        "defend": ("Defend", "defend"),
+                        "skill": ("Skill", "skill"),
+                        "interrupt": ("Interrupt", "interrupt"),
+                    }[solution[intent]]
+                    self._add_button(
+                        primary[0],
+                        self._raid_action_callback(primary[1]),
+                        row=0,
+                    )
+                    if primary[1] == "attack":
+                        self._add_button("Target", self._raid_target, row=0)
                 self._add_button(
                     "Coordinate",
                     self._raid_coordinate,
@@ -267,7 +281,7 @@ class ArcadeSessionView(discord.ui.View):
             else 2
         )
         used_hints = set(self.session.hint_usage.get(self.session.current_index, []))
-        if not {"observation", "reasoning", "guidance"}.issubset(used_hints):
+        if self.session.difficulty != "impossible" and not {"observation", "reasoning", "guidance"}.issubset(used_hints):
             self._add_button("Hint", self._show_hint, row=utility_row)
         self._add_button("Rules", self._show_rules, row=utility_row)
         self._add_button("Back to Hub", self._back_to_hub, row=utility_row)
@@ -786,6 +800,8 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Execute unlocks only after a successful simulation."),
                 ephemeral=True,
             )
+        if self.session.difficulty == "impossible":
+            return await self._open_answer_modal(interaction)
         await self.submit_answer(interaction, self.session.current.answer)
 
 
@@ -817,11 +833,11 @@ class ArcadeSessionView(discord.ui.View):
             return ""
         tr = lambda key: ui_text(self.language, key)
         if self.record_key == "memory":
-            selected = (
-                build_text(self.language, encounter.options[self.selected_option_index])
-                if self.selected_option_index is not None else tr("None")
+            evidence_count = len(encounter.metadata.get("verified_pairs", ()))
+            return (
+                f"{tr('Verified evidence')}: {evidence_count} · "
+                f"{tr('Mode')}: {tr('Written investigation')}"
             )
-            return f"{tr('Selected record')}: {selected} · {tr('Pinned facts')}: {len(self.pinned_indices)}/2"
         if self.record_key == "expedition":
             selected = (
                 f"{tr('Link')} {self.fracture_selected_index + 1}"
@@ -960,7 +976,7 @@ class ArcadeSessionView(discord.ui.View):
         self._resolving = True
         try:
             await defer_interaction(interaction, update_source=True)
-            result = self.session.submit(answer)
+            result = self.session.submit(answer, require_explanation=modal_submit)
             if not result.get("accepted"):
                 return
             if result.get("finished"):
@@ -1004,6 +1020,7 @@ class ArcadeSessionView(discord.ui.View):
                 ap_reward,
                 perfect,
                 guild_id=getattr(interaction, "guild_id", None),
+                season_points=summary["performance_score"],
             )
         else:
             if hasattr(self.cog, "record_practice_result"):
