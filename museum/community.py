@@ -10,6 +10,7 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 
 import discord
+from museum.interaction_ui import AstrixView, AstrixLayoutView, AstrixModal
 from museum.ui_policy import defer_interaction, single_flight_view_callback
 from discord.ext import commands, tasks
 
@@ -30,7 +31,7 @@ from museum.community_summary import (
 )
 
 
-class AnswerFeedbackView(discord.ui.View):
+class AnswerFeedbackView(AstrixView):
     """Three low-friction quality signals attached to an AI answer."""
 
     def __init__(self, store, guild_id: int, language: str = "en"):
@@ -379,7 +380,7 @@ def _guild_ui_language(guild) -> str:
     return "en"
 
 
-class GameRoleView(discord.ui.View):
+class GameRoleView(AstrixView):
     def __init__(self, language: str = "en"):
         super().__init__(timeout=None)
         self.language = normalize_language(language)
@@ -519,7 +520,7 @@ class NotificationRoleButton(discord.ui.Button):
         )
 
 
-class NotificationRoleView(discord.ui.View):
+class NotificationRoleView(AstrixView):
     """Persistent button-only notification-role panel; it never expires."""
 
     def __init__(self, language: str = 'en'):
