@@ -10242,6 +10242,11 @@ for _locale, _message in _SINGLE_FLIGHT_COPY.items():
 
 _ACTIVITY_STATUS_COPY = {
     "vi": {
+        "Select Crystal Link": "Chọn liên kết tinh thể",
+        "Cipher Key Lab": "Phòng thí nghiệm khóa mật mã",
+        "Candidate key": "Khóa dự đoán",
+        "Enter the recovered key": "Nhập khóa bạn đã tìm ra",
+
         "Open ASTRAL ARCADE and play multi-encounter challenges": "Mở ASTRAL ARCADE và tham gia các thử thách nhiều màn.",
         "Select Event Record": "Chọn bản ghi sự kiện",
 
@@ -10254,6 +10259,11 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "Thử thách này đã kết thúc.",
     },
     "ja": {
+        "Select Crystal Link": "クリスタルリンクを選択",
+        "Cipher Key Lab": "暗号キーラボ",
+        "Candidate key": "推定キー",
+        "Enter the recovered key": "解読したキーを入力",
+
         "Open ASTRAL ARCADE and play multi-encounter challenges": "ASTRAL ARCADEを開き、複数エンカウントのチャレンジに参加します。",
         "Select Event Record": "イベント記録を選択",
 
@@ -10266,6 +10276,11 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "このチャレンジは終了しました。",
     },
     "zh-CN": {
+        "Select Crystal Link": "选择晶体连接",
+        "Cipher Key Lab": "密码密钥实验室",
+        "Candidate key": "候选密钥",
+        "Enter the recovered key": "输入破解出的密钥",
+
         "Open ASTRAL ARCADE and play multi-encounter challenges": "打开 ASTRAL ARCADE，参与多阶段挑战。",
         "Select Event Record": "选择事件记录",
 
@@ -10278,6 +10293,11 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "此挑战已结束。",
     },
     "hi": {
+        "Select Crystal Link": "क्रिस्टल लिंक चुनें",
+        "Cipher Key Lab": "सिफर की लैब",
+        "Candidate key": "संभावित कुंजी",
+        "Enter the recovered key": "प्राप्त की गई कुंजी दर्ज करें",
+
         "Open ASTRAL ARCADE and play multi-encounter challenges": "ASTRAL ARCADE खोलें और कई चरणों वाली चुनौतियों में भाग लें।",
         "Select Event Record": "इवेंट रिकॉर्ड चुनें",
 
@@ -10290,6 +10310,11 @@ _ACTIVITY_STATUS_COPY = {
         "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
     },
     "ko": {
+        "Select Crystal Link": "수정 연결 선택",
+        "Cipher Key Lab": "암호 키 연구실",
+        "Candidate key": "추정 키",
+        "Enter the recovered key": "해독한 키 입력",
+
         "Open ASTRAL ARCADE and play multi-encounter challenges": "ASTRAL ARCADE를 열고 여러 단계로 구성된 도전에 참여하세요.",
         "Select Event Record": "이벤트 기록 선택",
 
