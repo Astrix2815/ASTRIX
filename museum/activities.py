@@ -1481,10 +1481,10 @@ class ActivityResultView(discord.ui.View):
                 ui_text(self.language, "This action is already being processed."), ephemeral=True
             )
         self.transitioning = True
+        self.stop()
         await _defer_component(interaction, update_source=True)
         if hasattr(self.cog, "record_activity_replay"):
             await self.cog.record_activity_replay(self.owner_id, self.key, self.difficulty, self.phone_mode)
-        self.stop()
         await self.cog.open_game(interaction, self.key, self.difficulty, force_practice=True)
 
     async def _hub(self, interaction):
