@@ -129,7 +129,9 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
     def test_unlock_places_entry_selection_before_pagination(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         unlock = source.split("class UnlockedCollectionView", 1)[1]
-        self.assertIn('placeholder="Select unlocked item to view image & detail...",\n          options=entry_options,\n          row=3,', unlock)
+        self.assertIn('"Select unlocked item to view details; select it again to hide"', unlock)
+        self.assertIn('"Select unlocked item to view image & detail..."', unlock)
+        self.assertIn("options=entry_options,\n          row=3,", unlock)
         self.assertIn("disabled=(self.page <= 0),\n        row=4,", unlock)
 
 
