@@ -249,6 +249,13 @@ _ACTIVITY_EXTRA_COPY = {
         "vi": "Bất khả thi", "ja": "不可能", "zh-CN": "不可能",
         "hi": "असंभव", "ko": "불가능",
     },
+    "Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP.": {
+        "vi": "Nhập Môn: 50% AP. Thuần Thục: 75% AP. Chuyên Gia, Bậc Thầy, Ác Mộng và Bất Khả Thi: 100% AP. Giới hạn hằng ngày vẫn là 100 AP.",
+        "ja": "入門：AP 50%。熟練：AP 75%。エキスパート、マスター、悪夢、不可能：AP 100%。1日の上限は100 APです。",
+        "zh-CN": "入门：50% AP。熟练：75% AP。专家、大师、噩梦和不可能：100% AP。每日上限仍为100 AP。",
+        "hi": "प्रारंभिक: 50% AP। कुशल: 75% AP। विशेषज्ञ, मास्टर, दुःस्वप्न और असंभव: 100% AP। दैनिक सीमा 100 AP ही रहेगी।",
+        "ko": "입문: AP 50%. 숙련: AP 75%. 전문가, 마스터, 악몽, 불가능: AP 100%. 일일 한도는 100 AP로 유지됩니다.",
+    },
     "Enter Answer": {
         "vi": "Nhập đáp án", "ja": "答えを入力", "zh-CN": "输入答案",
         "hi": "उत्तर दर्ज करें", "ko": "정답 입력",
@@ -1628,7 +1635,7 @@ class ActivityIntroView(discord.ui.View):
         await _disable_activity_view_on_timeout(self)
 
 class ActivityDifficultyView(discord.ui.View):
-    """Private Easy / Medium / Hard selector shown before each run."""
+    """Private six-tier difficulty selector shown before each run."""
 
     def __init__(self, cog, owner_id, language, key, reward_eligible=True, phone_mode=False):
         super().__init__(timeout=3600)
@@ -3335,7 +3342,7 @@ class AstralActivities(commands.Cog):
             "difficulty", "SELECT", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
             detail,
-            _activity_text(language, "Easy: 50% AP. Medium: 75% AP. Hard and Impossible: 100% AP. The daily maximum remains 100 AP."),
+            _activity_text(language, "Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP."),
             [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
         )
         if visual is not None:
