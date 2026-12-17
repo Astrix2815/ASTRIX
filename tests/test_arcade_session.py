@@ -111,7 +111,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("fracture", "impossible", "complete-fracture-proof", encounters)
         filler = " ".join(["analysis"] * 70)
         self.assertFalse(session.submit(
-            f"LINK {letter} IS OVERLOADED because load {load} exceeds capacity {limit} {filler.replace(str(limit), '')}",
+            f"LINK {letter} IS OVERLOADED because load {load} exceeds the reactor's allowed capacity {filler}",
             require_explanation=True,
         )["correct"])
         self.assertTrue(session.submit(
