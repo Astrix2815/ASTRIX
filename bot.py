@@ -2069,7 +2069,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
       ),
       "museum_activities": (
-          ("a arcade (a ar / a activities)", "Open the private Astral Arcade: choose a game, then Easy / Medium / Hard. Memory has eight recall mechanics, Cipher has four puzzle formats, Geode Expedition has four scanner encounters, and Astral Raid is a three-turn solo encounter. One scored attempt per game each day; unlimited zero-reward Practice Mode afterwards. Use /arcade for a private session.", "activities", True),
+          ("a arcade (a ar)", "Open the private Astral Arcade: choose a game, then Easy / Medium / Hard. Memory has eight recall mechanics, Cipher has four puzzle formats, Geode Expedition has four scanner encounters, and Astral Raid is a three-turn solo encounter. One scored attempt per game each day; unlimited zero-reward Practice Mode afterwards. Use /arcade for a private session.", "activities", True),
           ("a arcade top", "Usage: a arcade top — view the Astral Activities Hall of Explorers leaderboard.", "activities", False),
           ("a arcade weekly", "Usage: a arcade weekly — view the weekly Astral Activities leaderboard.", "activities", False),
     ("a arcade exchange", "Usage: a arcade exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.", "activities", False),
