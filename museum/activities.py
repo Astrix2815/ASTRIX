@@ -3002,8 +3002,8 @@ class AstralActivities(commands.Cog):
             week["points"] = int(week.get("points", 0)) + awarded
             try:
                 record_activity_event(
-                    player, "completed", key, success=correct,
-                    score=awarded, reward=awarded,
+                    player, "completed", key, reward_eligible=True,
+                    success=correct, score=awarded, reward=awarded,
                 )
             except Exception:
                 pass
