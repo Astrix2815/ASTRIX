@@ -12,16 +12,23 @@ from museum.i18n import normalize_language, ui_text, localize_embed, localize_vi
 from museum.config import DAILY_QUESTS, SHARD_CURRENCY
 
 
+def _coerce_mode(value) -> bool:
+    """Parse stored booleans defensively; notably, bool("false") is True."""
+    if isinstance(value, str):
+        return value.strip().casefold() in {"1", "true", "yes", "on", "phone"}
+    return bool(value)
+
+
 def is_phone_mode(player: dict | None) -> bool:
     """Return the explicit saved Phone Mode preference; never infer a device."""
-    return bool(player.get("phone_mode")) if isinstance(player, dict) else False
+    return _coerce_mode(player.get("phone_mode")) if isinstance(player, dict) else False
 
 
 def set_phone_mode(player: dict, enabled: bool) -> bool:
     """Persist an explicit layout choice in the canonical player record."""
     if not isinstance(player, dict):
         raise TypeError("player must be a dictionary")
-    player["phone_mode"] = bool(enabled)
+    player["phone_mode"] = _coerce_mode(enabled)
     player["phone_mode_choice_v1"] = True
     return player["phone_mode"]
 
@@ -38,7 +45,12 @@ def get_saved_phone_mode(cog, user_id: int | str) -> bool:
             data = cog._load_saves()
             player = cog._get_player(str(user_id), data)
         return is_phone_mode(player)
-    except Exception:
+    except Exception as exc:
+        print(
+            f"[ASTRIX UI] Saved Phone Mode lookup failed for user={user_id}: "
+            f"{type(exc).__name__}: {exc}",
+            flush=True,
+        )
         return False
 
 
