@@ -542,7 +542,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver, 
     chips.append((f"PAGE  {page+1}/{max(1,total_pages)}", ui.SECONDARY))
     image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
                   ("Two enlarged entries • artwork beside readable details • select an entry below" if phone_mode else "Eight archive entries • artwork beside concise details • select an entry below"),
-                  chips=chips)
+                  chips=chips, phone_mode=phone_mode)
     draw = ImageDraw.Draw(image, "RGBA")
 
     if phone_mode:
@@ -550,7 +550,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver, 
         # artwork and copy too far to remain readable on narrow Discord clients.
         image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
                       "Two entries • artwork beside readable details • select an entry below",
-                      chips=chips)
+                      chips=chips, phone_mode=True)
         draw = ImageDraw.Draw(image, "RGBA")
         left, card_w, card_h, gap_y = 38, 1124, 268, 12
         top, art_w = CONTENT_TOP + 2, 238
@@ -762,14 +762,14 @@ def render_unlock_grid(
     image = _base(width, height, heading,
                   f"{str(title or 'CURATOR').upper()}'S {str(heading).upper()}",
                   subtitle,
-                  chips=chips)
+                  chips=chips, phone_mode=phone_mode)
     draw = ImageDraw.Draw(image, "RGBA")
     if phone_mode:
         # Phone uses a single-column stack of two full-width collection cards.
         height = 850
         image = _base(width, height, heading,
                       f"{str(title or 'CURATOR').upper()}'S {str(heading).upper()}",
-                      subtitle, chips=chips)
+                      subtitle, chips=chips, phone_mode=True)
         draw = ImageDraw.Draw(image, "RGBA")
         left, card_w, card_h, gap_y, top = 38, 1124, 312, 14, CONTENT_TOP
         for i in range(2):
@@ -1339,7 +1339,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
     chips += [(g, ui.SECONDARY) for g in games[:3]]
     eyebrow = {"overview": "CURATOR PROFILE", "team": "PROFILE  ·  TEAM",
                "resources": "PROFILE  ·  RESOURCES", "progression": "PROFILE  ·  PROGRESSION"}[tab]
-    image = _base(width, height, eyebrow, name, f"Title  •  {title}", chips=chips)
+    image = _base(width, height, eyebrow, name, f"Title  •  {title}", chips=chips, phone_mode=phone_mode)
     draw = ImageDraw.Draw(image, "RGBA")
 
     resource_rows = [
@@ -1785,7 +1785,8 @@ def render_quest_banner(quests, progress, claimed, quest_date, phone_mode=False,
     image = _base(width, height, "DAILY QUESTS", "ASTRIX QUEST LOG",
                   f"Daily objectives • {quest_date} • progress updates as you play",
                   chips=[(f"QUESTS  {len(quests)}", ui.SECONDARY),
-                         (f"CLAIMED  {len(claimed)}", ui.SUCCESS)])
+                         (f"CLAIMED  {len(claimed)}", ui.SUCCESS)],
+                  phone_mode=phone_mode)
     draw = ImageDraw.Draw(image, "RGBA")
     if phone_mode:
         left, card_w, card_h, gap = 38, 1124, 350, 14
