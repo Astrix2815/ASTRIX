@@ -1738,10 +1738,10 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
         pass
 
 class MuseumUpgradeConfirmView(discord.ui.View):
-  """Private, owner-only confirmation for a single Museum level purchase."""
+  """Private, owner-only confirmation for Museum level purchases."""
 
   def __init__(self, cog, user_id: int, language: str, parent_view=None, target_level: int | None = None, expected_level: int | None = None):
-    super().__init__(timeout=300)
+    super().__init__(timeout=600)
     self.cog = cog
     self.uid = str(user_id)
     self.language = normalize_language(language)
@@ -1763,6 +1763,12 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     for item in self.children:
       if isinstance(item, discord.ui.Button):
         item.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
 
   @discord.ui.button(label="Confirm Upgrade", emoji="⬆️", style=discord.ButtonStyle.success)
   async def confirm_upgrade(self, interaction: discord.Interaction, button: discord.ui.Button):
