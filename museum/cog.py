@@ -5282,6 +5282,7 @@ class DailyQuestView(discord.ui.View):
     image = stitch_renderers.render_quest_banner(
         self.quests, progress, claimed, quest_date,
         phone_mode=self.phone_mode, show_details=self.show_details,
+        period_label="Weekly" if self.weekly else "Daily",
         _locale=self.language,
     )
     payload = stitch_renderers.to_png_bytes(image)
