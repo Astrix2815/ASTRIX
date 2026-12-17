@@ -7071,6 +7071,32 @@ PHRASES["hi"].update({
 
 
 
+# Phone catalog action-menu descriptions.
+for _locale, _translations in {
+    "vi": {
+        "Clear game, rarity, sort and search filters": "Xóa bộ lọc trò chơi, độ hiếm, sắp xếp và tìm kiếm",
+        "Clear collection, status, game, sort and search filters": "Xóa bộ lọc bộ sưu tập, trạng thái, trò chơi, sắp xếp và tìm kiếm",
+    },
+    "ja": {
+        "Clear game, rarity, sort and search filters": "ゲーム、レア度、並び替え、検索フィルターを解除",
+        "Clear collection, status, game, sort and search filters": "コレクション、状態、ゲーム、並び替え、検索フィルターを解除",
+    },
+    "zh-CN": {
+        "Clear game, rarity, sort and search filters": "清除游戏、稀有度、排序和搜索筛选",
+        "Clear collection, status, game, sort and search filters": "清除收藏类型、状态、游戏、排序和搜索筛选",
+    },
+    "hi": {
+        "Clear game, rarity, sort and search filters": "गेम, दुर्लभता, क्रम और खोज फ़िल्टर साफ़ करें",
+        "Clear collection, status, game, sort and search filters": "संग्रह, स्थिति, गेम, क्रम और खोज फ़िल्टर साफ़ करें",
+    },
+    "ko": {
+        "Clear game, rarity, sort and search filters": "게임, 희귀도, 정렬 및 검색 필터 지우기",
+        "Clear collection, status, game, sort and search filters": "컬렉션, 상태, 게임, 정렬 및 검색 필터 지우기",
+    },
+}.items():
+    PHRASES[_locale].update(_translations)
+
+
 _BANNER_COPY = {
 "vi":{"ARCHIVE INDEX":"DANH MỤC LƯU TRỮ","MULTIVERSE CATALOG":"BÁCH KHOA ĐA VŨ TRỤ","Filter the archive • Choose an entry with the Discord controls below":"Lọc kho lưu trữ • Chọn mục bằng các nút Discord bên dưới","DISCOVERED":"ĐÃ KHÁM PHÁ","CHARACTER DETAIL":"CHI TIẾT NHÂN VẬT","ACTIVE TEAM":"ĐỘI HÌNH HIỆN TẠI","YOUR ACTIVE TEAM":"ĐỘI HÌNH CỦA BẠN","Interactive slot, character & armament loadout preview":"Xem trước vị trí, nhân vật và vũ khí đang trang bị","UNLOCKED ROSTER":"BỘ SƯU TẬP ĐÃ MỞ KHÓA","Unlocked characters, armaments & shard restoration progress":"Nhân vật, vũ khí đã mở khóa và tiến độ khôi phục mảnh ghép","ON DISPLAY":"ĐANG TRƯNG BÀY","TOTAL SYNERGY":"TỔNG CỘNG HƯỞNG","ACTIVE GAMES":"TRÒ CHƠI ĐANG HOẠT ĐỘNG","CURATOR PROFILE":"HỒ SƠ GIÁM TUYỂN","OVERVIEW":"TỔNG QUAN","TEAM":"ĐỘI HÌNH","RESOURCES":"TÀI NGUYÊN","PROGRESSION":"PHÁT TRIỂN","YOUR RESOURCES":"TÀI NGUYÊN CỦA BẠN","COLLECTION PROGRESS":"TIẾN ĐỘ BỘ SƯU TẬP","CHARACTERS":"NHÂN VẬT","ARMAMENTS":"VŨ KHÍ","RELICS":"DI VẬT","PAGE":"TRANG","RARITY":"ĐỘ HIẾM","GAME":"TRÒ CHƠI","LEVEL":"CẤP","EQUIPMENT":"TRANG BỊ","RESTORATION":"KHÔI PHỤC","OWNED":"ĐÃ SỞ HỮU","MISSING":"CÒN THIẾU","EMPTY":"TRỐNG","SELECTED":"ĐANG CHỌN","NO ARTWORK":"KHÔNG CÓ HÌNH MINH HỌA","FRAGMENTS":"MẢNH GHÉP","ARCHIVE":"LƯU TRỮ","DETAILS":"CHI TIẾT","FILTER":"LỌC","RESULTS":"KẾT QUẢ","CATALOG":"DANH MỤC","COMPLETION":"HOÀN THÀNH","EDIT WITH DISCORD CONTROLS":"CHỈNH SỬA BẰNG NÚT DISCORD"},
 "ja":{"ARCHIVE INDEX":"アーカイブ索引","MULTIVERSE CATALOG":"マルチバース図鑑","Filter the archive • Choose an entry with the Discord controls below":"アーカイブを絞り込み • 下のDiscord操作から項目を選択","DISCOVERED":"発見済み","CHARACTER DETAIL":"キャラクター詳細","ACTIVE TEAM":"現在のチーム","YOUR ACTIVE TEAM":"あなたのチーム","Interactive slot, character & armament loadout preview":"スロット・キャラクター・装備のプレビュー","UNLOCKED ROSTER":"解放済みコレクション","Unlocked characters, armaments & shard restoration progress":"解放済みキャラクター・装備と欠片の復元状況","ON DISPLAY":"展示中","TOTAL SYNERGY":"総シナジー","ACTIVE GAMES":"プレイ中のゲーム","CURATOR PROFILE":"キュレータープロフィール","OVERVIEW":"概要","TEAM":"チーム","RESOURCES":"リソース","PROGRESSION":"進行状況","YOUR RESOURCES":"所持リソース","COLLECTION PROGRESS":"コレクション進捗","CHARACTERS":"キャラクター","ARMAMENTS":"装備","RELICS":"遺物","PAGE":"ページ","RARITY":"レアリティ","GAME":"ゲーム","LEVEL":"レベル","EQUIPMENT":"装備","RESTORATION":"復元","OWNED":"所持済み","MISSING":"未所持","EMPTY":"空き","SELECTED":"選択中","NO ARTWORK":"画像なし","FRAGMENTS":"欠片","ARCHIVE":"アーカイブ","DETAILS":"詳細","FILTER":"絞り込み","RESULTS":"結果","CATALOG":"図鑑","COMPLETION":"達成率","EDIT WITH DISCORD CONTROLS":"Discord操作で編集"},
@@ -10623,7 +10649,7 @@ def localize_view(view, language: str | None):
         # Discord has no custom aria-label for message buttons. Add a concise
         # visible name to familiar icon-only actions before capturing the
         # original text, so localization works on the first render.
-        if hasattr(item, "emoji") and getattr(item, "label", None) is None:
+        if hasattr(item, "emoji"):
             label = accessible_button_label(item)
             if label:
                 try:

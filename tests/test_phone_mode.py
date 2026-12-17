@@ -95,7 +95,7 @@ class PhonePagerTests(unittest.TestCase):
         )
         self.assertEqual(pager.per_page, 5)
         self.assertEqual(pager.total_pages, 3)
-        self.assertEqual({item.label for item in pager.children} & {"◀", "▶"}, {"◀", "▶"})
+        self.assertEqual({item.label for item in pager.children} & {"Previous", "Next"}, {"Previous", "Next"})
 
     def test_long_lists_are_paginated_without_truncating_the_catalogue(self):
         entries = [f"Entry {index} — Game: HSR — Rarity: Mythic — Status: Locked" for index in range(1, 20)]
@@ -139,7 +139,7 @@ class PhonePagerTests(unittest.TestCase):
         for index in range(1, 19):
             self.assertIn(f"Entry {index}:", combined)
         labels = {item.label for item in pager.children}
-        self.assertTrue({"◀", "▶"}.issubset(labels))
+        self.assertTrue({"Previous", "Next"}.issubset(labels))
         self.assertFalse({"First page", "Last page"}.intersection(labels))
 
     def test_long_header_and_oversized_entry_are_split_without_losing_tail(self):

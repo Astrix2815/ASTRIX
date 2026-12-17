@@ -7,6 +7,7 @@ from museum.i18n import ui_text
 from museum.views import (
     AchievementsView, GeodeSectionView, InventoryView, MuseumProgressionView,
     MuseumShopView, MuseumUpgradeConfirmView, MuseumView,
+    MuseumIndexView, UnlockedCollectionView, SectionedIndexView, SectionedUnlockView,
     build_upgrade_confirmation_embed,
 )
 
@@ -489,6 +490,101 @@ class ResponsiveSecondaryScreenTests(unittest.TestCase):
     self.assertTrue(crack_five_button(4).disabled)
     self.assertFalse(crack_five_button(5).disabled)
 
+
+class PhoneCatalogActionLayoutTests(unittest.TestCase):
+  class FakeCog:
+    artifact_pool = {}
+
+    def __init__(self, phone_mode):
+      self.phone_mode = phone_mode
+
+    def _load_player_snapshot(self, user_id):
+      return {"phone_mode": self.phone_mode, "language": "en"}
+
+  def test_phone_index_keeps_three_primary_actions_and_moves_reset_to_filter_menu(self):
+    view = MuseumIndexView(self.FakeCog(True), 123)
+    buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
+    self.assertEqual([item.label for item in buttons], ["Prev", "Next", "Name"])
+    self.assertEqual({item.row for item in buttons}, {4})
+    tier_select = next(item for item in view.children if isinstance(item, discord.ui.Select) and item.row == 2)
+    self.assertIn("__RESET__", {option.value for option in tier_select.options})
+    rows = {item.row for item in view.children}
+    self.assertLessEqual(len(rows), 5)
+    for row in rows:
+      self.assertLessEqual(sum(item.row == row for item in view.children), 5)
+
+  def test_phone_unlock_keeps_three_primary_actions_and_moves_reset_to_filter_menu(self):
+    from types import SimpleNamespace
+    view = UnlockedCollectionView(
+        self.FakeCog(True), 123, SimpleNamespace(id=123, display_name="Tester"),
+        entries=[], unlocked_chars=[], unlocked_arms=[], fragments={},
+    )
+    buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
+    self.assertEqual([item.label for item in buttons], ["Prev", "Next", "Search"])
+    self.assertEqual({item.row for item in buttons}, {4})
+    status_select = next(item for item in view.children if isinstance(item, discord.ui.Select) and item.row == 1)
+    self.assertIn("__RESET__", {option.value for option in status_select.options})
+    rows = {item.row for item in view.children}
+    self.assertLessEqual(len(rows), 5)
+    for row in rows:
+      self.assertLessEqual(sum(item.row == row for item in view.children), 5)
+
+  def test_pc_catalogs_keep_explicit_detail_and_reset_buttons(self):
+    from types import SimpleNamespace
+    index = MuseumIndexView(self.FakeCog(False), 123)
+    unlock = UnlockedCollectionView(
+        self.FakeCog(False), 123, SimpleNamespace(id=123, display_name="Tester"),
+        entries=[], unlocked_chars=[], unlocked_arms=[], fragments={},
+    )
+    for view in (index, unlock):
+      labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+      self.assertTrue(any("Detail" in label for label in labels))
+      self.assertIn("Clear Filters", labels)
+      self.assertEqual(sum(isinstance(item, discord.ui.Button) and item.row == 4 for item in view.children), 5)
+
+class LiveSectionedCatalogPhoneTests(unittest.TestCase):
+  class FakeCog:
+    artifact_pool = {}
+    index_entries = []
+
+    def _load_player_snapshot(self, user_id):
+      return {"phone_mode": True, "language": "en"}
+
+  def test_phone_index_uses_full_width_search_and_menu_reset(self):
+    logic = MuseumIndexView(self.FakeCog(), 123)
+    view = SectionedIndexView(logic)
+    rows = [child for child in view.children if isinstance(child, discord.ui.ActionRow)]
+    search_row = next(row for row in rows if any(
+        isinstance(item, discord.ui.Button) and item.label == "Search"
+        for item in row.children
+    ))
+    self.assertEqual(sum(isinstance(item, discord.ui.Button) for item in search_row.children), 1)
+    selects = [item for item in view.walk_children() if isinstance(item, discord.ui.Select)]
+    self.assertTrue(any(option.value == "reset:all" for select in selects for option in select.options))
+    self.assertFalse(any(
+        isinstance(item, discord.ui.Button) and item.label == "Reset"
+        for row in rows for item in row.children
+    ))
+
+  def test_phone_unlock_uses_full_width_search_and_menu_reset(self):
+    from types import SimpleNamespace
+    logic = UnlockedCollectionView(
+        self.FakeCog(), 123, SimpleNamespace(id=123, display_name="Tester"),
+        entries=[], unlocked_chars=[], unlocked_arms=[], fragments={},
+    )
+    view = SectionedUnlockView(logic)
+    rows = [child for child in view.children if isinstance(child, discord.ui.ActionRow)]
+    search_row = next(row for row in rows if any(
+        isinstance(item, discord.ui.Button) and item.label == "Search"
+        for item in row.children
+    ))
+    self.assertEqual(sum(isinstance(item, discord.ui.Button) for item in search_row.children), 1)
+    selects = [item for item in view.walk_children() if isinstance(item, discord.ui.Select)]
+    self.assertTrue(any(option.value == "reset:all" for select in selects for option in select.options))
+    self.assertFalse(any(
+        isinstance(item, discord.ui.Button) and item.label == "Reset"
+        for row in rows for item in row.children
+    ))
 
 if __name__ == "__main__":
   unittest.main()
