@@ -499,7 +499,11 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         intent = session.current.metadata["intents"][0]
         self.assertTrue({"Scout", "Attack", "Defend", "Skill", "Coordinate", "Confirm Turn"} <= labels)
         self.assertEqual("Target" in labels, intent == "GUARD")
-        self.assertEqual("Interrupt" in labels, intent == "CHANNEL")
+        solution = session.current.metadata["solution"]
+        self.assertEqual(
+            "Interrupt" in labels,
+            intent == "CHANNEL" or solution[intent] == "interrupt",
+        )
         self.assertTrue(next(item for item in view.children if item.label == "Confirm Turn").disabled)
         row_counts = {}
         for item in view.children:
