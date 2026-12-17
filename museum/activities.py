@@ -1356,7 +1356,7 @@ class ActivityAnswerModal(discord.ui.Modal):
                 ui_text(self.parent.language, "This challenge has already ended."),
                 ephemeral=True,
             )
-        await defer_interaction(interaction, ephemeral=True, thinking=True)
+        await defer_interaction(interaction, update_source=True)
         await self.parent._resolve_answer(
             interaction, str(self.answer_input.value),
             modal_submit=True, run_id=self.run_id,
@@ -1686,7 +1686,7 @@ class RaidAnswerModal(discord.ui.Modal):
                 ui_text(self.parent.language, "This challenge has already ended."),
                 ephemeral=True,
             )
-        await defer_interaction(interaction, ephemeral=True, thinking=True)
+        await defer_interaction(interaction, update_source=True)
         await self.parent._resolve_target(
             interaction, str(self.answer_input.value), modal_submit=True,
             expected_turn=self.turn_index, run_id=self.run_id,
