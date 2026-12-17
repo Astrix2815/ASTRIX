@@ -9,18 +9,18 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 ARCADE_GAMES = ("memory", "cipher", "expedition", "raid")
-WEEKLY_RESOURCE_AP_CAP = 400
+WEEKLY_RESOURCE_AP_CAP = 800
 
 # Dig baseline at Lv.1 over 24h: ~1,078 Coins, ~0.21 expected Shards,
 # ~0.30 Rough, ~0.088 Astral and ~0.012 Primordial Geodes before bonuses.
 # Direct Geode exchange is priced at its existing Coin-shop equivalent; rarer
 # Shards and targeted Fragments carry a premium for bypassing random Dig drops.
 EXCHANGE_RATES = {
-    "coins": {"ap": 10, "reward": 100, "weekly_cap": 5000},
-    "fragments": {"ap": 60, "reward": 1, "weekly_cap": 4},
-    "shards": {"ap": 80, "reward": 1, "weekly_cap": 2},
-    "rough": {"ap": 70, "reward": 1, "weekly_cap": 3},
-    "astral": {"ap": 180, "reward": 1, "weekly_cap": 2},
+    "coins": {"ap": 10, "reward": 100, "weekly_cap": 10000},
+    "fragments": {"ap": 60, "reward": 1, "weekly_cap": 6},
+    "shards": {"ap": 80, "reward": 1, "weekly_cap": 3},
+    "rough": {"ap": 70, "reward": 1, "weekly_cap": 6},
+    "astral": {"ap": 180, "reward": 1, "weekly_cap": 3},
     "mythic_fragments": {"ap": 250, "reward": 1, "weekly_cap": 1},
 }
 
@@ -46,10 +46,10 @@ COSMETIC_CATALOG = {
 }
 
 SEASON_MILESTONES = (
-    {"id": "season_6000", "points": 6000, "kind": "title", "value": "Nebula Scout"},
-    {"id": "season_12000", "points": 12000, "kind": "badge", "value": "Season Pathfinder"},
-    {"id": "season_20000", "points": 20000, "kind": "title", "value": "Astral Vanguard"},
-    {"id": "season_32000", "points": 32000, "kind": "badge", "value": "Season Luminary"},
+    {"id": "season_40000", "points": 40000, "kind": "title", "value": "Nebula Scout"},
+    {"id": "season_120000", "points": 120000, "kind": "badge", "value": "Season Pathfinder"},
+    {"id": "season_300000", "points": 300000, "kind": "title", "value": "Astral Vanguard"},
+    {"id": "season_600000", "points": 600000, "kind": "badge", "value": "Season Luminary"},
 )
 
 
@@ -142,7 +142,7 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool, season
     season = player.get("astral_activity_season")
     # Migrate a previously earned seasonal honor to its permanent flag before
     # any old season record can be archived and eventually pruned.
-    if isinstance(season, dict) and _safe_int(season.get("points", 0)) >= 32000:
+    if isinstance(season, dict) and _safe_int(season.get("points", 0)) >= 600000:
         player["astral_activity_season_champion"] = True
     if not isinstance(season, dict) or season.get("season") != season_id:
         if isinstance(season, dict) and season.get("season"):
@@ -157,7 +157,7 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool, season
         player["astral_activity_season"] = season
     season["points"] = max(0, _safe_int(season.get("points", 0))) + max(0, _safe_int(points if season_points is None else season_points))
     season["ap_earned"] = max(0, _safe_int(season.get("ap_earned", 0))) + points
-    if season["points"] >= 32000:
+    if season["points"] >= 600000:
         # Store the honor separately from the short-lived season archive so it
         # survives future season rollovers and archive pruning.
         player["astral_activity_season_champion"] = True
@@ -434,7 +434,7 @@ def claim_season_rewards(player: dict, season_id: str | None = None) -> list[dic
         for milestone in SEASON_MILESTONES:
             if points < milestone["points"] or milestone["id"] in claimed:
                 continue
-            if milestone["points"] >= 32000:
+            if milestone["points"] >= 600000:
                 player["astral_activity_season_champion"] = True
             if milestone["kind"] == "title":
                 titles = player.get("astral_arcade_titles")
