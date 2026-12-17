@@ -874,7 +874,7 @@ class ArcadeSession:
     def progress(self) -> tuple[int, int]:
         return (self.current_index, len(self.encounters))
 
-    def submit(self, answer: object, *, require_explanation: bool = False) -> dict:
+    def submit(self, answer: object, *, require_explanation: bool = False, proof_locale: str = "en") -> dict:
         """Record one attempt; incorrect answers preserve the current encounter."""
         if self.finished or self.current is None:
             return {"accepted": False, "reason": "session_finished", "finished": True}
@@ -918,10 +918,28 @@ class ArcadeSession:
             line for line in explanation.splitlines()
             if not re.match(r"^\s*(?:PATH:|AUDIT:|OVERLOAD:|DECRYPTION:)", line, re.IGNORECASE)
         ).strip()
-        proof_word_count = len(proof_body.split())
+        locale = str(proof_locale or "en").lower()
         maximum_words = self.current.metadata.get("max_explanation_words")
-        explanation_valid = proof_word_count >= minimum_words and (
-            maximum_words is None or proof_word_count <= int(maximum_words)
+        if locale in {"ja", "zh-cn"}:
+            # Japanese and Chinese do not delimit words with spaces. Count
+            # meaningful CJK characters and convert the English word budget
+            # to a language-appropriate character budget.
+            cjk_pattern = r"[\\u3040-\\u30ff\\u3400-\\u9fff]" if locale == "ja" else r"[\\u4e00-\\u9fff]"
+            cjk_count = len(re.findall(cjk_pattern, proof_body))
+            latin_words = len(re.findall(r"[a-z0-9]+", proof_body, re.IGNORECASE))
+            proof_length = cjk_count + latin_words * (2 if locale == "ja" else 3)
+            multiplier = 2.5 if locale == "ja" else 3
+            minimum_length = math.ceil(minimum_words * multiplier)
+            maximum_length = (
+                math.floor(int(maximum_words) * multiplier)
+                if maximum_words is not None else None
+            )
+        else:
+            proof_length = len(proof_body.split())
+            minimum_length = minimum_words
+            maximum_length = int(maximum_words) if maximum_words is not None else None
+        explanation_valid = proof_length >= minimum_length and (
+            maximum_length is None or proof_length <= maximum_length
         )
         required_events = self.current.metadata.get("required_intermediate_events", ())
         if required_events:
