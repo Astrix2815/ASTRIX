@@ -99,10 +99,8 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 encounter = generate_raid_encounter(seed, seed % 8, tier)
                 encounter.validate()
                 self.assertEqual(set(encounter.metadata["intents"]), {"CHARGE", "GUARD", "CHANNEL"})
-                self.assertLessEqual(
-                    encounter.metadata["boss_hp"],
-                    38 + 34,
-                )
+                self.assertGreater(encounter.metadata["boss_hp"], 38 + 34)
+                self.assertLessEqual(encounter.metadata["boss_hp"], 74 + 5 * 2 + 2)
                 self.assertEqual(encounter.metadata["turns"], 3)
 
     def test_every_raid_phase_has_a_valid_three_turn_winning_strategy(self):
