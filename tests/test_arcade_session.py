@@ -366,6 +366,27 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertLessEqual(max(row_counts.values()), 5)
         self.assertLessEqual(len(view.children), 40)
 
+    def test_hint_control_hides_after_all_tiers_and_returns_for_next_encounter(self):
+        for phone_mode in (False, True):
+            session = build_session("paradox", "initiate", f"hint-visibility-{phone_mode}")
+            view = ArcadeSessionView(
+                self.FakeCog(), 123, "en", "memory", session, reward=30,
+                reward_eligible=True, phone_mode=phone_mode,
+            )
+            session.hint_usage[session.current_index] = [
+                "observation", "reasoning", "guidance",
+            ]
+            view._build_controls()
+            labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+            self.assertNotIn("Hint", labels)
+
+            result = session.submit(session.current.answer)
+            self.assertTrue(result["correct"])
+            view._reset_encounter_state()
+            view._build_controls()
+            labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+            self.assertIn("Hint", labels)
+
     def test_pc_paradox_requires_a_verified_comparison_before_submit(self):
         session = build_session("paradox", "expert", "paradox-pc-gate")
         view = ArcadeSessionView(
