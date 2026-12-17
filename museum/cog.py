@@ -1464,14 +1464,24 @@ class MuseumGame(commands.Cog):
     if not self._has_active_item(player, "auto_upgrade"):
       return []
     logs = []
+    m_ups = 0
+    while (
+        player["coins"] >= player["museum_lv"] * 1000
+        and player["museum_lv"] < 100
+    ):
+      cost = player["museum_lv"] * 1000
+      player["coins"] -= cost
+      player["museum_lv"] += 1
+      m_ups += 1
+    if m_ups > 0:
+      logs.append(
+          f"⚙️ Auto-upgraded Museum **+{m_ups} Lv** (now"
+          f" **Lv.{player['museum_lv']}**)"
+      )
 
-    # Excavation compounds future Coin income, so fund it before Museum
-    # display-capacity upgrades when the player enables automatic spending.
     d_ups = 0
-    while player["dig_lv"] < 100:
+    while player["coins"] >= player["dig_lv"] * 800 and player["dig_lv"] < 100:
       cost = player["dig_lv"] * 800
-      if player["coins"] < cost:
-        break
       player["coins"] -= cost
       player["dig_lv"] += 1
       d_ups += 1
@@ -1481,19 +1491,7 @@ class MuseumGame(commands.Cog):
           f" **Lv.{player['dig_lv']}**)"
       )
 
-    m_ups = 0
-    while player["museum_lv"] < 100:
-      cost = player["museum_lv"] * 1000
-      if player["coins"] < cost:
-        break
-      player["coins"] -= cost
-      player["museum_lv"] += 1
-      m_ups += 1
     if m_ups > 0:
-      logs.append(
-          f"⚙️ Auto-upgraded Museum **+{m_ups} Lv** (now"
-          f" **Lv.{player['museum_lv']}**)"
-      )
       self._auto_curate_displays(player)
     return logs
 
