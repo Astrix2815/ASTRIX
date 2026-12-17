@@ -59,6 +59,7 @@ from museum.views import (
     MuseumIndexView,
     MuseumShopView,
     MuseumView,
+    MuseumUpgradeConfirmView,
     InventoryView,
     PullBannerView,
     MuseumHubView,
@@ -3524,47 +3525,84 @@ class MuseumGame(commands.Cog):
       player = self._get_player(str(ctx.author.id), data)
       act = action.strip().lower()
 
-      if act in ("upgrade", "max"):
-        if act == "max":
-          ups = 0
-          spent = 0
-          while (
-              player["coins"] >= player["museum_lv"] * 1000
-              and player["museum_lv"] < 100
-          ):
-            c = player["museum_lv"] * 1000
-            player["coins"] -= c
-            spent += c
-            player["museum_lv"] += 1
-            ups += 1
-          if ups == 0:
-            need = player["museum_lv"] * 1000
-            return await self._send_localized(ctx, 
-                f"❌ Not enough Coins to upgrade (Need **{need:,}**, Balance:"
-                f" **{player['coins']:,}**)."
-            )
-          self._auto_curate_displays(player)
-          await self._save_data(data)
-          return await self._send_localized(ctx, 
-              f"🏛️ Bulk-upgraded Museum **+{ups} Lv** to"
-              f" **Lv.{player['museum_lv']}** (Spent **{spent:,} Coins**)! Max"
-              f" slots: **{player['museum_lv'] + 2}**."
+      async def send_upgrade_confirmation(embed, view):
+        if ctx.interaction:
+          return await self._send_localized(
+              ctx, embed=embed, view=view, ephemeral=True
+          )
+        try:
+          await ctx.author.send(embed=embed, view=view)
+          return await self._send_localized(
+              ctx, "I've sent your private upgrade confirmation in DMs."
+          )
+        except discord.Forbidden:
+          return await self._send_localized(
+              ctx, "I couldn't DM you. Enable server-member DMs and try again; no Coins were spent."
           )
 
-        cost = player["museum_lv"] * 1000
-        if player["coins"] < cost:
-          return await self._send_localized(ctx, 
-              f"❌ Upgrade requires **{cost:,} Coins** (Balance:"
-              f" **{player['coins']:,}**)."
+      if act == "upgrade":
+        level = int(player.get("museum_lv", 1) or 1)
+        cost = level * 1000
+        balance = int(player.get("coins", 0) or 0)
+        if level >= 100:
+          return await self._send_localized(ctx, "Your Museum has already reached the maximum level.")
+        if balance < cost:
+          return await self._send_localized(
+              ctx, f"Insufficient Coins. Upgrade requires **{cost:,}**; "
+              f"your balance is **{balance:,}**."
           )
-        player["coins"] -= cost
-        player["museum_lv"] += 1
-        self._auto_curate_displays(player)
-        await self._save_data(data)
-        return await self._send_localized(ctx, 
-            f"🏛️ Upgraded Museum to **Lv.{player['museum_lv']}**! Max display"
-            f" slots: **{player['museum_lv'] + 2}**."
+        embed = discord.Embed(
+            title="Confirm Museum Upgrade",
+            description=(
+                f"**Museum Level:** {level} → **{level + 1}**\n"
+                f"**Cost:** {cost:,} Coins\n"
+                f"**Your balance:** {balance:,} → {balance - cost:,} Coins\n\n"
+                f"**Benefit:** Display capacity increases from **{level + 2}** "
+                f"to **{level + 3}** Curios."
+            ),
+            color=discord.Color.blurple(),
         )
+        confirm_view = MuseumUpgradeConfirmView(
+            self, ctx.author.id, player.get("language", "en"),
+            expected_level=level,
+        )
+        return await send_upgrade_confirmation(embed, confirm_view)
+
+      if act == "max":
+          level = int(player.get("museum_lv", 1) or 1)
+          balance = int(player.get("coins", 0) or 0)
+          target_level = level
+          remaining = balance
+          while target_level < 100:
+            next_cost = target_level * 1000
+            if remaining < next_cost:
+              break
+            remaining -= next_cost
+            target_level += 1
+          if target_level == level:
+            need = level * 1000
+            return await self._send_localized(
+                ctx, f"Not enough Coins to upgrade. Need **{need:,}**; "
+                f"balance: **{balance:,}**."
+            )
+          total_cost = balance - remaining
+          embed = discord.Embed(
+              title="Confirm Bulk Museum Upgrade",
+              description=(
+                  f"**Museum Level:** {level} → **{target_level}** "
+                  f"(+{target_level - level} levels)\n"
+                  f"**Total cost:** {total_cost:,} Coins\n"
+                  f"**Remaining balance:** {remaining:,} Coins\n\n"
+                  f"**Benefit:** Display capacity increases from **{level + 2}** "
+                  f"to **{target_level + 2}** Curios."
+              ),
+              color=discord.Color.blurple(),
+          )
+          confirm_view = MuseumUpgradeConfirmView(
+              self, ctx.author.id, player.get("language", "en"),
+              target_level=target_level, expected_level=level,
+          )
+          return await send_upgrade_confirmation(embed, confirm_view)
 
       if act in ("auto", "optimize"):
         max_slots = player["museum_lv"] + 2

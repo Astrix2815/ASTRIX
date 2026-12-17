@@ -37679,3 +37679,110 @@ for _locale, _translation in {
     PHRASES.setdefault(_locale, {})[
         "Open the Museum Build Archive game; separate from per-game Build Data commands."
     ] = _translation
+
+# Private upgrade confirmation controls and titles.
+_UPGRADE_CONFIRMATION_PHRASES = {
+  "vi": {
+    "Confirm Bulk Museum Upgrade": "Xác nhận nâng cấp Bảo tàng hàng loạt",
+    "Confirm Museum Upgrade": "Xác nhận nâng cấp Bảo tàng",
+    "Confirm Upgrade": "Xác nhận nâng cấp",
+    "Upgrade · {cost} Coins": "Nâng cấp · {cost} Coins",
+    "Excavation · {cost} Coins": "Khai quật · {cost} Coins",
+    "**Museum Level:** {current} → **{next}**\n**Cost:** {cost} Coins\n**Your balance:** {balance} → {remaining} Coins\n\n**Benefit:** Display capacity increases from **{current_slots}** to **{next_slots}** Curios.": "**Cấp Bảo tàng:** {current} → **{next}**\n**Chi phí:** {cost} Coins\n**Số dư:** {balance} → {remaining} Coins\n\n**Lợi ích:** Sức chứa trưng bày tăng từ **{current_slots}** lên **{next_slots}** Curio.",
+    "**Museum Level:** {current} → **{target}** (+{levels} levels)\n**Total cost:** {cost} Coins\n**Remaining balance:** {remaining} Coins\n\n**Benefit:** Display capacity increases from **{current_slots}** to **{target_slots}** Curios.": "**Cấp Bảo tàng:** {current} → **{target}** (+{levels} cấp)\n**Tổng chi phí:** {cost} Coins\n**Số dư còn lại:** {remaining} Coins\n\n**Lợi ích:** Sức chứa trưng bày tăng từ **{current_slots}** lên **{target_slots}** Curio.",
+    "**Excavation Level:** {current} → **{next}**\n**Cost:** {cost} Coins\n**Your balance:** {balance} → {remaining} Coins\n\n**Benefit:** Improves Coin rewards from expeditions.": "**Cấp Khai quật:** {current} → **{next}**\n**Chi phí:** {cost} Coins\n**Số dư:** {balance} → {remaining} Coins\n\n**Lợi ích:** Tăng Coin nhận được từ các chuyến thám hiểm.",
+    "Upgrade complete! Museum Lv.{level} unlocked. Spent {cost} Coins. Your display capacity is now {slots}.": "Nâng cấp thành công! Bảo tàng đạt Lv.{level}. Đã dùng {cost} Coins. Sức chứa trưng bày hiện là {slots}.",
+    "Upgrade complete! Excavation Lv.{level} unlocked. Spent {cost} Coins. Expedition Coin rewards are now improved.": "Nâng cấp thành công! Khai quật đạt Lv.{level}. Đã dùng {cost} Coins. Phần thưởng Coin từ thám hiểm đã tăng.",
+    "Insufficient Coins. You need {cost}, but have {balance}.": "Không đủ Coins. Cần {cost}, nhưng bạn chỉ có {balance}.",
+    "Your {label} level changed after this prompt was opened. Please reopen the upgrade screen.": "Cấp {label} đã thay đổi sau khi mở xác nhận. Vui lòng mở lại màn hình nâng cấp.",
+    "Your {label} has already reached the maximum level.": "{label} đã đạt cấp tối đa.",
+  },
+  "ja": {
+    "Confirm Bulk Museum Upgrade": "博物館の一括アップグレードを確認",
+    "Confirm Museum Upgrade": "博物館のアップグレードを確認",
+    "Confirm Upgrade": "アップグレードを確認",
+    "Upgrade · {cost} Coins": "アップグレード · {cost} Coins",
+    "Excavation · {cost} Coins": "発掘 · {cost} Coins",
+    "**Museum Level:** {current} → **{next}**\n**Cost:** {cost} Coins\n**Your balance:** {balance} → {remaining} Coins\n\n**Benefit:** Display capacity increases from **{current_slots}** to **{next_slots}** Curios.": "**博物館レベル:** {current} → **{next}**\n**費用:** {cost} Coins\n**所持Coins:** {balance} → {remaining}\n\n**効果:** 展示枠が **{current_slots}** から **{next_slots}** に増加します。",
+    "**Museum Level:** {current} → **{target}** (+{levels} levels)\n**Total cost:** {cost} Coins\n**Remaining balance:** {remaining} Coins\n\n**Benefit:** Display capacity increases from **{current_slots}** to **{target_slots}** Curios.": "**博物館レベル:** {current} → **{target}**（+{levels}レベル）\n**合計費用:** {cost} Coins\n**残高:** {remaining} Coins\n\n**効果:** 展示枠が **{current_slots}** から **{target_slots}** に増加します。",
+    "**Excavation Level:** {current} → **{next}**\n**Cost:** {cost} Coins\n**Your balance:** {balance} → {remaining} Coins\n\n**Benefit:** Improves Coin rewards from expeditions.": "**発掘レベル:** {current} → **{next}**\n**費用:** {cost} Coins\n**所持Coins:** {balance} → {remaining}\n\n**効果:** 遠征で獲得するCoinsが増加します。",
+    "Upgrade complete! Museum Lv.{level} unlocked. Spent {cost} Coins. Your display capacity is now {slots}.": "アップグレード完了！博物館がLv.{level}になりました。{cost} Coinsを消費し、展示枠は{slots}になりました。",
+    "Upgrade complete! Excavation Lv.{level} unlocked. Spent {cost} Coins. Expedition Coin rewards are now improved.": "アップグレード完了！発掘がLv.{level}になりました。{cost} Coinsを消費し、遠征報酬が増加しました。",
+    "Insufficient Coins. You need {cost}, but have {balance}.": "Coinsが不足しています。必要数: {cost}、所持数: {balance}。",
+    "Your {label} level changed after this prompt was opened. Please reopen the upgrade screen.": "確認画面を開いた後に{label}レベルが変わりました。アップグレード画面を開き直してください。",
+    "Your {label} has already reached the maximum level.": "{label}はすでに最大レベルです。",
+  },
+  "zh-CN": {
+    "Confirm Bulk Museum Upgrade": "确认批量升级博物馆",
+    "Confirm Museum Upgrade": "确认升级博物馆",
+    "Confirm Upgrade": "确认升级",
+    "Upgrade · {cost} Coins": "升级 · {cost} Coins",
+    "Excavation · {cost} Coins": "挖掘 · {cost} Coins",
+    "**Museum Level:** {current} → **{next}**\n**Cost:** {cost} Coins\n**Your balance:** {balance} → {remaining} Coins\n\n**Benefit:** Display capacity increases from **{current_slots}** to **{next_slots}** Curios.": "**博物馆等级：** {current} → **{next}**\n**费用：** {cost} Coins\n**余额：** {balance} → {remaining} Coins\n\n**效果：** 展示容量从 **{current_slots}** 提升至 **{next_slots}** 件古玩。",
+    "**Museum Level:** {current} → **{target}** (+{levels} levels)\n**Total cost:** {cost} Coins\n**Remaining balance:** {remaining} Coins\n\n**Benefit:** Display capacity increases from **{current_slots}** to **{target_slots}** Curios.": "**博物馆等级：** {current} → **{target}**（+{levels}级）\n**总费用：** {cost} Coins\n**剩余余额：** {remaining} Coins\n\n**效果：** 展示容量从 **{current_slots}** 提升至 **{target_slots}** 件古玩。",
+    "**Excavation Level:** {current} → **{next}**\n**Cost:** {cost} Coins\n**Your balance:** {balance} → {remaining} Coins\n\n**Benefit:** Improves Coin rewards from expeditions.": "**挖掘等级：** {current} → **{next}**\n**费用：** {cost} Coins\n**余额：** {balance} → {remaining} Coins\n\n**效果：** 提高远征获得的Coins奖励。",
+    "Upgrade complete! Museum Lv.{level} unlocked. Spent {cost} Coins. Your display capacity is now {slots}.": "升级完成！博物馆达到Lv.{level}。花费{cost} Coins，展示容量提升至{slots}。",
+    "Upgrade complete! Excavation Lv.{level} unlocked. Spent {cost} Coins. Expedition Coin rewards are now improved.": "升级完成！挖掘达到Lv.{level}。花费{cost} Coins，远征Coins奖励提高。",
+    "Insufficient Coins. You need {cost}, but have {balance}.": "Coins不足。需要{cost}，当前拥有{balance}。",
+    "Your {label} level changed after this prompt was opened. Please reopen the upgrade screen.": "打开确认窗口后，{label}等级已变化。请重新打开升级界面。",
+    "Your {label} has already reached the maximum level.": "{label}已达到最高等级。",
+  },
+  "hi": {
+    "Confirm Bulk Museum Upgrade": "संग्रहालय के बल्क अपग्रेड की पुष्टि करें",
+    "Confirm Museum Upgrade": "संग्रहालय अपग्रेड की पुष्टि करें",
+    "Confirm Upgrade": "अपग्रेड की पुष्टि करें",
+    "Upgrade · {cost} Coins": "अपग्रेड · {cost} Coins",
+    "Excavation · {cost} Coins": "खुदाई · {cost} Coins",
+    "**Museum Level:** {current} → **{next}**\n**Cost:** {cost} Coins\n**Your balance:** {balance} → {remaining} Coins\n\n**Benefit:** Display capacity increases from **{current_slots}** to **{next_slots}** Curios.": "**संग्रहालय स्तर:** {current} → **{next}**\n**लागत:** {cost} Coins\n**आपकी शेष राशि:** {balance} → {remaining} Coins\n\n**लाभ:** प्रदर्शन क्षमता **{current_slots}** से बढ़कर **{next_slots}** Curios होगी।",
+    "**Museum Level:** {current} → **{target}** (+{levels} levels)\n**Total cost:** {cost} Coins\n**Remaining balance:** {remaining} Coins\n\n**Benefit:** Display capacity increases from **{current_slots}** to **{target_slots}** Curios.": "**संग्रहालय स्तर:** {current} → **{target}** (+{levels} स्तर)\n**कुल लागत:** {cost} Coins\n**शेष राशि:** {remaining} Coins\n\n**लाभ:** प्रदर्शन क्षमता **{current_slots}** से बढ़कर **{target_slots}** Curios होगी।",
+    "**Excavation Level:** {current} → **{next}**\n**Cost:** {cost} Coins\n**Your balance:** {balance} → {remaining} Coins\n\n**Benefit:** Improves Coin rewards from expeditions.": "**खुदाई स्तर:** {current} → **{next}**\n**लागत:** {cost} Coins\n**आपकी शेष राशि:** {balance} → {remaining} Coins\n\n**लाभ:** अभियान से मिलने वाले Coins पुरस्कार बढ़ेंगे।",
+    "Upgrade complete! Museum Lv.{level} unlocked. Spent {cost} Coins. Your display capacity is now {slots}.": "अपग्रेड पूरा! संग्रहालय Lv.{level} पर पहुँच गया। {cost} Coins खर्च हुए। प्रदर्शन क्षमता अब {slots} है।",
+    "Upgrade complete! Excavation Lv.{level} unlocked. Spent {cost} Coins. Expedition Coin rewards are now improved.": "अपग्रेड पूरा! खुदाई Lv.{level} पर पहुँच गई। {cost} Coins खर्च हुए। अभियान के Coins पुरस्कार बढ़ गए।",
+    "Insufficient Coins. You need {cost}, but have {balance}.": "Coins कम हैं। {cost} चाहिए, आपके पास {balance} हैं।",
+    "Your {label} level changed after this prompt was opened. Please reopen the upgrade screen.": "यह पुष्टि खुलने के बाद {label} स्तर बदल गया। कृपया अपग्रेड स्क्रीन फिर खोलें।",
+    "Your {label} has already reached the maximum level.": "{label} पहले ही अधिकतम स्तर पर है।",
+  },
+  "ko": {
+    "Confirm Bulk Museum Upgrade": "박물관 일괄 업그레이드 확인",
+    "Confirm Museum Upgrade": "박물관 업그레이드 확인",
+    "Confirm Upgrade": "업그레이드 확인",
+    "Upgrade · {cost} Coins": "업그레이드 · {cost} Coins",
+    "Excavation · {cost} Coins": "발굴 · {cost} Coins",
+    "**Museum Level:** {current} → **{next}**\n**Cost:** {cost} Coins\n**Your balance:** {balance} → {remaining} Coins\n\n**Benefit:** Display capacity increases from **{current_slots}** to **{next_slots}** Curios.": "**박물관 레벨:** {current} → **{next}**\n**비용:** {cost} Coins\n**보유 잔액:** {balance} → {remaining} Coins\n\n**효과:** 전시 수용량이 **{current_slots}**에서 **{next_slots}**개로 증가합니다。",
+    "**Museum Level:** {current} → **{target}** (+{levels} levels)\n**Total cost:** {cost} Coins\n**Remaining balance:** {remaining} Coins\n\n**Benefit:** Display capacity increases from **{current_slots}** to **{target_slots}** Curios.": "**박물관 레벨:** {current} → **{target}** (+{levels}레벨)\n**총 비용:** {cost} Coins\n**남은 잔액:** {remaining} Coins\n\n**효과:** 전시 수용량이 **{current_slots}**에서 **{target_slots}**개로 증가합니다。",
+    "**Excavation Level:** {current} → **{next}**\n**Cost:** {cost} Coins\n**Your balance:** {balance} → {remaining} Coins\n\n**Benefit:** Improves Coin rewards from expeditions.": "**발굴 레벨:** {current} → **{next}**\n**비용:** {cost} Coins\n**보유 잔액:** {balance} → {remaining} Coins\n\n**효과:** 탐험에서 획득하는 Coins 보상이 증가합니다。",
+    "Upgrade complete! Museum Lv.{level} unlocked. Spent {cost} Coins. Your display capacity is now {slots}.": "업그레이드 완료! 박물관 Lv.{level} 달성. {cost} Coins를 사용했으며 전시 수용량은 {slots}입니다。",
+    "Upgrade complete! Excavation Lv.{level} unlocked. Spent {cost} Coins. Expedition Coin rewards are now improved.": "업그레이드 완료! 발굴 Lv.{level} 달성. {cost} Coins를 사용했으며 탐험 Coins 보상이 증가했습니다。",
+    "Insufficient Coins. You need {cost}, but have {balance}.": "Coins가 부족합니다. {cost}가 필요하지만 {balance}를 보유하고 있습니다。",
+    "Your {label} level changed after this prompt was opened. Please reopen the upgrade screen.": "확인 창을 연 후 {label} 레벨이 변경되었습니다. 업그레이드 화면을 다시 여세요。",
+    "Your {label} has already reached the maximum level.": "{label}은(는) 이미 최대 레벨입니다。",
+  },
+}
+_UPGRADE_CONFIRMATION_ERRORS = {
+  "vi": {
+    "Insufficient Coins. Upgrade requires {cost} Coins; your balance is {balance}.": "Không đủ Coins. Nâng cấp cần {cost} Coins; số dư của bạn là {balance}.",
+    "Insufficient Coins. Excavation upgrade requires {cost} Coins; your balance is {balance}.": "Không đủ Coins. Nâng cấp Khai quật cần {cost} Coins; số dư của bạn là {balance}.",
+  },
+  "ja": {
+    "Insufficient Coins. Upgrade requires {cost} Coins; your balance is {balance}.": "Coinsが不足しています。アップグレードには{cost} Coins必要です。所持数: {balance}。",
+    "Insufficient Coins. Excavation upgrade requires {cost} Coins; your balance is {balance}.": "発掘アップグレードには{cost} Coins必要です。所持数: {balance}。",
+  },
+  "zh-CN": {
+    "Insufficient Coins. Upgrade requires {cost} Coins; your balance is {balance}.": "Coins不足。升级需要{cost} Coins，当前余额为{balance}。",
+    "Insufficient Coins. Excavation upgrade requires {cost} Coins; your balance is {balance}.": "挖掘升级需要{cost} Coins，当前余额为{balance}。",
+  },
+  "hi": {
+    "Insufficient Coins. Upgrade requires {cost} Coins; your balance is {balance}.": "अपग्रेड के लिए {cost} Coins चाहिए; आपकी शेष राशि {balance} है।",
+    "Insufficient Coins. Excavation upgrade requires {cost} Coins; your balance is {balance}.": "खुदाई अपग्रेड के लिए {cost} Coins चाहिए; आपकी शेष राशि {balance} है।",
+  },
+  "ko": {
+    "Insufficient Coins. Upgrade requires {cost} Coins; your balance is {balance}.": "업그레이드에는 {cost} Coins가 필요하며 현재 잔액은 {balance}입니다。",
+    "Insufficient Coins. Excavation upgrade requires {cost} Coins; your balance is {balance}.": "발굴 업그레이드에는 {cost} Coins가 필요하며 현재 잔액은 {balance}입니다。",
+  },
+}
+for _locale, _phrases in _UPGRADE_CONFIRMATION_ERRORS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+for _locale, _phrases in _UPGRADE_CONFIRMATION_PHRASES.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
