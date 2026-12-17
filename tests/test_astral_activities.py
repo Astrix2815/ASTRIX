@@ -621,14 +621,14 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("is_phone_mode(player)", source)
         self.assertIn("render_activity_banner", source)
 
-    def test_prefix_activities_keeps_command_and_delivers_private_dm_panel(self):
+    def test_prefix_activities_posts_owner_locked_panel_in_invoking_channel(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         self.assertIn('@commands.hybrid_group(', source)
         self.assertIn('name="activities", aliases=["activity", "mini"]', source)
-        self.assertIn("view.message = await ctx.author.send(embed=embed, view=view", source)
-        self.assertIn("I've sent your private Astral Arcade panel in direct messages.", source)
-        self.assertIn("except discord.Forbidden:", source)
+        self.assertIn("view.message = await ctx.send(embed=embed, view=view", source)
+        self.assertNotIn("ctx.author.send(embed=embed, view=view", source)
+        self.assertNotIn("private Astral Arcade panel in direct messages", source)
         self.assertIn('if getattr(ctx, "interaction", None) is not None:', source)
         self.assertIn("interaction.user.id != self.owner_id", source)
 
