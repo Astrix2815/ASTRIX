@@ -110,7 +110,10 @@ class ArcadeProgressionTests(unittest.TestCase):
         from datetime import datetime, timezone
         week = datetime.now(timezone.utc).strftime("%G-W%V")
         season_id = arcade.season_for_week(week)
-        player = {"astral_activity_spendable_ap": 500}
+        player = {
+            "astral_activity_spendable_ap": 500,
+            "astral_activity_season": {"season": season_id, "points": 40000, "claimed": []},
+        }
         bought = arcade.purchase_cosmetic(player, "seasonal_nebula_frame", week)
         self.assertTrue(bought["ok"])
         self.assertIn("seasonal_nebula_frame", player["astral_arcade_seasonal_cosmetics"][season_id])
@@ -120,6 +123,20 @@ class ArcadeProgressionTests(unittest.TestCase):
         expired = arcade.equip_cosmetic(player, "seasonal_nebula_frame")
         self.assertFalse(expired["ok"])
         self.assertEqual(expired["reason"], "not_owned")
+
+    def test_seasonal_cosmetic_requires_rank_before_ap_can_purchase_it(self):
+        from datetime import datetime, timezone
+        week = datetime.now(timezone.utc).strftime("%G-W%V")
+        season_id = arcade.season_for_week(week)
+        player = {
+            "astral_activity_spendable_ap": 500,
+            "astral_activity_season": {"season": season_id, "points": 39999, "claimed": []},
+        }
+        result = arcade.purchase_cosmetic(player, "seasonal_nebula_frame", week)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["reason"], "season_rank_required")
+        self.assertEqual(result["required"], 40000)
+        self.assertEqual(player["astral_activity_spendable_ap"], 500)
 
     def test_season_rank_score_is_separate_from_spendable_and_lifetime_ap(self):
         player = {}
