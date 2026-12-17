@@ -1401,7 +1401,7 @@ class ActivityGameView(discord.ui.View):
 
     async def on_timeout(self):
         if not self.finished:
-            await self.cog.record_activity_abandon(self.owner_id, self.key)
+            await self.cog.record_activity_timeout(self.owner_id, self.key)
         self.finished = True
         for item in self.children:
             item.disabled = True
@@ -1715,7 +1715,7 @@ class RaidBattleView(discord.ui.View):
 
     async def on_timeout(self):
         if not self.finished:
-            await self.cog.record_activity_abandon(self.owner_id, "raid")
+            await self.cog.record_activity_timeout(self.owner_id, "raid")
         self.finished = True
         for item in self.children:
             item.disabled = True
@@ -1806,7 +1806,7 @@ class MemoryReadyView(discord.ui.View):
 
     async def on_timeout(self):
         if not self.finished:
-            await self.cog.record_activity_abandon(self.owner_id, "memory")
+            await self.cog.record_activity_timeout(self.owner_id, "memory")
             self.finished = True
         for item in self.children:
             item.disabled = True
@@ -2713,6 +2713,9 @@ class AstralActivities(commands.Cog):
     async def record_activity_abandon(self, uid, key):
         return await self._record_activity_event(uid, "abandoned", key)
 
+    async def record_activity_timeout(self, uid, key):
+        return await self._record_activity_event(uid, "timeout", key)
+
     async def record_practice_result(self, uid, key, correct, difficulty="medium", phone_mode=False):
         return await self._record_activity_event(
             uid, "completed", key, difficulty=difficulty, phone_mode=phone_mode,
@@ -2933,8 +2936,10 @@ class AstralActivities(commands.Cog):
         summary = telemetry_summary(players)
         selected = LABELS if key == "all" else {key: LABELS[key]}
         lines = []
-        totals = {"starts": 0, "completed": 0, "abandoned": 0, "replays": 0,
-                  "successes": 0, "errors": 0, "score_total": 0, "reward_total": 0,
+        totals = {"starts": 0, "completed": 0, "scored_completed": 0,
+                  "practice_completed": 0, "abandoned": 0, "timeouts": 0,
+                  "replays": 0, "successes": 0, "errors": 0,
+                  "score_total": 0, "reward_total": 0,
                   "duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0}
         for game_name, label in selected.items():
             stats = summary[game_name]
@@ -2945,12 +2950,15 @@ class AstralActivities(commands.Cog):
             completion_rate = completed / starts * 100 if starts else 0.0
             average_seconds = stats["duration_ms_total"] / completed / 1000 if completed else 0.0
             phone_share = stats["phone_starts"] / max(1, stats["phone_starts"] + stats["pc_starts"]) * 100
-            average_score = stats["score_total"] / completed if completed else 0.0
+            scored = stats["scored_completed"]
+            average_score = stats["score_total"] / scored if scored else 0.0
+            average_reward = stats["reward_total"] / scored if scored else 0.0
             lines.append(
                 f"**{label}** — {completed}/{starts} completed ({completion_rate:.1f}%) · "
-                f"{stats['abandoned']} abandoned · {stats['replays']} replays\n"
+                f"{scored} scored / {stats['practice_completed']} practice · "
+                f"{stats['abandoned']} abandoned / {stats['timeouts']} timeouts · {stats['replays']} replays\n"
                 f"Avg {average_seconds:.1f}s · Avg score {average_score:.1f} · "
-                f"Phone {phone_share:.1f}% · Errors {stats['errors']}"
+                f"Avg AP {average_reward:.1f} · Phone {phone_share:.1f}% · Errors {stats['errors']}"
             )
         total_rate = totals["completed"] / totals["starts"] * 100 if totals["starts"] else 0.0
         total_avg = totals["duration_ms_total"] / totals["completed"] / 1000 if totals["completed"] else 0.0
