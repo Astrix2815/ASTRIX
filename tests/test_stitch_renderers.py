@@ -41,6 +41,24 @@ class StitchRendererTests(unittest.TestCase):
         self.assertEqual(result.size, (1200, 770))
 
 
+    def test_arcade_art_cache_reuses_decodes(self):
+        import tempfile
+        from unittest import mock
+        from museum import stitch_renderers as R
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "arcade-art.png")
+            Image.new("RGBA", (900, 500), (110, 80, 190, 255)).save(path)
+            R._cached_arcade_art.cache_clear()
+            try:
+                with mock.patch("museum.stitch_renderers.Image.open", wraps=Image.open) as opened:
+                    for _ in range(3):
+                        canvas = Image.new("RGBA", (240, 160), (0, 0, 0, 255))
+                        self.assertTrue(R._paste_arcade_art(canvas, path, (0, 0, 220, 140)))
+                    self.assertEqual(opened.call_count, 1)
+            finally:
+                R._cached_arcade_art.cache_clear()
+
+
     def test_profile_frame_and_badge_are_contained_in_avatar_slot(self):
         from PIL import ImageDraw
         from museum import stitch_renderers as R
