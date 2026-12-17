@@ -223,7 +223,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "proof_path": order,
             "requires_explanation": rank >= 2,
             "minimum_explanation_words": 80 if rank == 5 else 4 + rank * 15,
-            "max_explanation_words": 140 if rank == 5 else None,
+            "max_explanation_words": 140 if rank >= 2 else None,
             "tier_rank": rank,
         },
     )
@@ -264,11 +264,13 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             + "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed "
             + "load exceeds the reactor limit and why every other link is safe. You may inspect "
             + "the crystal controls to validate your diagnosis."
-            + (f" Write a {4 + rank * 12 if rank < 5 else 64}–140-word proof. On separate lines, "
-               "add the exact certificates: AUDIT: A=load; B=load; ... (include every link in "
-               "alphabetical order and replace each load with its displayed number); OVERLOAD: X. "
-               "The X in the first and last lines must be the same link letter."
+            + (f" Write a {4 + rank * 12 if rank < 5 else 64}–140-word proof citing the exact "
+               "overloaded load and reactor limit, and explaining why every other link is safe."
                if rank >= 2 else "")
+            + (" On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... "
+               "(include every link in alphabetical order and replace each load with its displayed number); "
+               "OVERLOAD: X. The X in the first and last lines must be the same link letter."
+               if rank == 5 else "")
         ),
         answer=answer,
         options=options,
@@ -294,7 +296,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             ],
             "requires_explanation": rank >= 2,
             "minimum_explanation_words": 64 if rank == 5 else 4 + rank * 12,
-            "max_explanation_words": 140 if rank == 5 else None,
+            "max_explanation_words": 140 if rank >= 2 else None,
             "required_evidence": [str(overloaded), str(limit)],
             "rotate_index": rotate_index,
             "initial_angles": initial_angles,
@@ -461,11 +463,13 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         f"Second layer: Caesar shift by {shift}.\n"
         "Recover the key in Key Lab, reverse the Vigenere layer, then undo "
         "the Caesar shift. Submit the exact archive phrase."
-        + (" First line must contain only the exact decoded archive phrase. "
-           "Then write an 80–140-word proof explaining the recovered key, the intermediate text "
-           "after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: "
-           "DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... "
-           "(replace each placeholder with the actual value; no trailing punctuation)."
+        + (f" First line must contain only the exact decoded archive phrase. "
+           f"Then write a {4 + tier_rank * 15 if tier_rank < 5 else 80}–140-word proof explaining "
+           "the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal."
+           if tier_rank >= 3 else "")
+        + (" On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; "
+           "INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; "
+           "no trailing punctuation)."
            if tier_rank == 5 else "")
     )
     encounter = Encounter(
@@ -484,7 +488,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
             "requires_explanation": tier_rank >= 3,
             "minimum_explanation_words": 80 if tier_rank == 5 else 4 + tier_rank * 15,
-            "max_explanation_words": 140 if tier_rank == 5 else None,
+            "max_explanation_words": 140 if tier_rank >= 3 else None,
             "required_evidence": [key, str(shift)] if tier_rank >= 3 else [],
             "tier_rank": tier_rank,
         },
