@@ -175,6 +175,10 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool, season
             earned.add(f"arcade_{game_key}_first")
         if wins >= 10:
             earned.add(f"arcade_{game_key}_veteran")
+        if wins >= 25:
+            earned.add(f"arcade_{game_key}_master")
+        if wins >= 100:
+            earned.add(f"arcade_{game_key}_legend")
     total_wins = sum(
         max(0, _safe_int(value.get("wins", 0)))
         for value in stats_by_game.values() if isinstance(value, dict)
@@ -187,8 +191,17 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool, season
         earned.add("arcade_all_four")
     if total_wins >= 50:
         earned.add("arcade_50_wins")
-    if _safe_int(player["astral_activity_points"]) >= 1000:
+    if total_wins >= 100:
+        earned.add("arcade_100_wins")
+    if total_wins >= 250:
+        earned.add("arcade_250_wins")
+    lifetime_ap = _safe_int(player["astral_activity_points"])
+    if lifetime_ap >= 1000:
         earned.add("arcade_1000_ap")
+    if lifetime_ap >= 10000:
+        earned.add("arcade_10000_ap")
+    if lifetime_ap >= 25000:
+        earned.add("arcade_25000_ap")
     newly = sorted(earned - existing)
     player["achievements"] = list(dict.fromkeys([*unlocked, *newly]))
     return newly
