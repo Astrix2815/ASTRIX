@@ -475,12 +475,19 @@ class StitchRendererTests(unittest.TestCase):
         )
         self.assertEqual(profile.size, (1200, 2010))
         self.assertEqual(team.size, (1200, 1120))
+        from museum import stitch_renderers as R
         for tab in range(4):
+            R._TEXT_LOG = []
             phone = render_build_page(
                 {"name": "Acheron", "game": "HSR", "role": "Burst Carry",
                  "weapon_class": "Nihility", "stat_priority": ["CRIT", "ATK"]},
                 tab=tab, phone_mode=True,
             )
+            header = next((entry for entry in R._TEXT_LOG
+                           if "ASTRIX  ·" in entry[2]), None)
+            self.assertIsNotNone(header, f"Build tab {tab} header")
+            self.assertEqual(header[1], 19, f"Build tab {tab} must use Phone typography")
+            R._TEXT_LOG = None
             desktop = render_build_page(
                 {"name": "Acheron", "game": "HSR", "role": "Burst Carry",
                  "weapon_class": "Nihility", "stat_priority": ["CRIT", "ATK"]},
