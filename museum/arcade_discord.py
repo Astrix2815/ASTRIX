@@ -1049,10 +1049,11 @@ class ArcadeSessionView(discord.ui.View):
             detail,
             result_text,
             [
-                f"{summary['correct_answers']}/{summary['encounters_total']} CORRECT",
-                f"{summary['attempts']} ATTEMPTS",
-                f"{summary['performance_score']:,} SCORE",
-                "NO AP" if not self.reward_eligible else f"{ap_reward} AP",
+                f"{summary['correct_answers']}/{summary['encounters_total']}",
+                f"{summary['attempts']} {ui_text(self.language, 'Attempts').upper()}",
+                f"{summary['performance_score']:,} {ui_text(self.language, 'Score').upper()}",
+                ui_text(self.language, "Practice").upper()
+                if not self.reward_eligible else f"{ap_reward} AP",
             ],
             self.phone_mode,
             self.language,
