@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import hashlib
+import math
 import random
 import unicodedata
 from typing import Callable, Iterable
@@ -461,6 +462,38 @@ _RAID_ANOMALIES = (
     "residual energy amplifies the next strike", "the Warden is protected by a phase veil",
     "the environment destabilizes after every missed response",
 )
+
+
+def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
+    """Return a conservative theoretical upper bound for generated variants.
+
+    These are combinatorial design-space estimates, not a claim that every
+    possible variant has been materialized or hand-authored.
+    """
+    tier = normalize_difficulty(difficulty)
+    rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
+    if game == "paradox":
+        events = 4 + rank * 2
+        return math.perm(99, events) * math.factorial(events)
+    if game == "fracture":
+        links = 4 + rank * 2
+        return 29 * (42 ** (links - 1)) * 32 * math.factorial(links)
+    if game == "cipher":
+        minimum_letters = 10 + rank
+        phrases = [
+            item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
+            if len(_letters_only(item)) >= minimum_letters
+        ]
+        keys = [item for item in _CIPHER_KEYS if len(item) >= 3 + rank]
+        suffix_variants = 10000 if rank >= 3 else 1
+        shift_variants = (9 + rank) - (2 + rank) + 1
+        return max(1, len(phrases)) * suffix_variants * max(1, len(keys)) * shift_variants
+    if game == "raid":
+        return (
+            900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
+            * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES) * math.factorial(3) * 3
+        )
+    raise ValueError(f"Unknown Arcade game: {game}")
 
 
 def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
