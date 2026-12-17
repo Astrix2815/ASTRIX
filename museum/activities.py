@@ -1301,7 +1301,7 @@ class ActivityGameView(discord.ui.View):
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
         await _defer_component(interaction, update_source=True)
-        if not self.finished:
+        if not self.finished and hasattr(self.cog, "record_activity_abandon"):
             await self.cog.record_activity_abandon(self.owner_id, self.key)
         self.finished = True
         await self.cog.open_hub(interaction)
@@ -1398,7 +1398,7 @@ class ActivityGameView(discord.ui.View):
         return callback
 
     async def on_timeout(self):
-        if not self.finished:
+        if not self.finished and hasattr(self.cog, "record_activity_timeout"):
             await self.cog.record_activity_timeout(self.owner_id, self.key)
         self.finished = True
         for item in self.children:
@@ -1540,7 +1540,7 @@ class RaidBattleView(discord.ui.View):
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
         await _defer_component(interaction, update_source=True)
-        if not self.finished:
+        if not self.finished and hasattr(self.cog, "record_activity_abandon"):
             await self.cog.record_activity_abandon(self.owner_id, "raid")
         self.finished = True
         await self.cog.open_hub(interaction)
@@ -1714,7 +1714,7 @@ class RaidBattleView(discord.ui.View):
         return callback
 
     async def on_timeout(self):
-        if not self.finished:
+        if not self.finished and hasattr(self.cog, "record_activity_timeout"):
             await self.cog.record_activity_timeout(self.owner_id, "raid")
         self.finished = True
         for item in self.children:
@@ -1755,7 +1755,7 @@ class MemoryReadyView(discord.ui.View):
                 ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
             )
         await _defer_component(interaction, update_source=True)
-        if not self.finished:
+        if not self.finished and hasattr(self.cog, "record_activity_abandon"):
             await self.cog.record_activity_abandon(self.owner_id, "memory")
         self.finished = True
         await self.cog.open_hub(interaction)
@@ -1807,7 +1807,8 @@ class MemoryReadyView(discord.ui.View):
 
     async def on_timeout(self):
         if not self.finished:
-            await self.cog.record_activity_timeout(self.owner_id, "memory")
+            if hasattr(self.cog, "record_activity_timeout"):
+                await self.cog.record_activity_timeout(self.owner_id, "memory")
             self.finished = True
         for item in self.children:
             item.disabled = True
