@@ -99,9 +99,9 @@ class ArcadeSessionView(discord.ui.View):
                 options=[
                     discord.SelectOption(
                         label=ui_text(self.language, option)[:100],
-                        value=option[:100],
+                        value=str(index),
                     )
-                    for option in encounter.options
+                    for index, option in enumerate(encounter.options)
                 ],
                 row=0,
             )
