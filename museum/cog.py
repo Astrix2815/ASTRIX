@@ -47,7 +47,6 @@ from museum.resonance import (
     owned_recommendations,
 )
 from museum.build_view import BuildCharacterPickerView, BuildGuideView
-from museum.build_guides import get_build_game_for_channel
 from museum.catalog import (
     ASTRIX_CURIO_ARCHIVE,
     find_local_artwork,
@@ -4637,28 +4636,24 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="weapon",
       aliases=["armament", "lightcone", "wengine"],
-      description="Open the ASTRIX Weapon Archive for Signature and compatible alternatives",
+      description="Open ASTRIX's cross-game Armament Archive and recommendations",
   )
   async def weapon_cmd(self, ctx: commands.Context, *, character: str = ""):
-    channel = getattr(ctx, "channel", None)
-    build_game = get_build_game_for_channel(
-        getattr(channel, "id", None), getattr(channel, "parent_id", None)
-    )
-    if not build_game:
-      return await self._send_localized(ctx, "This Build Archive is only available in its assigned game channel.")
-    if ctx.interaction and not ctx.interaction.response.is_done():
-      await ctx.interaction.response.defer(thinking=True)
+    # This is ASTRIX's cross-game, native compatibility archive. It is not
+    # one of the source-linked per-game Build Data commands, so it must not
+    # require a game-specific Build channel.
     if not character.strip():
       return await self._send_localized(ctx, "Usage: `a weapon <character>` — e.g. `a weapon Acheron`.")
+
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
-    data = await asyncio.to_thread(get_recommendations, f"{build_game} {character}")
+    data = await asyncio.to_thread(get_recommendations, character)
     if not data:
       from museum.resonance import character_matches
       matches = character_matches(character)
-      hint = ", ".join(matches[:8]) if matches else "Try the character's full name."
+      hint = ", ".join(matches[:8]) if matches else "Try the character's full name or add a game prefix (HSR, GI, WUWA, ZZZ, AE)."
       return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
-    if str(data.get("game") or "").upper() != build_game:
-      return await self._send_localized(ctx, "This character belongs to another game. Use the matching game's Build channel.")
 
     # Weapon and Build now share the same Stitch / Components V2 dossier.
     # Weapon opens directly on Equipment; the remaining tabs stay available.
