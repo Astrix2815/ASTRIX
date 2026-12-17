@@ -6,6 +6,7 @@ import secrets
 
 import discord
 
+from museum.build_i18n import build_text
 from museum.arcade_session import ArcadeSession
 from museum.i18n import localize_view, ui_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
@@ -179,7 +180,7 @@ class ArcadeSessionView(discord.ui.View):
             prompt = ui_text(self.language, "All encounters completed.")
             title = ui_text(self.language, "MISSION COMPLETE")
         else:
-            prompt = encounter.prompt
+            prompt = build_text(self.language, encounter.prompt)
             title = f"✦ {self._game_title().upper()} ✦"
         summary = self.session.summary()
         status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
@@ -201,7 +202,7 @@ class ArcadeSessionView(discord.ui.View):
     async def _visual(self, state_label: str | None = None):
         encounter = self.session.current
         current, total = self.session.progress
-        prompt = encounter.prompt if encounter is not None else ui_text(self.language, "Mission complete")
+        prompt = build_text(self.language, encounter.prompt) if encounter is not None else ui_text(self.language, "Mission complete")
         detail = (
             f"Encounter {min(current + 1, total)}/{total} · "
             f"Attempts {self.session.attempts} · "
@@ -406,7 +407,7 @@ class ArcadeSessionView(discord.ui.View):
                 ephemeral=True,
             )
         await interaction.response.send_message(
-            f"**{tier.title()}**\n{ui_text(self.language, result['text'])}",
+            f"**{tier.title()}**\n{build_text(self.language, result['text'])}",
             ephemeral=True,
         )
 
@@ -414,7 +415,7 @@ class ArcadeSessionView(discord.ui.View):
         if not await self._authorized(interaction):
             return
         await interaction.response.send_message(
-            ui_text(self.language, GAME_RULES.get(self.record_key, "Solve the current encounter.")),
+            build_text(self.language, GAME_RULES.get(self.record_key, "Solve the current encounter.")),
             ephemeral=True,
         )
 
