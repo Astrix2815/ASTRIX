@@ -1035,7 +1035,7 @@ class ActivitiesHub(discord.ui.View):
             )
             _, player = await self.cog._load_player(interaction.user.id)
             visual = None
-            elif key == "statistics":
+            if key == "statistics":
                 stats_by_game = player.get("arcade_game_stats")
                 if not isinstance(stats_by_game, dict):
                     stats_by_game = {}
