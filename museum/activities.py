@@ -357,11 +357,46 @@ def _memory_options(answer, mode, symbols, count=5):
 
 
 
+_CIPHER_ADVANCED_COPY = {
+    "en": {
+        "affine": "A=0, B=1, ... Z=25. A cipher transforms each letter with E(x)=(a×x+b) mod 26. Given a={a}, b={b}, decode: {encoded}.",
+        "modular": "A signal passes through two locked gates in order: y=(a×x+b) mod {m}, then z=(c×y+d) mod {m}. The final signal is {z}. Recover the original x.",
+    },
+    "vi": {
+        "affine": "Quy ước A=0, B=1, ... Z=25. Mật mã biến đổi từng chữ bằng E(x)=(a×x+b) mod 26. Với a={a}, b={b}, hãy giải mã: {encoded}.",
+        "modular": "Tín hiệu đi qua hai cổng theo thứ tự: y=(a×x+b) mod {m}, sau đó z=(c×y+d) mod {m}. Tín hiệu cuối là {z}. Hãy tìm x ban đầu.",
+    },
+    "ja": {
+        "affine": "A=0, B=1, ... Z=25 とする。暗号は E(x)=(a×x+b) mod 26 で各文字を変換する。a={a}, b={b} のとき、{encoded} を解読せよ。",
+        "modular": "信号は2つのゲートを順に通る：y=(a×x+b) mod {m}、次に z=(c×y+d) mod {m}。最終信号は {z}。元の x を求めよ。",
+    },
+    "zh-CN": {
+        "affine": "设 A=0、B=1……Z=25。密码按 E(x)=(a×x+b) mod 26 转换每个字母。已知 a={a}、b={b}，解码：{encoded}。",
+        "modular": "信号依次通过两道闸门：y=(a×x+b) mod {m}，然后 z=(c×y+d) mod {m}。最终信号为 {z}。求原始 x。",
+    },
+    "hi": {
+        "affine": "A=0, B=1, ... Z=25 मानें। सिफर हर अक्षर को E(x)=(a×x+b) mod 26 से बदलता है। a={a}, b={b} होने पर {encoded} को डिकोड करें।",
+        "modular": "संकेत क्रम से दो द्वारों से गुजरता है: y=(a×x+b) mod {m}, फिर z=(c×y+d) mod {m}। अंतिम संकेत {z} है। मूल x ज्ञात करें।",
+    },
+    "ko": {
+        "affine": "A=0, B=1, ... Z=25로 둔다. 암호는 각 문자를 E(x)=(a×x+b) mod 26으로 변환한다. a={a}, b={b}일 때 {encoded}를 해독하라.",
+        "modular": "신호는 두 관문을 순서대로 통과한다: y=(a×x+b) mod {m}, 다음 z=(c×y+d) mod {m}. 최종 신호는 {z}이다. 원래 x를 구하라.",
+    },
+}
+
+
 def _generate_cipher_challenge_raw(language, difficulty=None):
     """Generate a cipher puzzle whose numeric complexity follows the selected tier."""
-    mode = random.choice(("equation", "sequence", "binary", "caesar"))
+    tier_name = str(difficulty or "medium").lower()
+    mode_pools = {
+        "easy": ("equation", "sequence", "binary", "caesar"),
+        "medium": ("equation", "sequence", "binary", "caesar", "affine"),
+        "hard": ("sequence", "binary", "affine", "modular"),
+        "impossible": ("affine", "modular", "sequence"),
+    }
+    mode = random.choice(mode_pools.get(tier_name, mode_pools["medium"]))
     tiers = {"easy": "I", "medium": "II", "hard": "III", "impossible": "IV"}
-    tier = tiers.get(str(difficulty or "").lower(), random.choice(("I", "II", "III")))
+    tier = tiers.get(tier_name, "II")
 
     if mode == "equation":
         upper = {"I": 12, "II": 34, "III": 48, "IV": 90}[tier]
@@ -402,6 +437,50 @@ def _generate_cipher_challenge_raw(language, difficulty=None):
         )
         explanation = _tr(language, "The next value is {answer}. {rule}", answer=answer, rule=rule)
         options = [answer, answer + step, max(1, answer - step), answer + step * 2, answer + 1]
+    elif mode == "affine":
+        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        multipliers = (1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25)
+        a = random.choice(multipliers)
+        b = random.randint(1, 25)
+        words = ("ORBIT", "NOVA", "COMET", "ASTRA", "LUNAR", "ECHOES", "QUASAR")
+        word = random.choice(words if tier in {"I", "II"} else ("QUASAR", "NEBULAE", "STELLAR", "PULSAR"))
+        encoded = "".join(alphabet[(a * alphabet.index(char) + b) % 26] for char in word)
+        locale = normalize_language(language)
+        template = _CIPHER_ADVANCED_COPY.get(locale, _CIPHER_ADVANCED_COPY["en"])["affine"]
+        prompt = template.format(a=a, b=b, encoded=encoded)
+        answer = word
+        explanation = _tr(
+            language, "The inverse mapping recovers {answer}; each letter is transformed with multiplier {a} and offset {b}.",
+            answer=answer, a=a, b=b,
+        )
+        options = [answer]
+        for index in range(len(word)):
+            for replacement in alphabet:
+                if replacement == word[index]:
+                    continue
+                candidate = word[:index] + replacement + word[index + 1:]
+                if candidate not in options:
+                    options.append(candidate)
+        random.shuffle(options)
+        options = options[:5]
+    elif mode == "modular":
+        modulus = random.choice((29, 31, 37) if tier == "III" else (97, 101, 103))
+        a, c = random.choice((2, 3, 5, 7, 11, 13, 17, 19)), random.choice((2, 3, 5, 7, 11, 13, 17, 19))
+        b, d = random.randint(1, modulus - 1), random.randint(1, modulus - 1)
+        answer = random.randint(0, modulus - 1)
+        intermediate = (a * answer + b) % modulus
+        final_signal = (c * intermediate + d) % modulus
+        locale = normalize_language(language)
+        template = _CIPHER_ADVANCED_COPY.get(locale, _CIPHER_ADVANCED_COPY["en"])["modular"]
+        prompt = template.format(a=a, b=b, c=c, d=d, m=modulus, z=final_signal)
+        explanation = _tr(
+            language, "Reverse the second gate, then the first: the original signal is {answer}.",
+            answer=answer,
+        )
+        options = list(dict.fromkeys(
+            (answer, (answer + 1) % modulus, (answer - 1) % modulus,
+             (answer + 2) % modulus, (answer - 2) % modulus)
+        ))
     elif mode == "binary":
         bits = random.randint(5, 6 if tier == "I" else 10 if tier == "II" else 13 if tier == "III" else 18)
         answer = random.randint(2 ** (bits - 1), (2 ** bits) - 1)
