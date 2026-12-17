@@ -36,6 +36,29 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                 self.assertLessEqual(len(view.children), 2)
                 self.assertEqual(sum(type(item).__name__ == "Button" for item in view.children), 1)
 
+    def test_activity_views_keep_phone_and_pc_actions_on_separate_rows(self):
+        cog = SimpleNamespace()
+        for phone_mode in (False, True):
+            hub = activities.ActivitiesHub(cog, 42, "en", phone_mode=phone_mode)
+            intro = activities.ActivityIntroView(cog, 42, "en", "memory", phone_mode=phone_mode)
+            difficulty = activities.ActivityDifficultyView(
+                cog, 42, "en", "memory", phone_mode=phone_mode,
+            )
+            result = activities.ActivityResultView(
+                cog, 42, "en", "memory", "medium", phone_mode=phone_mode,
+            )
+            views = (hub, intro, difficulty, result)
+            with self.subTest(phone_mode=phone_mode):
+                for view in views:
+                    rows = [item.row for item in view.children if item.row is not None]
+                    self.assertTrue(all(0 <= row <= 4 for row in rows))
+                    self.assertLessEqual(len(view.children), 5)
+                self.assertEqual(intro.children[0].row, 0)
+                self.assertEqual(intro.children[1].row, 1 if phone_mode else 0)
+                self.assertEqual(difficulty.children[-1].row, 2 if phone_mode else 1)
+                self.assertEqual(result.children[-1].row, 1 if phone_mode else 0)
+                self.assertEqual(hub.children[1].row, 2 if phone_mode else 1)
+
     def test_activity_selector_labels_are_localized_in_all_phone_languages(self):
         phrases = (
             "Choose an activity", "More options", "Choose your answer",
