@@ -188,7 +188,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             "ja": ("14件のイベント", "E-69 は E-22 より前に発生"),
             "zh-CN": ("14 个事件", "E-69 发生在 E-22 之前"),
             "hi": ("14 घटनाएँ", "E-69, E-22 से पहले घटित हुआ"),
-            "ko": ("사건 14개", "E-69은(는) E-22보다 먼저 발생"),
+            "ko": ("사건 14개", "E-69는 E-22보다 먼저 발생"),
         }
         for locale, (count_text, relation_text) in expected.items():
             with self.subTest(locale=locale):
