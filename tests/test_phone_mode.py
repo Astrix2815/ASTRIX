@@ -355,7 +355,7 @@ class PhoneInteractionAcknowledgementTests(unittest.TestCase):
         for method in ("previous_page", "next_page", "toggle_details"):
             body = pager.split(f"async def {method}", 1)[1].split("\n    @discord.ui.button", 1)[0]
             with self.subTest(method=method):
-                self.assertIn("await interaction.response.defer()", body)
+                self.assertIn("await defer_interaction(interaction)", body)
                 self.assertIn("await interaction.edit_original_response", body)
         for method, expensive_call in (
             ("toggle_details", "self.build_embed()"),
@@ -365,8 +365,8 @@ class PhoneInteractionAcknowledgementTests(unittest.TestCase):
             body = overview.split(f"async def {method}", 1)[1]
             body = body.split("\n    @discord.ui.button", 1)[0] if "\n    @discord.ui.button" in body else body
             with self.subTest(method=method):
-                self.assertIn("await interaction.response.defer()", body)
-                self.assertLess(body.index("await interaction.response.defer()"), body.index(expensive_call))
+                self.assertIn("await defer_interaction(interaction)", body)
+                self.assertLess(body.index("await defer_interaction(interaction)"), body.index(expensive_call))
 
 
 class PhoneModeNavigationTests(unittest.TestCase):
@@ -417,11 +417,13 @@ class PhoneViewTimeoutTests(unittest.TestCase):
                     )
                     self.assertIsNotNone(match, f"Missing view {class_name}")
                     self.assertRegex(match.group(1), r"async def on_timeout\(")
-                    self.assertIn("item.disabled = True", match.group(1))
+                    helper_name = "_disable_phone_view_on_timeout" if path.name == "phone_mode.py" else "_disable_build_view_on_timeout"
+                    self.assertIn(f"await {helper_name}(self)", match.group(1))
+                    self.assertIn("disable_view(view)", source)
                     if class_name == "BuildGuideView":
-                        self.assertIn("await message.edit(view=self)", match.group(1))
+                        self.assertIn("await message.edit(view=view)", source)
                     if class_name == "BuildCharacterPickerView":
-                        self.assertIn("self.walk_children()", match.group(1))
+                        self.assertIn("disable_view(view)", source)
 
 class PhoneCommandAcknowledgementCoverageTests(unittest.TestCase):
     def test_slow_hybrid_commands_defer_before_blocking_work(self):
@@ -572,9 +574,9 @@ class PhoneComponentRenderAcknowledgementTests(unittest.TestCase):
         for signature, expensive_call in checks:
             block = source.split(signature, 1)[1].split("\n  async def ", 1)[0]
             with self.subTest(callback=signature):
-                self.assertIn("await interaction.response.defer()", block)
+                self.assertIn("await defer_interaction(interaction)", block)
                 self.assertLess(
-                    block.index("await interaction.response.defer()"),
+                    block.index("await defer_interaction(interaction)"),
                     block.index(expensive_call),
                 )
 
@@ -586,7 +588,7 @@ class PhoneComponentRenderAcknowledgementTests(unittest.TestCase):
         modal = source.split("class _InventorySearchModal", 1)[1].split(
             "class InventoryView", 1
         )[0]
-        self.assertLess(modal.index("await interaction.response.defer()"), modal.index("embed = view.build_embed()"))
+        self.assertLess(modal.index("await defer_interaction(interaction)"), modal.index("embed = view.build_embed()"))
 
 
     def test_legacy_index_and_collection_detail_renderers_receive_phone_mode(self):
@@ -740,7 +742,7 @@ class ExplicitModePreferenceTests(unittest.TestCase):
         self.assertIn("phone_mode=phone_mode", source.split("async def open_hub", 1)[1].split("async def open_intro", 1)[0])
         self.assertIn("phone_mode=phone_mode", source.split("async def open_difficulty", 1)[1].split("async def open_game", 1)[0])
         self.assertIn("self.phone_mode = bool(phone_mode)", difficulty)
-        self.assertIn("set_phone_mode(saved, mode)", hub)
+        self.assertIn("set_phone_mode(saved, not current)", hub)
 
     def test_all_primary_render_modules_use_the_canonical_mode_reader(self):
         from pathlib import Path

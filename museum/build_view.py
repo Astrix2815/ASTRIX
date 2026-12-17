@@ -13,6 +13,18 @@ from museum.resonance import get_recommendations
 from museum.i18n import normalize_language, ui_text, localize_modal, localize_view
 from museum.build_i18n import build_text
 from museum.phone_mode import is_phone_mode
+from museum.ui_policy import disable_view, defer_interaction
+
+
+async def _disable_build_view_on_timeout(view):
+    disable_view(view)
+    message = getattr(view, "message", None)
+    if message is not None:
+        try:
+            await message.edit(view=view)
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException, AttributeError):
+            pass
+
 
 
 def _norm_asset_name(value: str) -> str:
@@ -253,7 +265,7 @@ class BuildGuideView(discord.ui.View):
     async def _refresh(self, interaction: discord.Interaction):
         # Acknowledge the component before rendering; image composition can
         # exceed Discord's 3-second initial interaction deadline.
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         try:
             embed, file = await asyncio.to_thread(self.build_payload)
             # The player may have changed a_phone mode while this archive was
@@ -348,17 +360,7 @@ class BuildGuideView(discord.ui.View):
         localize_view(self, self.language)
 
     async def on_timeout(self):
-        """Disable expired controls and update the attached message."""
-        for item in self.children:
-            if hasattr(item, "disabled"):
-                item.disabled = True
-        message = getattr(self, "message", None)
-        if message is not None:
-            try:
-                await message.edit(view=self)
-            except (discord.HTTPException, AttributeError):
-                pass
-
+        await _disable_build_view_on_timeout(self)
 
 class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
     query = discord.ui.Label(
@@ -382,12 +384,29 @@ class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
             return await interaction.response.send_message(
                 build_text(self.picker.language, "This character picker belongs to another curator."), ephemeral=True
             )
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         self.picker.search_query = str(self.query.component.value or "").strip()
         self.picker.page = 0
         self.picker._rebuild()
-        if self.picker.message:
-            await self.picker.message.edit(view=self.picker)
+        message = getattr(self.picker, "message", None)
+        if message is None:
+            return await interaction.followup.send(
+                build_text(
+                    self.picker.language,
+                    "The character picker is no longer available. Run `a build` again.",
+                ),
+                ephemeral=True,
+            )
+        try:
+            await message.edit(view=self.picker)
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            return await interaction.followup.send(
+                build_text(
+                    self.picker.language,
+                    "The character picker could not be refreshed. Run `a build` again.",
+                ),
+                ephemeral=True,
+            )
 
 
 class BuildCharacterPickerView(discord.ui.LayoutView):
@@ -431,17 +450,8 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
             return False
         return True
 
-    async def on_timeout(self) -> None:
-        """Disable expired picker controls and keep the last visible state."""
-        for item in self.walk_children():
-            if hasattr(item, "disabled"):
-                item.disabled = True
-        message = getattr(self, "message", None)
-        if message is not None:
-            try:
-                await message.edit(view=self)
-            except (discord.HTTPException, AttributeError):
-                pass
+    async def on_timeout(self):
+        await _disable_build_view_on_timeout(self)
 
     def _entries(self):
         query = self.search_query.casefold().strip()
@@ -570,7 +580,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                         ephemeral=True,
                     )
                 # Acknowledge before profile lookup and Stitch image rendering.
-                await interaction.response.defer(thinking=True)
+                await defer_interaction(interaction, thinking=True)
                 query = f"{profile.get('game')} {profile.get('name')}"
                 try:
                     data = await asyncio.to_thread(get_recommendations, query)

@@ -18,7 +18,19 @@ from museum.arcade_progression import (
 )
 from museum.i18n import localize_view, normalize_language, ui_text
 from museum.phone_mode import is_phone_mode, set_phone_mode
+from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 from museum.community_timezone import get_timezone
+async def _disable_activity_view_on_timeout(view):
+    """Disable expired activity controls and update the visible message."""
+    disable_view(view)
+    message = getattr(view, "message", None)
+    if message is not None:
+        try:
+            await message.edit(view=view)
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            pass
+
+
 from museum.player_progression import (
     EXPLORER_ROLE_NAMES, LEGACY_EXPLORER_ROLE_ID, MAIN_ROLE_LADDER,
     evaluate_player_roles, is_opt_in_membership_role, progression_sync_target_ids,
@@ -117,13 +129,13 @@ def _interaction_message_is_ephemeral(interaction):
 
 
 async def _defer_component(interaction, *, update_source=False):
-    """Acknowledge quickly while preserving privacy and single-panel navigation."""
-    if interaction.response.is_done():
-        return
-    if update_source:
-        await interaction.response.defer(thinking=False)
-    else:
-        await interaction.response.defer(ephemeral=True, thinking=True)
+    """Use the shared acknowledgement policy before any slow activity work."""
+    await defer_interaction(
+        interaction,
+        ephemeral=not update_source,
+        thinking=True if not update_source else False,
+        update_source=update_source,
+    )
 
 
 def _transaction_label(language, raw_item):
@@ -950,6 +962,7 @@ class ActivitiesHub(discord.ui.View):
         super().__init__(timeout=1800)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.phone_mode = bool(phone_mode)
+        self._layout_toggle_processing = False
         game_options = [discord.SelectOption(label=_activity_label(language, key)[:100], value=key, emoji=emoji)
                         for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️"))]
         game_select = discord.ui.Select(placeholder=ui_text(language, "Choose an activity"),
@@ -996,27 +1009,33 @@ class ActivitiesHub(discord.ui.View):
                     ui_text(self.language, "This activity menu belongs to another player."),
                     ephemeral=True,
                 )
+            if key == "layout":
+                if self._layout_toggle_processing:
+                    return await interaction.response.send_message(
+                        ui_text(self.language, "Your layout preference is already being updated."),
+                        ephemeral=True,
+                    )
+                self._layout_toggle_processing = True
+                try:
+                    await _defer_component(interaction, update_source=True)
+                    game = self.cog._game()
+                    async with game._user_lock(interaction.user.id):
+                        data = await asyncio.to_thread(game._load_saves)
+                        saved = game._get_player(str(interaction.user.id), data)
+                        current = is_phone_mode(saved)
+                        set_phone_mode(saved, not current)
+                        await game._save_data(data)
+                    # Re-render the actual hub after the preference is persisted.
+                    await self.cog.open_hub(interaction, edit=True)
+                finally:
+                    self._layout_toggle_processing = False
+                return
             await _defer_component(
-                interaction,
-                update_source=(key == "layout" or _interaction_message_is_ephemeral(interaction)),
+                interaction, update_source=_interaction_message_is_ephemeral(interaction),
             )
             _, player = await self.cog._load_player(interaction.user.id)
             visual = None
-            if key == "layout":
-                game = self.cog._game()
-                async with game._user_lock(interaction.user.id):
-                    data = await asyncio.to_thread(game._load_saves)
-                    saved = game._get_player(str(interaction.user.id), data)
-                    current = is_phone_mode(saved)
-                    mode = not current
-                    set_phone_mode(saved, mode)
-                    await game._save_data(data)
-                # Re-render the actual Activities hub immediately in the
-                # newly selected layout instead of replying with a bare status
-                # embed and leaving the old controls on screen.
-                await self.cog.open_hub(interaction, edit=True)
-                return
-            elif key == "statistics":
+            if key == "statistics":
                 stats_by_game = player.get("arcade_game_stats")
                 if not isinstance(stats_by_game, dict):
                     stats_by_game = {}
@@ -1138,9 +1157,7 @@ class ActivitiesHub(discord.ui.View):
         return callback
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
-
+        await _disable_activity_view_on_timeout(self)
 
 class ActivityIntroView(discord.ui.View):
     """Game briefing screen before difficulty selection."""
@@ -1178,9 +1195,7 @@ class ActivityIntroView(discord.ui.View):
         await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
-
+        await _disable_activity_view_on_timeout(self)
 
 class ActivityDifficultyView(discord.ui.View):
     """Private Easy / Medium / Hard selector shown before each run."""
@@ -1231,9 +1246,7 @@ class ActivityDifficultyView(discord.ui.View):
         await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
-
+        await _disable_activity_view_on_timeout(self)
 
 class ActivityAnswerModal(discord.ui.Modal):
     """Exact-answer entry for Impossible mode; no answer choices are exposed."""
@@ -1251,7 +1264,7 @@ class ActivityAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
-        await interaction.response.defer(thinking=False)
+        await defer_interaction(interaction, update_source=True)
         await self.parent._resolve_answer(interaction, str(self.answer_input.value), modal_submit=True)
 
 
@@ -1393,14 +1406,7 @@ class ActivityGameView(discord.ui.View):
 
     async def on_timeout(self):
         self.finished = True
-        for item in self.children:
-            item.disabled = True
-        if self.message is not None:
-            try:
-                await self.message.edit(view=self)
-            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-                pass
-
+        await _disable_activity_view_on_timeout(self)
 
 class ActivityResultView(discord.ui.View):
     """Post-run actions: repeat only as Practice or return to the private Hub."""
@@ -1444,10 +1450,7 @@ class ActivityResultView(discord.ui.View):
         await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
-
-
+        await _disable_activity_view_on_timeout(self)
 
 class RaidAnswerModal(discord.ui.Modal):
     """Exact tactical target entry for Impossible Raid encounters."""
@@ -1465,7 +1468,7 @@ class RaidAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
-        await interaction.response.defer(thinking=False)
+        await defer_interaction(interaction, update_source=True)
         await self.parent._resolve_target(interaction, str(self.answer_input.value), modal_submit=True)
 
 
@@ -1592,7 +1595,7 @@ class RaidBattleView(discord.ui.View):
         # Claim the turn synchronously before the first await. Discord may
         # deliver duplicate submissions before the updated screen is visible.
         if self._resolving:
-            if not modal_submit and not interaction.response.is_done():
+            if not modal_submit and not interaction_is_done(interaction):
                 await interaction.response.send_message(
                     ui_text(self.language, "This turn is already being processed."),
                     ephemeral=True,
@@ -1611,7 +1614,7 @@ class RaidBattleView(discord.ui.View):
         if interaction.user.id != self.owner_id or self.finished:
             return
         if not modal_submit:
-            await interaction.response.defer(thinking=False)
+            await defer_interaction(interaction, update_source=True)
         prompt, answer, _, explanation = self.encounters[self.turn_index]
         correct = _normalize_activity_answer(choice) == _normalize_activity_answer(answer)
         self.correct_count += int(correct)
@@ -1697,15 +1700,7 @@ class RaidBattleView(discord.ui.View):
 
     async def on_timeout(self):
         self.finished = True
-        for item in self.children:
-            item.disabled = True
-        if self.message is not None:
-            try:
-                await self.message.edit(view=self)
-            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-                pass
-
-
+        await _disable_activity_view_on_timeout(self)
 
 class MemoryReadyView(discord.ui.View):
     def __init__(self, cog, owner_id, language, question, answer, options, explanation,
@@ -1783,14 +1778,7 @@ class MemoryReadyView(discord.ui.View):
             pass
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
-        if self.message is not None:
-            try:
-                await self.message.edit(view=self)
-            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-                pass
-
+        await _disable_activity_view_on_timeout(self)
 
 class AstralActivities(commands.Cog):
     """Four daily skill games with Dig-safe leaderboard rewards."""
@@ -2139,8 +2127,8 @@ class AstralActivities(commands.Cog):
 
         # Slash invocations must acknowledge within Discord's 3-second window.
         if getattr(ctx, "interaction", None) is not None:
-            if not ctx.interaction.response.is_done():
-                await ctx.interaction.response.defer(ephemeral=True, thinking=True)
+            if not interaction_is_done(ctx.interaction):
+                await defer_interaction(ctx.interaction, ephemeral=True, thinking=True)
 
         progress_message = await ctx.send(ui_text(language, "Preparing ASTRIX progression roles…"))
         print(
@@ -2350,7 +2338,7 @@ class AstralActivities(commands.Cog):
             language,
             "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
         )
-        if interaction.response.is_done():
+        if interaction_is_done(interaction):
             await interaction.followup.send(message, ephemeral=True)
         else:
             await interaction.response.send_message(message, ephemeral=True)
@@ -2713,8 +2701,8 @@ class AstralActivities(commands.Cog):
             return await ctx.send(message)
 
         interaction = getattr(ctx, "interaction", None)
-        if interaction is not None and not interaction.response.is_done():
-            await interaction.response.defer(ephemeral=True, thinking=True)
+        if interaction is not None and not interaction_is_done(interaction):
+            await defer_interaction(interaction, ephemeral=True, thinking=True)
 
         record = await self._record(ctx.author.id, getattr(ctx.guild, "id", None))
         played = set(record.get("played", []))

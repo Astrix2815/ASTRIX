@@ -17,6 +17,7 @@ import discord
 from discord import app_commands
 from museum.i18n import localize_view, localize_modal, normalize_language, ui_text
 from museum.help_i18n import help_text
+from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 from museum.health import bot_is_ready
 from museum.maintenance import audit_runtime
 from museum.build_guides import is_build_game_channel, resolve_build_guide, GUIDE_ROSTERS
@@ -25,6 +26,17 @@ from discord.ext.commands.view import StringView
 
 _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
 OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
+
+async def _disable_bot_view_on_timeout(view):
+  """Disable expired core bot controls and update the original message."""
+  disable_view(view)
+  message = getattr(view, "message", None)
+  if message is not None:
+    try:
+      await message.edit(view=view)
+    except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+      pass
+
 
 MUSEUM_EXTENSIONS = ["museum.cog"]
 EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog", "museum.community", "museum.community_reports", "museum.activities"]
@@ -53,7 +65,10 @@ def _reload_museum_modules():
       "museum.config",
       "museum.storage",
       "museum.i18n",
+      "museum.ui_policy",
       "museum.phone_mode",
+      "museum.build_view",
+      "museum.timezone_view",
       "museum.pity",
       "museum.economy",
       "museum.abilities",
@@ -314,7 +329,7 @@ def _install_interaction_localization():
         print(
             f"[ASTRIX Interaction] slow_view_callback "
             f"custom_id={getattr(item, 'custom_id', None)!r} "
-            f"elapsed={elapsed:.2f}s acknowledged={interaction.response.is_done()}",
+            f"elapsed={elapsed:.2f}s acknowledged={interaction_is_done(interaction)}",
             flush=True,
         )
       _ASTRIX_ACTIVE_LOCALE.reset(token)
@@ -334,7 +349,7 @@ def _install_interaction_localization():
         print(
             f"[ASTRIX Interaction] slow_modal_callback "
             f"modal={type(self).__name__} elapsed={elapsed:.2f}s "
-            f"acknowledged={interaction.response.is_done()}",
+            f"acknowledged={interaction_is_done(interaction)}",
             flush=True,
         )
       _ASTRIX_ACTIVE_LOCALE.reset(token)
@@ -455,7 +470,7 @@ async def _defer_slash_commands(ctx: commands.Context):
   or a cold start can exceed that, so defer first; replies become follow-ups.
   """
   interaction = ctx.interaction
-  if interaction is not None and not interaction.response.is_done():
+  if interaction is not None and not interaction_is_done(interaction):
     try:
       await ctx.defer()
     except discord.HTTPException as exc:
@@ -752,16 +767,7 @@ class RosterPaginatorView(discord.ui.View):
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
   async def on_timeout(self):
-    for child in self.children:
-      if hasattr(child, "disabled"):
-        child.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await message.edit(view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
-
+    await _disable_bot_view_on_timeout(self)
 
 async def _send_character_lookup(
     ctx: commands.Context, game_code: str, query: str
@@ -781,7 +787,7 @@ async def _send_character_lookup(
     )
   game_title = GAME_FOLDERS[game_code]
   clean_query = (query or "").strip()
-  if ctx.interaction is not None and not ctx.interaction.response.is_done():
+  if ctx.interaction is not None and not interaction_is_done(ctx.interaction):
     await ctx.defer()
   if not clean_query:
     stems = list(GUIDE_ROSTERS.get(game_key, ()))
@@ -902,7 +908,7 @@ class OwnerSecretView(discord.ui.View):
       return await interaction.response.send_message(
           "❌ Museum cog is not loaded.", ephemeral=True
       )
-    await interaction.response.defer(ephemeral=True)
+    await defer_interaction(interaction, ephemeral=True)
     summary = await cog.grant_full_unlock(str(interaction.user.id))
     await interaction.followup.send(summary, ephemeral=True)
 
@@ -924,7 +930,7 @@ class OwnerSecretView(discord.ui.View):
       return await interaction.response.send_message(
           "❌ Museum cog is not loaded.", ephemeral=True
       )
-    await interaction.response.defer(ephemeral=True)
+    await defer_interaction(interaction, ephemeral=True)
     msg = await cog.set_global_event(
         multiplier=2.0,
         hours=6.0,
@@ -951,7 +957,7 @@ class OwnerSecretView(discord.ui.View):
       return await interaction.response.send_message(
           "❌ Museum cog is not loaded.", ephemeral=True
       )
-    await interaction.response.defer(ephemeral=True)
+    await defer_interaction(interaction, ephemeral=True)
     msg = await cog.set_global_event(multiplier=1.0, hours=0)
     await interaction.followup.send(msg, ephemeral=True)
 
@@ -991,7 +997,7 @@ class OwnerSecretView(discord.ui.View):
       return await interaction.response.send_message(
           "❌ Owner only.", ephemeral=True
       )
-    await interaction.response.defer(ephemeral=True)
+    await defer_interaction(interaction, ephemeral=True)
     try:
       synced = await bot.tree.sync()
       await interaction.followup.send(
@@ -1021,7 +1027,7 @@ class OwnerSecretView(discord.ui.View):
       return await interaction.response.send_message(
           "❌ Museum cog is not loaded.", ephemeral=True
       )
-    await interaction.response.defer(ephemeral=True)
+    await defer_interaction(interaction, ephemeral=True)
     msg = await cog.admin_reset_cooldowns(str(interaction.user.id))
     await interaction.followup.send(msg, ephemeral=True)
 
@@ -1043,7 +1049,7 @@ class OwnerSecretView(discord.ui.View):
       return await interaction.response.send_message(
           "❌ Museum cog is not loaded.", ephemeral=True
       )
-    await interaction.response.defer(ephemeral=True)
+    await defer_interaction(interaction, ephemeral=True)
     file = cog.admin_make_backup_file()
     if file is None:
       return await interaction.followup.send(
@@ -1073,7 +1079,7 @@ class OwnerSecretView(discord.ui.View):
           "AI quality storage is unavailable. Configure ASTRIX_DATA_DIR on a persistent Railway Volume.",
           ephemeral=True,
       )
-    await interaction.response.defer(ephemeral=True, thinking=True)
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
     stats = await asyncio.to_thread(store.summary)
     flagged = await asyncio.to_thread(store.list_flagged, limit=5)
     lines = [
@@ -1112,7 +1118,7 @@ class OwnerSecretView(discord.ui.View):
   async def runtime_health(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
-    await interaction.response.defer(ephemeral=True, thinking=True)
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
     await interaction.followup.send(embed=await _build_owner_health_embed(), ephemeral=True)
 
   @discord.ui.button(
@@ -1124,7 +1130,7 @@ class OwnerSecretView(discord.ui.View):
   async def knowledge_intelligence(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
-    await interaction.response.defer(ephemeral=True, thinking=True)
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
     await interaction.followup.send(embed=await _build_owner_knowledge_embed(), ephemeral=True)
 
   @discord.ui.button(
@@ -1136,20 +1142,11 @@ class OwnerSecretView(discord.ui.View):
   async def maintenance_audit(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
-    await interaction.response.defer(ephemeral=True, thinking=True)
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
     await interaction.followup.send(embed=await _build_owner_maintenance_embed(), ephemeral=True)
 
   async def on_timeout(self):
-    for child in self.children:
-      if hasattr(child, "disabled"):
-        child.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await message.edit(view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
-
+    await _disable_bot_view_on_timeout(self)
 
 async def _build_owner_health_embed() -> discord.Embed:
   """Private, metadata-only runtime and persistent-save diagnostics."""
@@ -1827,7 +1824,7 @@ class SuggestionModal(discord.ui.Modal):
           ephemeral=True,
       )
 
-    await interaction.response.defer(ephemeral=True, thinking=True)
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
     async with _feedback_lock:
       cog = bot.get_cog("MuseumGame")
       if cog is None:
@@ -2148,7 +2145,7 @@ class HelpMenuView(discord.ui.LayoutView):
           self._copy(f"Command {command_name} is not currently registered. Use the Help Center for the guide."),
           ephemeral=True,
       )
-    await interaction.response.defer(thinking=True)
+    await defer_interaction(interaction, thinking=True)
     # Component interactions have no application-command payload; Context.from_interaction() raises ValueError.
     if interaction.message is None:
       return await interaction.followup.send(
@@ -2272,7 +2269,7 @@ class HelpMenuView(discord.ui.LayoutView):
   async def _open_language(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer(ephemeral=True, thinking=True)
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
     cog = bot.get_cog("MuseumGame")
     if cog is None:
       return await interaction.followup.send(self._copy("The Museum systems are still loading. Please try again."), ephemeral=True)
@@ -2285,7 +2282,7 @@ class HelpMenuView(discord.ui.LayoutView):
   async def _open_hub(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer(ephemeral=True, thinking=True)
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
     cog = bot.get_cog("MuseumGame")
     if cog is None:
       return await interaction.followup.send(self._copy("The Museum systems are still loading. Please try again."), ephemeral=True)
@@ -2304,15 +2301,7 @@ class HelpMenuView(discord.ui.LayoutView):
     ))
 
   async def on_timeout(self):
-    for item in self.walk_children():
-      if hasattr(item, "disabled"):
-        item.disabled = True
-    if self.message:
-      try:
-        await self.message.edit(view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
-
+    await _disable_bot_view_on_timeout(self)
 
 @bot.hybrid_command(name="help", description="Open the ASTRIX Help Center")
 async def help_cmd(ctx: commands.Context):
@@ -2407,7 +2396,7 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
   traceback.print_exception(type(original), original, original.__traceback__)
   try:
     message = "Something went wrong while running that command. The error was recorded for the server admins."
-    if interaction.response.is_done():
+    if interaction_is_done(interaction):
       await interaction.followup.send(message, ephemeral=True)
     else:
       await interaction.response.send_message(message, ephemeral=True)

@@ -10,18 +10,37 @@ import discord
 import textwrap
 from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
 from museum.config import DAILY_QUESTS, SHARD_CURRENCY
+from museum.ui_policy import disable_view, defer_interaction
+
+
+async def _disable_phone_view_on_timeout(view):
+    disable_view(view)
+    message = getattr(view, "message", None)
+    if message is not None:
+        try:
+            await message.edit(view=view)
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            pass
+
+
+
+def _coerce_mode(value) -> bool:
+    """Parse stored booleans defensively; notably, bool("false") is True."""
+    if isinstance(value, str):
+        return value.strip().casefold() in {"1", "true", "yes", "on", "phone"}
+    return bool(value)
 
 
 def is_phone_mode(player: dict | None) -> bool:
     """Return the explicit saved Phone Mode preference; never infer a device."""
-    return bool(player.get("phone_mode")) if isinstance(player, dict) else False
+    return _coerce_mode(player.get("phone_mode")) if isinstance(player, dict) else False
 
 
 def set_phone_mode(player: dict, enabled: bool) -> bool:
     """Persist an explicit layout choice in the canonical player record."""
     if not isinstance(player, dict):
         raise TypeError("player must be a dictionary")
-    player["phone_mode"] = bool(enabled)
+    player["phone_mode"] = _coerce_mode(enabled)
     player["phone_mode_choice_v1"] = True
     return player["phone_mode"]
 
@@ -38,7 +57,12 @@ def get_saved_phone_mode(cog, user_id: int | str) -> bool:
             data = cog._load_saves()
             player = cog._get_player(str(user_id), data)
         return is_phone_mode(player)
-    except Exception:
+    except Exception as exc:
+        print(
+            f"[ASTRIX UI] Saved Phone Mode lookup failed for user={user_id}: "
+            f"{type(exc).__name__}: {exc}",
+            flush=True,
+        )
         return False
 
 
@@ -63,7 +87,7 @@ class PhonePagerSearchModal(discord.ui.Modal):
     async def on_submit(self, interaction: discord.Interaction) -> None:
         self.pager.apply_search(str(self.query.value or "").strip())
         self.pager._sync_buttons()
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         message = getattr(self.pager, "message", None)
         if message is not None:
             await message.edit(content=None, embed=self.pager.build_embed(), view=self.pager)
@@ -294,14 +318,14 @@ class PhoneTextPager(discord.ui.View):
     async def previous_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = max(0, self.page - 1)
         self._sync_buttons()
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="▶", style=discord.ButtonStyle.secondary, row=0)
     async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = min(self.total_pages - 1, self.page + 1)
         self._sync_buttons()
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="Search", style=discord.ButtonStyle.secondary, row=1)
@@ -309,22 +333,13 @@ class PhoneTextPager(discord.ui.View):
         await interaction.response.send_modal(PhonePagerSearchModal(self))
 
     async def on_timeout(self) -> None:
-        """Disable stale pager controls so expired phone pages are not misleading."""
-        for item in self.children:
-            if hasattr(item, "disabled"):
-                item.disabled = True
-        message = getattr(self, "message", None)
-        if message is not None:
-            try:
-                await message.edit(view=self)
-            except (discord.HTTPException, AttributeError):
-                pass
+        await _disable_phone_view_on_timeout(self)
 
     @discord.ui.button(label="Compact view", style=discord.ButtonStyle.primary, row=1)
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.show_details = not self.show_details
         self._sync_buttons()
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
 
@@ -481,27 +496,18 @@ class PhoneOverviewView(discord.ui.View):
         return True
 
     async def on_timeout(self) -> None:
-        """Disable expired overview controls while preserving the final snapshot."""
-        for item in self.children:
-            if hasattr(item, "disabled"):
-                item.disabled = True
-        message = getattr(self, "message", None)
-        if message is not None:
-            try:
-                await message.edit(view=self)
-            except (discord.HTTPException, AttributeError):
-                pass
+        await _disable_phone_view_on_timeout(self)
 
     @discord.ui.button(label="Show details", style=discord.ButtonStyle.secondary, row=0)
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.compact = not self.compact
         self._sync_buttons()
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="Open Visual Hub", style=discord.ButtonStyle.success, row=1)
     async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         from museum.views import MuseumHubView
         data = self.cog._load_saves()
         player = self.cog._get_player(self.requester_id, data)
@@ -517,7 +523,7 @@ class PhoneOverviewView(discord.ui.View):
 
     @discord.ui.button(label="Turn Phone Mode ON", style=discord.ButtonStyle.primary, row=0)
     async def toggle_mode(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         async with self.cog._user_lock(int(self.requester_id)):
             data = self.cog._load_saves()
             player = self.cog._get_player(self.requester_id, data)

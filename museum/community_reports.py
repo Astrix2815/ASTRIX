@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime, timezone
 import discord
+from museum.ui_policy import defer_interaction, single_flight_view_callback
 from discord.ext import commands
 from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
 
@@ -475,13 +476,14 @@ class ReportModal(discord.ui.Modal):
             ))
         localize_modal(self, self.language)
 
+    @single_flight_view_callback
     async def on_submit(self, interaction: discord.Interaction):
         if interaction.guild is None:
             return await interaction.response.send_message(ui_text(self.language, "Reports can only be sent inside a server."),ephemeral=True)
         category = str(self.category.value or "").strip().casefold().replace(" ","_")
         category = {"bug_report":"bug","safety":"player_safety","harassment":"player_safety",
                     "server_issue":"server","idea":"suggestion"}.get(category,category)
-        await interaction.response.defer(ephemeral=True,thinking=True)
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         try:
             result = await asyncio.to_thread(
                 self.store.submit,interaction.guild.id,interaction.user.id,interaction.channel_id,
@@ -527,6 +529,7 @@ class ReportLaunchView(discord.ui.View):
         localize_view(self,self.language)
 
     @discord.ui.button(label="Submit a private report",style=discord.ButtonStyle.primary,emoji="📝")
+    @single_flight_view_callback
     async def submit_report(self,interaction:discord.Interaction,button:discord.ui.Button):
         if interaction.user.id!=self.requester_id:
             return await interaction.response.send_message(ui_text(self.language, "Run a report command yourself to open your own form."),ephemeral=True)

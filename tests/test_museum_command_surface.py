@@ -10,6 +10,79 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 class MuseumCommandSurfaceTests(unittest.TestCase):
 
+    def test_stateful_auxiliary_views_guard_duplicate_submissions(self):
+        community = (ROOT / "museum" / "community.py").read_text(encoding="utf-8")
+        feedback = community.split("class AnswerFeedbackView", 1)[1].split(
+            "GAME_ROLES", 1
+        )[0]
+        self.assertIn("self._voting_users: set[str] = set()", feedback)
+        self.assertIn("if user_key in self._voting_users:", feedback)
+        self.assertIn("self._voting_users.add(user_key)", feedback)
+        self.assertIn("self._voting_users.discard(user_key)", feedback)
+        self.assertNotIn("@single_flight_view_callback", feedback)
+        self.assertIn("async def _vote", feedback)
+
+        reports = (ROOT / "museum" / "community_reports.py").read_text(encoding="utf-8")
+        report_modal = reports.split("class ReportModal", 1)[1].split(
+            "class ReportLaunchView", 1
+        )[0]
+        self.assertIn("@single_flight_view_callback", report_modal)
+        self.assertIn("async def on_submit", report_modal)
+
+        timezone = (ROOT / "museum" / "timezone_view.py").read_text(encoding="utf-8")
+        self.assertIn("@single_flight_view_callback\n    async def _save", timezone)
+        self.assertIn("@single_flight_view_callback\n    async def _clear", timezone)
+
+        self.assertIn("@single_flight_view_callback\n    async def _open_search", timezone)
+        self.assertIn("@single_flight_view_callback\n    async def on_submit", timezone.split(
+            "class TimezoneSearchModal", 1
+        )[1])
+
+        reports_launch = reports.split("class ReportLaunchView", 1)[1].split(
+            "class PulseSelect", 1
+        )[0]
+        self.assertIn("@single_flight_view_callback", reports_launch)
+        self.assertIn("async def submit_report", reports_launch)
+
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        automation = views.split("async def toggle_automation", 1)[1].split(
+            "search_btn.callback = search", 1
+        )[0]
+        self.assertIn("claim_view_interaction(self)", automation)
+        self.assertIn("release_view_interaction(self)", automation)
+        curate = views.split("async def auto_curate", 1)[1].split(
+            "async def _toggle_automation_impl", 1
+        )[0]
+        self.assertIn("claim_view_interaction(self)", curate)
+        self.assertIn("release_view_interaction(self)", curate)
+
+
+    def test_team_auto_equip_toggle_is_single_flight(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        wrapper = source.split("async def _on_auto_equip_toggle(interaction", 1)[1].split(
+            "auto_equip_btn.callback = _on_auto_equip_toggle", 1
+        )[0]
+        implementation = source.split("async def _on_auto_equip_toggle_impl", 1)[1].split(
+            "async def _on_auto_equip_toggle(interaction", 1
+        )[0]
+        self.assertIn("claim_view_interaction(self)", wrapper)
+        self.assertIn("release_view_interaction(self)", wrapper)
+        self.assertIn("finally:", wrapper)
+        self.assertIn("async with _player_lock(self.cog, self.uid)", implementation)
+
+
+    def test_activities_layout_toggle_is_single_flight(self):
+        source = (ROOT / "museum" / "activities.py").read_text(encoding="utf-8")
+        hub = source.split("class ActivitiesHub", 1)[1].split(
+            "class ActivityIntroView", 1
+        )[0]
+        self.assertIn("self._layout_toggle_processing = False", hub)
+        self.assertIn("if self._layout_toggle_processing:", hub)
+        self.assertIn("self._layout_toggle_processing = True", hub)
+        self.assertIn("finally:", hub)
+        self.assertIn("self._layout_toggle_processing = False", hub)
+
+
     def test_index_search_modal_edits_the_full_embed_list(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         modal = source.split("class _IndexNameSearchModal", 1)[1].split(
@@ -80,17 +153,140 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             "def _rebuild", 1
         )[0]
         self.assertLess(
-            refresh.index("interaction.response.defer"),
+            refresh.index("defer_interaction(interaction)"),
             refresh.index("asyncio.to_thread(self.build_payload)"),
         )
         picker = source.split("async def choose_character", 1)[1].split(
             "character_select.callback", 1
         )[0]
         self.assertLess(
-            picker.index("interaction.response.defer"),
-            picker.index("get_recommendations"),
+            picker.index("defer_interaction(interaction, thinking=True)"),
+            picker.index("asyncio.to_thread(get_recommendations, query)"),
         )
         self.assertIn("asyncio.to_thread(guide.build_payload)", picker)
+
+    def test_upgrade_center_uses_responsive_action_row_planning(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        progression = source.split("class MuseumProgressionView", 1)[1].split(
+            "class MuseumUpgradeConfirmView", 1
+        )[0]
+        self.assertIn('("museum", "excavation", "refresh", "close")', progression)
+        for action in ("museum", "excavation", "refresh", "close"):
+            self.assertIn(f'row=action_rows["{action}"]', progression)
+
+    def test_achievement_navigation_uses_phone_and_pc_action_row_plans(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        achievements = source.split("class AchievementsView", 1)[1].split(
+            "class _TeamArmamentSearchModal", 1
+        )[0]
+        self.assertIn('plan_action_rows(', achievements)
+        self.assertIn('("previous", "next"), phone_mode=self.phone_mode', achievements)
+        self.assertIn('row=action_rows["previous"]', achievements)
+        self.assertIn('row=action_rows["next"]', achievements)
+
+    def test_sectioned_team_state_mutations_are_single_flight_guarded(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        team = source.split("class SectionedTeamView", 1)[1].split(
+            "class _SectionedCatalogSearchModal", 1
+        )[0]
+        modal = source.split("class _TeamSlotSectionModal", 1)[1].split(
+            "def build_upgrade_confirmation_embed", 1
+        )[0]
+        self.assertIn(
+            "@single_flight_view_callback",
+            modal.split("async def on_submit", 1)[0][-180:],
+            "Team slot modal must reject duplicate submissions",
+        )
+        for method in ("_toggle_auto_equip", "_clear_team"):
+            guarded_method = team.split(f"async def {method}", 1)[0]
+            self.assertIn(
+                "@single_flight_view_callback",
+                guarded_method[-180:],
+                f"SectionedTeamView.{method} must reject overlapping state mutations",
+            )
+
+    def test_interaction_acknowledgement_checks_are_centralized(self):
+        paths = (
+            "bot.py",
+            "museum/views.py",
+            "museum/activities.py",
+            "museum/cog.py",
+            "museum/phone_mode.py",
+            "museum/build_view.py",
+            "museum/timezone_view.py",
+            "museum/community.py",
+            "museum/community_reports.py",
+            "museum/extra_cog.py",
+        )
+        for relative_path in paths:
+            source = (ROOT / relative_path).read_text(encoding="utf-8")
+            self.assertNotIn(
+                "response.is_done()",
+                source,
+                f"{relative_path} should use the safe shared acknowledgement check",
+            )
+            self.assertNotIn(
+                ".response.defer(",
+                source,
+                f"{relative_path} should use the shared defer helper for raw interactions",
+            )
+
+    def test_pull_transactions_are_single_flight_guarded(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        pull_view = source.split("class PullBannerView", 1)[1].split(
+            "class _MuseumSearchModal", 1
+        )[0]
+        pull_handler = pull_view.split("async def _do_pull_count", 1)[0]
+        self.assertIn(
+            "@single_flight_view_callback",
+            pull_handler[-180:],
+            "Pull spends currency and grants items; duplicate callbacks must be rejected",
+        )
+
+    def test_index_and_unlock_use_full_width_phone_category_selectors(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        index = source.split("class MuseumIndexView", 1)[1].split(
+            "class AchievementsView", 1
+        )[0]
+        unlock = source.split("class UnlockedCollectionView", 1)[1].split(
+            "class RestorationProgressView", 1
+        )[0]
+        self.assertIn("if self.phone_mode:", index)
+        self.assertIn('ui_text(self.language, "Choose Index category...")', index)
+        self.assertIn("options=category_options", index)
+        self.assertIn("else:", index)
+        self.assertIn("for tab_key, label, emoji in self.CATEGORY_TABS", index)
+        self.assertIn("if self.phone_mode:", unlock)
+        self.assertIn('ui_text(self.language, "Choose collection type...")', unlock)
+        self.assertIn("options=type_options", unlock)
+        self.assertIn("for t_key, t_label, t_emoji in self.TYPE_FILTERS", unlock)
+
+    def test_economy_and_geode_mutations_are_single_flight_guarded(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        guarded = (
+            ("MuseumUpgradeConfirmView", "confirm_upgrade", "MuseumView"),
+            ("MuseumShopView", "_on_select", "GeodeView"),
+            ("MuseumShopView", "_on_buy", "MuseumView"),
+            ("MuseumShopView", "_toggle_item", "MuseumView"),
+            ("MuseumShopView", "_on_use", "MuseumView"),
+            ("GeodeView", "_on_stone_select", "GeodeSectionView"),
+            ("GeodeView", "_on_count_select", "GeodeSectionView"),
+            ("GeodeView", "_on_buy", "GeodeSectionView"),
+            ("GeodeView", "_on_crack", "GeodeSectionView"),
+            ("GeodeSectionView", "_select_stone", "_TeamSlotSectionModal"),
+            ("GeodeSectionView", "_buy", "_TeamSlotSectionModal"),
+            ("GeodeSectionView", "_crack", "_TeamSlotSectionModal"),
+        )
+        for class_name, method_name, next_class in guarded:
+            region = source.split(f"class {class_name}", 1)[1].split(
+                f"class {next_class}", 1
+            )[0]
+            method = region.split(f"async def {method_name}", 1)[0]
+            self.assertIn(
+                "@single_flight_view_callback",
+                method[-250:],
+                f"{class_name}.{method_name} must reject overlapping clicks",
+            )
 
     def test_build_synergy_renderer_has_every_referenced_ui_color(self):
         ui = (ROOT / "museum" / "stitch_ui.py").read_text(encoding="utf-8")
@@ -284,7 +480,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("if not character.strip()", command)
         self.assertLess(
             command.index("if not character.strip()"),
-            command.index("ctx.interaction.response.defer"),
+            command.index("defer_interaction(ctx.interaction, thinking=True)"),
         )
 
         # Source-linked Build Data lookups remain restricted to their own
@@ -468,10 +664,13 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         catalog = source.split("class _SectionedCatalogView", 1)[1].split(
             "class MuseumShopView", 1
         )[0]
-        self.assertIn("await self.message.edit(view=self)", team)
-        self.assertIn("await self.message.edit(view=self)", catalog)
-        self.assertNotIn("await self.message.edit(view=self, attachments=", team)
-        self.assertNotIn("await self.message.edit(view=self, attachments=", catalog)
+        self.assertIn("await _disable_view_on_timeout(self)", team)
+        self.assertIn("await _disable_view_on_timeout(self)", catalog)
+        helper = source.split("async def _disable_view_on_timeout", 1)[1].split(
+            "class PullBannerView", 1
+        )[0]
+        self.assertIn("_localized_message_edit(message, _view_locale(view), view=view)", helper)
+        self.assertNotIn("attachments=", helper)
 
 
     def test_docker_build_context_excludes_live_player_saves(self):
@@ -502,6 +701,40 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )[0]
         self.assertIn('f"#{index} — <@{uid}> — {relics} relics — {coins:,} Coins"', command)
         self.assertNotIn('f"#{index} — {uid} —', command)
+
+
+    def test_museum_search_modal_timeout_does_not_edit_gallery_with_modal(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        modal = source.split("class _MuseumSearchModal", 1)[1].split(
+            "def build_upgrade_confirmation_embed", 1
+        )[0]
+        timeout = modal.split("async def on_timeout", 1)[1]
+        self.assertIn("must not attempt to edit a message with a Modal as its View", timeout)
+        self.assertNotIn("_localized_message_edit(", timeout)
+
+    def test_search_modal_timeouts_never_pass_a_modal_as_a_message_view(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        modal_names = (
+            "_MuseumSearchModal", "_InventorySearchModal",
+            "_IndexNameSearchModal", "_TeamCharacterSearchModal",
+            "_UnlockNameSearchModal",
+        )
+        for index, name in enumerate(modal_names):
+            start = source.index(f"class {name}")
+            later = [source.find(f"class {other}", start + 1) for other in modal_names[index + 1:]]
+            ends = [position for position in later if position >= 0]
+            block = source[start:min(ends)] if ends else source[start:]
+            self.assertNotIn("_localized_message_edit(message, _view_locale(self), view=self)", block)
+
+    def test_build_search_modal_reports_missing_or_expired_picker_message(self):
+        source = (ROOT / "museum" / "build_view.py").read_text(encoding="utf-8")
+        modal = source.split("class _BuildSearchModal", 1)[1].split(
+            "class BuildCharacterPickerView", 1
+        )[0]
+        self.assertIn('message = getattr(self.picker, "message", None)', modal)
+        self.assertIn("The character picker is no longer available.", modal)
+        self.assertIn("The character picker could not be refreshed.", modal)
+        self.assertIn("await interaction.followup.send(", modal)
 
 
 if __name__ == "__main__":

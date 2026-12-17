@@ -10,6 +10,7 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 
 import discord
+from museum.ui_policy import defer_interaction, single_flight_view_callback
 from discord.ext import commands, tasks
 
 from museum.community_nlu import detect_language
@@ -38,20 +39,33 @@ class AnswerFeedbackView(discord.ui.View):
         self.guild_id = int(guild_id)
         self.language = normalize_language(language)
         self.response_id = 0
+        # Feedback messages are public: serialize only duplicate votes from
+        # the same member, never block other members voting concurrently.
+        self._voting_users: set[str] = set()
         localize_view(self, self.language)
 
     async def _vote(self, interaction: discord.Interaction, value: str):
-        if not self.response_id:
-            return await interaction.response.send_message(ui_text(self.language, "This feedback control is no longer available."), ephemeral=True)
-        ok = await asyncio.to_thread(self.store.vote, self.guild_id, self.response_id, value)
-        if not ok:
-            return await interaction.response.send_message(ui_text(self.language, "Feedback storage is unavailable or this answer has expired."), ephemeral=True)
-        labels = {
-            "helpful": "Thanks — marked helpful.",
-            "incorrect": "Thanks — flagged for Owner review.",
-            "incomplete": "Thanks — marked as incomplete for review.",
-        }
-        await interaction.response.send_message(ui_text(self.language, labels[value]), ephemeral=True)
+        user_key = str(interaction.user.id)
+        if user_key in self._voting_users:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Your feedback is already being saved. Please wait."),
+                ephemeral=True,
+            )
+        self._voting_users.add(user_key)
+        try:
+            if not self.response_id:
+                return await interaction.response.send_message(ui_text(self.language, "This feedback control is no longer available."), ephemeral=True)
+            ok = await asyncio.to_thread(self.store.vote, self.guild_id, self.response_id, value)
+            if not ok:
+                return await interaction.response.send_message(ui_text(self.language, "Feedback storage is unavailable or this answer has expired."), ephemeral=True)
+            labels = {
+                "helpful": "Thanks — marked helpful.",
+                "incorrect": "Thanks — flagged for Owner review.",
+                "incomplete": "Thanks — marked as incomplete for review.",
+            }
+            await interaction.response.send_message(ui_text(self.language, labels[value]), ephemeral=True)
+        finally:
+            self._voting_users.discard(user_key)
 
     @discord.ui.button(label="Helpful", emoji="👍", style=discord.ButtonStyle.success)
     async def helpful(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -328,7 +342,7 @@ class GameRoleSelect(discord.ui.Select):
         if interaction.guild is None:
             return await interaction.response.send_message(ui_text(self.language, "Use this menu inside the server."), ephemeral=True)
         language = _guild_ui_language(interaction.guild)
-        await interaction.response.defer(ephemeral=True, thinking=True)
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         owned_names = {role.name for role in interaction.user.roles}
         owned = {key for key, (label, _) in GAME_ROLES.items() if label in owned_names}
         to_add, to_remove = _role_changes(set(self.values), owned, self.action)
@@ -436,7 +450,7 @@ class NotificationRoleButton(discord.ui.Button):
                     ui_text(self.language, 'The Explorer player role is missing. Ask an administrator to restore it.'),
                     ephemeral=True,
                 )
-            await interaction.response.defer(ephemeral=True, thinking=True)
+            await defer_interaction(interaction, ephemeral=True, thinking=True)
             try:
                 if role in interaction.user.roles:
                     await interaction.user.remove_roles(
@@ -475,7 +489,7 @@ class NotificationRoleButton(discord.ui.Button):
                 ephemeral=True,
             )
 
-        await interaction.response.defer(ephemeral=True, thinking=True)
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         try:
             if role in interaction.user.roles:
                 await interaction.user.remove_roles(

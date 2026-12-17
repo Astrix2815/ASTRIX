@@ -33,8 +33,9 @@ class BotViewTimeoutCoverageTests(unittest.TestCase):
         )
         self.assertIsNotNone(match, f"Missing view {class_name}")
         self.assertRegex(match.group(1), r"async def on_timeout\(")
-        self.assertIn("child.disabled = True", match.group(1))
-        self.assertIn("await message.edit(view=self)", match.group(1))
+        self.assertIn("await _disable_bot_view_on_timeout(self)", match.group(1))
+        self.assertIn("disable_view(view)", source)
+        self.assertIn("await message.edit(view=view)", source)
 
 
 class ActivitiesSessionReliabilityTests(unittest.TestCase):
@@ -61,8 +62,16 @@ class ActivitiesSessionReliabilityTests(unittest.TestCase):
   def test_raid_acknowledges_before_persisting_and_edits_deferred_response(self):
     source = (ROOT / "museum" / "activities.py").read_text(encoding="utf-8")
     raid = source.split("class RaidBattleView", 1)[1].split("class MemoryReadyView", 1)[0]
-    self.assertIn("await interaction.response.defer(thinking=False)", raid)
+    self.assertIn("await defer_interaction(interaction, update_source=True)", raid)
     self.assertIn("await interaction.edit_original_response(", raid)
+
+
+class DailyQuestInteractionReliabilityTests(unittest.TestCase):
+  def test_claim_all_rejects_overlapping_callbacks(self):
+    source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+    claim = source.split("async def _claim_all(self, interaction):", 1)[0]
+    self.assertIn("@single_flight_view_callback", claim[-180:])
+    self.assertIn("single_flight_view_callback", source)
 
 
 class CharacterDescriptionKeyTests(unittest.TestCase):

@@ -8,6 +8,7 @@ import discord
 
 from museum.community_timezone import validate_timezone
 from museum.i18n import normalize_language, ui_text, localize_view, localize_modal
+from museum.ui_policy import disable_view, single_flight_view_callback
 
 
 # 24 commonly used IANA zones across the world's major regions.
@@ -131,6 +132,7 @@ class TimezoneSelectView(discord.ui.View):
         self.save_button.disabled = False
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
+    @single_flight_view_callback
     async def _save(self, interaction: discord.Interaction):
         if not self.selected_timezone:
             return await interaction.response.send_message(
@@ -138,23 +140,23 @@ class TimezoneSelectView(discord.ui.View):
             )
         await self.on_save(interaction, self.selected_timezone)
 
+    @single_flight_view_callback
     async def _clear(self, interaction: discord.Interaction):
         await self.on_save(interaction, None)
 
+    @single_flight_view_callback
     async def _open_search(self, interaction: discord.Interaction):
         await interaction.response.send_modal(
             TimezoneSearchModal(self.user_id, self.on_save, self.language)
         )
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
+        disable_view(self)
         if self.message:
             try:
                 await self.message.edit(view=self)
             except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                 pass
-
 
 class TimezoneSearchModal(discord.ui.Modal, title="Find a timezone"):
     """Allow any valid IANA timezone, beyond the 24 quick picks."""
@@ -176,6 +178,7 @@ class TimezoneSearchModal(discord.ui.Modal, title="Find a timezone"):
         self.on_save = on_save
         localize_modal(self, self.language)
 
+    @single_flight_view_callback
     async def on_submit(self, interaction: discord.Interaction):
         if str(interaction.user.id) != self.user_id:
             return await interaction.response.send_message(

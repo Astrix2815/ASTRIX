@@ -10202,6 +10202,19 @@ _ARCADE_COPY["ko"]["Exchange earned Astral Points for limited weekly supplies"] 
 for _locale, _phrases in _ARCADE_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+_SINGLE_FLIGHT_COPY = {
+    "vi": "Thao tác này đang được xử lý. Vui lòng chờ.",
+    "ja": "この操作は処理中です。しばらくお待ちください。",
+    "zh-CN": "此操作正在处理中，请稍候。",
+    "hi": "यह कार्रवाई अभी संसाधित हो रही है। कृपया प्रतीक्षा करें。",
+    "ko": "이 작업을 처리 중입니다. 잠시 기다려 주세요。",
+}
+for _locale, _message in _SINGLE_FLIGHT_COPY.items():
+    PHRASES.setdefault(_locale, {})[
+        "This action is already being processed. Please wait."
+    ] = _message
+
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
@@ -10303,6 +10316,22 @@ def ui_text(language: str | None, value: str) -> str:
         "Display Profile": {
             "vi": "Chế độ hiển thị", "ja": "表示モード",
             "zh-CN": "显示模式", "hi": "डिस्प्ले मोड", "ko": "디스플레이 모드",
+        },
+    })
+    section_copy.update({
+        "Choose Index category...": {
+            "vi": "Chọn danh mục Index...",
+            "ja": "Indexカテゴリを選択...",
+            "zh-CN": "选择 Index 分类...",
+            "hi": "Index श्रेणी चुनें...",
+            "ko": "Index 카테고리 선택...",
+        },
+        "Choose collection type...": {
+            "vi": "Chọn loại bộ sưu tập...",
+            "ja": "コレクションの種類を選択...",
+            "zh-CN": "选择收藏类型...",
+            "hi": "संग्रह प्रकार चुनें...",
+            "ko": "컬렉션 유형 선택...",
         },
     })
     translated_section = section_copy.get(value.strip(), {}).get(locale)
