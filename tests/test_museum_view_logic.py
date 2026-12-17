@@ -296,7 +296,7 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertEqual(phone_gallery_buttons["Search"].row, 2)
     phone_next = next(
         item for item in phone_gallery.children
-        if isinstance(item, discord.ui.Button) and str(item.emoji) == "▶️"
+        if isinstance(item, discord.ui.Button) and str(item.emoji).rstrip("\ufe0f") == "▶"
     )
     self.assertEqual(phone_next.row, 2)
     self.assertEqual(phone_gallery_buttons["Reset"].row, 3)
@@ -511,7 +511,7 @@ class PhoneCatalogActionLayoutTests(unittest.TestCase):
     buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
     self.assertEqual(
         [(item.label, str(item.emoji)) for item in buttons],
-        [(None, "◀️"), (None, "▶️"), ("Name", "🔎")],
+        [(None, "◀"), (None, "▶"), ("Name", "🔎")],
     )
     self.assertEqual({item.row for item in buttons}, {4})
     tier_select = next(item for item in view.children if isinstance(item, discord.ui.Select) and item.row == 2)
@@ -530,7 +530,7 @@ class PhoneCatalogActionLayoutTests(unittest.TestCase):
     buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
     self.assertEqual(
         [(item.label, str(item.emoji)) for item in buttons],
-        [(None, "◀️"), (None, "▶️"), ("Search", "🔎")],
+        [(None, "◀"), (None, "▶"), ("Search", "🔎")],
     )
     self.assertEqual({item.row for item in buttons}, {4})
     status_select = next(item for item in view.children if isinstance(item, discord.ui.Select) and item.row == 1)
@@ -569,7 +569,10 @@ class PhoneCatalogActionLayoutTests(unittest.TestCase):
         entries=[], unlocked_chars=[], unlocked_arms=[], fragments={},
     )
     for view in (index, unlock):
-      labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+      labels = {
+        item.label for item in view.children
+        if isinstance(item, discord.ui.Button) and item.label is not None
+    }
       self.assertTrue(any("Detail" in label for label in labels))
       self.assertIn("Clear Filters", labels)
       self.assertEqual(sum(isinstance(item, discord.ui.Button) and item.row == 4 for item in view.children), 5)
@@ -630,7 +633,7 @@ class PhoneInventoryMuseumActionTests(unittest.TestCase):
     buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
     self.assertEqual(
         [(item.label, str(item.emoji)) for item in buttons],
-        [("Search", "🔎"), (None, "◀️"), (None, "▶️")],
+        [("Search", "🔎"), (None, "◀"), (None, "▶")],
     )
     selector = next(item for item in view.children if isinstance(item, discord.ui.Select))
     self.assertIn("clear:search", {option.value for option in selector.options})
@@ -650,7 +653,7 @@ class PhoneInventoryMuseumActionTests(unittest.TestCase):
     self.assertIn(None, labels)
     self.assertEqual(
         sum(
-            isinstance(item, discord.ui.Button) and str(item.emoji) in {"◀️", "▶️"}
+            isinstance(item, discord.ui.Button) and str(item.emoji).rstrip("\ufe0f") in {"◀", "▶"}
             for item in view.children
         ),
         2,
@@ -666,7 +669,7 @@ class PhoneInventoryMuseumActionTests(unittest.TestCase):
     row_two = [item for item in view.children if isinstance(item, discord.ui.Button) and item.row == 2]
     self.assertEqual(
         {(item.label, str(item.emoji)) for item in row_two},
-        {("Search", "🔎"), (None, "◀️"), (None, "▶️")},
+        {("Search", "🔎"), (None, "◀"), (None, "▶")},
     )
     self.assertFalse(any(item.label == "1/1" for item in view.children if isinstance(item, discord.ui.Button)))
 
