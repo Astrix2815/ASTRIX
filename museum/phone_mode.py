@@ -10,6 +10,18 @@ import discord
 import textwrap
 from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
 from museum.config import DAILY_QUESTS, SHARD_CURRENCY
+from museum.ui_policy import disable_view, defer_interaction
+
+
+async def _disable_phone_view_on_timeout(view):
+    disable_view(view)
+    message = getattr(view, "message", None)
+    if message is not None:
+        try:
+            await message.edit(view=view)
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            pass
+
 
 
 def _coerce_mode(value) -> bool:
@@ -75,7 +87,7 @@ class PhonePagerSearchModal(discord.ui.Modal):
     async def on_submit(self, interaction: discord.Interaction) -> None:
         self.pager.apply_search(str(self.query.value or "").strip())
         self.pager._sync_buttons()
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         message = getattr(self.pager, "message", None)
         if message is not None:
             await message.edit(content=None, embed=self.pager.build_embed(), view=self.pager)
@@ -306,14 +318,14 @@ class PhoneTextPager(discord.ui.View):
     async def previous_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = max(0, self.page - 1)
         self._sync_buttons()
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="▶", style=discord.ButtonStyle.secondary, row=0)
     async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = min(self.total_pages - 1, self.page + 1)
         self._sync_buttons()
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="Search", style=discord.ButtonStyle.secondary, row=1)
@@ -321,22 +333,13 @@ class PhoneTextPager(discord.ui.View):
         await interaction.response.send_modal(PhonePagerSearchModal(self))
 
     async def on_timeout(self) -> None:
-        """Disable stale pager controls so expired phone pages are not misleading."""
-        for item in self.children:
-            if hasattr(item, "disabled"):
-                item.disabled = True
-        message = getattr(self, "message", None)
-        if message is not None:
-            try:
-                await message.edit(view=self)
-            except (discord.HTTPException, AttributeError):
-                pass
+        await _disable_phone_view_on_timeout(self)
 
     @discord.ui.button(label="Compact view", style=discord.ButtonStyle.primary, row=1)
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.show_details = not self.show_details
         self._sync_buttons()
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
 
@@ -493,27 +496,18 @@ class PhoneOverviewView(discord.ui.View):
         return True
 
     async def on_timeout(self) -> None:
-        """Disable expired overview controls while preserving the final snapshot."""
-        for item in self.children:
-            if hasattr(item, "disabled"):
-                item.disabled = True
-        message = getattr(self, "message", None)
-        if message is not None:
-            try:
-                await message.edit(view=self)
-            except (discord.HTTPException, AttributeError):
-                pass
+        await _disable_phone_view_on_timeout(self)
 
     @discord.ui.button(label="Show details", style=discord.ButtonStyle.secondary, row=0)
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.compact = not self.compact
         self._sync_buttons()
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="Open Visual Hub", style=discord.ButtonStyle.success, row=1)
     async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         from museum.views import MuseumHubView
         data = self.cog._load_saves()
         player = self.cog._get_player(self.requester_id, data)
@@ -529,7 +523,7 @@ class PhoneOverviewView(discord.ui.View):
 
     @discord.ui.button(label="Turn Phone Mode ON", style=discord.ButtonStyle.primary, row=0)
     async def toggle_mode(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         async with self.cog._user_lock(int(self.requester_id)):
             data = self.cog._load_saves()
             player = self.cog._get_player(self.requester_id, data)
