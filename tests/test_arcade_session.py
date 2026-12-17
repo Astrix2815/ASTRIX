@@ -85,7 +85,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
     def test_impossible_paradox_requires_the_complete_transitive_chain(self):
         encounter = generate_paradox_encounter("complete-proof", 0, "impossible")
         events = encounter.metadata["required_intermediate_events"]
-        self.assertGreaterEqual(len(events), 2)
+        self.assertGreaterEqual(len(events), 6)
         encounters = (
             encounter,
             *(generate_paradox_encounter("complete-proof", index, "impossible")
