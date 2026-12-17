@@ -300,12 +300,12 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             source,
         )
         source = re.sub(
-            r"Write a ([0-9]+)–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe\\.",
+            r"Write a ([0-9]+)–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe\.",
             lambda match: word_templates["fracture"].format(minimum=match.group(1)),
             source,
         )
         source = re.sub(
-            r"Then write a ([0-9]+)–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal\\.",
+            r"Then write a ([0-9]+)–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal\.",
             lambda match: word_templates["cipher"].format(minimum=match.group(1)),
             source,
         )
