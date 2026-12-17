@@ -280,6 +280,21 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertEqual(upgrade.row, 3)
     self.assertEqual(upgrade.style, __import__("discord").ButtonStyle.secondary)
     self.assertEqual(excavation.style, __import__("discord").ButtonStyle.secondary)
+    desktop_row_four = [item for item in gallery.children if item.row == 4]
+    self.assertEqual(len(desktop_row_four), 1)
+    self.assertTrue(hasattr(desktop_row_four[0], "options"))
+    self.assertEqual(
+        {option.value for option in desktop_row_four[0].options},
+        {"refresh"},
+    )
+    self.assertEqual(
+        len([item for item in gallery.children if item.row == 2]),
+        4,
+    )
+    self.assertEqual(
+        len([item for item in gallery.children if item.row == 3]),
+        3,
+    )
 
     phone_gallery = MuseumView(
         FakeCog(), 123, {**player, "phone_mode": True}, display_name="Tester"
