@@ -37,7 +37,7 @@ _CAUSAL_GRAPH_COPY = {
         "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "任务：找出唯一一个颠倒了已证实因果方向的命题。无需重建完整时间线：证据构成分支图，无关事件之间可能不存在固定顺序。第一行必须准确写出错误命题：E-XX 发生在 E-YY 之前。说明哪些已验证记录构成连续路径并证明相反方向，以及为什么该命题不可能成立。",
         "PROOF FORMAT (required):": "证明格式（必填）：",
         "1) First line: E-XX occurred before E-YY": "1）第一行：E-XX 发生在 E-YY 之前",
-        "2) Explanation: 80–140 words. Name every intermediate event on your proof path and explain how each adjacent link follows from the archive.": "2）解释：80–140词。写出证明路径上的所有中间事件，并说明每一条相邻关系如何由档案记录推出。",
+        "2) Explanation: 80–140 words. Name every intermediate event on your proof path and explain how each adjacent link follows from the archive.": "2）解释：240–420字。写出证明路径上的所有中间事件，并说明每一条相邻关系如何由档案记录推出。",
         "3) Final line: PATH: E-XX > E-XX > ... > E-XX": "3）最后一行：PATH: E-XX > E-XX > ... > E-XX",
         "The PATH starts at the event that is actually earlier and ends at the event that is actually later. Include only the continuous proof path; do not add unrelated events. Each ID must appear once. The explanation and PATH must agree.": "PATH 必须从实际较早的事件开始，到实际较晚的事件结束。只填写连续的证明路径，不要加入无关事件。每个编号只能出现一次。解释内容必须与 PATH 一致。",
         "No multiple-choice selection is required; submit a written proof.": "本题不需要选择选项，请按指定格式提交书面证明。"
@@ -102,7 +102,7 @@ _PROMPT_COPY = {
         "CIPHER WORKBENCH / LAYERED SIGNAL": "暗号解析室 / 多層信号",
         "ASTRAL RAID / TACTICAL INCIDENT": "アストラルレイド / 戦術インシデント",
         "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "すべての出来事の順序を復元し、唯一矛盾する関係を特定してください。1行目には正確に「E-XX は E-YY より前に発生」と記入してください。",
-        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum}～140語で説明してください。",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum_chars}～350文字で説明してください。",
         "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "別の行に、次の証明形式をそのまま記入してください：PATH: E-XX > E-XX > ... > E-XX。",
         "No multiple-choice answers are provided.": "選択肢はありません。",
         "Active links:": "稼働中のリンク：",
@@ -111,7 +111,7 @@ _PROMPT_COPY = {
         "Boundary rule: a load equal to the reactor limit is safe; only a load strictly greater than the limit is overloaded.": "境界ルール：負荷がリアクター上限と等しい場合は安全です。上限を厳密に超えた場合のみ過負荷です。",
         "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "すべての接続を調査し、唯一の過負荷リンクを隔離し、安全なリンクを接続して、ずれたクリスタルノードを調整してください。",
         "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "1行目には正確に「LINK X IS OVERLOADED」と記入してください。続けて、表示された負荷がリアクター上限を超える理由と、他のすべてのリンクが安全な理由を説明してください。クリスタル操作を確認して診断を検証できます。",
-        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "{minimum}～140語の証明を書いてください。別々の行に次の証明を追加してください：AUDIT: A=load; B=load; ...（すべてのリンクをアルファベット順に含め、loadを表示された数値に置き換える）；OVERLOAD: X。最初と最後の行のXは同じリンク文字にしてください。",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "{minimum_chars}～350文字の証明を書いてください。別々の行に次の証明を追加してください：AUDIT: A=load; B=load; ...（すべてのリンクをアルファベット順に含め、loadを表示された数値に置き換える）；OVERLOAD: X。最初と最後の行のXは同じリンク文字にしてください。",
         "Ciphertext:": "暗号文：",
         "Key length:": "鍵の長さ：",
         "letters.": "文字。",
@@ -119,7 +119,7 @@ _PROMPT_COPY = {
         "Second layer:": "第2層：",
         "Caesar shift by": "シーザーシフト：",
         "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "鍵ラボで鍵を特定し、まずヴィジュネル層を逆変換してからシーザーシフトを戻してください。復号した語句を正確に入力してください。",
-        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "1行目には復号したアーカイブの語句のみを正確に記入してください。続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を80～140語で説明してください。別の行に次を正確に記入してください：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（各...を実際の値に置き換え、末尾に句読点を付けないでください）。",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "1行目には復号したアーカイブの語句のみを正確に記入してください。続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を200～350文字で説明してください。別の行に次を正確に記入してください：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（各...を実際の値に置き換え、末尾に句読点を付けないでください）。",
         "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "予告された各行動に戦術を適用し、3ターンの対応計画を立ててください。連携し、スキルエネルギーを計画的に使ってください。各ターンはアクションボタンで操作します。自由記述の回答は不要です。",
         "Follow the required first-line, proof and certificate format in the prompt.": "問題文に示された1行目の回答、証明文、証明コードの形式に従ってください。",
     },
@@ -129,7 +129,7 @@ _PROMPT_COPY = {
         "CIPHER WORKBENCH / LAYERED SIGNAL": "密码工作台 / 多层信号",
         "ASTRAL RAID / TACTICAL INCIDENT": "星际突袭 / 战术事件",
         "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "重建全部事件的先后顺序，并找出唯一矛盾的关系。第一行必须准确填写：E-XX 发生在 E-YY 之前。",
-        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "然后用{minimum}–140词解释完整因果链，并写出每一个中间事件。",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "然后用{minimum_chars}–420字解释完整因果链，并写出每一个中间事件。",
         "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "另起一行，严格按以下格式填写证明链：PATH: E-XX > E-XX > ... > E-XX。",
         "No multiple-choice answers are provided.": "本题不提供选择题选项。",
         "Active links:": "活动链路：",
@@ -138,7 +138,7 @@ _PROMPT_COPY = {
         "Boundary rule: a load equal to the reactor limit is safe; only a load strictly greater than the limit is overloaded.": "边界规则：负载等于反应堆上限时仍然安全；只有严格超过上限才算过载。",
         "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "检查所有活动连接，隔离唯一过载链路，连接所有稳定链路，并校准偏移的晶体节点。",
         "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "第一行必须准确填写：LINK X IS OVERLOADED。然后解释显示的负载为何超过反应堆上限，以及其他所有链路为何安全。你可以检查晶体控制装置来验证判断。",
-        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "写出{minimum}–140词的证明。另起两行填写以下证明：AUDIT: A=load; B=load; ...（按字母顺序列出每条链路，并将load替换为界面显示的数值）；OVERLOAD: X。首行和末行中的X必须是同一个链路字母。",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "写出{minimum_chars}–420字的证明。另起两行填写以下证明：AUDIT: A=load; B=load; ...（按字母顺序列出每条链路，并将load替换为界面显示的数值）；OVERLOAD: X。首行和末行中的X必须是同一个链路字母。",
         "Ciphertext:": "密文：",
         "Key length:": "密钥长度：",
         "letters.": "个字母。",
@@ -217,19 +217,19 @@ _EXTRA_PROMPT_COPY = {
   "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"Trên một dòng riêng, ghi chính xác: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (thay từng chỗ trống bằng giá trị thực tế; không thêm dấu câu ở cuối).",
  },
  "ja": {
-  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum}～140語で説明してください。",
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum_chars}～350文字で説明してください。",
   "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"証明文は80～140語にしてください（証明コード行は語数に含みません）。PATH行には、表示された正確なイベントIDを使い、最も早い出来事から最も遅い出来事まで、すべてのイベントを因果順に一度ずつ記載してください。逆向きの矛盾した関係が成立しない理由を説明してください。",
-  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"過負荷リンクの正確な負荷値とリアクター上限を示し、他のすべてのリンクが安全な理由を{minimum}～140語で証明してください。",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"過負荷リンクの正確な負荷値とリアクター上限を示し、他のすべてのリンクが安全な理由を{minimum_chars}～350文字で証明してください。",
   "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"別々の行に次の証明を追加してください：AUDIT: A=load; B=load; ...（すべてのリンクをアルファベット順に記載し、loadを表示された数値に置き換える）；OVERLOAD: X。最初と最後の行のXは同じリンク文字にしてください。",
-  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"1行目には復号したアーカイブの語句のみを正確に記入してください。続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を{minimum}～140語で説明してください。",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"1行目には復号したアーカイブの語句のみを正確に記入してください。続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を{minimum_chars}～350文字で説明してください。",
   "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"別の行に次を正確に記入してください：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（各...を実際の値に置き換え、末尾に句読点を付けないでください）。",
  },
  "zh-CN": {
-  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"然后用{minimum}–140词解释完整因果链，并写出每一个中间事件。",
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"然后用{minimum_chars}–420字解释完整因果链，并写出每一个中间事件。",
   "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"证明正文必须为80–140词（证明代码行不计入词数）。PATH行必须使用上方显示的准确事件编号，按因果顺序从最早到最晚将每个事件恰好列出一次。解释为何反向的矛盾关系不可能成立。",
-  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"写出{minimum}–140词的证明，列明过载链路的准确负载和反应堆上限，并解释其他所有链路为何安全。",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"写出{minimum_chars}–420字的证明，列明过载链路的准确负载和反应堆上限，并解释其他所有链路为何安全。",
   "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"另起两行填写以下证明：AUDIT: A=load; B=load; ...（按字母顺序列出每条链路，并将load替换为界面显示的数值）；OVERLOAD: X。首行和末行中的X必须是同一个链路字母。",
-  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"第一行只能填写准确解出的档案短语。然后用{minimum}–140词证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"第一行只能填写准确解出的档案短语。然后用{minimum_chars}–420字证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。",
   "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"另起一行严格填写：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（将每个占位符替换为实际值，末尾不要添加标点）。",
  },
  "hi": {
@@ -258,14 +258,14 @@ _WORD_LIMIT_TEMPLATES = {
         "cipher": "Sau đó viết phần chứng minh dài {minimum}–140 từ, giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng.",
     },
     "ja": {
-        "paradox": "続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum}～140語で説明してください。",
-        "fracture": "過負荷リンクの正確な負荷値とリアクター上限を示し、他のすべてのリンクが安全な理由を{minimum}～140語で証明してください。",
-        "cipher": "続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を{minimum}～140語で説明してください。",
+        "paradox": "続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum_chars}～350文字で説明してください。",
+        "fracture": "過負荷リンクの正確な負荷値とリアクター上限を示し、他のすべてのリンクが安全な理由を{minimum_chars}～350文字で証明してください。",
+        "cipher": "続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を{minimum_chars}～350文字で説明してください。",
     },
     "zh-CN": {
-        "paradox": "然后用{minimum}–140词解释完整因果链，并写出每一个中间事件。",
-        "fracture": "写出{minimum}–140词的证明，列明过载链路的准确负载和反应堆上限，并解释其他所有链路为何安全。",
-        "cipher": "然后用{minimum}–140词证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。",
+        "paradox": "然后用{minimum_chars}–420字解释完整因果链，并写出每一个中间事件。",
+        "fracture": "写出{minimum_chars}–420字的证明，列明过载链路的准确负载和反应堆上限，并解释其他所有链路为何安全。",
+        "cipher": "然后用{minimum_chars}–420字证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。",
     },
     "hi": {
         "paradox": "इसके बाद हर मध्यवर्ती घटना का नाम लेते हुए पूरी शृंखला को {minimum}–140 शब्दों में समझाएँ।",
@@ -420,20 +420,31 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     if cipher_first_line:
         source = source.replace("First line must contain only the exact decoded archive phrase.", cipher_first_line)
     word_templates = _WORD_LIMIT_TEMPLATES.get(locale)
+    def format_word_template(name, match):
+        minimum = int(match.group(1))
+        if locale == "ja":
+            return word_templates[name].format(
+                minimum=minimum, minimum_chars=(minimum * 5 + 1) // 2
+            )
+        if locale == "zh-CN":
+            return word_templates[name].format(
+                minimum=minimum, minimum_chars=minimum * 3
+            )
+        return word_templates[name].format(minimum=minimum)
     if word_templates:
         source = re.sub(
             r"Then explain the full chain in ([0-9]+)–140 words, naming every intermediate event\.",
-            lambda match: word_templates["paradox"].format(minimum=match.group(1)),
+            lambda match: format_word_template("paradox", match),
             source,
         )
         source = re.sub(
             r"Write a ([0-9]+)–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe\.",
-            lambda match: word_templates["fracture"].format(minimum=match.group(1)),
+            lambda match: format_word_template("fracture", match),
             source,
         )
         source = re.sub(
             r"Then write a ([0-9]+)–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal\.",
-            lambda match: word_templates["cipher"].format(minimum=match.group(1)),
+            lambda match: format_word_template("cipher", match),
             source,
         )
     for original, translated in _RAID_PROTOCOL_COPY.get(locale, {}).items():
