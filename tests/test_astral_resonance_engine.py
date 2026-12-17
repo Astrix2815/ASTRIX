@@ -18,24 +18,24 @@ from museum.abilities import evaluate_slot_loadout
 
 
 class AstralResonanceEngineTests(unittest.TestCase):
-    def test_all_386_roster_entries_are_preserved_with_duplicate_names_scoped_by_game(self):
+    def test_all_388_roster_entries_are_preserved_with_duplicate_names_scoped_by_game(self):
         stats = get_directory_stats()
-        self.assertEqual(stats["total"], 386)
+        self.assertEqual(stats["total"], 388)
         self.assertEqual(
             stats["by_game"],
-            {"HSR": 94, "GI": 129, "WUWA": 61, "ZZZ": 66, "AE": 36},
+            {"HSR": 94, "GI": 131, "WUWA": 61, "ZZZ": 66, "AE": 36},
         )
-        self.assertEqual(len(CHARACTER_DIRECTORY), 386)
+        self.assertEqual(len(CHARACTER_DIRECTORY), 388)
         self.assertEqual(
             stats["verified_by_game"],
-            {"HSR": 94, "GI": 129, "WUWA": 61, "ZZZ": 63, "AE": 36},
+            {"HSR": 94, "GI": 131, "WUWA": 61, "ZZZ": 63, "AE": 36},
         )
 
     def test_current_curated_profiles_are_separate_from_external_build_directory(self):
         stats = get_directory_stats()
-        self.assertEqual(stats["curated"], 49)
+        self.assertEqual(stats["curated"], 51)
         self.assertGreaterEqual(stats["weapon_family_verified"], 383)
-        self.assertEqual(stats["signature_assigned"], 48)
+        self.assertEqual(stats["signature_assigned"], 50)
         self.assertGreaterEqual(stats["primary_fit_assigned"], 330)
         self.assertEqual(
             stats["weapon_family_pending"] + stats["weapon_family_verified"],
@@ -122,7 +122,7 @@ class AstralResonanceEngineTests(unittest.TestCase):
             self.assertTrue(all(item["score"] < 100 for item in ranked if not item["is_signature"]))
             self.assertEqual(ranked[0]["name"], profile["signature"])
             checked += 1
-        self.assertEqual(checked, 48)
+        self.assertEqual(checked, 50)
 
     def test_score_weights_are_explicit_and_sum_to_one(self):
         self.assertAlmostEqual(sum(SCORE_WEIGHTS.values()), 1.0)

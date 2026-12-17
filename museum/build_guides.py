@@ -6,6 +6,7 @@ pairings remain in museum.catalog.KNOWN_CHAR_DATA until individually reviewed.
 """
 from __future__ import annotations
 
+import os
 import re
 import unicodedata
 from urllib.parse import quote_plus
@@ -45,7 +46,7 @@ GAME_GUIDE_SOURCES = {
     "GI": {"name": "Genshin Impact", "source": "KeqingMains",
            "index_url": "https://www.prydwen.gg/genshin-impact/characters",
            "profile_base": "https://www.prydwen.gg/genshin-impact/characters/",
-           "updated": "2026-12-06",
+           "updated": "2026-12-17",
            "equipment": "Weapons and Artifact Sets"},
     "WUWA": {"name": "Wuthering Waves", "source": "WaveKit",
              "index_url": "https://www.prydwen.gg/wuthering-waves/characters",
@@ -68,7 +69,7 @@ GAME_GUIDE_SOURCES = {
 # placeholders from the Wuthering Waves and Genshin directories are excluded.
 _ROSTER_TEXT = {
 "HSR": """Acheron|Aglaea|Aha|Anaxa|Archer|Argenti|Arlan|Ashveil|Asta|Aventurine|Aventurine Waveflair|Bailu|Black Swan|Blade|Boothill|Bronya|Castorice|Cerydra|Cipher|Clara|Cyrene|Dan Heng|Dan Heng Imbibitor Lunae|Dan Heng Permansor Terrae|Dr Ratio|Evanescia|Feixiao|Firefly|Fu Xuan|Gallagher|Gepard|Gilgamesh|Guinaifen|Hanya|Herta|Himeko|Himeko Nova|Hook|Huohuo|Hyacine|Hysilens|Jade|Jiaoqiu|Jing Yuan|Jingliu|Kafka|Lingsha|Luka|Luocha|Lynx|March 7th|March 7th Evernight|March 7th The Hunt|Misha|Mortenax Blade|Moze|Mydei|Natasha|Pearl|Pela|Phainon|Qingque|Rappa|Rin Tohsaka|Robin|Robin Summeretto|Ruan Mei|Saber|Sampo|Seele|Serval|Silver Wolf|Silver Wolf Lv 999|Sparkle|Sparxie|Sunday|Sushang|The Dahlia|The Herta|Tingyun|Tingyun Fugue|Topaz and Numby|Trailblazer Destruction|Trailblazer Elation|Trailblazer Harmony|Trailblazer Preservation|Trailblazer Remembrance|Tribbie|Welt|Xueyi|Yanqing|Yao Guang|Yukong|Yunli""",
-"GI": """Aino|Albedo|Alhaitham|Aloy|Alyosha|Amber|Arataki Itto|Arlecchino|Baizhu|Barbara|Beidou|Bennett|Candace|Charlotte|Chasca|Chevreuse|Chiori|Chongyun|Citlali|Clorinde|Collei|Columbina|Cyno|Dahlia|Dehya|Diluc|Diona|Dori|Durin|Emilie|Escoffier|Eula|Faruzan|Fischl|Flins|Freminet|Furina|Gaming|Ganyu|Gorou|Hu Tao|Iansan|Ifa|Illuga|Ineffa|Jahoda|Jean|Kachina|Kaedehara Kazuha|Kaeya|Kamisato Ayaka|Kamisato Ayato|Kaveh|Keqing|Kinich|Kirara|Klee|Kujou Sara|Kuki Shinobu|Lan Yan|Lauma|Layla|Linnea|Lisa|Lohen|Lynette|Lyney|Mavuika|Mika|Mitya|Mona|Mualani|Nahida|Navia|Nefer|Neuvillette|Nicole|Nilou|Ningguang|Noelle|Odette|Ororon|Prune|Qiqi|Raiden Shogun|Razor|Rosaria|Sandrone|Sangonomiya Kokomi|Sayu|Sethos|Shenhe|Shikanoin Heizou|Sigewinne|Skirk|Sucrose|Tartaglia|Thoma|Tighnari|Traveler Anemo|Traveler Cryo|Traveler Dendro|Traveler Electro|Traveler Geo|Traveler Hydro|Traveler Pyro|Valeriy|Varesa|Varka|Venti|Vesna|Vodyanitsa|Wanderer|Wriothesley|Xiangling|Xianyun|Xiao|Xilonen|Xingqiu|Xinyan|Yae Miko|Yanfei|Yaoyao|Yelan|Yoimiya|Yumemizuki Mizuki|Yun Jin|Zhongli|Zibai""",
+"GI": """Aino|Albedo|Alhaitham|Aloy|Alyosha|Amber|Arataki Itto|Arlecchino|Baizhu|Barbara|Beidou|Bennett|Candace|Charlotte|Chasca|Chevreuse|Chiori|Chongyun|Citlali|Clorinde|Collei|Columbina|Cyno|Dahlia|Dehya|Diluc|Diona|Dori|Durin|Emilie|Escoffier|Eula|Faruzan|Fischl|Flins|Freminet|Furina|Gaming|Ganyu|Gorou|Hu Tao|Iansan|Ifa|Illuga|Ineffa|Jahoda|Jean|Kachina|Kaedehara Kazuha|Kaeya|Kamisato Ayaka|Kamisato Ayato|Kaveh|Keqing|Kinich|Kirara|Klee|Kujou Sara|Kuki Shinobu|Lan Yan|Lauma|Layla|Linnea|Lisa|Lohen|Lynette|Lyney|Mavuika|Mika|Mitya|Mona|Mualani|Nahida|Navia|Nefer|Neuvillette|Nicole|Nilou|Ningguang|Noelle|Odette|Ororon|Prune|Qiqi|Raiden Shogun|Razor|Rosaria|Sandrone|Sangonomiya Kokomi|Sayu|Sethos|Shenhe|Shikanoin Heizou|Sigewinne|Skirk|Sucrose|Tartaglia|Thoma|Tighnari|Traveler Anemo|Traveler Cryo|Traveler Dendro|Traveler Electro|Traveler Geo|Traveler Hydro|Traveler Pyro|Valeriy|Varesa|Varka|Venti|Vesna|Vodyanitsa|Wanderer|Wriothesley|Xiangling|Xianyun|Xiao|Xilonen|Xingqiu|Xinyan|Yae Miko|Yanfei|Yaoyao|Yelan|Yoimiya|Yumemizuki Mizuki|Yun Jin|Zhongli|Zibai|Anastasya|Danica""",
 "WUWA": """Aalto|Aemeath|Augusta|Baizhi|Brant|Buling|Calcharo|Camellya|Cantarella|Carlotta|Cartethyia|Changli|Chisa|Chixia|Ciaccona|Danjin|Denia|Encore|Galbrena|Hiyuki|Hsin|Iuno|Jianxin|Jingran|Jinhsi|Jiyan|Lily|Lingyang|Lucilla|Lucy|Lumi|Lupa|Luuk Herssen|Lynae|Mornye|Mortefi|Phoebe|Phrolova|Qingxiao|Qiuyuan|Rebecca|Roccia|Rover Aero|Rover Electro|Rover Havoc|Rover Spectro|Sanhua|Sigrika|Suisui|Suoming|Taoqi|The Shorekeeper|Verina|Xiangli Yao|Yangyang|Yangyang Xuanling|Yinlin|Youhu|Yuanwu|Zani|Zhezhi""",
 "ZZZ": """Alice|Anby|Anby Soldier 0|Anton|Aria|Astra Yao|Banyue|Ben|Billy|Billy Starlight|Burnice|Caesar|Cecilia|Cissia|Claret|Corin|Dialyn|Ellen|Evelyn|Grace|Harumasa|Hugie|Hugo|Jane Doe|Ju Fufu|Koleda|Lighter|Lucia|Lucy|Lycaon|Manato|Miyabi|Nangong Yu|Nekomata|Nicole|Norma|Orphie and Magus|Pan Yinhu|Phoenix|Piper|Promeia|Pulchra|Pyrois|Qingyi|Remielle|Rina|Roxy|Seed|Seth|Severian|Sigrid|Soldier 11|Soukaku|Sunbringer|Sunna|The Storyteller|Trigger|Velina|Vivian|Yanagi|Ye Shunguang|Yidhari|Yixuan|Yuzuha|Zhao|Zhu Yuan""",
 "AE": """Akekuri|Alesh|Antal|Arcane|Arclight|Ardelia|Argent Flow|Avywenna|Camille|Catcher|Chen Qianyu|Da Pan|Ember|Endministrator|Estella|Fluorite|Gilberta|Kay|Laevatain|Last Rite|Lifeng|Liino|Mi Fu|Mimino|Perlica|Pogranichnik|Purrchena|Rossi|Si|Snowshine|Tangtang|Typhoeus|Wulfgard|Xaihi|Yvonne|Zhuang Fangyi"""
@@ -102,6 +103,67 @@ def _key(value: str) -> str:
     value = unicodedata.normalize("NFKD", str(value or ""))
     value = "".join(ch for ch in value if not unicodedata.combining(ch))
     return re.sub(r"[^a-z0-9]", "", value.lower())
+
+
+def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[str, ...]]:
+    """Discover new character portraits from top-level game folders.
+
+    Upload <game-code>/<character-name>.png (or jpg/webp) and the name is
+    added to the Build Guide directory on the next bot start. Unverified
+    weapon families remain blocked from compatibility recommendations.
+    """
+    root = root or os.path.dirname(os.path.dirname(__file__))
+    extensions = {".png", ".jpg", ".jpeg", ".webp"}
+    aliases = {
+        "kazuha": "Kaedehara Kazuha",
+        "mblade": "Mortenax Blade",
+        "robinsummer": "Robin Summeretto",
+        "waveflair": "Aventurine Waveflair",
+        "sw999": "Silver Wolf Lv 999",
+        "danhengil": "Dan Heng Imbibitor Lunae",
+        "danhengpt": "Dan Heng Permansor Terrae",
+        "anemotraveler": "Traveler Anemo",
+        "cryotraveler": "Traveler Cryo",
+        "dendrotraveler": "Traveler Dendro",
+        "electrotraveler": "Traveler Electro",
+        "geotraveler": "Traveler Geo",
+        "hydrotraveler": "Traveler Hydro",
+        "pyrotraveler": "Traveler Pyro",
+    }
+    discovered: dict[str, tuple[str, ...]] = {}
+    for game, names in GUIDE_ROSTERS.items():
+        folder = os.path.join(root, game.lower())
+        try:
+            filenames = os.listdir(folder)
+        except OSError:
+            continue
+        known = {_key(name) for name in names}
+        additions = {}
+        for filename in filenames:
+            stem, extension = os.path.splitext(filename)
+            if extension.lower() not in extensions:
+                continue
+            key = _key(stem)
+            if not key or key in known:
+                continue
+            name = aliases.get(key)
+            if not name:
+                readable = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", stem)
+                readable = re.sub(r"[_-]+", " ", readable).strip()
+                name = " ".join(part.capitalize() for part in readable.split())
+            if name and _key(name) not in known:
+                additions[_key(name)] = name
+        if additions:
+            discovered[game] = tuple(sorted(additions.values(), key=str.casefold))
+    return discovered
+
+
+# The game folders are the roster manifest. New portrait files are indexed
+# at startup; unknown weapon families remain safely unverified.
+for _game, _new_names in discover_uploaded_roster_names().items():
+    GUIDE_ROSTERS[_game] = tuple(
+        sorted({*GUIDE_ROSTERS[_game], *_new_names}, key=str.casefold)
+    )
 
 
 def get_game_source(game: str) -> dict | None:
@@ -180,6 +242,8 @@ GAME_BUILD_SOURCES = {
         {"name": "Genshin Build", "domain": "genshin-build.com", "index_url": "https://genshin-build.com/"},
         {"name": "GenshinDB", "domain": "genshindb.com", "index_url": "https://genshindb.com/"},
         {"name": "Genshin.gg", "domain": "genshin.gg", "index_url": "https://genshin.gg/"},
+        {"name": "Mobalytics", "domain": "mobalytics.gg/genshin-impact", "index_url": "https://mobalytics.gg/genshin-impact/characters"},
+        {"name": "Icy Veins", "domain": "icy-veins.com/genshin-impact", "index_url": "https://www.icy-veins.com/genshin-impact/"},
     ],
     "WUWA": [
         {"name": "WaveKit", "domain": "wavekit.net", "index_url": "https://wavekit.net/characters/"},
@@ -202,6 +266,26 @@ GAME_BUILD_SOURCES = {
 }
 
 
+DIRECT_CHARACTER_GUIDES = {
+    ("GI", "anastasya"): {
+        "name": "Mobalytics",
+        "url": "https://mobalytics.gg/genshin-impact/characters/anastasya-build-guide",
+        "alternatives": (
+            ("Icy Veins", "https://www.icy-veins.com/genshin-impact/anastasya-guide-best-builds"),
+            ("GameWith", "https://gamewith.net/genshin-impact/article/show/25145"),
+        ),
+    },
+    ("GI", "danica"): {
+        "name": "Mobalytics",
+        "url": "https://mobalytics.gg/genshin-impact/characters/danica-build-guide",
+        "alternatives": (
+            ("Icy Veins", "https://www.icy-veins.com/genshin-impact/danica-guide-best-builds"),
+            ("GameWith", "https://gamewith.net/genshin-impact/article/show/76473"),
+        ),
+    },
+}
+
+
 def make_build_guide_lookup(name: str, game: str) -> dict | None:
     """Build one character's multi-site lookup card without inventing a build."""
     game = str(game or "").upper()
@@ -212,6 +296,7 @@ def make_build_guide_lookup(name: str, game: str) -> dict | None:
         return None
 
     search_phrase = quote_plus(f'"{clean_name}" {metadata["name"]} character build guide')
+    direct = DIRECT_CHARACTER_GUIDES.get((game, _key(clean_name)))
     source_links = []
     for source in sources:
         query = quote_plus(
@@ -225,16 +310,29 @@ def make_build_guide_lookup(name: str, game: str) -> dict | None:
             "kind": "site_search",
         })
 
+    if direct:
+        direct_links = [{
+            "name": direct["name"], "domain": "mobalytics.gg",
+            "url": direct["url"], "index_url": direct["url"],
+            "kind": "direct_guide",
+        }]
+        direct_links.extend({
+            "name": source_name, "domain": source_url.split("/")[2],
+            "url": source_url, "index_url": source_url,
+            "kind": "direct_guide",
+        } for source_name, source_url in direct["alternatives"])
+        source_links = direct_links + source_links
+
     return {
         "name": clean_name,
         "game": game,
         "game_name": metadata["name"],
-        "source": sources[0]["name"],
+        "source": direct["name"] if direct else sources[0]["name"],
         "equipment": metadata["equipment"],
         "guide_url": source_links[0]["url"],
         "index_url": metadata["index_url"],
         "sources": source_links,
-        "is_direct_guide": False,
+        "is_direct_guide": bool(direct),
         "search_url": f"https://www.google.com/search?q={search_phrase}",
     }
 

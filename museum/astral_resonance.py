@@ -503,6 +503,66 @@ ASTRAL_CHARACTER_PROFILES = {
     },
 }
 
+# Version 7.3 Genshin build profiles. These recommendations are sourced from
+# current character guides; ASTRIX weapon-fit scores remain separate from game DPS rankings.
+ASTRAL_CHARACTER_PROFILES.update({
+    "anastasya": {
+        "game": "GI", "weapon_class": "Bow",
+        "role": "Cryo Main DPS / Off-field Stellar Glimmer Support",
+        "focus": ("cryo", "stellar_conduct", "stellar_swirl", "team_amp", "off_field", "crit"),
+        "stat_priority": ("CRIT Rate / CRIT DMG", "ATK%", "Energy Recharge to rotation requirement", "Elemental Mastery"),
+        "signature": "Silverdawn",
+        "alternatives": ("Breezeborne Refrain", "Elegy for the End", "Polar Star", "The First Great Magic", "Skyward Harp", "Aqua Simulacra", "Thundering Pulse", "Jade Vista", "Favonius Warbow"),
+        "signature_note": "Silverdawn is her signature and strong for personal damage; Breezeborne Refrain and Elegy for the End can provide stronger team-wide support value in support teams.",
+        "bond": "Crown of the Pale Star",
+        "equipment_sets": (
+            "4pc Disenchantment in Deep Shadow — Stellar-Conduct personal damage",
+            "4pc Epochal Advent — Cryo / Stellar Glimmer damage alternative",
+            "4pc Heart of the Furnace — off-field Stellar Glimmer team support",
+            "4pc Tenacity of the Millelith — ATK support when no teammate already holds it",
+        ),
+        "main_stats": {"Sands": "ATK% (or ER% if needed)", "Goblet": "ATK%", "Circlet": "CRIT Rate / CRIT DMG"},
+        "substat_priority": ("CRIT Rate / CRIT DMG", "ATK%", "Energy Recharge to rotation requirement", "Elemental Mastery"),
+        "recommended_team": ("Anastasya", "Danica", "Yae Miko", "Odette"),
+        "alternative_teams": (
+            ("Mitya", "Anastasya", "Danica", "Odette"),
+            ("Sandrone", "Anastasya", "Danica", "Odette"),
+        ),
+        "situational_recommendations": (
+            "Hold Skill / Honor for on-field DPS; Tap Skill / Love for off-field support.",
+            "Use ATK% / ATK% / CRIT for the on-field baseline; adjust Energy Recharge to the team rotation.",
+        ),
+    },
+    "danica": {
+        "game": "GI", "weapon_class": "Claymore",
+        "role": "Electro Stellar-Conduct Support / Shielder",
+        "focus": ("electro", "stellar_conduct", "team_amp", "shield", "debuff", "off_field"),
+        "stat_priority": ("Energy Recharge to rotation requirement", "ATK%", "Flat ATK", "CRIT Rate if using Favonius"),
+        "signature": "Torrents of Spring",
+        "alternatives": ("Favonius Greatsword", "Ultimate Overlord's Mega Magic Sword", "Blazing Lionfang", "A Thousand Blazing Suns", "Blade of Atonement", "Wolf's Gravestone", "Skyward Pride"),
+        "signature_note": "Torrents of Spring is her signature claymore and eases the ATK requirement; Favonius Greatsword is a strong choice when the team needs Energy.",
+        "bond": "Winter Palace Royal Guard",
+        "equipment_sets": (
+            "4pc Tenacity of the Millelith — default off-field ATK and Shield Strength support",
+            "4pc Heart of the Furnace — use when no teammate already provides its non-stacking team bonus",
+            "4pc Noblesse Oblige — fallback team ATK buff",
+            "4pc Disenchantment in Deep Shadow — on-field Cleaner damage option, mainly with investment",
+        ),
+        "main_stats": {"Sands": "ATK% or ER%", "Goblet": "ATK%", "Circlet": "ATK% (support) / CRIT (on-field)"},
+        "substat_priority": ("Energy Recharge to rotation requirement", "ATK%", "Flat ATK", "CRIT Rate if using Favonius"),
+        "recommended_team": ("Anastasya", "Danica", "Yae Miko", "Odette"),
+        "alternative_teams": (
+            ("Sandrone", "Danica", "Yae Miko", "Odette"),
+            ("Wriothesley", "Danica", "Fischl", "Odette"),
+        ),
+        "situational_recommendations": (
+            "Royal Guard support is the default role: maintain Storm Anchor, shield the team, and refresh Burst ATK buff.",
+            "Use ATK% / ATK% / ATK% for support; switch Sands to ER% when Burst cannot be maintained.",
+            "Do not stack multiple copies of Heart of the Furnace's non-stacking team-wide bonus.",
+        ),
+    },
+})
+
 PROFILE_NAME_ALIASES = {
     "aha": "Aha",
     "miyabi": "Miyabi",
@@ -708,6 +768,7 @@ GI_WEAPON_CLASS_INDEX.update({
     "Jahoda": "Bow", "Nefer": "Catalyst", "Varesa": "Catalyst",
     "Venti": "Bow", "Wanderer": "Catalyst", "Xiangling": "Polearm",
     "Xiao": "Polearm", "Yumemizuki Mizuki": "Catalyst",
+    "Anastasya": "Bow", "Danica": "Claymore",
     "Traveler Anemo": "Sword", "Traveler Cryo": "Sword",
     "Traveler Dendro": "Sword", "Traveler Electro": "Sword",
     "Traveler Geo": "Sword", "Traveler Hydro": "Sword",
