@@ -3553,29 +3553,42 @@ class MuseumGame(commands.Cog):
         )
 
       if act == "max":
-          ups = 0
-          spent = 0
-          while (
-              player["coins"] >= player["museum_lv"] * 1000
-              and player["museum_lv"] < 100
-          ):
-            c = player["museum_lv"] * 1000
-            player["coins"] -= c
-            spent += c
-            player["museum_lv"] += 1
-            ups += 1
-          if ups == 0:
-            need = player["museum_lv"] * 1000
-            return await self._send_localized(ctx, 
-                f"❌ Not enough Coins to upgrade (Need **{need:,}**, Balance:"
-                f" **{player['coins']:,}**)."
+          level = int(player.get("museum_lv", 1) or 1)
+          balance = int(player.get("coins", 0) or 0)
+          target_level = level
+          remaining = balance
+          while target_level < 100:
+            next_cost = target_level * 1000
+            if remaining < next_cost:
+              break
+            remaining -= next_cost
+            target_level += 1
+          if target_level == level:
+            need = level * 1000
+            return await self._send_localized(
+                ctx, f"Not enough Coins to upgrade. Need **{need:,}**; "
+                f"balance: **{balance:,}**."
             )
-          self._auto_curate_displays(player)
-          await self._save_data(data)
-          return await self._send_localized(ctx, 
-              f"🏛️ Bulk-upgraded Museum **+{ups} Lv** to"
-              f" **Lv.{player['museum_lv']}** (Spent **{spent:,} Coins**)! Max"
-              f" slots: **{player['museum_lv'] + 2}**."
+          total_cost = balance - remaining
+          embed = discord.Embed(
+              title="Confirm Bulk Museum Upgrade",
+              description=(
+                  f"**Museum Level:** {level} → **{target_level}** "
+                  f"(+{target_level - level} levels)\\n"
+                  f"**Total cost:** {total_cost:,} Coins\\n"
+                  f"**Remaining balance:** {remaining:,} Coins\\n\\n"
+                  f"**Benefit:** Display capacity increases from **{level + 2}** "
+                  f"to **{target_level + 2}** Curios."
+              ),
+              color=discord.Color.blurple(),
+          )
+          confirm_view = MuseumUpgradeConfirmView(
+              self, ctx.author.id, player.get("language", "en"),
+              target_level=target_level,
+          )
+          return await self._send_localized(
+              ctx, embed=embed, view=confirm_view,
+              ephemeral=bool(ctx.interaction),
           )
 
         cost = player["museum_lv"] * 1000
