@@ -3358,8 +3358,11 @@ class AstralActivities(commands.Cog):
         except (discord.NotFound, discord.HTTPException, AttributeError):
             pass
 
-    async def _build_unique_arcade_session(self, uid, game_id, difficulty, language):
-        """Build and persist a player-scoped no-repeat question history atomically."""
+    async def _build_unique_arcade_session(
+        self, uid, game_id, difficulty, language, record_key,
+        phone_mode, reward_eligible,
+    ):
+        """Build and persist question history and start telemetry in one save."""
         import asyncio
         from museum.arcade_session import build_session, question_fingerprint
 
@@ -3381,6 +3384,10 @@ class AstralActivities(commands.Cog):
             # Keep the latest 100,000 unique question fingerprints per player.
             # Compact 64-bit digests keep this history much smaller than storing prompts.
             player["arcade_question_history_v1"] = list(dict.fromkeys([*history, *fingerprints]))[-100000:]
+            record_activity_event(
+                player, "started", record_key, difficulty=difficulty,
+                phone_mode=phone_mode, reward_eligible=reward_eligible,
+            )
             await game._save_data(data)
         return session
 
@@ -3415,9 +3422,7 @@ class AstralActivities(commands.Cog):
 
             session = await self._build_unique_arcade_session(
                 interaction.user.id, game_id, difficulty, language,
-            )
-            await self.record_activity_start(
-                interaction.user.id, key, difficulty, phone_mode, reward_eligible,
+                key, phone_mode, reward_eligible,
             )
             view = ArcadeSessionView(
                 self,
