@@ -220,6 +220,21 @@ runtime must never draw button, select, or modal controls into the banner image.
 | Astral Raid | Coordinate | Prepare a one-use bonus for the next strike |
 | Astral Raid | Confirm Turn | Resolve exactly one turn and advance the encounter |
 
+## Results and scoring contract
+
+- Performance Score is a non-economic run score: 1,000 base points per encounter,
+  minus 100 per wrong submission and tiered hint penalties.
+- Hint penalties: Observation −25, Reasoning −50, Guidance −100.
+- AP reward is calculated separately from completed encounters and reward
+  eligibility. Hints never reduce AP, and rewards are credited automatically.
+- The Results screen must show Performance Score, Hint Penalty, Accuracy,
+  Attempts, and AP Reward as separate values. Do not imply per-encounter AP,
+  time tracking, ranks, achievements, or item drops unless those systems are
+  actually implemented.
+- The live result view currently exposes only Practice Again and Back to Hub.
+  Do not add decorative or nonfunctional Review/My Records buttons to the
+  Results artboard.
+
 The renderer is the Discord-native adaptation of these artboards. Keep its
 PC canvas at 1200×770 and Phone canvas at 460×960, with readable text and
 state information beside or below the artwork.
