@@ -200,9 +200,15 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     rng = _stable_rng(seed, "cipher", index)
     tier = normalize_difficulty(difficulty)
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    phrase = rng.choice(_CIPHER_WORDS)
-    key = rng.choice(_CIPHER_KEYS)
-    shift = rng.randint(2, 9 + tier_rank)
+    minimum_letters = 10 + tier_rank
+    phrase_pool = [
+        item for item in _CIPHER_WORDS
+        if len(_letters_only(item)) >= minimum_letters
+    ]
+    key_pool = [item for item in _CIPHER_KEYS if len(item) >= 3 + tier_rank]
+    phrase = rng.choice(phrase_pool or list(_CIPHER_WORDS))
+    key = rng.choice(key_pool or list(_CIPHER_KEYS))
+    shift = rng.randint(2 + tier_rank, 9 + tier_rank)
     plaintext = phrase.upper()
     intermediate = _caesar_encrypt(plaintext, shift)
     ciphertext = _vigenere_encrypt(intermediate, key)
