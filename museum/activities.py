@@ -40,20 +40,16 @@ from museum.player_progression import (
     evaluate_player_roles, is_opt_in_membership_role, progression_sync_target_ids,
 )
 
-DAILY_CAP = 100
-REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
-DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 1.00, "initiate": 0.50, "adept": 0.75, "expert": 1.00, "master": 1.00, "nightmare": 1.00}
+DAILY_CAP = 400
+REWARDS = {"memory": 50, "cipher": 50, "expedition": 50, "raid": 50}
+DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 2.00, "initiate": 0.50, "adept": 0.75, "expert": 1.00, "master": 1.25, "nightmare": 1.50}
 
 
 def _difficulty_reward(key, difficulty):
     """Difficulty scales AP within each game's existing hard-tier ceiling."""
     cap = int(REWARDS[key])
     tier = str(difficulty or "adept").lower()
-    if tier in {"easy", "initiate"}:
-        return cap // 2
-    if tier in {"hard", "expert", "master", "nightmare", "impossible"}:
-        return cap
-    return (cap * 3 + 3) // 4
+    return max(0, int(cap * DIFFICULTY_MULTIPLIERS.get(tier, 0.75) + 0.5))
 
 
 def _difficulty_options(answer, options, difficulty, language="en"):
@@ -149,6 +145,7 @@ def _transaction_label(language, raw_item):
     resource_labels = {
         "coins": "Coins", "shards": "Astral Shards",
         "rough": "Rough Geode", "astral": "Astral Geode",
+        "mythic_fragments": "Mythic Fragments",
     }
     if raw in resource_labels:
         return ui_text(language, resource_labels[raw])
@@ -162,6 +159,10 @@ def _tr(language, template, **values):
 
 
 def _cosmetic_owned(player, item_id, item):
+    if item.get("seasonal"):
+        active_season = season_for_week(_week())
+        seasonal = player.get("astral_arcade_seasonal_cosmetics")
+        return isinstance(seasonal, dict) and item_id in (seasonal.get(active_season) or [])
     kind = item.get("kind")
     if kind == "item":
         return item_id in (player.get("owned_items") or [])
@@ -179,7 +180,8 @@ def _cosmetic_gallery_embeds(player, language):
     for item_id, item in COSMETIC_CATALOG.items():
         owned = _cosmetic_owned(player, item_id, item)
         equipped = (
-            player.get("astral_arcade_equipped_frame") == item_id if item.get("kind") == "frame"
+            player.get(f"astral_arcade_seasonal_equipped_{item.get('kind')}") == item_id if item.get("seasonal")
+            else player.get("astral_arcade_equipped_frame") == item_id if item.get("kind") == "frame"
             else player.get("astral_arcade_primary_badge") == item_id if item.get("kind") == "badge"
             else player.get("equipped_title") == item.get("value") if item.get("kind") == "title"
             else False
@@ -3509,7 +3511,7 @@ class AstralActivities(commands.Cog):
             uid, "completed", key, success=correct, score=0, reward=0,
         )
 
-    async def record_result(self, uid, key, score, correct, guild_id=None):
+    async def record_result(self, uid, key, score, correct, guild_id=None, season_points=None):
         import asyncio
         game = self._game()
         async with game._user_lock(uid):
@@ -3529,7 +3531,7 @@ class AstralActivities(commands.Cog):
             record["played"].append(key)
             record["points"] = int(record.get("points", 0)) + awarded
             record["wins"] = int(record.get("wins", 0)) + int(correct)
-            record_arcade_result(player, key, awarded, correct)
+            record_arcade_result(player, key, awarded, correct, season_points=season_points)
             week = player.get("astral_activity_week")
             if not isinstance(week, dict) or week.get("week") != _week():
                 week = {"week": _week(), "points": 0}
@@ -3929,10 +3931,11 @@ class AstralActivities(commands.Cog):
             "shard": "shards", "shards": "shards",
             "geode": "rough", "rough": "rough", "rough_geode": "rough",
             "astral": "astral", "astral_geode": "astral",
+            "mythic": "mythic_fragments", "mythic_fragment": "mythic_fragments", "mythic_fragments": "mythic_fragments",
         }
         resource_key = aliases.get(str(resource or "").strip().lower(), "")
-        if resource_key not in {"coins", "fragments", "shards", "rough", "astral"}:
-            return await ctx.send(ui_text(language, "Choose coins, fragments, shards, rough or astral."))
+        if resource_key not in {"coins", "fragments", "shards", "rough", "astral", "mythic_fragments"}:
+            return await ctx.send(ui_text(language, "Choose coins, fragments, shards, rough, astral or mythic."))
         amount = max(1, min(100, int(amount)))
         target_name = None
         required = 9999
@@ -3992,6 +3995,7 @@ class AstralActivities(commands.Cog):
             ui_text(language, {
                 "coins": "Coins", "shards": "Astral Shards",
                 "rough": "Rough Geode", "astral": "Astral Geode",
+                "mythic_fragments": "Mythic Fragments",
             }[resource_key])
         )
         completion = ui_text(language, " · Collection entry restored!") if result.get("completed") else ""
