@@ -48,7 +48,7 @@ from museum.ui_assets import render_panel_image
 from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
 from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 from museum.phone_mode import is_phone_mode, get_saved_phone_mode
-from museum.ui_policy import disable_view, defer_interaction
+from museum.ui_policy import disable_view, defer_interaction, single_flight_view_callback
 
 # Shared bounded render caches: keep Museum artwork warm across command invocations.
 @lru_cache(maxsize=16)
@@ -2069,6 +2069,7 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     await _disable_view_on_timeout(self)
 
   @discord.ui.button(label="Confirm Upgrade", emoji="⬆️", style=discord.ButtonStyle.success)
+  @single_flight_view_callback
   async def confirm_upgrade(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self.interaction_check(interaction):
       return
@@ -3421,6 +3422,7 @@ class GeodeView(discord.ui.View):
     self._rebuild_controls()
     await _localized_original_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
 
+  @single_flight_view_callback
   async def _on_buy(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
@@ -3445,6 +3447,7 @@ class GeodeView(discord.ui.View):
     await _localized_original_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
     await _localized_followup_send(interaction, _view_locale(self), ui_text(self.player.get('language'), message), ephemeral=True)
 
+  @single_flight_view_callback
   async def _on_crack(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
@@ -3620,6 +3623,7 @@ class GeodeSectionView(discord.ui.LayoutView):
     self._render()
     await interaction.edit_original_response(view=self)
 
+  @single_flight_view_callback
   async def _buy(self, interaction: discord.Interaction, stone_key: str):
     if not await self._check_owner(interaction):
       return
@@ -3645,6 +3649,7 @@ class GeodeSectionView(discord.ui.LayoutView):
     await interaction.edit_original_response(view=self)
     await _localized_followup_send(interaction, self.language, message, ephemeral=True)
 
+  @single_flight_view_callback
   async def _crack(self, interaction: discord.Interaction, count: int):
     if not await self._check_owner(interaction):
       return
@@ -4864,6 +4869,7 @@ class MuseumShopView(discord.ui.View):
         embed=self.build_embed(), view=self
     )
 
+  @single_flight_view_callback
   async def _on_buy(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
@@ -4882,6 +4888,7 @@ class MuseumShopView(discord.ui.View):
   async def _on_toggle(self, interaction: discord.Interaction):
     return await self._toggle_item(interaction, self.selected_id)
 
+  @single_flight_view_callback
   async def _toggle_item(self, interaction: discord.Interaction, item_id: str):
     if not await self._check_owner(interaction):
       return
@@ -4920,6 +4927,7 @@ class MuseumShopView(discord.ui.View):
       message += "\n" + "\n".join(auto_logs)
     await _localized_followup_send(interaction, _view_locale(self), message, ephemeral=True)
 
+  @single_flight_view_callback
   async def _on_use(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
