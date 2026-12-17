@@ -234,7 +234,7 @@ _ACTIVITY_EXTRA_COPY = {
     },
 }
 
-_ACTIVITY_EXTRA_COPY["Choose one of four games, then select Easy, Medium, Hard or Impossible"] = {
+_ACTIVITY_EXTRA_COPY["Choose one of four games, then select one of six difficulty levels"] = {
     "vi": "Chọn một trong bốn trò chơi, sau đó chọn Dễ, Trung bình, Khó hoặc Bất khả thi.",
     "ja": "4つのゲームから選び、簡単・普通・難しい・不可能の難易度を選択してください。",
     "zh-CN": "从四款游戏中选择一款，再选择简单、中等、困难或不可能难度。",
@@ -243,7 +243,7 @@ _ACTIVITY_EXTRA_COPY["Choose one of four games, then select Easy, Medium, Hard o
 }
 
 
-_ACTIVITY_EXTRA_COPY["Easy: 50% AP. Medium: 75% AP. Hard and Impossible: 100% AP. The daily maximum remains 100 AP."] = {
+_ACTIVITY_EXTRA_COPY["Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP."] = {
     "vi": "Dễ: 50% AP. Trung bình: 75% AP. Khó và Bất khả thi: 100% AP. Giới hạn tối đa mỗi ngày vẫn là 100 AP.",
     "ja": "簡単：APの50%。普通：75%。難しい・不可能：100%。1日の上限は引き続き100 APです。",
     "zh-CN": "简单：50% AP。中等：75% AP。困难和不可能：100% AP。每日上限仍为 100 AP。",
@@ -1600,7 +1600,11 @@ class ActivityDifficultyView(discord.ui.View):
         self.message = None
         self.transitioning = False
         options = []
-        for difficulty, label, emoji in (("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"), ("hard", "Hard", "🟠"), ("impossible", "Impossible", "🔴")):
+        for difficulty, label, emoji in (
+            ("initiate", "Initiate", "🟢"), ("adept", "Adept", "🔵"),
+            ("expert", "Expert", "🟣"), ("master", "Master", "🟠"),
+            ("nightmare", "Nightmare", "🔴"), ("impossible", "Impossible", "⚫"),
+        ):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
             options.append(discord.SelectOption(label=f"{_activity_text(language, label) if label == 'Impossible' else ui_text(language, label)} · {amount} AP"[:100],
                                                 value=difficulty, emoji=emoji))
@@ -1616,7 +1620,7 @@ class ActivityDifficultyView(discord.ui.View):
 
     async def _select_difficulty(self, interaction):
         selected = interaction.data.get("values", [None])[0]
-        if selected in {"easy", "medium", "hard", "impossible"}:
+        if selected in {"initiate", "adept", "expert", "master", "nightmare", "impossible"}:
             await self._choose(selected)(interaction)
 
     def _choose(self, difficulty):
