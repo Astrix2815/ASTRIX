@@ -922,7 +922,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         original_choice = random.choice
 
         def choose(options):
-            if tuple(options) == modes:
+            if "binary" in options and set(options).issubset(set(modes) | {"affine", "modular"}):
                 return "binary"
             return original_choice(options)
 
