@@ -875,7 +875,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertEqual(source.count("super().__init__(timeout=3600)"), 4)
         self.assertIn("super().__init__(timeout=1800)", source)
         self.assertEqual(source.count("super().__init__(timeout=900)"), 1)
-        self.assertEqual(source.count("timeout=900)"), 3)
+        self.assertEqual(source.count("timeout=900"), 3)
 
     def test_activities_acknowledge_before_slow_player_storage_lookups(self):
         from pathlib import Path
