@@ -217,6 +217,15 @@ _ACTIVITY_EXTRA_COPY = {
     },
 }
 
+_ACTIVITY_EXTRA_COPY["Choose one of four games, then select Easy, Medium, Hard or Impossible"] = {
+    "vi": "Chọn một trong bốn trò chơi, sau đó chọn Dễ, Trung bình, Khó hoặc Bất khả thi.",
+    "ja": "4つのゲームから選び、簡単・普通・難しい・不可能の難易度を選択してください。",
+    "zh-CN": "从四款游戏中选择一款，再选择简单、中等、困难或不可能难度。",
+    "hi": "चार गेम में से एक चुनें, फिर आसान, मध्यम, कठिन या असंभव कठिनाई चुनें।",
+    "ko": "4개 게임 중 하나를 선택한 뒤 쉬움, 보통, 어려움 또는 불가능 난이도를 선택하세요。",
+}
+
+
 def _activity_text(language, phrase):
     locale = normalize_language(language)
     return _ACTIVITY_EXTRA_COPY.get(phrase, {}).get(locale, phrase)
@@ -504,7 +513,11 @@ def _make_expedition_challenge(language, difficulty="medium"):
 
     elif mode == "resonance":
         target = random.randint(*{"easy": (2, 8), "medium": (24, 90), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (24, 90)))
-        if difficulty in {"hard", "impossible"}:
+        if difficulty == "impossible":
+            # Impossible keeps the same target scale but moves every decoy
+            # within three points, making the correct reading much harder to spot.
+            decoy_offsets = [-3, -2, -1, 1, 2, 3]
+        elif difficulty == "hard":
             decoy_offsets = list(range(-9, 10))
         elif difficulty == "medium":
             decoy_offsets = [*range(-22, -9), *range(10, 23)]
@@ -542,7 +555,10 @@ def _make_expedition_challenge(language, difficulty="medium"):
         prompt = _tr(
             language,
             "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
-            signal=" | ".join(random.sample(("A7-19", "C2-44", "M8-03", "R5-21"), {"easy": 1, "medium": 3, "hard": 4}.get(difficulty, 3))) + " | " + scan,
+            signal=" | ".join(random.sample(
+                ("A7-19", "C2-44", "M8-03", "R5-21"),
+                {"easy": 1, "medium": 2, "hard": 3, "impossible": 4}.get(difficulty, 2),
+            )) + " | " + scan,
             clue=clues[answer],
         )
         explanation = _tr(
@@ -560,12 +576,17 @@ def _make_expedition_challenge(language, difficulty="medium"):
                 choices = [symbol for symbol in symbols if not trace or symbol != trace[-1]]
                 trace.append(random.choice(choices))
             traces[sector] = trace
-        pair = random.choice(symbols)
-        correct_trace = [pair, pair]
-        while len(correct_trace) < trace_length:
-            choices = [symbol for symbol in symbols if symbol != correct_trace[-1]]
-            correct_trace.append(random.choice(choices))
-        traces[answer] = correct_trace
+        # Every decoy has no adjacent duplicates. Hide the single matching
+        # pair at a variable position so longer tiers require scanning the full
+        # trace instead of spotting the same opening pattern every time.
+        pair_index = random.randint(0, trace_length - 2)
+        pair_candidates = [
+            symbol for symbol in symbols
+            if (pair_index == 0 or traces[answer][pair_index - 1] != symbol)
+            and (pair_index + 2 >= trace_length or traces[answer][pair_index + 2] != symbol)
+        ]
+        pair = random.choice(pair_candidates or symbols)
+        traces[answer][pair_index:pair_index + 2] = [pair, pair]
         scan = " | ".join(
             f"{_tr(language, sector)}: {' '.join(traces[sector])}" for sector in sectors
         )
@@ -641,6 +662,36 @@ _RAID_COPY = {
         ),
     },
 }
+
+
+# Localized ranked Weakpoint instructions for the higher tactical tiers.
+_RAID_WEAKPOINT_RANK_COPY = {
+    "en": (
+        "The Rift Warden exposes multiple sectors. Integrity readings: {scan}. Strike the exposed sector with the lowest integrity.",
+        "The {sector} sector has the lowest integrity among exposed targets.",
+    ),
+    "vi": (
+        "Hộ Vệ Khe Nứt để lộ nhiều khu vực. Chỉ số giáp: {scan}. Hãy tấn công khu vực đang lộ điểm yếu có độ bền giáp thấp nhất.",
+        "Khu vực {sector} có độ bền giáp thấp nhất trong số các mục tiêu đang lộ điểm yếu.",
+    ),
+    "ja": (
+        "裂け目の守護者が複数の区域を露出させた。装甲耐久値：{scan}。露出した区域のうち、耐久値が最も低い場所を攻撃せよ。",
+        "{sector}区域は露出した標的の中で装甲耐久値が最も低い。",
+    ),
+    "zh-CN": (
+        "裂隙守卫暴露了多个区域。装甲完整度读数：{scan}。攻击暴露区域中装甲完整度最低的区域。",
+        "{sector}区域是暴露目标中装甲完整度最低的区域。",
+    ),
+    "hi": (
+        "रिफ्ट रक्षक ने कई क्षेत्र खोल दिए हैं। कवच अखंडता रीडिंग: {scan}। खुले क्षेत्रों में सबसे कम कवच अखंडता वाले क्षेत्र पर हमला करें।",
+        "{sector} क्षेत्र खुले लक्ष्यों में सबसे कम कवच अखंडता वाला क्षेत्र है।",
+    ),
+    "ko": (
+        "균열 수호자가 여러 구역을 노출했다. 장갑 내구도 판독값: {scan}. 노출된 구역 중 장갑 내구도가 가장 낮은 곳을 공격하라.",
+        "{sector} 구역은 노출된 표적 중 장갑 내구도가 가장 낮다.",
+    ),
+}
+
 _RAID_SECTORS = {
     "en": ("North", "East", "South", "West"),
     "vi": ("Bắc", "Đông", "Nam", "Tây"),
@@ -662,10 +713,35 @@ def _make_raid_challenge(language, difficulty="medium"):
 
     if mode == "weakpoint":
         status = {"en": ("Armored", "Guarded", "Exposed"), "vi": ("Có giáp", "Được bảo vệ", "Lộ điểm yếu"), "ja": ("装甲", "防御中", "露出"), "zh-CN": ("装甲", "防护中", "暴露"), "hi": ("बख़्तरबंद", "सुरक्षित", "खुला"), "ko": ("장갑", "방어 중", "노출")}[locale]
-        readings = {sector: random.choice(status[:2]) for sector in sectors}
-        readings[answer] = status[2]
-        scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
-        values = {"scan": scan, "sector": answer}
+        if difficulty == "easy":
+            readings = {sector: random.choice(status[:2]) for sector in sectors}
+            readings[answer] = status[2]
+            scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
+            values = {"scan": scan, "sector": answer}
+        else:
+            # More sectors are viable targets at each tier. Higher tiers use
+            # increasingly close integrity values, so players must compare the
+            # scanner data instead of simply spotting the word "Exposed".
+            exposed_count = {"medium": 2, "hard": 3, "impossible": 4}.get(difficulty, 2)
+            integrity_range = {
+                "medium": (35, 70), "hard": (10, 30), "impossible": (1, 12),
+            }.get(difficulty, (35, 70))
+            exposed = random.sample(list(sectors), exposed_count)
+            integrity_values = random.sample(
+                range(integrity_range[0], integrity_range[1] + 1), exposed_count,
+            )
+            integrity_by_sector = dict(zip(exposed, integrity_values))
+            answer = min(integrity_by_sector, key=integrity_by_sector.get)
+            readings = {
+                sector: (
+                    f"{status[2]} / {integrity_by_sector[sector]}%"
+                    if sector in integrity_by_sector else random.choice(status[:2])
+                )
+                for sector in sectors
+            }
+            scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
+            prompt_template, explanation_template = _RAID_WEAKPOINT_RANK_COPY[locale]
+            values = {"scan": scan, "sector": answer}
     elif mode == "shield":
         cycle = list(sectors)
         random.shuffle(cycle)
@@ -675,7 +751,14 @@ def _make_raid_challenge(language, difficulty="medium"):
         values = {"cycle": " → ".join(displayed_cycle), "phase": phase, "sector": answer}
     elif mode == "power":
         target = random.randint(*{"easy": (8, 20), "medium": (35, 90), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (35, 90)))
-        if difficulty in {"hard", "impossible"}:
+        if difficulty == "impossible":
+            offsets = [-2, -1, 1, 2]
+            decoys = random.sample(offsets, len(sectors) - 1)
+            readings = {
+                sector: max(1, target + offset)
+                for sector, offset in zip((sector for sector in sectors if sector != answer), decoys)
+            }
+        elif difficulty == "hard":
             offsets = [-3, -2, -1, 1, 2, 3]
             decoys = random.sample(offsets, len(sectors) - 1)
             readings = {
@@ -695,8 +778,8 @@ def _make_raid_challenge(language, difficulty="medium"):
         scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
         values = {"target": target, "scan": scan, "sector": answer}
     else:
-        marker_pool = ("✦", "◆", "☾", "◇", "⌘", "⬟")
-        markers = marker_pool[:{"easy": 4, "medium": 5, "hard": 6, "impossible": 6}.get(difficulty, 5)]
+        marker_pool = ("✦", "◆", "☾", "◇", "⌘", "⬟", "✧", "✪")
+        markers = marker_pool[:{"easy": 3, "medium": 4, "hard": 6, "impossible": 8}.get(difficulty, 4)]
         marker = random.choice(markers)
         readings = {sector: random.choice([item for item in markers if item != marker]) for sector in sectors}
         readings[answer] = marker
@@ -790,7 +873,7 @@ def _make_memory_challenge(language, difficulty="medium"):
 
     elif mode == "echo":  # Echo Recall: position, reverse or frequency
         length = random.randint(*echo_lengths)
-        symbol_count = 6 if difficulty == "medium" else 5
+        symbol_count = {"easy": 4, "medium": 6, "hard": 8, "impossible": 10}.get(difficulty, 6)
         sequence = [random.choice(symbols[:symbol_count]) for _ in range(length)]
         echo_type = random.choice(("position", "reverse", "count"))
         if echo_type == "position":
@@ -818,7 +901,7 @@ def _make_memory_challenge(language, difficulty="medium"):
 
     elif mode == "nback":  # Chrono Echo
         length = nback_lengths
-        symbol_count = 6 if difficulty == "medium" else 5
+        symbol_count = {"easy": 4, "medium": 6, "hard": 8, "impossible": 10}.get(difficulty, 6)
         sequence = [random.choice(symbols[:symbol_count]) for _ in range(length)]
         answer = sequence[-3]
         reveal = _tr(language, "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
@@ -2311,7 +2394,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Personal challenge · Only the player who opened this panel can use its controls."),
-            ui_text(language, "Choose one of four games, then select Easy, Medium or Hard.") + "\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer."),
+            _activity_text(language, "Choose one of four games, then select Easy, Medium, Hard or Impossible.") + "\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer."),
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
@@ -2397,7 +2480,7 @@ class AstralActivities(commands.Cog):
             "difficulty", "SELECT", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
             detail,
-            ui_text(language, "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP."),
+            ui_text(language, "Easy: 50% AP. Medium: 75% AP. Hard and Impossible: 100% AP. The daily maximum remains 100 AP."),
             [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
         )
         if visual is not None:
