@@ -120,11 +120,12 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         encounter_id=f"PAR-{index + 1:02d}",
         game="paradox",
         prompt=(
-            "TEMPORAL ORDER AUDIT\n"
+            "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION\n"
             f"{event_count} events · {len(verified_pairs)} verified links\n"
             f"{constraints}\n\n"
-            "Identify the single contradictory record:\n"
-            + "\n".join(f"{chr(65 + pos)}. {value}" for pos, value in enumerate(options))
+            "Reconstruct the event order. Identify the contradictory relation and "
+            "write it as EVENT-X occurred before EVENT-Y. Prove the direction using "
+            "the complete chain; no answer choices are provided."
         ),
         answer=answer,
         options=options,
@@ -140,6 +141,12 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "events": events,
             "verified_pairs": verified_pairs,
             "candidate_true_pairs": candidate_true_pairs,
+            "accepted_answers": [
+                f"{false_pair[0]} before {false_pair[1]}",
+                f"{false_pair[0]} precedes {false_pair[1]}",
+                f"{false_pair[0]} happened before {false_pair[1]}",
+                f"{false_pair[0]} came before {false_pair[1]}",
+            ],
             "tier_rank": rank,
         },
     )
@@ -167,6 +174,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rotate_index = next(pos for pos in range(link_count) if pos != answer_index)
     initial_angles = [120] * link_count
     initial_angles[rotate_index] = 90
+    overloaded_letter = chr(65 + answer_index)
     encounter = Encounter(
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
@@ -175,7 +183,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             f"Active links: {link_count} · Reactor limit: {limit} units per link.\n"
             "Inspect every active connection, isolate the only overloaded link, "
             "connect all stable links, and align the misdirected crystal node.\n"
-            + "\n".join(f"{chr(65 + pos)}. {value}" for pos, value in enumerate(options))
+            + "\n"
+            + "Write the overloaded link identifier and explain why its load violates the reactor limit. "
+            + "You may inspect the crystal controls to validate your diagnosis."
         ),
         answer=answer,
         options=options,
@@ -191,6 +201,13 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "capacity": limit,
             "loads": values,
             "overloaded_index": answer_index,
+            "accepted_answers": [
+                overloaded_letter,
+                f"LINK {overloaded_letter}",
+                f"LINK {overloaded_letter} IS OVERLOADED",
+                f"{overloaded_letter} IS OVERLOADED",
+                f"LINK {overloaded_letter} LOAD {overloaded}",
+            ],
             "rotate_index": rotate_index,
             "initial_angles": initial_angles,
             "target_angle": 120,
@@ -585,23 +602,38 @@ class ArcadeSession:
 
 def build_session(game: str, difficulty: str, seed: int | str,
                   legacy_generators: dict[str, Callable] | None = None,
-                  language: str = "en") -> ArcadeSession:
-    """Build and validate a complete session before publishing it to Discord."""
+                  language: str = "en",
+                  seen_fingerprints: Iterable[str] | None = None) -> ArcadeSession:
+    """Build a session while avoiding saved and within-session question repeats."""
     game = str(game or "").strip().lower()
     tier = normalize_difficulty(difficulty)
     count = encounter_count(tier)
+    seen = {str(value) for value in (seen_fingerprints or ())}
+    session_seen = set()
+    generators = {
+        "paradox": generate_paradox_encounter,
+        "fracture": generate_fracture_encounter,
+        "cipher": generate_cipher_encounter,
+        "raid": generate_raid_encounter,
+    }
+    generator = generators.get(game)
+    if generator is None:
+        raise ValueError(f"Unknown Arcade game: {game}")
     encounters = []
     for index in range(count):
-        if game == "paradox":
-            encounter = generate_paradox_encounter(seed, index, tier)
-        elif game == "fracture":
-            encounter = generate_fracture_encounter(seed, index, tier)
-        elif game == "cipher":
-            encounter = generate_cipher_encounter(seed, index, tier)
-        elif game == "raid":
-            encounter = generate_raid_encounter(seed, index, tier)
-        else:
-            raise ValueError(f"Unknown Arcade game: {game}")
+        encounter = None
+        for attempt in range(256):
+            candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
+            candidate = generator(candidate_seed, index, tier)
+            fingerprint = question_fingerprint(candidate)
+            if fingerprint not in seen and fingerprint not in session_seen:
+                encounter = candidate
+                session_seen.add(fingerprint)
+                break
+        if encounter is None:
+            raise RuntimeError(
+                f"Question variants exhausted for {game}; refusing to repeat a saved question."
+            )
         encounters.append(encounter)
     return ArcadeSession(
         game=game, difficulty=tier, seed=str(seed),
