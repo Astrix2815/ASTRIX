@@ -39,7 +39,7 @@ from museum.phone_mode import (
     build_phone_overview_embed, build_phone_overview_content,
 )
 from museum.automation import build_best_armament_loadout
-from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
+from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments, player_local_date
 from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, CODE_DURATION_DAYS)
 from museum.resonance import (
     build_recommendation_embed,
@@ -1106,7 +1106,7 @@ class MuseumGame(commands.Cog):
     return SHARD_CURRENCY.get("key", "astral_shards")
 
   def _ensure_daily_quests(self, player: dict) -> dict:
-    today_str = datetime.now().date().isoformat()
+    today_str = player_local_date(player.get("timezone")).isoformat()
     dq = player.get("daily_quests")
     if not isinstance(dq, dict) or dq.get("date") != today_str:
       dq = {
@@ -4463,7 +4463,7 @@ class MuseumGame(commands.Cog):
   async def _daily_cmd_locked(self, ctx: commands.Context):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    today_date = datetime.now().date()
+    today_date = player_local_date(player.get("timezone"))
     today = today_date.isoformat()
     if player.get("last_daily") == today:
       return await self._send_localized(ctx, 
