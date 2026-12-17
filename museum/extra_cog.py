@@ -7,6 +7,7 @@ from museum.abilities import format_character_display_name
 from museum.views import SectionedTeamView
 from museum.phone_mode import PhoneTextPager
 from museum.config import is_allowed_gameplay_channel
+from museum.ui_policy import interaction_is_done
 
 CHARACTER_ALIASES: dict[str, str] = {
     "sw999": "Silver Wolf Lv.999",
@@ -46,7 +47,7 @@ class ExtraMuseumCommands(commands.Cog):
   async def interaction_check(self, interaction: discord.Interaction) -> bool:
     if is_allowed_gameplay_channel(interaction.channel):
       return True
-    if not interaction.response.is_done():
+    if not interaction_is_done(interaction):
       await interaction.response.send_message(
           "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
           ephemeral=True,
@@ -444,7 +445,7 @@ class ExtraMuseumCommands(commands.Cog):
     cog = self._get_museum()
     if not cog:
       return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     cog._sync_character_registry()
     async with cog._user_lock(ctx.author.id):
