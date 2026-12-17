@@ -3393,10 +3393,6 @@ class AstralActivities(commands.Cog):
                 game_id,
                 difficulty,
                 session_seed,
-                legacy_generators={
-                    "cipher": _make_cipher_challenge,
-                    "raid": _make_raid_challenge,
-                },
                 language=language,
             )
             await self.record_activity_start(
