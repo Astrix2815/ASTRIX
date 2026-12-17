@@ -3531,7 +3531,7 @@ class AstralActivities(commands.Cog):
         )
 
     @commands.hybrid_group(
-        name="arcade", aliases=["ar", "activities", "activity", "mini"],
+        name="arcade", aliases=["ar"],
         description="Open ASTRAL ARCADE and play multi-encounter challenges", invoke_without_command=True,
     )
     async def activities(self, ctx):
