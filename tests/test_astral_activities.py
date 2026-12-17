@@ -1185,7 +1185,9 @@ class ConstellationMemoryTests(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         self.assertIn('@commands.hybrid_group(', source)
-        self.assertIn('name="activities", aliases=["arcade", "activity", "mini"]', source)
+        self.assertIn('name="arcade", aliases=["ar"]', source)
+        self.assertNotIn('name="activities"', source)
+        self.assertNotIn('"activity", "mini"', source)
         self.assertIn("view.message = await ctx.send(embed=embed, view=view", source)
         self.assertNotIn("ctx.author.send(embed=embed, view=view", source)
         self.assertNotIn("private Astral Arcade panel in direct messages", source)

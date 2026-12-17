@@ -109,6 +109,11 @@ HELP_PHRASES = {
         "❌ The Help Center message is no longer available. Run a help again.": "❌ Tin nhắn Trung tâm trợ giúp không còn khả dụng. Hãy chạy lại lệnh help.",
         "❌ Could not run `{command_name}`. Please use `a {command_name}` in chat.": "❌ Không thể chạy `{command_name}`. Vui lòng dùng `a {command_name}` trong khung chat.",
         "**Usage**\n{usage}\n\nRun this command in chat after replacing the placeholders.": "**Cú pháp**\n{usage}\n\nHãy chạy lệnh này trong khung chat sau khi thay các phần giữ chỗ bằng thông tin thực tế.",
+        "Open the private Astral Arcade: choose a game, then Easy / Medium / Hard. Memory has eight recall mechanics, Cipher has four puzzle formats, Geode Expedition has four scanner encounters, and Astral Raid is a three-turn solo encounter. One scored attempt per game each day; unlimited zero-reward Practice Mode afterwards. Use /arcade for a private session.": "Mở ASTRAL ARCADE riêng tư: chọn trò chơi, sau đó chọn Easy / Medium / Hard. Memory có tám cơ chế ghi nhớ, Cipher có bốn dạng câu đố, Geode Expedition có bốn lượt quét và Astral Raid là trận đấu solo ba lượt. Mỗi trò chơi có một lượt tính điểm mỗi ngày; sau đó có thể luyện tập không giới hạn nhưng không nhận thưởng. Dùng /arcade để mở phiên riêng.",
+        "Usage: a arcade top — view the Astral Activities Hall of Explorers leaderboard.": "Cú pháp: a arcade top — xem bảng xếp hạng Nhà thám hiểm Astral.",
+        "Usage: a arcade weekly — view the weekly Astral Activities leaderboard.": "Cú pháp: a arcade weekly — xem bảng xếp hạng Astral Arcade hằng tuần.",
+        "Usage: a arcade exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.": "Cú pháp: a arcade exchange <coins|shards|rough> [amount] — đổi AP có thể sử dụng trong giới hạn tài nguyên hằng tuần.",
+
     },
     "ja": {
         "Help Center": "ヘルプセンター",
@@ -214,6 +219,11 @@ HELP_PHRASES = {
         "❌ The Help Center message is no longer available. Run a help again.": "❌ ヘルプセンターのメッセージは利用できなくなりました。helpを再実行してください。",
         "❌ Could not run `{command_name}`. Please use `a {command_name}` in chat.": "❌ `{command_name}` を実行できませんでした。チャットで `a {command_name}` を使用してください。",
         "**Usage**\n{usage}\n\nRun this command in chat after replacing the placeholders.": "**使用方法**\n{usage}\n\nプレースホルダーを実際の値に置き換えて、チャットでコマンドを実行してください。",
+        "Open the private Astral Arcade: choose a game, then Easy / Medium / Hard. Memory has eight recall mechanics, Cipher has four puzzle formats, Geode Expedition has four scanner encounters, and Astral Raid is a three-turn solo encounter. One scored attempt per game each day; unlimited zero-reward Practice Mode afterwards. Use /arcade for a private session.": "プライベートのASTRAL ARCADEを開きます。ゲームを選び、Easy / Medium / Hardを選択してください。Memoryには8種類の記憶メカニクス、Cipherには4種類のパズル形式、Geode Expeditionには4つのスキャナー遭遇、Astral Raidには3ターンのソロ戦があります。スコア対象の挑戦は各ゲーム1日1回で、その後は報酬なしの練習を何度でもプレイできます。プライベートセッションには /arcade を使用してください。",
+        "Usage: a arcade top — view the Astral Activities Hall of Explorers leaderboard.": "使用方法: a arcade top — Astral探検者ランキングを表示します。",
+        "Usage: a arcade weekly — view the weekly Astral Activities leaderboard.": "使用方法: a arcade weekly — 週間Astral Arcadeランキングを表示します。",
+        "Usage: a arcade exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.": "使用方法: a arcade exchange <coins|shards|rough> [amount] — 週間リソース上限内で使用可能なAPを交換します。",
+
     },
     "zh-CN": {
         "Help Center": "帮助中心",
@@ -319,6 +329,11 @@ HELP_PHRASES = {
         "❌ The Help Center message is no longer available. Run a help again.": "❌ 帮助中心消息已不可用。请重新运行 help。",
         "❌ Could not run `{command_name}`. Please use `a {command_name}` in chat.": "❌ 无法运行 `{command_name}`。请在聊天中使用 `a {command_name}`。",
         "**Usage**\n{usage}\n\nRun this command in chat after replacing the placeholders.": "**用法**\n{usage}\n\n请将占位内容替换为实际参数后，在聊天中运行此指令。",
+        "Open the private Astral Arcade: choose a game, then Easy / Medium / Hard. Memory has eight recall mechanics, Cipher has four puzzle formats, Geode Expedition has four scanner encounters, and Astral Raid is a three-turn solo encounter. One scored attempt per game each day; unlimited zero-reward Practice Mode afterwards. Use /arcade for a private session.": "打开私人 ASTRAL ARCADE：选择游戏，再选择 Easy / Medium / Hard。Memory 包含八种记忆机制，Cipher 有四种谜题类型，Geode Expedition 有四场扫描遭遇，Astral Raid 是三回合单人战斗。每款游戏每天只有一次计分挑战；之后可无限进行无奖励练习。使用 /arcade 开启私人场次。",
+        "Usage: a arcade top — view the Astral Activities Hall of Explorers leaderboard.": "用法：a arcade top — 查看 Astral 探险者排行榜。",
+        "Usage: a arcade weekly — view the weekly Astral Activities leaderboard.": "用法：a arcade weekly — 查看每周 Astral Arcade 排行榜。",
+        "Usage: a arcade exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.": "用法：a arcade exchange <coins|shards|rough> [amount] — 在每周资源上限内兑换可用 AP。",
+
     },
     "hi": {
         "Help Center": "सहायता केंद्र",
@@ -424,6 +439,11 @@ HELP_PHRASES = {
         "❌ The Help Center message is no longer available. Run a help again.": "❌ Help Center संदेश अब उपलब्ध नहीं है। help फिर से चलाएँ।",
         "❌ Could not run `{command_name}`. Please use `a {command_name}` in chat.": "❌ `{command_name}` नहीं चला। चैट में `a {command_name}` इस्तेमाल करें।",
         "**Usage**\n{usage}\n\nRun this command in chat after replacing the placeholders.": "**उपयोग**\n{usage}\n\nस्थानधारकों को वास्तविक मानों से बदलकर चैट में यह कमांड चलाएँ।",
+        "Open the private Astral Arcade: choose a game, then Easy / Medium / Hard. Memory has eight recall mechanics, Cipher has four puzzle formats, Geode Expedition has four scanner encounters, and Astral Raid is a three-turn solo encounter. One scored attempt per game each day; unlimited zero-reward Practice Mode afterwards. Use /arcade for a private session.": "निजी ASTRAL ARCADE खोलें: एक गेम चुनें, फिर Easy / Medium / Hard चुनें। Memory में याद रखने की आठ प्रणालियाँ, Cipher में पहेली के चार प्रारूप, Geode Expedition में चार स्कैन मुठभेड़ें और Astral Raid में तीन-टर्न का सोलो मुकाबला है। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है; उसके बाद बिना पुरस्कार वाला Practice Mode असीमित खेल सकते हैं। निजी सत्र के लिए /arcade उपयोग करें।",
+        "Usage: a arcade top — view the Astral Activities Hall of Explorers leaderboard.": "उपयोग: a arcade top — Astral Explorers लीडरबोर्ड देखें।",
+        "Usage: a arcade weekly — view the weekly Astral Activities leaderboard.": "उपयोग: a arcade weekly — साप्ताहिक Astral Arcade लीडरबोर्ड देखें।",
+        "Usage: a arcade exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.": "उपयोग: a arcade exchange <coins|shards|rough> [amount] — साप्ताहिक संसाधन सीमाओं के भीतर उपयोग योग्य AP बदलें।",
+
     },
     "ko": {
         "Help Center": "도움말 센터",
@@ -529,6 +549,11 @@ HELP_PHRASES = {
         "❌ The Help Center message is no longer available. Run a help again.": "❌ 도움말 센터 메시지를 더 이상 사용할 수 없습니다. help를 다시 실행하세요.",
         "❌ Could not run `{command_name}`. Please use `a {command_name}` in chat.": "❌ `{command_name}`을(를) 실행할 수 없습니다. 채팅에서 `a {command_name}`을(를) 사용하세요.",
         "**Usage**\n{usage}\n\nRun this command in chat after replacing the placeholders.": "**사용법**\n{usage}\n\n자리 표시자를 실제 값으로 바꾼 후 채팅에서 명령어를 실행하세요.",
+        "Open the private Astral Arcade: choose a game, then Easy / Medium / Hard. Memory has eight recall mechanics, Cipher has four puzzle formats, Geode Expedition has four scanner encounters, and Astral Raid is a three-turn solo encounter. One scored attempt per game each day; unlimited zero-reward Practice Mode afterwards. Use /arcade for a private session.": "비공개 ASTRAL ARCADE를 엽니다. 게임을 선택한 다음 Easy / Medium / Hard를 선택하세요. Memory에는 8가지 기억 방식, Cipher에는 4가지 퍼즐 형식, Geode Expedition에는 4개의 스캐너 조우, Astral Raid에는 3턴 솔로 전투가 있습니다. 각 게임은 하루 한 번 점수 기록 도전을 할 수 있으며, 이후에는 보상 없는 연습 모드를 무제한 플레이할 수 있습니다. 비공개 세션은 /arcade를 사용하세요.",
+        "Usage: a arcade top — view the Astral Activities Hall of Explorers leaderboard.": "사용법: a arcade top — Astral 탐험가 순위표를 확인합니다.",
+        "Usage: a arcade weekly — view the weekly Astral Activities leaderboard.": "사용법: a arcade weekly — 주간 Astral Arcade 순위표를 확인합니다.",
+        "Usage: a arcade exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.": "사용법: a arcade exchange <coins|shards|rough> [amount] — 주간 자원 한도 내에서 사용 가능한 AP를 교환합니다.",
+
     },
 }
 

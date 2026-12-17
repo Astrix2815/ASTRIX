@@ -135,5 +135,39 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("disabled=(self.page <= 0),\n        row=4,", unlock)
 
 
+    def test_arcade_primary_command_is_a_arcade_and_slash_arcade(self):
+        source = (ROOT / "museum" / "activities.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        arcade_groups = []
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            for decorator in node.decorator_list:
+                if not isinstance(decorator, ast.Call):
+                    continue
+                func = decorator.func
+                if isinstance(func, ast.Attribute) and func.attr == "hybrid_group":
+                    name = next((kw.value.value for kw in decorator.keywords
+                                 if kw.arg == "name" and isinstance(kw.value, ast.Constant)), None)
+                    aliases = next((kw.value for kw in decorator.keywords if kw.arg == "aliases"), None)
+                    if name == "arcade":
+                        arcade_groups.append((node.name, aliases))
+        self.assertEqual(len(arcade_groups), 1, "Exactly one /arcade hybrid group must be registered.")
+        function_name, aliases = arcade_groups[0]
+        self.assertEqual(function_name, "activities")
+        self.assertIsInstance(aliases, ast.List)
+        alias_values = {item.value for item in aliases.elts if isinstance(item, ast.Constant)}
+        self.assertIn("ar", alias_values, "The short prefix alias a ar must open the same Arcade hub.")
+        self.assertEqual(alias_values, {"ar"}, "Only a ar may remain as a prefix alias; legacy command aliases must be removed.")
+        self.assertIn("name=\"arcade\"", source)
+        self.assertIn("a arcade", source)
+        bot_help = (ROOT / "bot.py").read_text(encoding="utf-8")
+        self.assertIn("/arcade", bot_help)
+        self.assertIn("a arcade", bot_help)
+        self.assertNotIn("a activities", bot_help)
+        self.assertNotIn("a activity", bot_help)
+        self.assertNotIn("a mini", bot_help)
+
+
 if __name__ == "__main__":
     unittest.main()

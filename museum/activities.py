@@ -185,7 +185,7 @@ def _cosmetic_gallery_embeds(player, language):
             else False
         )
         status = ui_text(language, "EQUIPPED") if equipped else ui_text(language, "OWNED") if owned else f"{item['cost']} AP"
-        action = f"a activities cosmetic_equip {item_id}" if owned else f"a activities cosmetic_buy {item_id}"
+        action = f"a arcade cosmetic_equip {item_id}" if owned else f"a arcade cosmetic_buy {item_id}"
         embed = discord.Embed(
             title=f"{item.get('icon', '✨')} {ui_text(language, item['name'])}",
             description=f"**{ui_text(language, item.get('rarity', 'Rare'))}** · {ui_text(language, item.get('category', 'Cosmetics'))}\n**{status}**\n{action}",
@@ -1482,7 +1482,7 @@ class ActivitiesHub(discord.ui.View):
                         + ui_text(self.language, "Astral Shard — 80 AP (1/week)") + "\n"
                         + ui_text(self.language, "Rough Geode — 70 AP (1/week)") + "\n"
                         + ui_text(self.language, "Astral Geode — 180 AP (1/week)") + "\n\n"
-                        + ui_text(self.language, "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka")
+                        + ui_text(self.language, "Examples: a arcade exchange coins 5 · a arcade exchange fragments 1 Kafka")
                     ),
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
@@ -1516,7 +1516,7 @@ class ActivitiesHub(discord.ui.View):
                     description=(
                         f"**{season_id}** · {ui_text(self.language, 'AP earned this season')}: {points}\n\n"
                         + "\n".join(lines)
-                        + "\n\n" + ui_text(self.language, "Use a activities season claim to collect reached milestones.")
+                        + "\n\n" + ui_text(self.language, "Use a arcade season claim to collect reached milestones.")
                     ),
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
@@ -3531,7 +3531,7 @@ class AstralActivities(commands.Cog):
         )
 
     @commands.hybrid_group(
-        name="activities", aliases=["arcade", "activity", "mini"],
+        name="arcade", aliases=["ar"],
         description="Open ASTRAL ARCADE and play multi-encounter challenges", invoke_without_command=True,
     )
     async def activities(self, ctx):
@@ -3678,10 +3678,10 @@ class AstralActivities(commands.Cog):
         embed.add_field(
             name="Owner commands",
             value=(
-                "`a activities admin player @user` · "
-                "`a activities admin reset @user [game|all]` · "
-                "`a activities admin preview [game] [difficulty]` · "
-                "`a activities admin telemetry [game|all]`"
+                "`a arcade admin player @user` · "
+                "`a arcade admin reset @user [game|all]` · "
+                "`a arcade admin preview [game] [difficulty]` · "
+                "`a arcade admin telemetry [game|all]`"
             ),
             inline=False,
         )
@@ -3986,7 +3986,7 @@ class AstralActivities(commands.Cog):
         _, player = await self._load_player(ctx.author.id)
         embeds = _cosmetic_gallery_embeds(player, language)
         for embed in embeds:
-            embed.set_footer(text=ui_text(language, "Permanent cosmetics · use a activities cosmetic_equip <item> to equip owned items."))
+            embed.set_footer(text=ui_text(language, "Permanent cosmetics · use a arcade cosmetic_equip <item> to equip owned items."))
         await ctx.send(embeds=embeds[:10])
         if len(embeds) > 10:
             await ctx.send(embeds=embeds[10:])
@@ -4013,7 +4013,7 @@ class AstralActivities(commands.Cog):
                     language, "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
                     cost=result.get("cost"), balance=result.get("balance"),
                 ))
-            return await ctx.send(ui_text(language, "Unknown cosmetic item. Check a activities cosmetics."))
+            return await ctx.send(ui_text(language, "Unknown cosmetic item. Check a arcade cosmetics."))
         await ctx.send(_tr(
             language, "Purchased {item} for {cost} AP. Spendable AP: {balance}.",
             item=ui_text(language, result["name"]), cost=result["cost"], balance=result["balance"],
@@ -4035,7 +4035,7 @@ class AstralActivities(commands.Cog):
         if not result.get("ok"):
             if result.get("reason") == "not_owned":
                 return await ctx.send(ui_text(language, "You do not own that cosmetic yet."))
-            return await ctx.send(ui_text(language, "Unknown cosmetic item. Check a activities cosmetics."))
+            return await ctx.send(ui_text(language, "Unknown cosmetic item. Check a arcade cosmetics."))
         await ctx.send(_tr(
             language, "Equipped {item}. Open a profile to preview your cosmetic identity.",
             item=ui_text(language, result["name"]),
@@ -4092,7 +4092,7 @@ class AstralActivities(commands.Cog):
             lines.append(f"• **{milestone['points']} AP** — {ui_text(language, milestone['value'])} ({ui_text(language, milestone['kind'])}) · {status}")
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL ARCADE SEASON"),
-            description=_tr(language, "Season {season} · Earned {points} AP this season.\n\n{rewards}\n\nUse a activities season claim to collect reached milestones.", season=season_id, points=points, rewards="\n".join(lines)),
+            description=_tr(language, "Season {season} · Earned {points} AP this season.\n\n{rewards}\n\nUse a arcade season claim to collect reached milestones.", season=season_id, points=points, rewards="\n".join(lines)),
             color=discord.Color.from_rgb(35, 29, 69),
         )
         await ctx.send(embed=embed)
