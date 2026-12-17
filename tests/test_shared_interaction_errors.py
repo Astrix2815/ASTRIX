@@ -1,4 +1,6 @@
 import unittest
+
+import discord
 from types import SimpleNamespace
 
 from museum.i18n import ui_text
@@ -41,6 +43,36 @@ class SharedInteractionErrorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(followup.messages), 1)
         self.assertEqual(followup.messages[0][0], expected)
         self.assertTrue(followup.messages[0][1]["ephemeral"])
+
+
+    async def test_view_timeout_disables_controls_and_edits_original_message(self):
+        view = AstrixView(timeout=30)
+        button = discord.ui.Button(label="Continue")
+        view.add_item(button)
+
+        class Message:
+            def __init__(self):
+                self.edited_view = None
+
+            async def edit(self, *, view):
+                self.edited_view = view
+
+        message = Message()
+        view.message = message
+
+        await view.on_timeout()
+
+        self.assertTrue(button.disabled)
+        self.assertIs(message.edited_view, view)
+
+    async def test_view_timeout_without_message_still_disables_controls(self):
+        view = AstrixView(timeout=30)
+        button = discord.ui.Button(label="Continue")
+        view.add_item(button)
+
+        await view.on_timeout()
+
+        self.assertTrue(button.disabled)
 
     async def test_modal_error_before_ack_uses_private_initial_response(self):
         modal = AstrixModal(title="Test")
