@@ -405,8 +405,14 @@ def _arcade_art_path(game_key: str, phone_mode: bool = False, state: str = "") -
     relative = record.get(key) or record.get(suffix)
     if not relative:
         return None
-    path = os.path.join(_ARCADE_ROOT, relative)
-    return path if os.path.isfile(path) else None
+    # Resolve against the module root first, then the process working
+    # directory. The latter keeps source-file test loaders and packaged
+    # deployments working when the module is imported from an alternate path.
+    for root in (_ARCADE_ROOT, os.getcwd()):
+        path = os.path.join(root, relative)
+        if os.path.isfile(path):
+            return path
+    return None
 
 
 @lru_cache(maxsize=64)
