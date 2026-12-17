@@ -101,11 +101,25 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
         phrases = (
             "Choose an activity", "More options", "Choose your answer",
             "Choose your target", "Display Profile",
+            "Choose a tactical action first.",
+            "Choose one of four games, then select one of six difficulty tiers.",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             for phrase in phrases:
                 with self.subTest(locale=locale, phrase=phrase):
                     self.assertNotEqual(ui_text(locale, phrase), phrase)
+
+
+class ArcadeDifficultySelectorTests(unittest.TestCase):
+    def test_arcade_difficulty_selector_has_only_six_canonical_tiers(self):
+        view = activities.ActivityDifficultyView(
+            None, 42, "en", "cipher", reward_eligible=True, phone_mode=True,
+        )
+        selector = next(item for item in view.children if isinstance(item, discord.ui.Select))
+        self.assertEqual(
+            [option.value for option in selector.options],
+            ["initiate", "adept", "expert", "master", "nightmare", "impossible"],
+        )
 
 
 class AnswerModalLifecycleTests(unittest.IsolatedAsyncioTestCase):
