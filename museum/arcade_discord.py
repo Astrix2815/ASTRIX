@@ -208,7 +208,7 @@ class ArcadeSessionView(discord.ui.View):
         elif self.record_key == "raid":
             intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
             if not self.phone_mode:
-                if self.raid_turn == 0:
+                if self.raid_turn == 0 and self.session.difficulty != "impossible":
                     self._add_button("Scout", self._raid_scout, row=0)
                 if intent == "GUARD":
                     self._add_button("Target", self._raid_target, row=0)
