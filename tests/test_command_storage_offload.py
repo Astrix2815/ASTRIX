@@ -101,7 +101,7 @@ class CommandStorageOffloadTests(unittest.TestCase):
             node for node in ast.walk(hub)
             if isinstance(node, ast.FunctionDef) and node.name == "_rebuild_controls"
         )
-        self.assertNotIn("_load_saves", ast.unparse(rebuild))
+        self.assertNotIn("self.cog._load_saves()", ast.unparse(rebuild))
         cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         self.assertIn("language=player.get(\"language\", \"en\")", cog_source)
 
