@@ -19,19 +19,18 @@ class OwnerCommandFeedbackTests(unittest.TestCase):
             if isinstance(node, ast.AsyncFunctionDef) and node.name == "cog_check"
         )
         calls = [
-            ast.unparse(node)
-            for node in ast.walk(check)
+            node for node in ast.walk(check)
             if isinstance(node, ast.Call)
         ]
         owner_check = next(
-            index for index, call in enumerate(calls)
-            if call == "self.bot.is_owner(ctx.author)"
+            node for node in calls
+            if ast.unparse(node) == "self.bot.is_owner(ctx.author)"
         )
         category_check = next(
-            index for index, call in enumerate(calls)
-            if call == "is_allowed_gameplay_channel(ctx.channel)"
+            node for node in calls
+            if ast.unparse(node) == "is_allowed_gameplay_channel(ctx.channel)"
         )
-        self.assertLess(owner_check, category_check)
+        self.assertLess(owner_check.lineno, category_check.lineno)
         rendered = ast.unparse(check)
         self.assertIn("command_name.startswith('admin_')", rendered)
         self.assertIn("await self.bot.is_owner(ctx.author)", rendered)
