@@ -8,6 +8,7 @@ import discord
 
 from museum.build_i18n import build_text
 from museum.arcade_session import ArcadeSession, decrypt_cipher_signal, resolve_raid_turn
+from museum.arcade_i18n import normalize_localized_arcade_answer
 from museum.i18n import localize_view, ui_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 
@@ -34,7 +35,7 @@ class ArcadeAnswerModal(discord.ui.Modal):
             placeholder=build_text(view.language, "Follow the required first-line, proof and certificate format in the prompt.")[:100],
             required=True,
             min_length=1,
-            max_length=1000,
+            max_length=2000,
             style=discord.TextStyle.paragraph,
         )
         self.add_item(discord.ui.Label(
@@ -975,7 +976,8 @@ class ArcadeSessionView(discord.ui.View):
         self._resolving = True
         try:
             await defer_interaction(interaction, update_source=True)
-            result = self.session.submit(answer, require_explanation=modal_submit)
+            canonical_answer = normalize_localized_arcade_answer(self.language, answer)
+            result = self.session.submit(canonical_answer, require_explanation=modal_submit)
             if not result.get("accepted"):
                 return
             if result.get("finished"):
