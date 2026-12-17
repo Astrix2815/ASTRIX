@@ -529,6 +529,7 @@ class ReportLaunchView(discord.ui.View):
         localize_view(self,self.language)
 
     @discord.ui.button(label="Submit a private report",style=discord.ButtonStyle.primary,emoji="📝")
+    @single_flight_view_callback
     async def submit_report(self,interaction:discord.Interaction,button:discord.ui.Button):
         if interaction.user.id!=self.requester_id:
             return await interaction.response.send_message(ui_text(self.language, "Run a report command yourself to open your own form."),ephemeral=True)
