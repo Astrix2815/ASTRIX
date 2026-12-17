@@ -44,6 +44,15 @@ def normalize_answer(value: object) -> str:
     return " ".join(text.split())
 
 
+def question_fingerprint(encounter: "Encounter") -> str:
+    """Compact stable identity for a generated question and its expected solution."""
+    material = "\\0".join((
+        encounter.game, encounter.mechanic, normalize_answer(encounter.prompt),
+        normalize_answer(encounter.answer),
+    )).encode("utf-8")
+    return hashlib.sha256(material).digest()[:8].hex()
+
+
 @dataclass(frozen=True)
 class Encounter:
     encounter_id: str
@@ -504,7 +513,9 @@ class ArcadeSession:
             return {"accepted": False, "reason": "session_finished", "finished": True}
         self.action_count += 1
         self.attempts += 1
-        correct = normalize_answer(answer) == normalize_answer(self.current.answer)
+        accepted = [self.current.answer, *self.current.metadata.get("accepted_answers", ())]
+        candidate = normalize_answer(answer)
+        correct = any(candidate == normalize_answer(item) for item in accepted)
         if not correct:
             self.wrong_answers += 1
             return {
