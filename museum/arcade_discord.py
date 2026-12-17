@@ -7,7 +7,7 @@ import secrets
 import discord
 
 from museum.build_i18n import build_text
-from museum.arcade_session import ArcadeSession, decrypt_cipher_signal
+from museum.arcade_session import ArcadeSession, decrypt_cipher_signal, resolve_raid_turn
 from museum.i18n import localize_view, ui_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 
@@ -529,50 +529,35 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Choose a tactical action first."), ephemeral=True,
             )
         encounter = self.session.current
-        intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
         action = self.raid_action
-        if action == "attack" and not self.raid_targeted:
-            return await interaction.response.send_message(
-                ui_text(self.language, "Select Target before attacking."), ephemeral=True,
+        try:
+            state = resolve_raid_turn(
+                encounter,
+                {
+                    "boss_hp": self.raid_boss_hp,
+                    "player_hp": self.raid_player_hp,
+                    "energy": self.raid_energy,
+                    "turn": self.raid_turn,
+                    "coordinate_bonus": self.raid_coordinate_bonus,
+                    "log": self.raid_log,
+                },
+                action,
+                targeted=self.raid_targeted,
             )
-        if action == "skill" and self.raid_energy < 1:
+        except ValueError as exc:
             return await interaction.response.send_message(
-                ui_text(self.language, "Not enough skill energy."), ephemeral=True,
+                ui_text(self.language, str(exc)), ephemeral=True,
             )
-        self.session.action_count += 1
-        if intent == "CHARGE":
-            if action == "defend":
-                self.raid_log.append("Guard absorbed the Warden's charge.")
-            else:
-                self.raid_player_hp -= 25
-                self.raid_log.append("Charge landed. Party integrity -25.")
-        elif intent == "CHANNEL":
-            if action == "interrupt":
-                self.raid_boss_hp -= 28 + (8 if self.raid_coordinate_bonus else 0)
-                self.raid_log.append("Channel interrupted. Warden integrity reduced.")
-            elif action == "skill":
-                self.raid_energy -= 1
-                self.raid_boss_hp -= 38 + (8 if self.raid_coordinate_bonus else 0)
-                self.raid_log.append("Skill ruptured the channel. Warden integrity reduced.")
-            else:
-                self.raid_player_hp -= 30
-                self.raid_log.append("Channel resolved. Party integrity -30.")
-        else:
-            if action == "attack":
-                self.raid_boss_hp -= 34 + (8 if self.raid_coordinate_bonus else 0)
-                self.raid_log.append("Core exposed. Warden integrity reduced.")
-            elif action == "skill":
-                self.raid_energy -= 1
-                self.raid_boss_hp -= 18 + (8 if self.raid_coordinate_bonus else 0)
-                self.raid_log.append("Skill pierced the guard. Warden integrity reduced.")
-            else:
-                self.raid_log.append("Warden recovered. No damage dealt.")
-        self.raid_coordinate_bonus = action == "coordinate"
-        self.raid_turn += 1
+        self.raid_boss_hp = state["boss_hp"]
+        self.raid_player_hp = state["player_hp"]
+        self.raid_energy = state["energy"]
+        self.raid_turn = state["turn"]
+        self.raid_coordinate_bonus = state["coordinate_bonus"]
+        self.raid_log = state["log"]
         self.raid_action = None
         self.raid_targeted = False
-        won = self.raid_boss_hp <= 0 and self.raid_player_hp > 0
-        lost = self.raid_player_hp <= 0 or (self.raid_turn >= 3 and not won)
+        won = state["victory"]
+        lost = state["defeat"]
         if won or lost:
             await self.submit_answer(interaction, "TACTICAL VICTORY" if won else "TACTICAL FAILURE")
             return
