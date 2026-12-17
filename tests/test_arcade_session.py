@@ -21,6 +21,7 @@ from museum.arcade_session import (
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
+from museum.arcade_i18n import normalize_localized_arcade_answer
 
 
 class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
@@ -196,6 +197,33 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertIn(relation_text, translated)
                 self.assertNotIn("verified links", translated)
                 self.assertNotIn("precedes", translated)
+
+    def test_localized_paradox_and_fracture_first_lines_normalize_for_validation(self):
+        paradox = {
+            "vi": "E-69 xảy ra trước E-22",
+            "ja": "E-69 は E-22 より前に発生",
+            "zh-CN": "E-69 发生在 E-22 之前",
+            "hi": "E-69, E-22 से पहले घटित हुआ",
+            "ko": "E-69는 E-22보다 먼저 발생",
+        }
+        fracture = {
+            "vi": "LIÊN KẾT C BỊ QUÁ TẢI",
+            "ja": "リンクCが過負荷",
+            "zh-CN": "链路C过载",
+            "hi": "लिंक C ओवरलोड है",
+            "ko": "링크 C 과부하",
+        }
+        for locale in paradox:
+            with self.subTest(locale=locale, game="paradox"):
+                self.assertEqual(
+                    normalize_localized_arcade_answer(locale, paradox[locale] + "\nproof"),
+                    "E-69 occurred before E-22\nproof",
+                )
+            with self.subTest(locale=locale, game="fracture"):
+                self.assertEqual(
+                    normalize_localized_arcade_answer(locale, fracture[locale] + "\nproof"),
+                    "LINK C IS OVERLOADED\nproof",
+                )
 
     def test_impossible_prompts_explain_answer_proof_and_certificate_format(self):
         paradox = generate_paradox_encounter("answer-format", 0, "impossible")
