@@ -460,3 +460,55 @@ for const_locale, translated in {
     "ko": "시즌 한정 꾸미기 아이템에는 시즌 점수 {required}점이 필요합니다. 현재 점수는 {score}점입니다.",
 }.items():
     EXTRA_UI_PHRASES[const_locale]["This seasonal cosmetic requires {required} Season Score. Your current score is {score}."] = translated
+
+
+# Public achievement panel labels.
+_ARCADE_ACHIEVEMENT_LABELS = {
+    "vi": {
+        "✦ ASTRAL ARCADE · ACHIEVEMENTS": "✦ ASTRAL ARCADE · THÀNH TỰU",
+        "Achievements Unlocked": "Thành tựu đã mở khóa",
+        "No Arcade achievements unlocked yet. Complete games and climb the season ladder.": "Bạn chưa mở khóa thành tựu Arcade nào. Hãy hoàn thành trò chơi và leo hạng mùa giải.",
+        "Paradox": "Nghịch Lý", "Fracture": "Rạn Vỡ", "Cipher": "Mật Mã", "Raid": "Đột Kích",
+        "First Clear": "Lần đầu hoàn thành", "Veteran": "Kỳ cựu", "Master": "Bậc thầy", "Legend": "Huyền thoại",
+        "All Four Games": "Chinh phục cả bốn trò", "50 Total Wins": "50 chiến thắng", "100 Total Wins": "100 chiến thắng", "250 Total Wins": "250 chiến thắng",
+        "1,000 Lifetime AP": "1.000 AP trọn đời", "10,000 Lifetime AP": "10.000 AP trọn đời", "25,000 Lifetime AP": "25.000 AP trọn đời",
+    },
+    "ja": {
+        "✦ ASTRAL ARCADE · ACHIEVEMENTS": "✦ ASTRAL ARCADE · 実績",
+        "Achievements Unlocked": "解除済み実績",
+        "No Arcade achievements unlocked yet. Complete games and climb the season ladder.": "まだ実績はありません。ゲームをクリアしてシーズンランキングを上げましょう。",
+        "Paradox": "パラドックス", "Fracture": "フラクチャー", "Cipher": "暗号", "Raid": "レイド",
+        "First Clear": "初回クリア", "Veteran": "ベテラン", "Master": "マスター", "Legend": "レジェンド",
+        "All Four Games": "全4ゲーム制覇", "50 Total Wins": "通算50勝", "100 Total Wins": "通算100勝", "250 Total Wins": "通算250勝",
+        "1,000 Lifetime AP": "累計1,000 AP", "10,000 Lifetime AP": "累計10,000 AP", "25,000 Lifetime AP": "累計25,000 AP",
+    },
+    "zh-CN": {
+        "✦ ASTRAL ARCADE · ACHIEVEMENTS": "✦ ASTRAL ARCADE · 成就",
+        "Achievements Unlocked": "已解锁成就",
+        "No Arcade achievements unlocked yet. Complete games and climb the season ladder.": "尚未解锁街机成就。完成游戏并提升赛季排名吧。",
+        "Paradox": "悖论", "Fracture": "裂隙", "Cipher": "密码", "Raid": "突袭",
+        "First Clear": "首次通关", "Veteran": "老兵", "Master": "大师", "Legend": "传奇",
+        "All Four Games": "通关全部四款游戏", "50 Total Wins": "累计胜利50次", "100 Total Wins": "累计胜利100次", "250 Total Wins": "累计胜利250次",
+        "1,000 Lifetime AP": "累计1,000 AP", "10,000 Lifetime AP": "累计10,000 AP", "25,000 Lifetime AP": "累计25,000 AP",
+    },
+    "hi": {
+        "✦ ASTRAL ARCADE · ACHIEVEMENTS": "✦ ASTRAL ARCADE · उपलब्धियाँ",
+        "Achievements Unlocked": "अनलॉक उपलब्धियाँ",
+        "No Arcade achievements unlocked yet. Complete games and climb the season ladder.": "अभी कोई उपलब्धि अनलॉक नहीं हुई। गेम पूरे करें और सीज़न रैंकिंग में आगे बढ़ें।",
+        "Paradox": "विरोधाभास", "Fracture": "विखंडन", "Cipher": "कूट", "Raid": "छापा",
+        "First Clear": "पहली जीत", "Veteran": "अनुभवी", "Master": "मास्टर", "Legend": "लीजेंड",
+        "All Four Games": "चारों गेम पूरे", "50 Total Wins": "कुल 50 जीत", "100 Total Wins": "कुल 100 जीत", "250 Total Wins": "कुल 250 जीत",
+        "1,000 Lifetime AP": "कुल 1,000 AP", "10,000 Lifetime AP": "कुल 10,000 AP", "25,000 Lifetime AP": "कुल 25,000 AP",
+    },
+    "ko": {
+        "✦ ASTRAL ARCADE · ACHIEVEMENTS": "✦ ASTRAL ARCADE · 업적",
+        "Achievements Unlocked": "해금한 업적",
+        "No Arcade achievements unlocked yet. Complete games and climb the season ladder.": "아직 해금한 업적이 없습니다. 게임을 완료하고 시즌 순위를 올려보세요.",
+        "Paradox": "패러독스", "Fracture": "프랙처", "Cipher": "암호", "Raid": "레이드",
+        "First Clear": "첫 클리어", "Veteran": "베테랑", "Master": "마스터", "Legend": "레전드",
+        "All Four Games": "네 가지 게임 모두 완료", "50 Total Wins": "누적 50승", "100 Total Wins": "누적 100승", "250 Total Wins": "누적 250승",
+        "1,000 Lifetime AP": "누적 1,000 AP", "10,000 Lifetime AP": "누적 10,000 AP", "25,000 Lifetime AP": "누적 25,000 AP",
+    },
+}
+for const_locale, phrases in _ARCADE_ACHIEVEMENT_LABELS.items():
+    EXTRA_UI_PHRASES[const_locale].update(phrases)
