@@ -190,6 +190,8 @@ class ArcadeSessionView(discord.ui.View):
                         self._add_button("Compare", self._compare_facts, row=1)
                     if self.selected_option_index is not None and not self.phone_mode and self.paradox_compared:
                         self._add_button("Submit", self._submit_selected, row=1)
+                    self._add_button("Written Answer", self._open_answer_modal, row=2,
+                                     style=discord.ButtonStyle.primary)
                 else:
                     if not self.phone_mode:
                         self._add_button("Inspect Crystal", self._inspect_selected, row=1)
@@ -204,6 +206,8 @@ class ArcadeSessionView(discord.ui.View):
                         self._add_button("Simulate", self._simulate_fracture, row=2)
                         if self.fracture_simulation_passed:
                             self._add_button("Execute", self._execute_fracture, row=2, style=discord.ButtonStyle.success)
+                    self._add_button("Written Diagnosis", self._open_answer_modal, row=2,
+                                     style=discord.ButtonStyle.primary)
         elif self.record_key == "cipher":
             self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
             if not self.phone_mode:
