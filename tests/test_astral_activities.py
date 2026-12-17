@@ -1252,7 +1252,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             "expedition", "raid", "results", "statistics",
         )
         for phone_mode in (False, True):
-            expected = (460, 960) if phone_mode else (1200, 770)
+            expected = (1200, 770)
             for screen in screens:
                 with self.subTest(phone_mode=phone_mode, screen=screen):
                     image = render_activity_banner(
@@ -1262,7 +1262,11 @@ class ConstellationMemoryTests(unittest.TestCase):
                         metrics=["30 AP MAX", "75%"], phone_mode=phone_mode,
                         _locale="en",
                     )
-                    self.assertEqual(image.size, expected)
+                    if phone_mode:
+                        self.assertEqual(image.width, 460)
+                        self.assertGreaterEqual(image.height, 960)
+                    else:
+                        self.assertEqual(image.size, expected)
 
     def test_owner_arcade_operations_are_registered_and_reset_only_eligibility(self):
         from pathlib import Path

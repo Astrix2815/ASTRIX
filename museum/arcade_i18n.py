@@ -1,0 +1,414 @@
+"""Complete localization for generated ASTRAL ARCADE puzzle prompts.
+
+Generated identifiers, ciphertext, numeric readings and certificate keywords remain
+machine-stable; all explanatory prose and dynamic labels are localized.
+"""
+import re
+
+_PROMPT_COPY = {
+    "vi": {
+        "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION": "KIỂM TRA TRÌNH TỰ THỜI GIAN · ĐIỀU TRA BẰNG LẬP LUẬN",
+        "FRACTURE / ENERGY ROUTING": "FRACTURE / ĐIỀU PHỐI NĂNG LƯỢNG",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "BÀN GIẢI MÃ / TÍN HIỆU NHIỀU LỚP",
+        "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / SỰ CỐ CHIẾN THUẬT",
+        "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "Hãy tái dựng toàn bộ thứ tự sự kiện và tìm ra quan hệ mâu thuẫn duy nhất. Dòng đầu tiên phải ghi chính xác: E-XX xảy ra trước E-YY.",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "Sau đó giải thích toàn bộ chuỗi trong {minimum}–140 từ và nêu tên mọi sự kiện trung gian.",
+        "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "Trên một dòng riêng, chép đúng định dạng chứng nhận sau: PATH: E-XX > E-XX > ... > E-XX.",
+        "No multiple-choice answers are provided.": "Trò chơi không cung cấp đáp án trắc nghiệm.",
+        "Active links:": "Các liên kết đang hoạt động:",
+        "Reactor limit:": "Giới hạn lò phản ứng:",
+        "units per link.": "đơn vị cho mỗi liên kết.",
+        "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "Kiểm tra mọi kết nối, cô lập liên kết duy nhất bị quá tải, nối tất cả liên kết ổn định và căn chỉnh nút tinh thể bị lệch.",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "Dòng đầu tiên phải ghi chính xác: LINK X IS OVERLOADED. Sau đó giải thích vì sao tải hiển thị vượt giới hạn lò phản ứng và vì sao mọi liên kết còn lại đều an toàn. Bạn có thể kiểm tra bộ điều khiển tinh thể để xác nhận kết luận.",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "Viết phần chứng minh dài {minimum}–140 từ. Trên các dòng riêng, thêm đúng hai chứng nhận: AUDIT: A=tải; B=tải; ... (liệt kê mọi liên kết theo thứ tự chữ cái và thay tải bằng con số hiển thị); OVERLOAD: X. Chữ X ở dòng đầu và dòng cuối phải là cùng một mã liên kết.",
+        "Ciphertext:": "Bản mã:",
+        "Key length:": "Độ dài khóa:",
+        "letters.": "chữ cái.",
+        "Key clue:": "Manh mối khóa:",
+        "Second layer:": "Lớp mã hóa thứ hai:",
+        "Caesar shift by": "Dịch Caesar:",
+        "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "Tìm khóa trong Phòng Thí nghiệm Khóa, đảo ngược lớp Vigenère trước, sau đó hoàn tác phép dịch Caesar. Gửi chính xác cụm từ lưu trữ đã giải mã.",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "Dòng đầu tiên chỉ được chứa chính xác cụm từ lưu trữ đã giải mã. Sau đó viết phần chứng minh dài 80–140 từ, giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng. Trên một dòng riêng, ghi chính xác: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (thay từng chỗ trống bằng giá trị thực tế; không thêm dấu câu ở cuối).",
+        "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "Lập kế hoạch phản ứng gồm ba lượt bằng cách áp dụng chiến thuật cho từng hành động đã được báo trước. Phối hợp và sử dụng năng lượng kỹ năng có tính toán. Dùng các nút hành động cho từng lượt; không cần gửi bài tự luận.",
+        "Follow the required first-line, proof and certificate format in the prompt.": "Hãy làm theo định dạng dòng đáp án đầu tiên, phần chứng minh và dòng chứng nhận được yêu cầu trong đề bài.",
+    },
+    "ja": {
+        "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION": "時系列監査 · 記述式調査",
+        "FRACTURE / ENERGY ROUTING": "フラクチャー / エネルギー経路制御",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "暗号解析室 / 多層信号",
+        "ASTRAL RAID / TACTICAL INCIDENT": "アストラルレイド / 戦術インシデント",
+        "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "すべての出来事の順序を復元し、唯一矛盾する関係を特定してください。1行目には正確に「E-XX は E-YY より前に発生」と記入してください。",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum}～140語で説明してください。",
+        "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "別の行に、次の証明形式をそのまま記入してください：PATH: E-XX > E-XX > ... > E-XX。",
+        "No multiple-choice answers are provided.": "選択肢はありません。",
+        "Active links:": "稼働中のリンク：",
+        "Reactor limit:": "リアクター上限：",
+        "units per link.": "ユニット / リンク。",
+        "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "すべての接続を調査し、唯一の過負荷リンクを隔離し、安全なリンクを接続して、ずれたクリスタルノードを調整してください。",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "1行目には正確に「LINK X IS OVERLOADED」と記入してください。続けて、表示された負荷がリアクター上限を超える理由と、他のすべてのリンクが安全な理由を説明してください。クリスタル操作を確認して診断を検証できます。",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "{minimum}～140語の証明を書いてください。別々の行に次の証明を追加してください：AUDIT: A=load; B=load; ...（すべてのリンクをアルファベット順に含め、loadを表示された数値に置き換える）；OVERLOAD: X。最初と最後の行のXは同じリンク文字にしてください。",
+        "Ciphertext:": "暗号文：",
+        "Key length:": "鍵の長さ：",
+        "letters.": "文字。",
+        "Key clue:": "鍵の手掛かり：",
+        "Second layer:": "第2層：",
+        "Caesar shift by": "シーザーシフト：",
+        "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "鍵ラボで鍵を特定し、まずヴィジュネル層を逆変換してからシーザーシフトを戻してください。復号した語句を正確に入力してください。",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "1行目には復号したアーカイブの語句のみを正確に記入してください。続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を80～140語で説明してください。別の行に次を正確に記入してください：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（各...を実際の値に置き換え、末尾に句読点を付けないでください）。",
+        "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "予告された各行動に戦術を適用し、3ターンの対応計画を立ててください。連携し、スキルエネルギーを計画的に使ってください。各ターンはアクションボタンで操作します。自由記述の回答は不要です。",
+        "Follow the required first-line, proof and certificate format in the prompt.": "問題文に示された1行目の回答、証明文、証明コードの形式に従ってください。",
+    },
+    "zh-CN": {
+        "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION": "时间顺序审计 · 书面推理调查",
+        "FRACTURE / ENERGY ROUTING": "裂变协议 / 能量线路调度",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "密码工作台 / 多层信号",
+        "ASTRAL RAID / TACTICAL INCIDENT": "星际突袭 / 战术事件",
+        "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "重建全部事件的先后顺序，并找出唯一矛盾的关系。第一行必须准确填写：E-XX 发生在 E-YY 之前。",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "然后用{minimum}–140词解释完整因果链，并写出每一个中间事件。",
+        "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "另起一行，严格按以下格式填写证明链：PATH: E-XX > E-XX > ... > E-XX。",
+        "No multiple-choice answers are provided.": "本题不提供选择题选项。",
+        "Active links:": "活动链路：",
+        "Reactor limit:": "反应堆上限：",
+        "units per link.": "单位/链路。",
+        "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "检查所有活动连接，隔离唯一过载链路，连接所有稳定链路，并校准偏移的晶体节点。",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "第一行必须准确填写：LINK X IS OVERLOADED。然后解释显示的负载为何超过反应堆上限，以及其他所有链路为何安全。你可以检查晶体控制装置来验证判断。",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "写出{minimum}–140词的证明。另起两行填写以下证明：AUDIT: A=load; B=load; ...（按字母顺序列出每条链路，并将load替换为界面显示的数值）；OVERLOAD: X。首行和末行中的X必须是同一个链路字母。",
+        "Ciphertext:": "密文：",
+        "Key length:": "密钥长度：",
+        "letters.": "个字母。",
+        "Key clue:": "密钥线索：",
+        "Second layer:": "第二层：",
+        "Caesar shift by": "凯撒位移：",
+        "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "在密钥实验室找出密钥，先逆转维吉尼亚层，再撤销凯撒位移。准确提交解出的档案短语。",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "第一行只能填写准确解出的档案短语。然后用80–140词证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。另起一行严格填写：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（将每个占位符替换为实际值，末尾不要添加标点）。",
+        "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "将战术原则应用于每个预告动作，制定三回合应对方案。合理协同并规划技能能量。每回合使用动作按钮操作，无需提交文字论述。",
+        "Follow the required first-line, proof and certificate format in the prompt.": "请遵循题目要求的首行答案、证明说明和证明代码格式。",
+    },
+    "hi": {
+        "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION": "समय-क्रम जाँच · लिखित विश्लेषण",
+        "FRACTURE / ENERGY ROUTING": "फ्रैक्चर / ऊर्जा मार्ग निर्धारण",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "सिफर कार्यशाला / बहु-स्तरीय संकेत",
+        "ASTRAL RAID / TACTICAL INCIDENT": "एस्ट्रल रेड / सामरिक घटना",
+        "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "घटनाओं का पूरा क्रम फिर से बनाएँ और एकमात्र विरोधाभासी संबंध पहचानें। पहली पंक्ति बिल्कुल इस रूप में होनी चाहिए: E-XX, E-YY से पहले घटित हुआ।",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "इसके बाद हर मध्यवर्ती घटना का नाम लेते हुए पूरी शृंखला को {minimum}–140 शब्दों में समझाएँ।",
+        "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "अलग पंक्ति में प्रमाण का यही सटीक प्रारूप लिखें: PATH: E-XX > E-XX > ... > E-XX।",
+        "No multiple-choice answers are provided.": "इस प्रश्न में बहुविकल्पीय उत्तर नहीं दिए गए हैं।",
+        "Active links:": "सक्रिय लिंक:",
+        "Reactor limit:": "रिएक्टर सीमा:",
+        "units per link.": "इकाई प्रति लिंक।",
+        "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "हर सक्रिय कनेक्शन जाँचें, एकमात्र ओवरलोड लिंक को अलग करें, सभी सुरक्षित लिंक जोड़ें और गलत दिशा वाले क्रिस्टल नोड को संरेखित करें।",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "पहली पंक्ति बिल्कुल यह होनी चाहिए: LINK X IS OVERLOADED। फिर समझाएँ कि उसका दिखाया गया लोड रिएक्टर सीमा से अधिक क्यों है और बाकी सभी लिंक सुरक्षित क्यों हैं।",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "{minimum}–140 शब्दों का प्रमाण लिखें। अलग-अलग पंक्तियों में ये सटीक प्रमाण जोड़ें: AUDIT: A=load; B=load; ... (हर लिंक को वर्णक्रम में शामिल करें और load को दिखाए गए अंक से बदलें); OVERLOAD: X। पहली और अंतिम पंक्ति का X एक ही लिंक अक्षर होना चाहिए।",
+        "Ciphertext:": "कूटलेख:",
+        "Key length:": "कुंजी की लंबाई:",
+        "letters.": "अक्षर।",
+        "Key clue:": "कुंजी संकेत:",
+        "Second layer:": "दूसरी परत:",
+        "Caesar shift by": "सीज़र शिफ्ट:",
+        "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "Key Lab में कुंजी खोजें, पहले Vigenère परत को उलटें, फिर Caesar शिफ्ट हटाएँ। सटीक डिकोड किया गया संग्रह-वाक्यांश जमा करें।",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "पहली पंक्ति में केवल सटीक डिकोड किया गया संग्रह-वाक्यांश लिखें। फिर प्राप्त कुंजी, Vigenère उलटने के बाद के मध्यवर्ती पाठ और अंतिम Caesar उलटाव को समझाते हुए 80–140 शब्दों का प्रमाण दें। अलग पंक्ति में बिल्कुल यह लिखें: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (हर स्थान पर वास्तविक मान भरें; अंत में विराम-चिह्न न लगाएँ)।",
+        "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "हर घोषित हमले पर रणनीति लागू करके तीन चरणों की प्रतिक्रिया योजना बनाएँ। समन्वय करें और कौशल ऊर्जा सोच-समझकर खर्च करें। हर चरण के लिए एक्शन बटन इस्तेमाल करें; लिखित उत्तर की आवश्यकता नहीं है।",
+        "Follow the required first-line, proof and certificate format in the prompt.": "प्रश्न में बताए गए पहली पंक्ति के उत्तर, प्रमाण और प्रमाण-पंक्ति के प्रारूप का पालन करें।",
+    },
+    "ko": {
+        "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION": "시간 순서 감사 · 서면 추론 조사",
+        "FRACTURE / ENERGY ROUTING": "프랙처 / 에너지 경로 제어",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "암호 작업대 / 다중 계층 신호",
+        "ASTRAL RAID / TACTICAL INCIDENT": "아스트랄 레이드 / 전술 사건",
+        "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "전체 사건 순서를 재구성하고 유일한 모순 관계를 찾으세요. 첫 번째 줄에는 정확히 다음 형식으로 입력해야 합니다: E-XX가 E-YY보다 먼저 발생했다.",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "그다음 모든 중간 사건을 언급하며 전체 인과 사슬을 {minimum}~140단어로 설명하세요.",
+        "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "별도의 줄에 다음 증명 형식을 정확히 입력하세요: PATH: E-XX > E-XX > ... > E-XX.",
+        "No multiple-choice answers are provided.": "객관식 선택지는 제공되지 않습니다.",
+        "Active links:": "활성 링크:",
+        "Reactor limit:": "반응로 한계:",
+        "units per link.": "단위/링크.",
+        "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "모든 활성 연결을 확인하고 유일한 과부하 링크를 격리한 뒤, 안정된 링크를 연결하고 방향이 어긋난 수정 노드를 정렬하세요.",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "첫 번째 줄에는 정확히 LINK X IS OVERLOADED라고 입력하세요. 이어서 표시된 부하량이 반응로 한계를 초과하는 이유와 다른 모든 링크가 안전한 이유를 설명하세요.",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "{minimum}~140단어의 증명을 작성하세요. 별도의 줄에 다음 증명을 정확히 추가하세요: AUDIT: A=load; B=load; ... (모든 링크를 알파벳순으로 포함하고 load를 화면의 실제 수치로 바꾸세요); OVERLOAD: X. 첫 번째와 마지막 줄의 X는 같은 링크 문자여야 합니다.",
+        "Ciphertext:": "암호문:",
+        "Key length:": "키 길이:",
+        "letters.": "글자.",
+        "Key clue:": "키 단서:",
+        "Second layer:": "두 번째 계층:",
+        "Caesar shift by": "카이사르 이동:",
+        "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "키 연구실에서 키를 찾고 비제네르 계층을 먼저 역변환한 다음 카이사르 이동을 되돌리세요. 해독한 보관 문구를 정확히 제출하세요.",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "첫 번째 줄에는 정확히 해독한 보관 문구만 입력하세요. 그런 다음 복구한 키, 비제네르 역변환 후의 중간 텍스트, 마지막 카이사르 역변환을 설명하는 80~140단어의 증명을 작성하세요. 별도의 줄에 정확히 입력하세요: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (각 항목을 실제 값으로 바꾸고 끝에 문장부호를 붙이지 마세요).",
+        "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "예고된 각 행동에 전술을 적용해 3턴 대응 계획을 세우세요. 협력하고 스킬 에너지를 신중하게 사용하세요. 각 턴은 액션 버튼으로 진행하며 서면 답변은 필요하지 않습니다.",
+        "Follow the required first-line, proof and certificate format in the prompt.": "문제에 안내된 첫 번째 답안 줄, 증명문 및 증명 코드 형식을 따르세요.",
+    },
+}
+
+
+_EXTRA_PROMPT_COPY = {
+ "vi": {
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"Sau đó giải thích toàn bộ chuỗi trong {minimum}–140 từ và nêu tên mọi sự kiện trung gian.",
+  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"phần chứng minh phải dài 80–140 từ (các dòng chứng nhận không được tính). Dòng PATH phải liệt kê mỗi sự kiện đúng một lần theo thứ tự nhân quả, từ sớm nhất đến muộn nhất, sử dụng chính xác mã sự kiện hiển thị phía trên. Hãy giải thích vì sao quan hệ mâu thuẫn bị đảo chiều không thể đúng.",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"Viết phần chứng minh dài {minimum}–140 từ, nêu chính xác tải của liên kết quá tải và giới hạn lò phản ứng, đồng thời giải thích vì sao mọi liên kết khác đều an toàn.",
+  "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"Trên các dòng riêng, thêm đúng các chứng nhận: AUDIT: A=tải; B=tải; ... (liệt kê mọi liên kết theo thứ tự chữ cái và thay tải bằng con số hiển thị); OVERLOAD: X. Chữ X ở dòng đầu và dòng cuối phải là cùng một mã liên kết.",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"Dòng đầu tiên chỉ được chứa chính xác cụm từ lưu trữ đã giải mã. Sau đó viết phần chứng minh dài {minimum}–140 từ, giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng.",
+  "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"Trên một dòng riêng, ghi chính xác: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (thay từng chỗ trống bằng giá trị thực tế; không thêm dấu câu ở cuối).",
+ },
+ "ja": {
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum}～140語で説明してください。",
+  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"証明文は80～140語にしてください（証明コード行は語数に含みません）。PATH行には、表示された正確なイベントIDを使い、最も早い出来事から最も遅い出来事まで、すべてのイベントを因果順に一度ずつ記載してください。逆向きの矛盾した関係が成立しない理由を説明してください。",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"過負荷リンクの正確な負荷値とリアクター上限を示し、他のすべてのリンクが安全な理由を{minimum}～140語で証明してください。",
+  "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"別々の行に次の証明を追加してください：AUDIT: A=load; B=load; ...（すべてのリンクをアルファベット順に記載し、loadを表示された数値に置き換える）；OVERLOAD: X。最初と最後の行のXは同じリンク文字にしてください。",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"1行目には復号したアーカイブの語句のみを正確に記入してください。続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を{minimum}～140語で説明してください。",
+  "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"別の行に次を正確に記入してください：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（各...を実際の値に置き換え、末尾に句読点を付けないでください）。",
+ },
+ "zh-CN": {
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"然后用{minimum}–140词解释完整因果链，并写出每一个中间事件。",
+  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"证明正文必须为80–140词（证明代码行不计入词数）。PATH行必须使用上方显示的准确事件编号，按因果顺序从最早到最晚将每个事件恰好列出一次。解释为何反向的矛盾关系不可能成立。",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"写出{minimum}–140词的证明，列明过载链路的准确负载和反应堆上限，并解释其他所有链路为何安全。",
+  "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"另起两行填写以下证明：AUDIT: A=load; B=load; ...（按字母顺序列出每条链路，并将load替换为界面显示的数值）；OVERLOAD: X。首行和末行中的X必须是同一个链路字母。",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"第一行只能填写准确解出的档案短语。然后用{minimum}–140词证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。",
+  "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"另起一行严格填写：DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...（将每个占位符替换为实际值，末尾不要添加标点）。",
+ },
+ "hi": {
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"इसके बाद हर मध्यवर्ती घटना का नाम लेते हुए पूरी शृंखला को {minimum}–140 शब्दों में समझाएँ।",
+  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"प्रमाण 80–140 शब्दों का होना चाहिए (प्रमाण-पंक्तियाँ शब्द-गणना में शामिल नहीं हैं)। PATH पंक्ति में ऊपर दिए गए सटीक घटना IDs का उपयोग करते हुए सबसे पहले से सबसे बाद तक हर घटना को कारण-क्रम में ठीक एक बार लिखें। समझाएँ कि उलटा विरोधाभासी संबंध सही क्यों नहीं हो सकता।",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"ओवरलोड लिंक का सटीक लोड और रिएक्टर सीमा बताते हुए {minimum}–140 शब्दों का प्रमाण दें और समझाएँ कि बाकी सभी लिंक सुरक्षित क्यों हैं।",
+  "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"अलग-अलग पंक्तियों में ये सटीक प्रमाण जोड़ें: AUDIT: A=load; B=load; ... (हर लिंक को वर्णक्रम में शामिल करें और load को दिखाए गए अंक से बदलें); OVERLOAD: X। पहली और अंतिम पंक्ति का X एक ही लिंक अक्षर होना चाहिए।",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"पहली पंक्ति में केवल सटीक डिकोड किया गया संग्रह-वाक्यांश लिखें। फिर प्राप्त कुंजी, Vigenère उलटने के बाद के मध्यवर्ती पाठ और अंतिम Caesar उलटाव को समझाते हुए {minimum}–140 शब्दों का प्रमाण दें।",
+  "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"अलग पंक्ति में बिल्कुल यह लिखें: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (हर स्थान पर वास्तविक मान भरें; अंत में विराम-चिह्न न लगाएँ)।",
+ },
+ "ko": {
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"그다음 모든 중간 사건을 언급하며 전체 인과 사슬을 {minimum}~140단어로 설명하세요.",
+  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"증명문은 80~140단어여야 합니다(증명 코드 줄은 단어 수에 포함되지 않습니다). PATH 줄에는 위에 표시된 정확한 사건 ID를 사용해 가장 이른 사건부터 가장 늦은 사건까지 모든 사건을 인과 순서대로 한 번씩 나열하세요. 반대 방향의 모순 관계가 성립할 수 없는 이유를 설명하세요.",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"과부하 링크의 정확한 부하량과 반응로 한계를 제시하고 다른 모든 링크가 안전한 이유를 {minimum}~140단어로 증명하세요.",
+  "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"별도의 줄에 다음 증명을 정확히 추가하세요: AUDIT: A=load; B=load; ... (모든 링크를 알파벳순으로 포함하고 load를 화면의 실제 수치로 바꾸세요); OVERLOAD: X. 첫 번째와 마지막 줄의 X는 같은 링크 문자여야 합니다.",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"첫 번째 줄에는 정확히 해독한 보관 문구만 입력하세요. 그런 다음 복구한 키, 비제네르 역변환 후의 중간 텍스트, 마지막 카이사르 역변환을 설명하는 {minimum}~140단어의 증명을 작성하세요.",
+  "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"별도의 줄에 정확히 입력하세요: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (각 항목을 실제 값으로 바꾸고 끝에 문장부호를 붙이지 마세요).",
+ },
+}
+
+
+_WORD_LIMIT_TEMPLATES = {
+    "vi": {
+        "paradox": "Sau đó giải thích toàn bộ chuỗi trong {minimum}–140 từ và nêu tên mọi sự kiện trung gian.",
+        "fracture": "Viết phần chứng minh dài {minimum}–140 từ, nêu chính xác tải của liên kết quá tải và giới hạn lò phản ứng, đồng thời giải thích vì sao mọi liên kết khác đều an toàn.",
+        "cipher": "Sau đó viết phần chứng minh dài {minimum}–140 từ, giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng.",
+    },
+    "ja": {
+        "paradox": "続けて、中間にあるすべての出来事を挙げながら、全経路を{minimum}～140語で説明してください。",
+        "fracture": "過負荷リンクの正確な負荷値とリアクター上限を示し、他のすべてのリンクが安全な理由を{minimum}～140語で証明してください。",
+        "cipher": "続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を{minimum}～140語で説明してください。",
+    },
+    "zh-CN": {
+        "paradox": "然后用{minimum}–140词解释完整因果链，并写出每一个中间事件。",
+        "fracture": "写出{minimum}–140词的证明，列明过载链路的准确负载和反应堆上限，并解释其他所有链路为何安全。",
+        "cipher": "然后用{minimum}–140词证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。",
+    },
+    "hi": {
+        "paradox": "इसके बाद हर मध्यवर्ती घटना का नाम लेते हुए पूरी शृंखला को {minimum}–140 शब्दों में समझाएँ।",
+        "fracture": "ओवरलोड लिंक का सटीक लोड और रिएक्टर सीमा बताते हुए {minimum}–140 शब्दों का प्रमाण दें और समझाएँ कि बाकी सभी लिंक सुरक्षित क्यों हैं।",
+        "cipher": "फिर प्राप्त कुंजी, Vigenère उलटने के बाद के मध्यवर्ती पाठ और अंतिम Caesar उलटाव को समझाते हुए {minimum}–140 शब्दों का प्रमाण दें।",
+    },
+    "ko": {
+        "paradox": "그다음 모든 중간 사건을 언급하며 전체 인과 사슬을 {minimum}~140단어로 설명하세요.",
+        "fracture": "과부하 링크의 정확한 부하량과 반응로 한계를 제시하고 다른 모든 링크가 안전한 이유를 {minimum}~140단어로 증명하세요.",
+        "cipher": "그런 다음 복구한 키, 비제네르 역변환 후의 중간 텍스트, 마지막 카이사르 역변환을 설명하는 {minimum}~140단어의 증명을 작성하세요.",
+    },
+}
+
+
+_CIPHER_FIRST_LINE_COPY = {
+    "vi": "Dòng đầu tiên chỉ được chứa chính xác cụm từ lưu trữ đã giải mã.",
+    "ja": "1行目には復号したアーカイブの語句のみを正確に記入してください。",
+    "zh-CN": "第一行只能填写准确解出的档案短语。",
+    "hi": "पहली पंक्ति में केवल सटीक डिकोड किया गया संग्रह-वाक्यांश लिखें।",
+    "ko": "첫 번째 줄에는 정확히 해독한 보관 문구만 입력하세요.",
+}
+
+
+_ARENA_COPY = {
+ "vi": {
+  "a collapsing observatory":"đài quan sát đang sụp đổ","the drowned archive":"kho lưu trữ chìm dưới nước","a fractured moon":"mặt trăng rạn vỡ","the inverted citadel":"thành trì đảo ngược","a silent orbital foundry":"xưởng quỹ đạo tĩnh lặng","the eclipse chamber":"buồng nhật thực","a gravity-warped library":"thư viện bị bẻ cong trọng lực","the prism cathedral":"thánh đường lăng kính","a derelict starship":"phi thuyền bỏ hoang","the event-horizon bridge":"cây cầu chân trời sự kiện","a frozen reactor vault":"hầm lò phản ứng đóng băng","the nebula forge":"lò rèn tinh vân","the shattered ringworld":"thế giới vòng nhẫn tan vỡ","a mirror dimension":"chiều không gian phản chiếu","the chronal prison":"nhà ngục thời gian","the last beacon station":"trạm đèn hiệu cuối cùng","a submerged engine hall":"đại sảnh động cơ ngập nước","the void garden":"khu vườn hư không","the broken constellation":"chòm sao tan vỡ","the singularity platform":"nền tảng điểm kỳ dị",
+ },
+ "ja": {
+  "a collapsing observatory":"崩壊しつつある天文台","the drowned archive":"水没したアーカイブ","a fractured moon":"砕けた月","the inverted citadel":"反転した城塞","a silent orbital foundry":"静寂の軌道工場","the eclipse chamber":"蝕の間","a gravity-warped library":"重力が歪んだ図書館","the prism cathedral":"プリズム大聖堂","a derelict starship":"放棄された宇宙船","the event-horizon bridge":"事象の地平線の橋","a frozen reactor vault":"凍結した炉心保管庫","the nebula forge":"星雲の鍛冶場","the shattered ringworld":"砕けたリングワールド","a mirror dimension":"鏡像次元","the chronal prison":"時間牢獄","the last beacon station":"最後のビーコン基地","a submerged engine hall":"水没した機関ホール","the void garden":"虚無の庭","the broken constellation":"壊れた星座","the singularity platform":"特異点プラットフォーム",
+ },
+ "zh-CN": {
+  "a collapsing observatory":"正在坍塌的天文台","the drowned archive":"被淹没的档案馆","a fractured moon":"破碎的月球","the inverted citadel":"倒置堡垒","a silent orbital foundry":"寂静的轨道铸造厂","the eclipse chamber":"日蚀密室","a gravity-warped library":"重力扭曲的图书馆","the prism cathedral":"棱镜大教堂","a derelict starship":"废弃星舰","the event-horizon bridge":"事件视界之桥","a frozen reactor vault":"冻结的反应堆仓库","the nebula forge":"星云锻造场","the shattered ringworld":"破碎的环世界","a mirror dimension":"镜像维度","the chronal prison":"时间牢笼","the last beacon station":"最后的信标站","a submerged engine hall":"被淹没的引擎大厅","the void garden":"虚空花园","the broken constellation":"破碎的星座","the singularity platform":"奇点平台",
+ },
+ "hi": {
+  "a collapsing observatory":"ढहती वेधशाला","the drowned archive":"डूबा हुआ अभिलेखागार","a fractured moon":"खंडित चंद्रमा","the inverted citadel":"उलटा दुर्ग","a silent orbital foundry":"मौन कक्षीय कारखाना","the eclipse chamber":"ग्रहण कक्ष","a gravity-warped library":"गुरुत्वाकर्षण से विकृत पुस्तकालय","the prism cathedral":"प्रिज़्म गिरजाघर","a derelict starship":"परित्यक्त अंतरिक्षयान","the event-horizon bridge":"इवेंट होराइज़न पुल","a frozen reactor vault":"जमा हुआ रिएक्टर कक्ष","the nebula forge":"नीहारिका भट्ठी","the shattered ringworld":"टूटी हुई वलय-दुनिया","a mirror dimension":"दर्पण आयाम","the chronal prison":"कालिक कारागार","the last beacon station":"अंतिम संकेत-चौकी","a submerged engine hall":"जलमग्न इंजन कक्ष","the void garden":"शून्य उद्यान","the broken constellation":"टूटा तारामंडल","the singularity platform":"विलक्षणता मंच",
+ },
+ "ko": {
+  "a collapsing observatory":"붕괴하는 천문대","the drowned archive":"침수된 기록 보관소","a fractured moon":"균열 난 달","the inverted citadel":"뒤집힌 성채","a silent orbital foundry":"고요한 궤도 주조소","the eclipse chamber":"식의 방","a gravity-warped library":"중력이 뒤틀린 도서관","the prism cathedral":"프리즘 대성당","a derelict starship":"버려진 우주선","the event-horizon bridge":"사건의 지평선 다리","a frozen reactor vault":"얼어붙은 원자로 금고","the nebula forge":"성운 대장간","the shattered ringworld":"부서진 링월드","a mirror dimension":"거울 차원","the chronal prison":"시간 감옥","the last beacon station":"마지막 신호소","a submerged engine hall":"침수된 엔진 홀","the void garden":"공허의 정원","the broken constellation":"부서진 별자리","the singularity platform":"특이점 플랫폼",
+ },
+}
+
+_COUNT_TEMPLATES = {
+    "vi": "{events} sự kiện · {links} liên kết đã xác minh",
+    "ja": "{events}件のイベント · 検証済みリンク {links} 件",
+    "zh-CN": "{events} 个事件 · {links} 条已验证关联",
+    "hi": "{events} घटनाएँ · {links} सत्यापित कड़ियाँ",
+    "ko": "사건 {events}개 · 검증된 연결 {links}개",
+}
+
+_DYNAMIC_ARCADE_COPY = {
+ "vi": {
+  "the hunter constellation":"chòm sao Thợ Săn","the constellation that contains Vega":"chòm sao chứa Vega","the bright star in Lyra":"ngôi sao sáng trong chòm Thiên Cầm","the brightest star in the night sky":"ngôi sao sáng nhất bầu trời đêm","the chained princess constellation":"chòm sao Công Chúa Bị Xiềng Xích","a rapidly rotating neutron star":"sao neutron quay rất nhanh","the point directly overhead":"điểm nằm thẳng phía trên đầu người quan sát","the W-shaped northern constellation":"chòm sao phương Bắc hình chữ W","the zodiac constellation pointing toward the Milky Way's center":"chòm sao hoàng đạo hướng về tâm Ngân Hà","the small northern constellation named for a three-sided shape":"chòm sao phương Bắc nhỏ mang tên hình tam giác","a facility for observing celestial objects":"cơ sở quan sát thiên thể","Saturn's irregularly shaped moon":"mặt trăng có hình dạng bất thường của Sao Thổ","the annual meteor shower that peaks in August":"mưa sao băng hằng năm đạt cực đại vào tháng Tám","relating to Earth's equator":"thuộc về đường xích đạo Trái Đất","a named pattern of stars in the sky":"nhóm sao trên bầu trời được đặt tên",
+  "Incident":"Sự cố","Hostile:":"Đối thủ:","Arena:":"Đấu trường:","Party integrity:":"Sinh lực đội:","Warden integrity:":"Sinh lực Hộ vệ:","Skill energy:":"Năng lượng kỹ năng:","Environmental anomaly:":"Dị thường môi trường:","Telegraphed sequence:":"Chuỗi hành động được báo trước:","Doctrine:":"Học thuyết:",
+  "Fortress Counter":"Phản Kích Pháo Đài","Disruption Breach":"Đột Phá Gián Đoạn","Overload Reversal":"Đảo Ngược Quá Tải","Precision Guard":"Phòng Thủ Chính Xác",
+  "Brace against CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"Phòng thủ trước CHARGE, tấn công khi GUARD và phá CHANNEL bằng kỹ năng tích năng lượng",
+  "Interrupt CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"Ngắt CHARGE, tấn công khi GUARD và phá CHANNEL bằng kỹ năng tích năng lượng",
+  "Use a charged skill against CHARGE, strike during GUARD, and interrupt CHANNEL":"Dùng kỹ năng tích năng lượng chống CHARGE, tấn công khi GUARD và ngắt CHANNEL",
+  "Defend against CHARGE, use a charged skill during GUARD, and interrupt CHANNEL":"Phòng thủ trước CHARGE, dùng kỹ năng tích năng lượng khi GUARD và ngắt CHANNEL",
+  "gravity reverses after each telegraph":"trọng lực đảo chiều sau mỗi đòn báo trước","the arena leaks unstable energy":"đấu trường rò rỉ năng lượng bất ổn","visibility is reduced by spectral interference":"tầm nhìn suy giảm do nhiễu phổ","the floor shifts between turns":"sàn đấu dịch chuyển giữa các lượt","chronal echoes repeat the previous intent":"tiếng vọng thời gian lặp lại hành động trước đó","the reactor periodically surges":"lò phản ứng tăng vọt năng lượng theo chu kỳ","the Warden's signals arrive out of phase":"tín hiệu của Hộ vệ đến lệch pha","dimensional static masks weak signals":"nhiễu không gian che khuất tín hiệu yếu","the arena drains unused energy":"đấu trường rút cạn năng lượng chưa dùng","the party's formation is under pressure":"đội hình chịu áp lực","the core emits misleading decoy pulses":"lõi phát xung mồi đánh lạc hướng","the battlefield distorts distance":"chiến trường bóp méo khoảng cách","residual energy amplifies the next strike":"năng lượng dư khuếch đại đòn tiếp theo","the Warden is protected by a phase veil":"Hộ vệ được bảo vệ bởi màn chắn lệch pha","the environment destabilizes after every missed response":"môi trường mất ổn định sau mỗi lần phản ứng sai",
+  "LINK X IS OVERLOADED":"LIÊN KẾT X BỊ QUÁ TẢI"
+ },
+ "ja": {
+  "the hunter constellation":"狩人の星座","the constellation that contains Vega":"ベガを含む星座","the bright star in Lyra":"こと座の明るい星","the brightest star in the night sky":"夜空で最も明るい恒星","the chained princess constellation":"鎖につながれた王女の星座","a rapidly rotating neutron star":"高速で回転する中性子星","the point directly overhead":"観測者の真上にある点","the W-shaped northern constellation":"W字型の北天の星座","the zodiac constellation pointing toward the Milky Way's center":"天の川銀河の中心を指す黄道星座","the small northern constellation named for a three-sided shape":"三角形にちなんだ小さな北天の星座","a facility for observing celestial objects":"天体を観測する施設","Saturn's irregularly shaped moon":"不規則な形をした土星の衛星","the annual meteor shower that peaks in August":"8月に極大を迎える毎年の流星群","relating to Earth's equator":"地球の赤道に関する","a named pattern of stars in the sky":"名前が付けられた星の並び",
+  "Incident":"事件","Hostile:":"敵対者：","Arena:":"戦場：","Party integrity:":"パーティ耐久値：","Warden integrity:":"ウォーデン耐久値：","Skill energy:":"スキルエネルギー：","Environmental anomaly:":"環境異常：","Telegraphed sequence:":"予告された行動順：","Doctrine:":"戦術：",
+  "Fortress Counter":"要塞カウンター","Disruption Breach":"妨害突破","Overload Reversal":"過負荷反転","Precision Guard":"精密防御",
+  "Brace against CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"CHARGEを防御し、GUARD中に攻撃し、チャージスキルでCHANNELを破る",
+  "Interrupt CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"CHARGEを中断し、GUARD中に攻撃し、チャージスキルでCHANNELを破る",
+  "Use a charged skill against CHARGE, strike during GUARD, and interrupt CHANNEL":"CHARGEにはチャージスキルを使い、GUARD中に攻撃し、CHANNELを中断する",
+  "Defend against CHARGE, use a charged skill during GUARD, and interrupt CHANNEL":"CHARGEを防御し、GUARD中にチャージスキルを使い、CHANNELを中断する",
+  "gravity reverses after each telegraph":"予告行動のたびに重力が反転する","the arena leaks unstable energy":"戦場から不安定なエネルギーが漏れる","visibility is reduced by spectral interference":"スペクトル干渉で視界が悪化する","the floor shifts between turns":"ターンごとに床が移動する","chronal echoes repeat the previous intent":"時間の残響が直前の行動を繰り返す","the reactor periodically surges":"リアクターが周期的に急上昇する","the Warden's signals arrive out of phase":"ウォーデンの信号が位相ずれで届く","dimensional static masks weak signals":"次元ノイズが弱い信号を覆い隠す","the arena drains unused energy":"戦場が未使用エネルギーを吸収する","the party's formation is under pressure":"パーティ編成に圧力がかかる","the core emits misleading decoy pulses":"コアが偽のパルスを放つ","the battlefield distorts distance":"戦場が距離を歪める","residual energy amplifies the next strike":"残留エネルギーが次の攻撃を強化する","the Warden is protected by a phase veil":"ウォーデンは位相のヴェールに守られている","the environment destabilizes after every missed response":"対応を誤るたびに環境が不安定になる",
+  "LINK X IS OVERLOADED":"リンクXが過負荷"
+ },
+ "zh-CN": {
+  "the hunter constellation":"猎户座","the constellation that contains Vega":"包含织女星的天琴座","the bright star in Lyra":"天琴座中的亮星","the brightest star in the night sky":"夜空中最亮的恒星","the chained princess constellation":"被锁链束缚的公主星座","a rapidly rotating neutron star":"快速旋转的中子星","the point directly overhead":"观测者头顶正上方的点","the W-shaped northern constellation":"呈W形的北天星座","the zodiac constellation pointing toward the Milky Way's center":"指向银河系中心的黄道星座","the small northern constellation named for a three-sided shape":"以三边形命名的小型北天星座","a facility for observing celestial objects":"观测天体的设施","Saturn's irregularly shaped moon":"土星上一颗形状不规则的卫星","the annual meteor shower that peaks in August":"每年八月达到极盛的流星雨","relating to Earth's equator":"与地球赤道有关","a named pattern of stars in the sky":"天空中具有名称的一组星体图案",
+  "Incident":"事件","Hostile:":"敌方：","Arena:":"战场：","Party integrity:":"队伍生命值：","Warden integrity:":"守卫生命值：","Skill energy:":"技能能量：","Environmental anomaly:":"环境异常：","Telegraphed sequence:":"预告行动序列：","Doctrine:":"战术准则：",
+  "Fortress Counter":"堡垒反击","Disruption Breach":"扰乱突破","Overload Reversal":"过载逆转","Precision Guard":"精准防御",
+  "Brace against CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"防御CHARGE，在GUARD期间攻击，并用蓄能技能击破CHANNEL",
+  "Interrupt CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"打断CHARGE，在GUARD期间攻击，并用蓄能技能击破CHANNEL",
+  "Use a charged skill against CHARGE, strike during GUARD, and interrupt CHANNEL":"对抗CHARGE时使用蓄能技能，在GUARD期间攻击，并打断CHANNEL",
+  "Defend against CHARGE, use a charged skill during GUARD, and interrupt CHANNEL":"防御CHARGE，在GUARD期间使用蓄能技能，并打断CHANNEL",
+  "gravity reverses after each telegraph":"每次预告行动后重力都会反转","the arena leaks unstable energy":"战场正在泄漏不稳定能量","visibility is reduced by spectral interference":"光谱干扰降低能见度","the floor shifts between turns":"地板会在回合之间移动","chronal echoes repeat the previous intent":"时间回声会重复上一次行动意图","the reactor periodically surges":"反应堆会周期性地能量激增","the Warden's signals arrive out of phase":"守卫信号以错相状态抵达","dimensional static masks weak signals":"维度杂波掩盖微弱信号","the arena drains unused energy":"战场会吸收未使用的能量","the party's formation is under pressure":"队伍阵型正承受压力","the core emits misleading decoy pulses":"核心会发出误导性的诱饵脉冲","the battlefield distorts distance":"战场会扭曲距离","residual energy amplifies the next strike":"残余能量会强化下一次攻击","the Warden is protected by a phase veil":"守卫受到相位帷幕保护","the environment destabilizes after every missed response":"每次应对失误后环境都会变得不稳定",
+  "LINK X IS OVERLOADED":"链路X过载"
+ },
+ "hi": {
+  "the hunter constellation":"शिकारी तारामंडल","the constellation that contains Vega":"वेगा वाला तारामंडल","the bright star in Lyra":"लाइरा का चमकीला तारा","the brightest star in the night sky":"रात के आकाश का सबसे चमकीला तारा","the chained princess constellation":"जंजीरों में बँधी राजकुमारी का तारामंडल","a rapidly rotating neutron star":"तेज़ी से घूमता न्यूट्रॉन तारा","the point directly overhead":"पर्यवेक्षक के ठीक ऊपर का बिंदु","the W-shaped northern constellation":"W आकार का उत्तरी तारामंडल","the zodiac constellation pointing toward the Milky Way's center":"आकाशगंगा के केंद्र की ओर संकेत करने वाला राशि तारामंडल","the small northern constellation named for a three-sided shape":"तीन भुजाओं के आकार पर नामित छोटा उत्तरी तारामंडल","a facility for observing celestial objects":"खगोलीय पिंडों का निरीक्षण करने की सुविधा","Saturn's irregularly shaped moon":"शनि का अनियमित आकार वाला चंद्रमा","the annual meteor shower that peaks in August":"अगस्त में चरम पर पहुँचने वाली वार्षिक उल्का-वर्षा","relating to Earth's equator":"पृथ्वी की भूमध्य रेखा से संबंधित","a named pattern of stars in the sky":"आकाश में तारों का नामित समूह",
+  "Incident":"घटना कोड","Hostile:":"शत्रु:","Arena:":"युद्धक्षेत्र:","Party integrity:":"दल का स्वास्थ्य:","Warden integrity:":"वार्डन का स्वास्थ्य:","Skill energy:":"कौशल ऊर्जा:","Environmental anomaly:":"पर्यावरणीय विसंगति:","Telegraphed sequence:":"पूर्व-सूचित क्रम:","Doctrine:":"रणनीति:",
+  "Fortress Counter":"किले का पलटवार","Disruption Breach":"विघटन भेदन","Overload Reversal":"अधिभार पलटाव","Precision Guard":"सटीक रक्षा",
+  "Brace against CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"CHARGE के विरुद्ध बचाव करें, GUARD के दौरान प्रहार करें और चार्ज कौशल से CHANNEL तोड़ें",
+  "Interrupt CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"CHARGE रोकें, GUARD के दौरान प्रहार करें और चार्ज कौशल से CHANNEL तोड़ें",
+  "Use a charged skill against CHARGE, strike during GUARD, and interrupt CHANNEL":"CHARGE के विरुद्ध चार्ज कौशल चलाएँ, GUARD के दौरान प्रहार करें और CHANNEL रोकें",
+  "Defend against CHARGE, use a charged skill during GUARD, and interrupt CHANNEL":"CHARGE से बचाव करें, GUARD के दौरान चार्ज कौशल चलाएँ और CHANNEL रोकें",
+  "gravity reverses after each telegraph":"हर पूर्व-सूचित हमले के बाद गुरुत्व उलट जाता है","the arena leaks unstable energy":"युद्धक्षेत्र से अस्थिर ऊर्जा रिसती है","visibility is reduced by spectral interference":"वर्णक्रमीय व्यवधान से दृश्यता घटती है","the floor shifts between turns":"हर चरण के बीच फर्श खिसकता है","chronal echoes repeat the previous intent":"कालिक प्रतिध्वनियाँ पिछली कार्रवाई दोहराती हैं","the reactor periodically surges":"रिएक्टर समय-समय पर ऊर्जा उछालता है","the Warden's signals arrive out of phase":"वार्डन के संकेत अलग चरण में पहुँचते हैं","dimensional static masks weak signals":"आयामी शोर कमज़ोर संकेतों को ढक देता है","the arena drains unused energy":"युद्धक्षेत्र अप्रयुक्त ऊर्जा खींच लेता है","the party's formation is under pressure":"दल की संरचना दबाव में है","the core emits misleading decoy pulses":"कोर भ्रामक नकली पल्स छोड़ता है","the battlefield distorts distance":"युद्धभूमि दूरी को विकृत करती है","residual energy amplifies the next strike":"शेष ऊर्जा अगले प्रहार को बढ़ाती है","the Warden is protected by a phase veil":"वार्डन चरण-आवरण से सुरक्षित है","the environment destabilizes after every missed response":"हर गलत प्रतिक्रिया के बाद वातावरण अस्थिर हो जाता है",
+  "LINK X IS OVERLOADED":"लिंक X ओवरलोड है"
+ },
+ "ko": {
+  "the hunter constellation":"사냥꾼자리","the constellation that contains Vega":"베가를 포함한 거문고자리","the bright star in Lyra":"거문고자리의 밝은 별","the brightest star in the night sky":"밤하늘에서 가장 밝은 별","the chained princess constellation":"사슬에 묶인 공주의 별자리","a rapidly rotating neutron star":"빠르게 회전하는 중성자별","the point directly overhead":"관측자 바로 위의 지점","the W-shaped northern constellation":"W자 모양의 북쪽 별자리","the zodiac constellation pointing toward the Milky Way's center":"은하수 중심을 향하는 황도 별자리","the small northern constellation named for a three-sided shape":"세 변의 모양에서 이름을 딴 작은 북쪽 별자리","a facility for observing celestial objects":"천체를 관측하는 시설","Saturn's irregularly shaped moon":"불규칙한 모양의 토성 위성","the annual meteor shower that peaks in August":"매년 8월에 절정을 이루는 유성우","relating to Earth's equator":"지구의 적도와 관련된","a named pattern of stars in the sky":"이름이 붙은 하늘의 별 무리",
+  "Incident":"사건","Hostile:":"적대자:","Arena:":"전장:","Party integrity:":"파티 체력:","Warden integrity:":"워든 체력:","Skill energy:":"스킬 에너지:","Environmental anomaly:":"환경 이상:","Telegraphed sequence:":"예고된 행동 순서:","Doctrine:":"전술 교리:",
+  "Fortress Counter":"요새 반격","Disruption Breach":"교란 돌파","Overload Reversal":"과부하 역전","Precision Guard":"정밀 방어",
+  "Brace against CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"CHARGE를 방어하고 GUARD 중 공격하며 충전 스킬로 CHANNEL을 파괴하세요",
+  "Interrupt CHARGE, strike during GUARD, and rupture CHANNEL with a charged skill":"CHARGE를 차단하고 GUARD 중 공격하며 충전 스킬로 CHANNEL을 파괴하세요",
+  "Use a charged skill against CHARGE, strike during GUARD, and interrupt CHANNEL":"CHARGE에는 충전 스킬을 사용하고 GUARD 중 공격하며 CHANNEL을 차단하세요",
+  "Defend against CHARGE, use a charged skill during GUARD, and interrupt CHANNEL":"CHARGE를 방어하고 GUARD 중 충전 스킬을 사용하며 CHANNEL을 차단하세요",
+  "gravity reverses after each telegraph":"예고 행동이 끝날 때마다 중력이 반전됩니다","the arena leaks unstable energy":"전장에서 불안정한 에너지가 누출됩니다","visibility is reduced by spectral interference":"스펙트럼 간섭으로 시야가 감소합니다","the floor shifts between turns":"턴 사이에 바닥이 이동합니다","chronal echoes repeat the previous intent":"시간의 메아리가 이전 행동을 반복합니다","the reactor periodically surges":"원자로가 주기적으로 급증합니다","the Warden's signals arrive out of phase":"워든의 신호가 위상 어긋남 상태로 도착합니다","dimensional static masks weak signals":"차원 잡음이 약한 신호를 가립니다","the arena drains unused energy":"전장이 사용하지 않은 에너지를 흡수합니다","the party's formation is under pressure":"파티 진형이 압박을 받고 있습니다","the core emits misleading decoy pulses":"코어가 혼란을 주는 미끼 펄스를 방출합니다","the battlefield distorts distance":"전장이 거리를 왜곡합니다","residual energy amplifies the next strike":"잔류 에너지가 다음 공격을 증폭합니다","the Warden is protected by a phase veil":"워든이 위상 장막으로 보호받고 있습니다","the environment destabilizes after every missed response":"대응을 놓칠 때마다 환경이 불안정해집니다",
+  "LINK X IS OVERLOADED":"링크 X 과부하"
+ },
+}
+
+_RELATION_TEMPLATES = {
+    "vi": "{left} xảy ra trước {right}",
+    "ja": "{left} は {right} より前に発生",
+    "zh-CN": "{left} 发生在 {right} 之前",
+    "hi": "{left}, {right} से पहले घटित हुआ",
+    "ko": "{left}는 {right}보다 먼저 발생",
+}
+
+
+def localize_arcade_prompt(language: str, value: object) -> str:
+    """Translate generated prompt prose while preserving exact puzzle tokens."""
+    locale = str(language or "en")
+    source = str(value or "")
+    if locale == "en":
+        return source
+    cipher_first_line = _CIPHER_FIRST_LINE_COPY.get(locale)
+    if cipher_first_line:
+        source = source.replace("First line must contain only the exact decoded archive phrase.", cipher_first_line)
+    word_templates = _WORD_LIMIT_TEMPLATES.get(locale)
+    if word_templates:
+        source = re.sub(
+            r"Then explain the full chain in ([0-9]+)–140 words, naming every intermediate event\.",
+            lambda match: word_templates["paradox"].format(minimum=match.group(1)),
+            source,
+        )
+        source = re.sub(
+            r"Write a ([0-9]+)–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe\.",
+            lambda match: word_templates["fracture"].format(minimum=match.group(1)),
+            source,
+        )
+        source = re.sub(
+            r"Then write a ([0-9]+)–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal\.",
+            lambda match: word_templates["cipher"].format(minimum=match.group(1)),
+            source,
+        )
+    for original, translated in _PROMPT_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _DYNAMIC_ARCADE_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _EXTRA_PROMPT_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _ARENA_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    count_template = _COUNT_TEMPLATES.get(locale)
+    if count_template:
+        source = re.sub(
+            r"(?m)^(\d+) events · (\d+) verified links$",
+            lambda match: count_template.format(events=match.group(1), links=match.group(2)),
+            source,
+        )
+    link_templates = {
+        "vi": "LIÊN KẾT {left} → {right} · TẢI {load} / GIỚI HẠN {limit}",
+        "ja": "リンク {left} → {right} · 負荷 {load} / 上限 {limit}",
+        "zh-CN": "链路 {left} → {right} · 负载 {load} / 上限 {limit}",
+        "hi": "लिंक {left} → {right} · लोड {load} / सीमा {limit}",
+        "ko": "링크 {left} → {right} · 부하 {load} / 한도 {limit}",
+    }
+    link_template = link_templates.get(locale)
+    if link_template:
+        source = re.sub(
+            r"(?m)^LINK ([A-Z]) → ([A-Z]) · LOAD ([0-9]+) / LIMIT ([0-9]+)$",
+            lambda match: link_template.format(
+                left=match.group(1), right=match.group(2),
+                load=match.group(3), limit=match.group(4),
+            ),
+            source,
+        )
+    relation_template = _RELATION_TEMPLATES.get(locale)
+    if relation_template:
+        source = re.sub(
+            r"(?m)^• (E-\d+) precedes (E-\d+)$",
+            lambda match: "• " + relation_template.format(left=match.group(1), right=match.group(2)),
+            source,
+        )
+    return source
+
+
+def normalize_localized_arcade_answer(language: str, value: object) -> str:
+    """Convert localized first-line conclusions to the canonical validator form."""
+    locale = str(language or "en")
+    lines = str(value or "").splitlines()
+    if not lines:
+        return str(value or "")
+    first = lines[0].strip()
+    paradox_patterns = {
+        "vi": r"^(E-\d+)\s+xảy ra trước\s+(E-\d+)[.!]?$",
+        "ja": r"^(E-\d+)\s+は\s+(E-\d+)\s+より前に発生[。.]?$",
+        "zh-CN": r"^(E-\d+)\s+发生在\s+(E-\d+)\s+之前[。.]?$",
+        "hi": r"^(E-\d+),\s*(E-\d+)\s*से पहले घटित हुआ[।.]?$",
+        "ko": r"^(E-\d+)(?:은|는)\s*(E-\d+)\s*보다 먼저 발생[.!]?$",
+    }
+    fracture_patterns = {
+        "vi": r"^LIÊN KẾT ([A-Z]) BỊ QUÁ TẢI[.!]?$",
+        "ja": r"^リンク([A-Z])が過負荷[。.]?$",
+        "zh-CN": r"^链路([A-Z])过载[。.]?$",
+        "hi": r"^लिंक ([A-Z]) ओवरलोड है[।.]?$",
+        "ko": r"^링크 ([A-Z]) 과부하[.!]?$",
+    }
+    match = re.fullmatch(paradox_patterns.get(locale, r"(?!)"), first, flags=re.IGNORECASE)
+    if match:
+        lines[0] = f"{match.group(1)} occurred before {match.group(2)}"
+        return "\n".join(lines)
+    match = re.fullmatch(fracture_patterns.get(locale, r"(?!)"), first, flags=re.IGNORECASE)
+    if match:
+        lines[0] = f"LINK {match.group(1)} IS OVERLOADED"
+        return "\n".join(lines)
+    return str(value or "")
