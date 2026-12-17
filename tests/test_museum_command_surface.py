@@ -373,7 +373,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
 
     def test_help_center_uses_right_aligned_museum_sections(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
-        self.assertIn("class HelpMenuView(discord.ui.LayoutView)", source)
+        self.assertIn("class HelpMenuView(AstrixLayoutView)", source)
         self.assertIn("MUSEUM_CATEGORIES", source)
         self.assertIn("MUSEUM_COMMANDS", source)
         for category in (
