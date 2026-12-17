@@ -1065,6 +1065,40 @@ def _generate_raid_challenge_raw(language, difficulty="medium"):
     return prompt, answer, options, explanation
 
 
+_MEMORY_NBACK_COPY = {
+    "en": (
+        "Track this {n}-back signal stream: {sequence}",
+        "How many times does the current symbol exactly match the symbol {n} positions earlier? Ignore nearer repeats.",
+        "There are {count} exact {n}-back matches in the stream.",
+    ),
+    "vi": (
+        "Theo dõi chuỗi tín hiệu {n}-back này: {sequence}",
+        "Có bao nhiêu lần ký hiệu hiện tại trùng khớp chính xác với ký hiệu cách trước {n} vị trí? Bỏ qua các lần lặp gần hơn.",
+        "Chuỗi có {count} lần khớp chính xác theo quy tắc {n}-back.",
+    ),
+    "ja": (
+        "この{n}-back信号列を追跡せよ：{sequence}",
+        "現在の記号がちょうど{n}つ前の記号と一致する回数はいくつ？それより近い位置の繰り返しは無視すること。",
+        "この列には正確な{n}-back一致が{count}回ある。",
+    ),
+    "zh-CN": (
+        "追踪这组{n}-back信号序列：{sequence}",
+        "当前符号与恰好前面第{n}个位置的符号完全相同的情况有几次？忽略距离更近的重复。",
+        "序列中共有{count}次精确的{n}-back匹配。",
+    ),
+    "hi": (
+        "इस {n}-back संकेत क्रम को ट्रैक करें: {sequence}",
+        "वर्तमान चिह्न ठीक {n} स्थान पहले के चिह्न से कितनी बार मेल खाता है? उससे पास की पुनरावृत्तियों को अनदेखा करें।",
+        "इस क्रम में {count} सटीक {n}-back मिलान हैं।",
+    ),
+    "ko": (
+        "이 {n}-back 신호 흐름을 추적하라: {sequence}",
+        "현재 기호가 정확히 {n}칸 앞의 기호와 일치하는 횟수는? 더 가까운 반복은 무시하라.",
+        "이 흐름에는 정확한 {n}-back 일치가 {count}회 있다.",
+    ),
+}
+
+
 def _generate_memory_challenge_raw(language, difficulty="medium"):
     """Generate one of eight memory mechanics with tier-scaled recall load."""
     difficulty = str(difficulty or "medium").lower()
@@ -1171,16 +1205,34 @@ def _generate_memory_challenge_raw(language, difficulty="medium"):
                      count=length, sequence="  ".join(sequence))
         option_symbols = symbols
 
-    elif mode == "nback":  # Chrono Echo
-        length = nback_lengths
+    elif mode == "nback":  # Chrono Echo — continuous n-back updating with near-repeat lures
+        n_value = {"easy": 2, "medium": 2, "hard": 3, "impossible": 4}.get(difficulty, 2)
+        length = {"easy": 8, "medium": 12, "hard": 16, "impossible": 20}.get(difficulty, 12)
+        match_count = {"easy": 1, "medium": 2, "hard": 3, "impossible": 4}.get(difficulty, 2)
         symbol_count = {"easy": 4, "medium": 6, "hard": 8, "impossible": 10}.get(difficulty, 6)
         sequence = [random.choice(symbols[:symbol_count]) for _ in range(length)]
-        answer = sequence[-3]
-        reveal = _tr(language, "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
-                     count=length, sequence="  ".join(sequence))
-        question = _tr(language, "Which symbol appeared two beats before the final beat?")
-        explanation = _tr(language, "The two-back symbol was {answer}.", answer=answer)
-        option_mode, option_symbols = "position", symbols
+        match_positions = set(random.sample(range(n_value, length), match_count))
+        for index in range(n_value, length):
+            target = sequence[index - n_value]
+            if index in match_positions:
+                sequence[index] = target
+            else:
+                lure = sequence[index - 1] if index > 0 and sequence[index - 1] != target else None
+                alternatives = [item for item in symbols[:symbol_count] if item != target]
+                sequence[index] = lure if lure is not None and random.random() < 0.5 else random.choice(alternatives)
+        answer = str(sum(
+            sequence[index] == sequence[index - n_value]
+            for index in range(n_value, length)
+        ))
+        locale = normalize_language(language)
+        reveal_template, question_template, explanation_template = _MEMORY_NBACK_COPY.get(
+            locale, _MEMORY_NBACK_COPY["en"],
+        )
+        sequence_text = "  ".join(sequence)
+        reveal = reveal_template.format(n=n_value, sequence=sequence_text)
+        question = question_template.format(n=n_value)
+        explanation = explanation_template.format(n=n_value, count=answer)
+        option_mode, option_symbols = "count", symbols
 
     elif mode == "pattern":  # Pattern Forge
         motif_pool = symbols[:min(len(symbols), max(5, motif_sizes + 1))]
