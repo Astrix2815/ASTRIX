@@ -47,6 +47,7 @@ from museum import stitch_renderers as _stitch_renderers
 from museum.ui_assets import render_panel_image
 from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
 from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+from museum.phone_mode import is_phone_mode, get_saved_phone_mode
 
 # Shared bounded render caches: keep Museum artwork warm across command invocations.
 @lru_cache(maxsize=16)
@@ -106,8 +107,8 @@ def _saved_locale(cog, user_id):
 
 
 def _saved_phone_mode(cog, user_id) -> bool:
-  """Read the player's Phone Mode preference for compact mobile layouts."""
-  return bool(_player_preference_snapshot(cog, user_id).get("phone_mode"))
+  """Read the canonical explicit Phone Mode preference for this player."""
+  return get_saved_phone_mode(cog, user_id)
 
 
 def _view_locale(view) -> str:
