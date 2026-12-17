@@ -122,7 +122,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 )
                 session = ArcadeSession("paradox", "impossible", f"cjk-proof-{locale}", encounters)
                 result = session.submit(
-                    f"{encounter.answer}\\n{proof}\\n{certificate}",
+                    f"{encounter.answer}\n{proof}\n{certificate}",
                     require_explanation=True,
                     proof_locale=locale,
                 )
