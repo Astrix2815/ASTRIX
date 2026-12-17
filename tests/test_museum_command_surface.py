@@ -468,10 +468,13 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         catalog = source.split("class _SectionedCatalogView", 1)[1].split(
             "class MuseumShopView", 1
         )[0]
-        self.assertIn("await self.message.edit(view=self)", team)
-        self.assertIn("await self.message.edit(view=self)", catalog)
-        self.assertNotIn("await self.message.edit(view=self, attachments=", team)
-        self.assertNotIn("await self.message.edit(view=self, attachments=", catalog)
+        self.assertIn("await _disable_view_on_timeout(self)", team)
+        self.assertIn("await _disable_view_on_timeout(self)", catalog)
+        helper = source.split("async def _disable_view_on_timeout", 1)[1].split(
+            "class PullBannerView", 1
+        )[0]
+        self.assertIn("_localized_message_edit(message, _view_locale(view), view=view)", helper)
+        self.assertNotIn("attachments=", helper)
 
 
     def test_docker_build_context_excludes_live_player_saves(self):
