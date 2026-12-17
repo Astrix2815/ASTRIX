@@ -229,6 +229,28 @@ _CIPHER_WORDS = (
     "DIMENSIONAL ANCHOR", "ECLIPSE TRANSMISSION",
     "SINGULARITY ENGINE", "QUANTUM CONSTELLATION",
 )
+_CIPHER_PREFIXES = (
+    "ASTRAL", "CELESTIAL", "QUANTUM", "STELLAR", "LUNAR", "ORBITAL",
+    "NEBULAR", "COSMIC", "CHRONO", "INTERSTELLAR", "DIMENSIONAL",
+    "GRAVITATIONAL", "ECLIPTIC", "SOLAR", "GALACTIC", "VOID",
+    "PHOTON", "SINGULARITY", "ECLIPSE", "HYPERSPACE", "PULSAR",
+    "MAGNETAR", "DARKMATTER", "SUPERNOVA", "ASTROPHYSICAL",
+    "TRANSDIMENSIONAL", "STARDUST", "IONIC", "PLASMA",
+)
+_CIPHER_NOUNS = (
+    "ARCHIVE", "RELAY", "OBSERVATORY", "CONSTELLATION", "HORIZON",
+    "ENGINE", "PROTOCOL", "CARTOGRAPHY", "TRANSMISSION", "ANCHOR",
+    "CATALOGUE", "BEACON", "MATRIX", "SINGULARITY", "GATEWAY",
+    "CHRONICLE", "RESONANCE", "CATALYST", "ARRAY", "CONVERGENCE",
+    "NEXUS", "FREQUENCY", "PARALLAX", "MEMORY", "SEQUENCE",
+    "CORE", "EQUINOX", "VECTOR", "REACTOR", "MANIFOLD",
+)
+_EXPANDED_CIPHER_PHRASES = tuple(
+    f"{prefix} {noun}"
+    for prefix in _CIPHER_PREFIXES
+    for noun in _CIPHER_NOUNS
+)
+
 _CIPHER_KEYS = (
     "ORION", "LYRA", "VEGA", "SIRIUS", "ANDROMEDA", "PULSAR", "ZENITH",
     "CASSIOPEIA", "SAGITTARIUS", "TRIANGULUM", "OBSERVATORY",
@@ -292,7 +314,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     minimum_letters = 10 + tier_rank
     phrase_pool = [
-        item for item in _CIPHER_WORDS
+        item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
         if len(_letters_only(item)) >= minimum_letters
     ]
     key_pool = [item for item in _CIPHER_KEYS if len(item) >= 3 + tier_rank]
@@ -322,7 +344,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     key_length = len(key)
     distractors = set()
     while len(distractors) < 3:
-        candidate = rng.choice(_CIPHER_WORDS)
+        candidate = rng.choice(phrase_pool)
         if candidate != plaintext:
             distractors.add(candidate)
     options = list(distractors) + [plaintext]
@@ -532,7 +554,12 @@ class ArcadeSession:
         self.attempts += 1
         accepted = [self.current.answer, *self.current.metadata.get("accepted_answers", ())]
         candidate = normalize_answer(answer)
-        correct = any(candidate == normalize_answer(item) for item in accepted)
+        # Accept a correct core conclusion followed by the player's explanation.
+        correct = any(
+            candidate == normalize_answer(item)
+            or candidate.startswith(normalize_answer(item) + " ")
+            for item in accepted
+        )
         if not correct:
             self.wrong_answers += 1
             return {
