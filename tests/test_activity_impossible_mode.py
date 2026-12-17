@@ -57,6 +57,20 @@ class ActivityImpossibleModeTests(unittest.TestCase):
         self.assertTrue(any(isinstance(item, discord.ui.Button) for item in view.children))
         self.assertTrue(any(item.label == "Enter Answer" for item in view.children))
 
+    def test_raid_view_starts_with_submission_guard_unlocked(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+        view = activities.RaidBattleView(
+            FakeCog(), 7, "en",
+            [(f"Turn {index}", "North", ["North", "East", "South", "West"], "North")
+             for index in range(3)],
+            difficulty="impossible",
+        )
+        self.assertFalse(view._resolving)
+        self.assertEqual(view.turn_index, 0)
+
     def test_impossible_raid_view_hides_target_selector(self):
         class FakeCog:
             async def _interaction_allowed(self, interaction):
