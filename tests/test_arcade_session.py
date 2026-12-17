@@ -157,7 +157,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
         self.assertEqual(len(selects), 1)
         self.assertEqual(len(selects[0].options), 4)
-        self.assertEqual({item.label for item in buttons}, {"Hint", "Rules", "Back to Hub"})
+        self.assertEqual({item.label for item in buttons}, {"Timeline", "Inspect", "Pin Fact", "Hint", "Rules", "Back to Hub"})
         self.assertLessEqual(len(view.children), 5)
         self.assertTrue(all(item.row in {0, 1} for item in view.children))
 
@@ -167,11 +167,14 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             self.FakeCog(), 123, "en", "expedition", session, reward=20,
             reward_eligible=True, phone_mode=True,
         )
-        self.assertFalse(any(isinstance(item, discord.ui.Select) for item in view.children))
-        self.assertTrue(any(
+        self.assertTrue(any(isinstance(item, discord.ui.Select) for item in view.children))
+        self.assertFalse(any(
             isinstance(item, discord.ui.Button) and item.label == "Enter Answer"
             for item in view.children
         ))
+        buttons = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertIn("Simulate", buttons)
+        self.assertNotIn("Execute", buttons)
         modal = ArcadeAnswerModal(view)
         self.assertTrue(any(isinstance(item, discord.ui.Label) for item in modal.children))
         self.assertLessEqual(len(view.children), 5)
