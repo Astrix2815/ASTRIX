@@ -30,7 +30,7 @@ def _game_stats(telemetry, game):
     stats = games.get(game)
     if not isinstance(stats, dict):
         stats = {
-            "starts": 0, "completed": 0, "abandoned": 0, "replays": 0,
+            "starts": 0, "completed": 0, "scored_completed": 0, "practice_completed": 0,\n            "abandoned": 0, "timeouts": 0, "replays": 0,
             "successes": 0, "errors": 0, "score_total": 0, "reward_total": 0,
             "duration_ms_total": 0, "abandoned_duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
             "phone_completed": 0, "pc_completed": 0, "score_samples": [],
@@ -52,7 +52,7 @@ def record_activity_event(
     """Record one activity lifecycle event and return its measured duration."""
     if not isinstance(player, dict) or game not in VALID_GAMES:
         return 0
-    if event not in {"started", "replay", "completed", "abandoned", "error"}:
+    if event not in {"started", "replay", "completed", "abandoned", "timeout", "error"}:
         return 0
 
     telemetry = _telemetry(player)
@@ -84,11 +84,16 @@ def record_activity_event(
     elif event == "replay":
         stats["replays"] = int(stats.get("replays", 0)) + 1
     elif event == "completed":
+        eligible = bool(session.get("reward_eligible", reward_eligible))
         sessions.pop(game, None)
         stats["completed"] = int(stats.get("completed", 0)) + 1
+        stats["scored_completed" if eligible else "practice_completed"] = int(
+            stats.get("scored_completed" if eligible else "practice_completed", 0)
+        ) + 1
         stats["successes"] = int(stats.get("successes", 0)) + int(bool(success))
-        stats["score_total"] = int(stats.get("score_total", 0)) + max(0, int(score or 0))
-        stats["reward_total"] = int(stats.get("reward_total", 0)) + max(0, int(reward or 0))
+        if eligible:
+            stats["score_total"] = int(stats.get("score_total", 0)) + max(0, int(score or 0))
+            stats["reward_total"] = int(stats.get("reward_total", 0)) + max(0, int(reward or 0))
         stats["duration_ms_total"] = int(stats.get("duration_ms_total", 0)) + duration_ms
         stats["phone_completed" if mode else "pc_completed"] = int(
             stats.get("phone_completed" if mode else "pc_completed", 0)
@@ -96,11 +101,13 @@ def record_activity_event(
         samples = list(stats.get("score_samples") or [])
         samples.append(max(0, int(score or 0)))
         stats["score_samples"] = samples[-SCORE_SAMPLE_LIMIT:]
-    elif event == "abandoned":
+    elif event in {"abandoned", "timeout"}:
         if game not in sessions:
             return 0
         sessions.pop(game, None)
         stats["abandoned"] = int(stats.get("abandoned", 0)) + 1
+        if event == "timeout":
+            stats["timeouts"] = int(stats.get("timeouts", 0)) + 1
         stats["abandoned_duration_ms_total"] = int(stats.get("abandoned_duration_ms_total", 0)) + duration_ms
     elif event == "error":
         stats["errors"] = int(stats.get("errors", 0)) + 1
@@ -114,7 +121,7 @@ def record_activity_event(
         "success": bool(success) if event == "completed" else None,
         "score": max(0, int(score or 0)) if event == "completed" else None,
         "reward": max(0, int(reward or 0)) if event == "completed" else None,
-        "duration_ms": duration_ms if event in {"completed", "abandoned"} else None,
+        "duration_ms": duration_ms if event in {"completed", "abandoned", "timeout"} else None,
         "at": int(timestamp),
     })
     return duration_ms
@@ -124,7 +131,7 @@ def telemetry_summary(players):
     """Aggregate per-player counters for an owner-only operations view."""
     summary = {
         game: {
-            "starts": 0, "completed": 0, "abandoned": 0, "replays": 0,
+            "starts": 0, "completed": 0, "scored_completed": 0, "practice_completed": 0,\n            "abandoned": 0, "timeouts": 0, "replays": 0,
             "successes": 0, "errors": 0, "score_total": 0, "reward_total": 0,
             "duration_ms_total": 0, "abandoned_duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
             "phone_completed": 0, "pc_completed": 0,
