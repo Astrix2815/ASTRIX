@@ -19,6 +19,7 @@ from museum.config import (
     ACHIEVEMENTS,
     AUTO_EVENT_NAMES,
     DAILY_QUESTS,
+    WEEKLY_QUESTS,
     GEODE_STONES,
     PULL_CONFIG,
     SHARD_CURRENCY,
@@ -1135,11 +1136,33 @@ class MuseumGame(commands.Cog):
       dq["progress"].setdefault(q["id"], 0)
     return dq
 
+  def _ensure_weekly_quests(self, player: dict) -> dict:
+    today = player_local_date(player.get("timezone"))
+    week_start = (today - timedelta(days=today.weekday())).isoformat()
+    wq = player.get("weekly_quests")
+    if not isinstance(wq, dict) or wq.get("week_start") != week_start:
+      wq = {"week_start": week_start, "progress": {q["id"]: 0 for q in WEEKLY_QUESTS}, "claimed": []}
+      player["weekly_quests"] = wq
+    wq.setdefault("progress", {})
+    wq.setdefault("claimed", [])
+    for quest in WEEKLY_QUESTS:
+      wq["progress"].setdefault(quest["id"], 0)
+    return wq
+
   def _add_quest_progress(self, player: dict, quest_id: str, amount: int = 1):
     if amount <= 0:
       return
+    amount = int(amount)
     dq = self._ensure_daily_quests(player)
-    dq["progress"][quest_id] = dq["progress"].get(quest_id, 0) + int(amount)
+    dq["progress"][quest_id] = dq["progress"].get(quest_id, 0) + amount
+    weekly_id = {
+        "claim_expedition": "weekly_expeditions",
+        "dig_or_geode": "weekly_excavation",
+        "astral_pulls": "weekly_supply",
+    }.get(quest_id)
+    if weekly_id:
+      wq = self._ensure_weekly_quests(player)
+      wq["progress"][weekly_id] = int(wq["progress"].get(weekly_id, 0) or 0) + amount
 
   async def _send_localized(self, ctx, content=None, **kwargs):
     """Send command feedback in the invoking player's configured language."""
@@ -2494,6 +2517,25 @@ class MuseumGame(commands.Cog):
     section_view.message = message
     return message
 
+  async def _claim_quest_rewards(self, player: dict, state: dict, quests: list[dict]) -> list[str]:
+    progress = state.get("progress") or {}
+    claimed = set(state.get("claimed") or [])
+    shard_key = self._shard_key()
+    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
+    rewards = []
+    for quest in quests:
+      qid = quest["id"]
+      if int(progress.get(qid, 0) or 0) < int(quest.get("target", 1) or 1) or qid in claimed:
+        continue
+      claimed.add(qid)
+      coins = int(quest.get("reward_coins", 0) or 0)
+      shards = int(quest.get("reward_shards", 0) or 0)
+      player["coins"] = int(player.get("coins", 0) or 0) + coins
+      player[shard_key] = int(player.get(shard_key, 0) or 0) + shards
+      rewards.append(f"✓ {quest['name']} · +{coins:,} Coins · +{shards} {shard_name}")
+    state["claimed"] = sorted(claimed)
+    return rewards
+
   @commands.hybrid_command(
       name="quest",
       aliases=["q", "quests", "dq"],
@@ -2509,6 +2551,26 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     player["started"] = True
+    action_key = action.strip().lower().replace("-", "_")
+    if action_key in ("weekly", "week", "w", "weekly_claim", "week_claim"):
+      state = self._ensure_weekly_quests(player)
+      rewards = []
+      if action_key in ("weekly_claim", "week_claim"):
+        rewards = await self._claim_quest_rewards(player, state, WEEKLY_QUESTS)
+        if rewards:
+          self._evaluate_achievements(player)
+          self._run_auto_upgrade(player)
+          await self._save_data(data)
+      lines = []
+      for quest in WEEKLY_QUESTS:
+        current = min(int(state["progress"].get(quest["id"], 0) or 0), int(quest["target"]))
+        status = "Claimed" if quest["id"] in state["claimed"] else ("Ready" if current >= quest["target"] else f"{current}/{quest['target']}")
+        lines.append(f"• **{quest['name']}** — {status}\n  {quest['desc']} · +{quest['reward_coins']:,} Coins · +{quest['reward_shards']} Shards")
+      await self._save_data(data)
+      response = "📅 **Weekly Quests · Week of " + state["week_start"] + "**\n" + "\n".join(lines) + "\n\nUse a quest weekly_claim to collect completed rewards."
+      if rewards:
+        response += "\n\n" + "\n".join(rewards)
+      return await self._send_localized(ctx, response)
     dq = self._ensure_daily_quests(player)
     progress = dq["progress"]
     claimed = set(dq["claimed"])
