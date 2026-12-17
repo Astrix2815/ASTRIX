@@ -18,6 +18,7 @@ from museum.arcade_progression import (
 )
 from museum.i18n import localize_view, normalize_language, ui_text
 from museum.phone_mode import is_phone_mode, set_phone_mode
+from museum.ui_policy import defer_interaction
 from museum.community_timezone import get_timezone
 from museum.player_progression import (
     EXPLORER_ROLE_NAMES, LEGACY_EXPLORER_ROLE_ID, MAIN_ROLE_LADDER,
@@ -117,13 +118,12 @@ def _interaction_message_is_ephemeral(interaction):
 
 
 async def _defer_component(interaction, *, update_source=False):
-    """Acknowledge quickly while preserving privacy and single-panel navigation."""
-    if interaction.response.is_done():
-        return
-    if update_source:
-        await interaction.response.defer(thinking=False)
-    else:
-        await interaction.response.defer(ephemeral=True, thinking=True)
+    """Use the shared acknowledgement policy before any slow activity work."""
+    await defer_interaction(
+        interaction,
+        ephemeral=not update_source,
+        update_source=update_source,
+    )
 
 
 def _transaction_label(language, raw_item):
