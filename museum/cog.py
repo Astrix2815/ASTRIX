@@ -3599,10 +3599,7 @@ class MuseumGame(commands.Cog):
               self, ctx.author.id, player.get("language", "en"),
               target_level=target_level, expected_level=level,
           )
-          return await self._send_localized(
-              ctx, embed=embed, view=confirm_view,
-              ephemeral=bool(ctx.interaction),
-          )
+          return await send_upgrade_confirmation(embed, confirm_view)
 
       if act in ("auto", "optimize"):
         max_slots = player["museum_lv"] + 2
