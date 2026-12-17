@@ -111,6 +111,18 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn('row=action_rows["previous"]', achievements)
         self.assertIn('row=action_rows["next"]', achievements)
 
+    def test_pull_transactions_are_single_flight_guarded(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        museum = source.split("class MuseumView", 1)[1].split(
+            "class _InventorySearchModal", 1
+        )[0]
+        pull_handler = museum.split("async def _do_pull_count", 1)[0]
+        self.assertIn(
+            "@single_flight_view_callback",
+            pull_handler[-180:],
+            "Pull spends currency and grants items; duplicate callbacks must be rejected",
+        )
+
     def test_index_and_unlock_use_full_width_phone_category_selectors(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         index = source.split("class MuseumIndexView", 1)[1].split(
