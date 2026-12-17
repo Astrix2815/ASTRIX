@@ -150,7 +150,7 @@ _RELATION_TEMPLATES = {
     "ja": "{left} は {right} より前に発生",
     "zh-CN": "{left} 发生在 {right} 之前",
     "hi": "{left}, {right} से पहले घटित हुआ",
-    "ko": "{left}은(는) {right}보다 먼저 발생",
+    "ko": "{left}는 {right}보다 먼저 발생",
 }
 
 
