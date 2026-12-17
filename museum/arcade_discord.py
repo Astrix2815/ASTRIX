@@ -243,11 +243,13 @@ class ArcadeSessionView(discord.ui.View):
                     self._raid_action_callback(primary[1]),
                     row=0,
                 )
+                if intent == "GUARD":
+                    self._add_button("Target", self._raid_target, row=0)
                 self._add_button(
-                    "Target",
-                    self._raid_target,
+                    "Coordinate",
+                    self._raid_coordinate,
                     row=0,
-                    disabled=intent != "GUARD",
+                    disabled=self.raid_coordinate_bonus,
                 )
                 self._add_button(
                     "Confirm Turn",
