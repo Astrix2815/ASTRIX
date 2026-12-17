@@ -477,7 +477,10 @@ class ResponsiveSecondaryScreenTests(unittest.TestCase):
       buttons = []
       for child in view.children:
         if isinstance(child, discord.ui.ActionRow):
-          buttons.extend(child.children)
+          buttons.extend(
+              item for item in child.children
+              if isinstance(item, discord.ui.Button)
+          )
         elif isinstance(child, discord.ui.Button):
           buttons.append(child)
       return next(button for button in buttons if button.label == "Crack 5")
