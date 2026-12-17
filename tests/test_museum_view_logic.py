@@ -1,5 +1,7 @@
 import unittest
 
+import discord
+
 from museum.cog import MuseumGame
 from museum.views import (
     InventoryView, MuseumProgressionView, MuseumUpgradeConfirmView, MuseumView,
@@ -272,7 +274,7 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertFalse(any("LOCKED" in label for label in gallery_labels))
 
     pc = MuseumProgressionView(FakeCog(), 123, player)
-    pc_buttons = {item.label: item for item in pc.children if isinstance(item, __import__("discord").ui.Button)}
+    pc_buttons = {item.label: item for item in pc.children if isinstance(item, discord.ui.Button)}
     self.assertIn("Museum · 4,000 Coins", pc_buttons)
     self.assertIn("Excavation · 800 Coins", pc_buttons)
     self.assertEqual(pc_buttons["Museum · 4,000 Coins"].row, 0)
@@ -314,13 +316,13 @@ class MuseumViewFilteringTests(unittest.TestCase):
         {"Confirm Upgrade", "Cancel"},
     )
     self.assertEqual(desktop.expected_level, 4)
-    self.assertEqual({item.row for item in desktop.children}, {0})
+    self.assertEqual({item.row for item in desktop.children}, {None})
 
     phone = MuseumUpgradeConfirmView(
         FakeCog(), 123, "en", expected_level=4, phone_mode=True
     )
     phone_rows = {item.label: item.row for item in phone.children}
-    self.assertEqual(phone_rows["Confirm Upgrade"], 0)
+    self.assertIsNone(phone_rows["Confirm Upgrade"])
     self.assertEqual(phone_rows["Cancel"], 1)
 
     excavation = MuseumUpgradeConfirmView(
