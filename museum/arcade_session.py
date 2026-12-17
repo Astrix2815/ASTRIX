@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 import hashlib
 import math
 import random
+import re
 import unicodedata
 from typing import Callable, Iterable
 
@@ -783,6 +784,9 @@ class ArcadeSession:
         self.attempts += 1
         accepted = [self.current.answer, *self.current.metadata.get("accepted_answers", ())]
         candidate = normalize_answer(answer)
+        raw_candidate = unicodedata.normalize(
+            "NFKC", str(answer or "")
+        ).strip().casefold()
         # Accept a correct core conclusion followed by the player's explanation.
         matched_core = next((
             normalize_answer(item) for item in accepted
@@ -792,7 +796,19 @@ class ArcadeSession:
                 and candidate[len(normalize_answer(item)):].startswith((" ", ".", ",", ";", ":"))
             )
         ), None)
-        explanation = candidate[len(matched_core):].lstrip(" .,:;!?-") if matched_core else ""
+        if matched_core:
+            # Keep line breaks intact: Impossible certificates must occupy
+            # standalone lines and are checked as exact proof objects.
+            core_pattern = r"^\\s*" + r"\\s+".join(
+                re.escape(token) for token in matched_core.split()
+            ) + r"(?=$|[\\s.,;:])"
+            raw_match = re.match(core_pattern, raw_candidate, flags=re.IGNORECASE)
+            explanation = (
+                raw_candidate[raw_match.end():].lstrip(" .,:;!?-")
+                if raw_match else candidate[len(matched_core):].lstrip(" .,:;!?-")
+            )
+        else:
+            explanation = ""
         requires_explanation = (
             require_explanation and bool(self.current.metadata.get("requires_explanation"))
         )
