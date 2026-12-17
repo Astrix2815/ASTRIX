@@ -23,12 +23,19 @@ from museum.build_i18n import build_text
 
 
 class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
-    def test_saved_question_fingerprints_force_a_new_question(self):
-        first = build_session("paradox", "initiate", "repeat-check")
-        seen = [question_fingerprint(item) for item in first.encounters]
-        second = build_session("paradox", "initiate", "repeat-check", seen_fingerprints=seen)
-        second_fingerprints = {question_fingerprint(item) for item in second.encounters}
-        self.assertFalse(set(seen) & second_fingerprints)
+    def test_saved_question_fingerprints_force_new_questions_for_every_game(self):
+        for game in ("paradox", "fracture", "cipher", "raid"):
+            with self.subTest(game=game):
+                first = build_session(game, "initiate", f"repeat-check-{game}")
+                seen = [question_fingerprint(item) for item in first.encounters]
+                second = build_session(
+                    game, "initiate", f"repeat-check-{game}",
+                    seen_fingerprints=seen,
+                )
+                second_fingerprints = {
+                    question_fingerprint(item) for item in second.encounters
+                }
+                self.assertFalse(set(seen) & second_fingerprints)
 
     def test_paradox_accepts_reasonable_written_variants(self):
         encounter = generate_paradox_encounter("written-alias", 0, "initiate")
