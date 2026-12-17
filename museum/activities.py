@@ -4,6 +4,7 @@ from __future__ import annotations
 import random
 import asyncio
 import io
+import secrets
 import unicodedata
 from datetime import datetime, timezone
 
@@ -1333,8 +1334,13 @@ class ActivityAnswerModal(discord.ui.Modal):
     """Exact-answer entry for Impossible mode; no answer choices are exposed."""
 
     def __init__(self, parent):
-        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=900)
+        super().__init__(
+            title=_activity_text(parent.language, "Submit your exact answer"),
+            timeout=900,
+            custom_id=f"astrix:activity:v1:{parent.run_id}",
+        )
         self.parent = parent
+        self.run_id = parent.run_id
         self.answer_input = discord.ui.TextInput(
             placeholder=_activity_text(parent.language, "Type your answer here"),
             required=True, max_length=2000, style=discord.TextStyle.short,
@@ -1345,12 +1351,16 @@ class ActivityAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
-        self.parent.modal_open = False
-        await defer_interaction(interaction, update_source=True)
-        await self.parent._resolve_answer(interaction, str(self.answer_input.value), modal_submit=True)
-
-    async def on_timeout(self):
-        self.parent.modal_open = False
+        if self.run_id != self.parent.run_id or self.parent.finished:
+            return await interaction.response.send_message(
+                ui_text(self.parent.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
+        await self.parent._resolve_answer(
+            interaction, str(self.answer_input.value),
+            modal_submit=True, run_id=self.run_id,
+        )
 
     async def on_error(self, interaction, error):
         try:
@@ -1375,7 +1385,8 @@ class ActivityGameView(discord.ui.View):
         self.difficulty, self.phone_mode = str(difficulty), bool(phone_mode)
         self.explanation, self.finished = explanation, False
         self.message = None
-        self.modal_open = False
+        self.run_id = secrets.token_hex(8)
+        self._resolving = False
         self.options = [str(option) for option in options]
         if self.difficulty == "impossible":
             enter = discord.ui.Button(
@@ -1432,26 +1443,40 @@ class ActivityGameView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
-        if self.modal_open:
-            return await interaction.response.send_message(
-                ui_text(self.language, "The answer form is already open."), ephemeral=True
-            )
-        self.modal_open = True
+        # Discord does not notify the bot when a user dismisses a modal.
+        # Every click may therefore open a fresh form without a stale modal flag.
         await interaction.response.send_modal(ActivityAnswerModal(self))
 
-    async def _resolve_answer(self, interaction, choice, modal_submit=False):
+    async def _resolve_answer(self, interaction, choice, modal_submit=False, run_id=None):
+        # Claim synchronously before the first await so duplicate submissions
+        # cannot both reach the scoring path.
+        if self._resolving:
+            if modal_submit:
+                try:
+                    await interaction.followup.send(
+                        ui_text(self.language, "This turn is already being processed."),
+                        ephemeral=True,
+                    )
+                except discord.HTTPException:
+                    pass
+            return
+        self._resolving = True
+        if run_id is not None and run_id != self.run_id:
+            self._resolving = False
+            return
+        if self.finished:
+            self._resolving = False
+            return
         if not await self.cog._interaction_allowed(interaction):
+            self._resolving = False
             return
         if interaction.user.id != self.owner_id:
+            self._resolving = False
             if not modal_submit:
                 return await interaction.response.send_message(
                     ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
                 )
             return
-        if self.finished:
-            return
-        # Claim the answer before the first await so rapid double-clicks cannot
-        # submit two scored results for the same Activity run.
         self.finished = True
         self.stop()
         if not modal_submit:
@@ -1634,8 +1659,14 @@ class RaidAnswerModal(discord.ui.Modal):
     """Exact tactical target entry for Impossible Raid encounters."""
 
     def __init__(self, parent):
-        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=900)
         self.parent = parent
+        self.run_id = parent.run_id
+        self.turn_index = parent.turn_index
+        super().__init__(
+            title=_activity_text(parent.language, "Submit your exact answer"),
+            timeout=900,
+            custom_id=f"astrix:raid:v1:{self.run_id}:{self.turn_index}",
+        )
         self.answer_input = discord.ui.TextInput(
             placeholder=_activity_text(parent.language, "Type your answer here"),
             required=True, max_length=100, style=discord.TextStyle.short,
@@ -1646,12 +1677,20 @@ class RaidAnswerModal(discord.ui.Modal):
         ))
 
     async def on_submit(self, interaction):
-        self.parent.modal_open = False
-        await defer_interaction(interaction, update_source=True)
-        await self.parent._resolve_target(interaction, str(self.answer_input.value), modal_submit=True)
-
-    async def on_timeout(self):
-        self.parent.modal_open = False
+        if (
+            self.run_id != self.parent.run_id
+            or self.turn_index != self.parent.turn_index
+            or self.parent.finished
+        ):
+            return await interaction.response.send_message(
+                ui_text(self.parent.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
+        await self.parent._resolve_target(
+            interaction, str(self.answer_input.value), modal_submit=True,
+            expected_turn=self.turn_index, run_id=self.run_id,
+        )
 
     async def on_error(self, interaction, error):
         try:
@@ -1686,7 +1725,7 @@ class RaidBattleView(discord.ui.View):
         self.finished = False
         self._resolving = False
         self.message = None
-        self.modal_open = False
+        self.run_id = secrets.token_hex(8)
         self._build_buttons()
 
     def _build_buttons(self):
@@ -1738,7 +1777,7 @@ class RaidBattleView(discord.ui.View):
         await self.cog.open_hub(interaction)
 
     def _screen(self):
-        prompt, _, _, explanation = self.encounters[self.turn_index]
+        prompt, _, _, _ = self.encounters[self.turn_index]
         turn = self.turn_index + 1
         embed = discord.Embed(
             title=_activity_title(self.language, "raid"),
@@ -1759,7 +1798,7 @@ class RaidBattleView(discord.ui.View):
                 "PRACTICE" if not self.reward_eligible else f"TURN {turn}/3",
                 _activity_label(self.language, "raid"),
                 ui_text(self.language, "Private solo encounter · Only you can see this"),
-                prompt, explanation,
+                prompt, ui_text(self.language, "Private challenge · Only you can see this"),
                 [self.difficulty.upper(), f"TURN {turn}/3",
                  "NO AP" if not self.reward_eligible else f"UP TO {self.reward} AP"],
                 self.phone_mode, self.language,
@@ -1792,14 +1831,26 @@ class RaidBattleView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
-        if self.modal_open:
-            return await interaction.response.send_message(
-                ui_text(self.language, "The answer form is already open."), ephemeral=True
-            )
-        self.modal_open = True
+        # Dismissed Discord modals have no callback; always allow reopening.
         await interaction.response.send_modal(RaidAnswerModal(self))
 
-    async def _resolve_target(self, interaction, choice, modal_submit=False):
+    async def _resolve_target(
+        self, interaction, choice, modal_submit=False, expected_turn=None, run_id=None,
+    ):
+        if (
+            (run_id is not None and run_id != self.run_id)
+            or (expected_turn is not None and expected_turn != self.turn_index)
+            or self.finished
+        ):
+            if modal_submit:
+                try:
+                    await interaction.followup.send(
+                        ui_text(self.language, "This challenge has already ended."),
+                        ephemeral=True,
+                    )
+                except discord.HTTPException:
+                    pass
+            return
         # Claim the turn synchronously before the first await. Discord may
         # deliver duplicate submissions before the updated screen is visible.
         if self._resolving:
@@ -2905,7 +2956,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
             _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
-            prompt, explanation,
+            prompt, ui_text(language, "Private challenge · Only you can see this"),
             [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {reward} AP"], phone_mode, language,
         )
         if visual is not None:
