@@ -2424,8 +2424,30 @@ class MuseumView(discord.ui.View):
     )
     refresh_btn = discord.ui.Button(
         label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary,
-        row=4 if self.phone_mode else 3,
+        row=3,
     )
+    more_actions_select = None
+    if self.phone_mode:
+      more_options = [
+          discord.SelectOption(
+              label=ui_text(self.language, "Refresh"),
+              value="refresh",
+              emoji="🔄",
+          )
+      ]
+      if curate_active:
+        more_options.insert(0, discord.SelectOption(
+            label=ui_text(self.language, "Curate Now"),
+            value="curate",
+            emoji="✨",
+        ))
+      more_actions_select = discord.ui.Select(
+          placeholder=ui_text(self.language, "More Actions"),
+          options=more_options,
+          min_values=1,
+          max_values=1,
+          row=4,
+      )
     auto_curate_owned = "auto_curate" in self.player.get("owned_items", [])
     auto_curate_enabled = bool(self.player.get("item_toggles", {}).get("auto_curate", False))
     curate_toggle_btn = discord.ui.Button(
@@ -2589,6 +2611,15 @@ class MuseumView(discord.ui.View):
       embed, files = await asyncio.to_thread(self.build_payload)
       await self._update_gallery(interaction, embed, files)
 
+    async def more_actions(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      action = str(interaction.data.get("values", ["refresh"])[0])
+      if action == "curate" and curate_active:
+        await auto_curate(interaction)
+      else:
+        await refresh(interaction)
+
     async def toggle_automation(interaction: discord.Interaction, item_id: str):
       if not await self._check_owner(interaction):
         return
@@ -2639,10 +2670,21 @@ class MuseumView(discord.ui.View):
     clear_filters_btn.callback = clear_filters
     for item in (
         search_btn, prev_btn, page_btn, next_btn, clear_filters_btn,
-        auto_btn, upgrade_btn, refresh_btn, curate_toggle_btn,
-        upgrade_toggle_btn, excavation_upgrade_btn,
     ):
       self.add_item(item)
+    if self.phone_mode:
+      for item in (
+          upgrade_btn, excavation_upgrade_btn,
+          curate_toggle_btn, upgrade_toggle_btn, more_actions_select,
+      ):
+        self.add_item(item)
+      more_actions_select.callback = more_actions
+    else:
+      for item in (
+          auto_btn, upgrade_btn, excavation_upgrade_btn, refresh_btn,
+          curate_toggle_btn, upgrade_toggle_btn,
+      ):
+        self.add_item(item)
 
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
