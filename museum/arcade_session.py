@@ -333,7 +333,7 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
     if encounter.game != "raid":
         raise ValueError("Raid resolver requires a Raid encounter")
     action = str(action or "").strip().lower()
-    if action not in {"attack", "defend", "skill", "interrupt", "coordinate"}:
+    if action not in {"attack", "defend", "skill", "interrupt"}:
         raise ValueError("Unknown Raid action")
     current = dict(state)
     current["log"] = list(state.get("log", []))
@@ -347,7 +347,7 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
     if action == "skill" and int(current.get("energy", 0)) < 1:
         raise ValueError("Not enough skill energy")
     intent = encounter.metadata["intents"][turn]
-    bonus = 8 if current.get("coordinate_bonus") else 0
+    bonus = 0
     line = f"Turn {turn + 1}: {action.upper()} against {intent}."
     if intent == "CHARGE":
         if action == "defend":
@@ -376,7 +376,7 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
             current["log"].append(line + " Skill pierced the guard.")
         else:
             current["log"].append(line + " Warden recovered; no damage dealt.")
-    current["coordinate_bonus"] = action == "coordinate"
+    current["coordinate_bonus"] = False
     current["turn"] = turn + 1
     current["victory"] = current["boss_hp"] <= 0 and current["player_hp"] > 0
     current["defeat"] = current["player_hp"] <= 0 or (
