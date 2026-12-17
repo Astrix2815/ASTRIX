@@ -454,7 +454,8 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             encounter.validate()
             self.assertEqual(len(encounter.options), 4)
             self.assertIn("\\nEVENT INDEX:", encounter.prompt)
-            self.assertEqual(encounter.prompt.count("E-"), encounter.prompt.count("E-"))
+            event_index = encounter.prompt.split("EVENT INDEX: ", 1)[1].splitlines()[0].split(", ")
+            self.assertEqual(set(event_index), set(encounter.metadata["events"]))
             graph = encounter.metadata["graph"]
             false_claims = []
             for statement in encounter.options:
