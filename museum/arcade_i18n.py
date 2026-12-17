@@ -403,7 +403,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
         source = source.replace(original, translated)
     if locale in _COUNT_TEMPLATES:
         source = re.sub(
-            r"(?m)^(\\d+) archive events · (\\d+) verified causal records · (\\d+) disputed claims \\(exactly one is false\\)$",
+            r"(?m)^(\d+) archive events · (\d+) verified causal records · (\d+) disputed claims \(exactly one is false\)$",
             lambda match: {
                 "vi": f"{match.group(1)} sự kiện lưu trữ · {match.group(2)} bản ghi nhân quả đã xác minh · {match.group(3)} mệnh đề cần đối chiếu (chỉ một mệnh đề sai)",
                 "ja": f"アーカイブイベント {match.group(1)} 件 · 検証済み因果記録 {match.group(2)} 件 · 検証対象の主張 {match.group(3)} 件（誤りは1件）",
