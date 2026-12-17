@@ -241,6 +241,24 @@ class ArcadeSessionStateTests(unittest.TestCase):
         self.assertEqual(session.current_index, 1)
         self.assertFalse(session.finished)
 
+    def test_hint_tiers_reduce_performance_score_but_not_the_ap_reward_basis(self):
+        session = build_session("paradox", "initiate", "hint-score-penalty")
+        base = session.summary()
+        self.assertEqual(base["performance_score"], base["encounters_total"] * 1000)
+
+        for tier, penalty in (("observation", 25), ("reasoning", 50), ("guidance", 100)):
+            result = session.use_hint(tier)
+            self.assertTrue(result["accepted"])
+            self.assertEqual(
+                session.summary()["performance_score"],
+                base["performance_score"] - sum((25, 50, 100)[:("observation", "reasoning", "guidance").index(tier) + 1]),
+            )
+        self.assertEqual(session.summary()["hint_penalty"], 175)
+        # AP is computed from completed correct encounters in ArcadeSessionView,
+        # not from performance_score or hint_penalty.
+        self.assertEqual(session.summary()["correct_answers"], 0)
+        self.assertEqual(session.summary()["performance_score"], base["performance_score"] - 175)
+
     def test_hint_tiers_are_once_per_encounter_not_once_per_session(self):
         session = build_session("fracture", "initiate", "hints")
         first = session.use_hint("observation")
