@@ -167,6 +167,12 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 self.assertGreater(encounter.metadata["boss_hp"], 38 + 34)
                 self.assertLessEqual(encounter.metadata["boss_hp"], 74 + 5 * 2 + 2)
                 self.assertEqual(encounter.metadata["turns"], 3)
+                self.assertIn(encounter.metadata["doctrine"], {
+                    "Fortress Counter", "Disruption Breach",
+                    "Overload Reversal", "Precision Guard",
+                })
+                self.assertEqual(set(encounter.metadata["solution"]), {"CHARGE", "GUARD", "CHANNEL"})
+                self.assertEqual(list(encounter.metadata["solution"].values()).count("skill"), 1)
 
     def test_every_raid_phase_has_a_valid_three_turn_winning_strategy(self):
         for tier in DIFFICULTY_ENCOUNTERS:
@@ -181,11 +187,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     "log": [],
                 }
                 for intent in encounter.metadata["intents"]:
-                    action = {
-                        "CHARGE": "defend",
-                        "GUARD": "attack",
-                        "CHANNEL": "skill",
-                    }[intent]
+                    action = encounter.metadata["solution"][intent]
                     state = resolve_raid_turn(
                         encounter, state, action, targeted=(action == "attack"),
                     )
@@ -204,11 +206,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     "log": [],
                 }
                 for intent in encounter.metadata["intents"]:
-                    action = {
-                        "CHARGE": "defend",
-                        "CHANNEL": "interrupt",
-                        "GUARD": "attack",
-                    }[intent]
+                    action = encounter.metadata["solution"][intent]
                     state = resolve_raid_turn(
                         encounter,
                         state,
@@ -243,8 +241,12 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             "coordinate_bonus": True,
             "log": [],
         }
-        result = resolve_raid_turn(encounter, state, "attack", targeted=True)
-        self.assertEqual(result["boss_hp"], 100 - 34 - 8)
+        action = encounter.metadata["solution"]["GUARD"]
+        result = resolve_raid_turn(
+            encounter, state, action, targeted=(action == "attack"),
+        )
+        base_damage = {"attack": 36, "defend": 24, "skill": 42, "interrupt": 32}[action]
+        self.assertEqual(result["boss_hp"], 100 - base_damage - 8)
         self.assertFalse(result["coordinate_bonus"])
 
     def test_raid_resolver_rejects_invalid_or_unsafe_actions(self):
@@ -523,20 +525,24 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             self.FakeCog(), 123, "en", "raid", session, reward=20,
             reward_eligible=True, phone_mode=True,
         )
-        expected = {"CHARGE": "Defend", "GUARD": "Attack", "CHANNEL": "Interrupt"}
+        action_labels = {
+            "attack": "Attack", "defend": "Defend",
+            "skill": "Skill", "interrupt": "Interrupt",
+        }
         for turn, intent in enumerate(session.current.metadata["intents"]):
             view.raid_turn = turn
             view._build_controls()
             buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
             labels = {item.label for item in buttons}
-            self.assertIn(expected[intent], labels)
+            expected_action = session.current.metadata["solution"][intent]
+            self.assertIn(action_labels[expected_action], labels)
             self.assertIn("Coordinate", labels)
             self.assertIn("Confirm Turn", labels)
             self.assertEqual(
-                {item.label for item in buttons if item.label in {"Attack", "Defend", "Interrupt"}},
-                {expected[intent]},
+                {item.label for item in buttons if item.label in {"Attack", "Defend", "Skill", "Interrupt"}},
+                {action_labels[expected_action]},
             )
-            self.assertEqual("Target" in labels, intent == "GUARD")
+            self.assertEqual("Target" in labels, expected_action == "attack")
             self.assertFalse({"Scout", "Skill"} & labels)
 
     def test_phone_paradox_uses_compare_as_the_final_action(self):
