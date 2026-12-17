@@ -180,6 +180,44 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertLessEqual(max(row_counts.values()), 5)
         self.assertLessEqual(len(view.children), 40)
 
+    def test_cipher_view_exposes_a_workbench_not_a_multiple_choice_answer(self):
+        session = build_session("cipher", "master", "cipher-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "cipher", session, reward=30,
+            reward_eligible=True, phone_mode=False,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Key Lab", "Frequency", "Pattern", "Transform", "Compare", "Validate", "Submit"} <= labels)
+        self.assertFalse(any(isinstance(item, discord.ui.Select) for item in view.children))
+        self.assertTrue(any(item.label == "Submit" and item.disabled for item in view.children))
+        modal = __import__("museum.arcade_discord", fromlist=["CipherKeyModal"]).CipherKeyModal(view)
+        self.assertTrue(any(isinstance(item, discord.ui.Label) for item in modal.children))
+
+    def test_raid_view_exposes_tactical_turn_controls(self):
+        session = build_session("raid", "nightmare", "raid-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "raid", session, reward=20,
+            reward_eligible=True, phone_mode=True,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Scout", "Target", "Attack", "Defend", "Skill", "Interrupt", "Coordinate", "Confirm Turn"} <= labels)
+        self.assertTrue(next(item for item in view.children if item.label == "Confirm Turn").disabled)
+        row_counts = {}
+        for item in view.children:
+            row_counts[item.row] = row_counts.get(item.row, 0) + 1
+        self.assertLessEqual(max(row_counts.values()), 5)
+        self.assertLessEqual(len(view.children), 40)
+
+    def test_fracture_view_has_stabilize_gate(self):
+        session = build_session("fracture", "expert", "fracture-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "expedition", session, reward=20,
+            reward_eligible=True, phone_mode=True,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertIn("Stabilize", labels)
+        self.assertNotIn("Execute", labels)
+
     def test_impossible_mode_uses_modal_instead_of_multiple_choice(self):
         session = build_session("fracture", "impossible", "discord-modal")
         view = ArcadeSessionView(
