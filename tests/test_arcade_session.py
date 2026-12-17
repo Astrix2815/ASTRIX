@@ -12,6 +12,7 @@ from museum.arcade_session import (
     generate_paradox_encounter,
     generate_cipher_encounter,
     generate_raid_encounter,
+    decrypt_cipher_signal,
     normalize_difficulty,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
@@ -76,6 +77,15 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 encounter.validate()
                 self.assertEqual(encounter.mechanic, "layered_vigenere_caesar")
                 self.assertEqual(len(encounter.metadata["key"]), encounter.metadata["key_length"])
+                self.assertGreaterEqual(len(encounter.metadata["key"]), 3 + tuple(DIFFICULTY_ENCOUNTERS).index(tier))
+                self.assertEqual(
+                    decrypt_cipher_signal(
+                        encounter.metadata["ciphertext"],
+                        encounter.metadata["key"],
+                        encounter.metadata["caesar_shift"],
+                    ),
+                    encounter.answer,
+                )
                 self.assertIn(encounter.answer, encounter.options)
                 self.assertEqual(
                     generate_cipher_encounter(seed, seed % 8, tier),
