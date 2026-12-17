@@ -82,10 +82,20 @@ class UiPolicyTests(unittest.TestCase):
         async def run():
             response = Response()
             interaction = SimpleNamespace(response=response)
-            self.assertTrue(await defer_interaction(interaction, ephemeral=True))
-            self.assertFalse(await defer_interaction(interaction, ephemeral=True))
+            self.assertTrue(await defer_interaction(interaction))
+            self.assertFalse(await defer_interaction(interaction))
             self.assertEqual(len(response.calls), 1)
-            self.assertEqual(response.calls[0], {"ephemeral": True, "thinking": True})
+            self.assertEqual(response.calls[0], {})
+
+            private_response = Response()
+            private_interaction = SimpleNamespace(response=private_response)
+            self.assertTrue(await defer_interaction(
+                private_interaction, ephemeral=True, thinking=True
+            ))
+            self.assertEqual(
+                private_response.calls[0],
+                {"ephemeral": True, "thinking": True},
+            )
 
         import asyncio
         asyncio.run(run())
