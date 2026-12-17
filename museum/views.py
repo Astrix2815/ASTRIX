@@ -5394,35 +5394,65 @@ class MuseumIndexView(discord.ui.View):
     chunk = items[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
 
-    for tab_key, label, emoji in self.CATEGORY_TABS:
-      btn = discord.ui.Button(
-          label=label,
-          emoji=emoji,
-          style=(
-              discord.ButtonStyle.primary
-              if self.cat_key == tab_key
-              else discord.ButtonStyle.secondary
-          ),
+    async def _switch_category(interaction: discord.Interaction, tk: str):
+      if not await self._check_owner(interaction):
+        return
+      await defer_interaction(interaction)
+      self.cat_key = tk
+      self.game_filter = "All"
+      self.tier_filter = "All"
+      self.page = 0
+      self.cursor = 0
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
+
+    if self.phone_mode:
+      # A single full-width category selector is easier to tap than five
+      # compressed category buttons on a phone screen.
+      category_options = [
+          discord.SelectOption(
+              label=label,
+              value=tab_key,
+              emoji=emoji,
+              default=(self.cat_key == tab_key),
+          )
+          for tab_key, label, emoji in self.CATEGORY_TABS
+      ]
+      category_select = discord.ui.Select(
+          placeholder="Choose Index category...",
+          min_values=1,
+          max_values=1,
+          options=category_options,
           row=0,
       )
 
-      async def _switch_tab(
-          interaction: discord.Interaction, tk: str = tab_key
-      ):
-        if not await self._check_owner(interaction):
+      async def _on_category_select(interaction: discord.Interaction):
+        values = (interaction.data or {}).get("values") or []
+        if values and values[0] in {key for key, _, _ in self.CATEGORY_TABS}:
+          await _switch_category(interaction, values[0])
           return
-        await defer_interaction(interaction)
-        self.cat_key = tk
-        self.game_filter = "All"
-        self.tier_filter = "All"
-        self.page = 0
-        self.cursor = 0
-        self._rebuild_controls()
-        emb, fls = await asyncio.to_thread(self.build_payload)
-        await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
+        await _localized_interaction_send(
+            interaction, _view_locale(self), "Choose a valid Index category.",
+            ephemeral=True,
+        )
 
-      btn.callback = _switch_tab
-      self.add_item(btn)
+      category_select.callback = _on_category_select
+      self.add_item(category_select)
+    else:
+      for tab_key, label, emoji in self.CATEGORY_TABS:
+        btn = discord.ui.Button(
+            label=label,
+            emoji=emoji,
+            style=(
+                discord.ButtonStyle.primary
+                if self.cat_key == tab_key
+                else discord.ButtonStyle.secondary
+            ),
+            row=0,
+        )
+        btn.callback = lambda interaction, tk=tab_key: _switch_category(interaction, tk)
+        self.add_item(btn)
 
     games = self._available_games(cat_base)
     game_options = [
