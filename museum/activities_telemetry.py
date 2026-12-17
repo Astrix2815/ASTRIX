@@ -38,6 +38,8 @@ def _game_stats(telemetry, game):
         }
         games[game] = stats
     stats.setdefault("score_samples", [])
+    if not isinstance(stats.get("difficulty_counts"), dict):
+        stats["difficulty_counts"] = {"easy": 0, "medium": 0, "hard": 0, "impossible": 0}
     return stats
 
 
@@ -78,6 +80,7 @@ def record_activity_event(
             "reward_eligible": bool(reward_eligible),
         }
         stats["starts"] = int(stats.get("starts", 0)) + 1
+        stats["difficulty_counts"][tier] = int(stats["difficulty_counts"].get(tier, 0)) + 1
         session = sessions[game]
         stats["phone_starts" if phone_mode else "pc_starts"] = int(
             stats.get("phone_starts" if phone_mode else "pc_starts", 0)
@@ -138,6 +141,7 @@ def telemetry_summary(players):
             "successes": 0, "errors": 0, "score_total": 0, "reward_total": 0,
             "duration_ms_total": 0, "abandoned_duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
             "phone_completed": 0, "pc_completed": 0,
+            "difficulty_counts": {"easy": 0, "medium": 0, "hard": 0, "impossible": 0},
         }
         for game in VALID_GAMES
     }
@@ -153,5 +157,10 @@ def telemetry_summary(players):
             if not isinstance(source, dict):
                 continue
             for key in summary[game]:
-                summary[game][key] += max(0, int(source.get(key, 0) or 0))
+                if key == "difficulty_counts":
+                    counts = source.get(key) if isinstance(source.get(key), dict) else {}
+                    for tier in summary[game][key]:
+                        summary[game][key][tier] += max(0, int(counts.get(tier, 0) or 0))
+                else:
+                    summary[game][key] += max(0, int(source.get(key, 0) or 0))
     return summary
