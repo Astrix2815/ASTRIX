@@ -138,6 +138,21 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     )
                 self.assertTrue(state["victory"], (tier, seed, encounter.metadata, state))
 
+    def test_raid_missed_telegraph_damage_scales_by_tier(self):
+        for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
+            encounter = generate_raid_encounter("raid-punishment", rank, tier)
+            turn = encounter.metadata["intents"].index("CHARGE")
+            state = {
+                "boss_hp": 200,
+                "player_hp": 100,
+                "energy": 2,
+                "turn": turn,
+                "coordinate_bonus": False,
+                "log": [],
+            }
+            result = resolve_raid_turn(encounter, state, "attack", targeted=True)
+            self.assertEqual(result["player_hp"], 100 - (25 + rank * 4))
+
     def test_raid_coordinate_bonus_applies_once_to_the_next_strike(self):
         encounter = generate_raid_encounter("coordinate-bonus", 0, "expert")
         guard_turn = encounter.metadata["intents"].index("GUARD")
