@@ -102,10 +102,13 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         (order[left], order[right])
         for left in range(event_count)
         for right in range(left + 1, event_count)
-        if rank == 0 or right - left >= 2
+        if right - left >= 2
     ]
     candidate_true_pairs = rng.sample(candidate_pool, 3)
     false_pair = (candidate_true_pairs[0][1], candidate_true_pairs[0][0])
+    earlier_index = order.index(false_pair[1])
+    later_index = order.index(false_pair[0])
+    intermediate_events = order[earlier_index + 1:later_index]
     statements = [
         f"{left} occurred before {right}"
         for left, right in candidate_true_pairs
@@ -149,6 +152,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
                 f"{false_pair[0]} happened before {false_pair[1]}",
                 f"{false_pair[0]} came before {false_pair[1]}",
             ],
+            "required_intermediate_events": intermediate_events,
             "requires_explanation": rank >= 2,
             "tier_rank": rank,
         },
@@ -212,6 +216,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 f"LINK {overloaded_letter} LOAD {overloaded}",
             ],
             "requires_explanation": rank >= 2,
+            "required_evidence": [str(overloaded), str(limit)],
             "rotate_index": rotate_index,
             "initial_angles": initial_angles,
             "target_angle": 120,
@@ -651,8 +656,19 @@ class ArcadeSession:
         requires_explanation = (
             require_explanation and bool(self.current.metadata.get("requires_explanation"))
         )
+        explanation_valid = len(explanation.split()) >= 4
+        required_events = self.current.metadata.get("required_intermediate_events", ())
+        if required_events:
+            explanation_valid = explanation_valid and any(
+                normalize_answer(event) in explanation for event in required_events
+            )
+        required_evidence = self.current.metadata.get("required_evidence", ())
+        if required_evidence:
+            explanation_valid = explanation_valid and all(
+                normalize_answer(item) in explanation for item in required_evidence
+            )
         correct = matched_core is not None and (
-            not requires_explanation or len(explanation.split()) >= 4
+            not requires_explanation or explanation_valid
         )
         if not correct:
             self.wrong_answers += 1
