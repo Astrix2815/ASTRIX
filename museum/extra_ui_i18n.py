@@ -430,11 +430,11 @@ _ARCADE_RAID_LOCALIZED_CODE = {
     "ko": "사건 코드: {code} ·",
 }
 _ARCADE_RAID_TEMPLATE = _ARCADE_RAID_BASE.replace(
-    "TACTICAL INCIDENT\n", "TACTICAL INCIDENT\nIncident code: {code} ·\n"
+    "TACTICAL INCIDENT\n", "TACTICAL INCIDENT\nIncident {code} · "
 )
 for const_locale, localized_code in _ARCADE_RAID_LOCALIZED_CODE.items():
     translated = EXTRA_UI_PHRASES[const_locale].get(_ARCADE_RAID_BASE)
     if translated:
         EXTRA_UI_PHRASES[const_locale][_ARCADE_RAID_TEMPLATE] = translated.replace(
-            "\n", "\n" + localized_code + "\n", 1
+            "\n", "\n" + localized_code + " ", 1
         )
