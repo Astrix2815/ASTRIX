@@ -3740,6 +3740,7 @@ class _TeamSlotSectionModal(discord.ui.Modal):
     ))
     localize_modal(self, _view_locale(parent))
 
+  @single_flight_view_callback
   async def on_submit(self, interaction: discord.Interaction):
     parent = self.parent_view
     if str(interaction.user.id) != parent.uid:
