@@ -292,12 +292,15 @@ class PuzzleValidationAndBalanceTests(unittest.TestCase):
                         self.assertEqual(decoded, answer)
                         affine_seen = True
                     if "two locked gates" in prompt:
-                        match = re.search(
-                            r"y=\((\d+)×x\+(\d+)\) mod (\d+), then z=\((\d+)×y\+(\d+)\) mod \d+\. The final signal is (\d+)",
-                            prompt,
-                        )
-                        self.assertIsNotNone(match)
-                        a, b, modulus, c, d, final_signal = map(int, match.groups())
+                        first_gate = re.search(r"y=\((\d+)×x\+(\d+)\) mod (\d+)", prompt)
+                        second_gate = re.search(r"z=\((\d+)×y\+(\d+)\) mod \d+", prompt)
+                        final_match = re.search(r"final signal is (\d+)", prompt)
+                        self.assertIsNotNone(first_gate)
+                        self.assertIsNotNone(second_gate)
+                        self.assertIsNotNone(final_match)
+                        a, b, modulus = map(int, first_gate.groups())
+                        c, d = map(int, second_gate.groups())
+                        final_signal = int(final_match.group(1))
                         intermediate = ((final_signal - d) * pow(c, -1, modulus)) % modulus
                         recovered = ((intermediate - b) * pow(a, -1, modulus)) % modulus
                         self.assertEqual(str(recovered), answer)
@@ -727,7 +730,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         original_choice = random.choice
         for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
             def choose(options):
-                if tuple(options) == modes:
+                if "hazard_scan" in options and set(options).issubset(set(modes) | {"route_plan"}):
                     return "hazard_scan"
                 return original_choice(options)
 
