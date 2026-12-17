@@ -86,6 +86,12 @@ DAILY_QUESTS = [
     },
 ]
 
+WEEKLY_QUESTS = [
+    {"id": "weekly_expeditions", "name": "Frontier Surveyor", "desc": "Claim 5 expeditions this week.", "target": 5, "reward_coins": 1_000, "reward_shards": 3},
+    {"id": "weekly_excavation", "name": "Deep-Space Excavator", "desc": "Complete 10 excavation or Geode-cracking actions this week.", "target": 10, "reward_coins": 1_000, "reward_shards": 3},
+    {"id": "weekly_supply", "name": "Supply Crate Regular", "desc": "Perform 5 Supply Crate pulls this week.", "target": 5, "reward_coins": 1_000, "reward_shards": 3},
+]
+
 GEODE_STONES = {
     "rough": {
         "name": "Rough Geode Stone",

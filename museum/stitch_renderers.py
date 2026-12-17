@@ -1779,14 +1779,15 @@ def _render_build_phone_page(d: dict, tab: int, art_path: str | None,
 
 @_localized_banner
 def render_quest_banner(quests, progress, claimed, quest_date, phone_mode=False,
-                        show_details=True):
-    """Daily Quest cards with claim state and rewards; values come from quest data."""
+                        show_details=True, period_label="Daily"):
+    """Daily or Weekly Quest cards with claim state and rewards."""
     quests = list(quests or [])
     progress = progress if isinstance(progress, dict) else {}
     claimed = set(claimed or [])
     width, height = 1200, (1300 if phone_mode else 850)
-    image = _base(width, height, "DAILY QUESTS", "ASTRIX QUEST LOG",
-                  f"Daily objectives • {quest_date} • progress updates as you play",
+    period_label = "Weekly" if str(period_label).lower() == "weekly" else "Daily"
+    image = _base(width, height, f"{period_label.upper()} QUESTS", "ASTRIX QUEST LOG",
+                  f"{period_label} objectives • {quest_date} • progress updates as you play",
                   chips=[(f"QUESTS  {len(quests)}", ui.SECONDARY),
                          (f"CLAIMED  {len(claimed)}", ui.SUCCESS)],
                   phone_mode=phone_mode)
@@ -1802,7 +1803,7 @@ def render_quest_banner(quests, progress, claimed, quest_date, phone_mode=False,
             is_claimed = qid in claimed
             ready = current >= target and not is_claimed
             accent = ui.SUCCESS if (ready or is_claimed) else ui.SECONDARY
-            _section_title(draw, x+18, y+18, f"DAILY QUEST  /  {i+1:02d}", accent)
+            _section_title(draw, x+18, y+18, f"{period_label.upper()} QUEST  /  {i+1:02d}", accent)
             _draw_lines(draw, x+22, y+58, _wrap(draw, quest.get("name") or "Quest",
                         _font(28, True), card_w-44, 2), 28, ui.ON_SURFACE, True, leading=34)
             state = "CLAIMED" if is_claimed else ("READY TO CLAIM" if ready else f"IN PROGRESS  {current}/{target}")
@@ -1833,7 +1834,7 @@ def render_quest_banner(quests, progress, claimed, quest_date, phone_mode=False,
             is_claimed = qid in claimed
             ready = current >= target and not is_claimed
             accent = ui.SUCCESS if (ready or is_claimed) else ui.SECONDARY
-            _section_title(draw,x+16,y+14,f"QUEST  {i+1:02d}",accent)
+            _section_title(draw,x+16,y+14,f"{period_label.upper()} QUEST  {i+1:02d}",accent)
             _draw_lines(draw,x+18,y+48,_wrap(draw,quest.get("name") or "Quest",
                         _font(20,True),card_w-36,2),20,ui.ON_SURFACE,True,leading=24)
             state = "CLAIMED" if is_claimed else ("READY TO CLAIM" if ready else f"{current}/{target} IN PROGRESS")

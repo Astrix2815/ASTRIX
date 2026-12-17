@@ -19,6 +19,7 @@ from museum.config import (
     ACHIEVEMENTS,
     AUTO_EVENT_NAMES,
     DAILY_QUESTS,
+    WEEKLY_QUESTS,
     GEODE_STONES,
     PULL_CONFIG,
     SHARD_CURRENCY,
@@ -41,6 +42,7 @@ from museum.phone_mode import (
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done, single_flight_view_callback
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments, player_local_date, geode_drop_weights
+from museum.quest_periods import weekly_period_key
 from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, CODE_DURATION_DAYS)
 from museum.resonance import (
     build_recommendation_embed,
@@ -56,6 +58,7 @@ from museum.catalog import (
 )
 from museum.economy_simulation import build_live_supply_crate_balance_report
 from museum.progression_simulation import build_progression_upgrade_report
+from museum.gameplay_balance_audit import build_gameplay_balance_report
 
 from museum.views import (
     AchievementsView,
@@ -1135,11 +1138,32 @@ class MuseumGame(commands.Cog):
       dq["progress"].setdefault(q["id"], 0)
     return dq
 
+  def _ensure_weekly_quests(self, player: dict) -> dict:
+    week_start = weekly_period_key(player_local_date(player.get("timezone")))
+    wq = player.get("weekly_quests")
+    if not isinstance(wq, dict) or wq.get("week_start") != week_start:
+      wq = {"week_start": week_start, "progress": {q["id"]: 0 for q in WEEKLY_QUESTS}, "claimed": []}
+      player["weekly_quests"] = wq
+    wq.setdefault("progress", {})
+    wq.setdefault("claimed", [])
+    for quest in WEEKLY_QUESTS:
+      wq["progress"].setdefault(quest["id"], 0)
+    return wq
+
   def _add_quest_progress(self, player: dict, quest_id: str, amount: int = 1):
     if amount <= 0:
       return
+    amount = int(amount)
     dq = self._ensure_daily_quests(player)
-    dq["progress"][quest_id] = dq["progress"].get(quest_id, 0) + int(amount)
+    dq["progress"][quest_id] = dq["progress"].get(quest_id, 0) + amount
+    weekly_id = {
+        "claim_expedition": "weekly_expeditions",
+        "dig_or_geode": "weekly_excavation",
+        "astral_pulls": "weekly_supply",
+    }.get(quest_id)
+    if weekly_id:
+      wq = self._ensure_weekly_quests(player)
+      wq["progress"][weekly_id] = int(wq["progress"].get(weekly_id, 0) or 0) + amount
 
   async def _send_localized(self, ctx, content=None, **kwargs):
     """Send command feedback in the invoking player's configured language."""
@@ -2494,6 +2518,25 @@ class MuseumGame(commands.Cog):
     section_view.message = message
     return message
 
+  async def _claim_quest_rewards(self, player: dict, state: dict, quests: list[dict]) -> list[str]:
+    progress = state.get("progress") or {}
+    claimed = set(state.get("claimed") or [])
+    shard_key = self._shard_key()
+    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
+    rewards = []
+    for quest in quests:
+      qid = quest["id"]
+      if int(progress.get(qid, 0) or 0) < int(quest.get("target", 1) or 1) or qid in claimed:
+        continue
+      claimed.add(qid)
+      coins = int(quest.get("reward_coins", 0) or 0)
+      shards = int(quest.get("reward_shards", 0) or 0)
+      player["coins"] = int(player.get("coins", 0) or 0) + coins
+      player[shard_key] = int(player.get(shard_key, 0) or 0) + shards
+      rewards.append(f"✓ {quest['name']} · +{coins:,} Coins · +{shards} {shard_name}")
+    state["claimed"] = sorted(claimed)
+    return rewards
+
   @commands.hybrid_command(
       name="quest",
       aliases=["q", "quests", "dq"],
@@ -2509,6 +2552,26 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     player["started"] = True
+    action_key = action.strip().lower().replace("-", "_")
+    if action_key in ("weekly", "week", "w", "weekly_claim", "week_claim"):
+      state = self._ensure_weekly_quests(player)
+      rewards = []
+      if action_key in ("weekly_claim", "week_claim"):
+        rewards = await self._claim_quest_rewards(player, state, WEEKLY_QUESTS)
+        if rewards:
+          self._evaluate_achievements(player)
+          self._run_auto_upgrade(player)
+      await self._save_data(data)
+      quest_view = DailyQuestView(
+          self, ctx.author.id, player=player,
+          newly_claimed=rewards,
+          phone_mode=is_phone_mode(player),
+          weekly=True,
+      )
+      embed, file = await asyncio.to_thread(quest_view.build_payload)
+      message = await self._send_localized(ctx, embed=embed, file=file, view=quest_view)
+      quest_view.message = message
+      return message
     dq = self._ensure_daily_quests(player)
     progress = dq["progress"]
     claimed = set(dq["claimed"])
@@ -2938,6 +3001,48 @@ class MuseumGame(commands.Cog):
     file = discord.File(
         io.BytesIO(json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8")),
         filename="astrix_progression_upgrade_audit.json",
+    )
+    await ctx.send(content=content, file=file)
+
+  @commands.command(name="admin_gameplay_audit", hidden=True)
+  @commands.is_owner()
+  async def admin_gameplay_audit_cmd(self, ctx: commands.Context, trials: int = 20):
+    """Audit the live gameplay economy, AFK scenarios, Museum and collection completion."""
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
+      await ctx.defer()
+    await asyncio.to_thread(self._sync_character_registry)
+    pool_snapshot = {
+        name: dict(info)
+        for name, info in (self.artifact_pool or {}).items()
+        if isinstance(info, dict)
+    }
+    try:
+      report = await asyncio.to_thread(
+          build_gameplay_balance_report,
+          pool_snapshot,
+          trials=max(5, min(100, int(trials))),
+          seed=2815,
+      )
+    except Exception as exc:
+      return await self._send_localized(ctx, f"Gameplay audit failed: {type(exc).__name__}: {exc}")
+    excavation = report["excavation"]
+    collection = report["collection"]
+    content = (
+        "🧭 **ASTRIX Full Gameplay Balance Audit**\n"
+        f"Pool: **{report['pool_entries']:,}** eligible entries. "
+        f"Collection restoration workload: **{collection['total_required_fragments']:,} Fragments**.\n"
+        f"Excavation base income: 24h **{excavation['standard_24h']['base_coins']:,} Coins**; "
+        f"36h Radar **{excavation['radar_36h']['base_coins']:,} Coins** before player/team/event buffs.\n"
+        "Museum capacity: **Lv.1 = 3** to **Lv.100 = 102** display slots; "
+        "base synergy tiers are 1.00x / 1.25x / 1.50x.\n"
+        f"Economy model covers **{len(report['economy']['coin_sources'])} Coin sources** and "
+        f"**{len(report['economy']['coin_sinks'])} Coin sinks**.\n"
+        "*Read-only model. Collection estimates exclude pity and stochastic bonuses; "
+        "no live prices, rewards, balances or drop rates are changed.*"
+    )
+    file = discord.File(
+        io.BytesIO(json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8")),
+        filename="astrix_full_gameplay_balance_audit.json",
     )
     await ctx.send(content=content, file=file)
 
@@ -5144,44 +5249,50 @@ class MuseumGame(commands.Cog):
 class DailyQuestView(discord.ui.View):
   """Interactive Quest board with a real Claim All action and mobile-first artwork."""
 
-  def __init__(self, cog, user_id, player, newly_claimed=None, phone_mode=False):
+  def __init__(self, cog, user_id, player, newly_claimed=None, phone_mode=False, weekly=False):
     super().__init__(timeout=1800)
     self.cog = cog
     self.user_id = str(user_id)
     self.player = dict(player or {})
     self.language = str(self.player.get("language") or "en")
     self.phone_mode = bool(phone_mode)
+    self.weekly = bool(weekly)
+    self.quests = WEEKLY_QUESTS if self.weekly else DAILY_QUESTS
+    self.state_key = "weekly_quests" if self.weekly else "daily_quests"
     self.newly_claimed = list(newly_claimed or [])
     self.show_details = True
     self.message = None
     self._build_controls()
 
   def _quest_state(self):
-    dq = self.player.get("daily_quests") or {}
-    progress = dq.get("progress") or {}
-    claimed = set(dq.get("claimed") or [])
+    state = self.player.get(self.state_key) or {}
+    progress = state.get("progress") or {}
+    claimed = set(state.get("claimed") or [])
     claimable = [
-        q for q in DAILY_QUESTS
+        q for q in self.quests
         if int(progress.get(q.get("id"), 0) or 0) >= int(q.get("target", 1) or 1)
         and q.get("id") not in claimed
     ]
-    return dq, progress, claimed, claimable
+    return state, progress, claimed, claimable
 
   def build_payload(self):
     from museum import stitch_renderers
-    dq, progress, claimed, claimable = self._quest_state()
-    quest_date = str(dq.get("date") or "Today")
+    quest_state, progress, claimed, claimable = self._quest_state()
+    quest_date = str(quest_state.get("week_start") if self.weekly else quest_state.get("date") or "Today")
     image = stitch_renderers.render_quest_banner(
-        DAILY_QUESTS, progress, claimed, quest_date,
+        self.quests, progress, claimed, quest_date,
         phone_mode=self.phone_mode, show_details=self.show_details,
+        period_label="Weekly" if self.weekly else "Daily",
         _locale=self.language,
     )
     payload = stitch_renderers.to_png_bytes(image)
-    file = discord.File(io.BytesIO(payload), filename="astrix_daily_quests.png")
+    filename = "astrix_weekly_quests.png" if self.weekly else "astrix_daily_quests.png"
+    file = discord.File(io.BytesIO(payload), filename=filename)
+    period_label = "Weekly" if self.weekly else "Daily"
     embed = discord.Embed(
-        title=f"📋 ASTRIX · Daily Quests · {quest_date}",
+        title=f"📋 ASTRIX · {period_label} Quests · {quest_date}",
         description=(
-            f"**{len(claimed)}/{len(DAILY_QUESTS)} claimed** · "
+            f"**{len(claimed)}/{len(self.quests)} claimed** · "
             f"**{len(claimable)} ready to claim**\n"
             "Quest progress updates automatically as you play."
         ),
@@ -5200,7 +5311,7 @@ class DailyQuestView(discord.ui.View):
           inline=False,
       )
     embed = localize_embed(embed, self.language)
-    embed.set_image(url="attachment://astrix_daily_quests.png")
+    embed.set_image(url=f"attachment://{filename}")
     embed.set_footer(text=f"ASTRIX Quest Log · {len(claimable)} claimable")
     return embed, file
 
@@ -5251,25 +5362,8 @@ class DailyQuestView(discord.ui.View):
       data = self.cog._load_saves()
       player = self.cog._get_player(self.user_id, data)
       player["started"] = True
-      dq = self.cog._ensure_daily_quests(player)
-      progress = dq.get("progress") or {}
-      claimed = set(dq.get("claimed") or [])
-      shard_key = self.cog._shard_key()
-      shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
-      newly_claimed = []
-      for quest in DAILY_QUESTS:
-        qid = quest["id"]
-        current = int(progress.get(qid, 0) or 0)
-        target = max(1, int(quest.get("target", 1) or 1))
-        if current < target or qid in claimed:
-          continue
-        claimed.add(qid)
-        coins = int(quest.get("reward_coins", 0) or 0)
-        shards = int(quest.get("reward_shards", 0) or 0)
-        player["coins"] = int(player.get("coins", 0) or 0) + coins
-        player[shard_key] = int(player.get(shard_key, 0) or 0) + shards
-        newly_claimed.append(f"✓ {quest['name']} · +{coins:,} Coins · +{shards} {shard_name}")
-      dq["claimed"] = list(claimed)
+      state = self.cog._ensure_weekly_quests(player) if self.weekly else self.cog._ensure_daily_quests(player)
+      newly_claimed = await self.cog._claim_quest_rewards(player, state, self.quests)
       if newly_claimed:
         self.cog._evaluate_achievements(player)
         self.cog._run_auto_upgrade(player)
