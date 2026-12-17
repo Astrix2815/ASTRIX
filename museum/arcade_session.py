@@ -132,6 +132,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0) -> Encounter:
     )
     answer_index = next(pos for pos, load in enumerate(values) if load == overloaded)
     answer = options[answer_index]
+    rotate_index = next(pos for pos in range(4) if pos != answer_index)
+    initial_angles = [120, 120, 120, 120]
+    initial_angles[rotate_index] = 90
     encounter = Encounter(
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
@@ -152,7 +155,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0) -> Encounter:
         reasoning_hint="A stable connection must not exceed the stated capacity.",
         guidance_hint="Find the single load greater than the limit; equality would still be valid.",
         mechanic="energy_capacity_isolation",
-        metadata={"capacity": limit, "loads": values, "overloaded_index": answer_index},
+        metadata={"capacity": limit, "loads": values, "overloaded_index": answer_index, "rotate_index": rotate_index, "initial_angles": initial_angles, "target_angle": 120},
     )
     encounter.validate()
     return encounter
