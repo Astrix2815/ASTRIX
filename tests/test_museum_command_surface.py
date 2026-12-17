@@ -53,6 +53,18 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("release_view_interaction(self)", curate)
 
 
+    def test_activities_layout_toggle_is_single_flight(self):
+        source = (ROOT / "museum" / "activities.py").read_text(encoding="utf-8")
+        hub = source.split("class ActivitiesHub", 1)[1].split(
+            "class ActivityIntroView", 1
+        )[0]
+        self.assertIn("self._layout_toggle_processing = False", hub)
+        self.assertIn("if self._layout_toggle_processing:", hub)
+        self.assertIn("self._layout_toggle_processing = True", hub)
+        self.assertIn("finally:", hub)
+        self.assertIn("self._layout_toggle_processing = False", hub)
+
+
     def test_index_search_modal_edits_the_full_embed_list(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         modal = source.split("class _IndexNameSearchModal", 1)[1].split(
