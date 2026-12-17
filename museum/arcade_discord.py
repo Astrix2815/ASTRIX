@@ -380,6 +380,102 @@ class ArcadeSessionView(discord.ui.View):
             )
         await self.submit_answer(interaction, self.session.current.options[index])
 
+    async def _open_cipher_key_lab(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        await interaction.response.send_modal(CipherKeyModal(self))
+
+    async def _cipher_frequency(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        from collections import Counter
+        ciphertext = self.session.current.metadata["ciphertext"].replace(" ", "")
+        counts = Counter(char for char in ciphertext if char.isalpha())
+        report = " · ".join(f"{letter}: {count}" for letter, count in counts.most_common(8))
+        await interaction.response.send_message(f"**SIGNAL FREQUENCY**\n{report}", ephemeral=True)
+
+    async def _cipher_pattern(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        text = "".join(char for char in self.session.current.metadata["ciphertext"] if char.isalpha())
+        seen = {}
+        pattern = []
+        for char in text:
+            if char not in seen:
+                seen[char] = len(seen) + 1
+            pattern.append(str(seen[char]))
+        grouped = " ".join(" ".join(pattern[pos:pos + 5]) for pos in range(0, len(pattern), 5))
+        await interaction.response.send_message(f"**REPEATING-LETTER MAP**\n{grouped}", ephemeral=True)
+
+    async def _cipher_transform(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        metadata = self.session.current.metadata
+        candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())
+        if candidate != metadata["key"]:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Recover and enter the correct key in Key Lab first."),
+                ephemeral=True,
+            )
+        output = []
+        cursor = 0
+        for char in metadata["ciphertext"]:
+            if char.isalpha():
+                shift = ord(candidate[cursor % len(candidate)]) - 65
+                output.append(chr((ord(char) - 65 - shift) % 26 + 65))
+                cursor += 1
+            else:
+                output.append(char)
+        intermediate = "".join(output)
+        shift = int(metadata["caesar_shift"])
+        self.cipher_transformed_text = "".join(
+            chr((ord(char) - 65 - shift) % 26 + 65) if char.isalpha() else char
+            for char in intermediate
+        )
+        self.cipher_transform_ready = True
+        await defer_interaction(interaction)
+        await interaction.followup.send(
+            f"**TRANSFORM OUTPUT**\n{self.cipher_transformed_text}\nUse Validate to check the recovered phrase.",
+            ephemeral=True,
+        )
+        self._build_controls()
+        await self._refresh(interaction, "SIGNAL TRANSFORMED")
+
+    async def _cipher_compare(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if not self.cipher_transform_ready:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Transform the signal before comparing layers."),
+                ephemeral=True,
+            )
+        expected = self.session.current.metadata["plaintext"]
+        actual = self.cipher_transformed_text
+        await interaction.response.send_message(
+            f"**LAYER COMPARISON**\nRecovered: {actual}\n"
+            f"Word pattern: {len(actual.split())} tokens · {sum(map(len, actual.split()))} letters\n"
+            f"Checksum: {'MATCH' if actual == expected else 'MISMATCH'}",
+            ephemeral=True,
+        )
+
+    async def _cipher_validate(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if not self.cipher_transform_ready:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Transform the signal before validation."),
+                ephemeral=True,
+            )
+        self.cipher_validated = self.cipher_transformed_text == self.session.current.metadata["plaintext"]
+        if not self.cipher_validated:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Checksum mismatch. Revisit the key and layer order."),
+                ephemeral=True,
+            )
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "CHECKSUM VERIFIED")
+
     def _snapshot_fracture(self):
         self.fracture_history.append({
             "connected": set(self.fracture_connected),
