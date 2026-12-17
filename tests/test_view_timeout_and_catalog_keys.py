@@ -61,7 +61,7 @@ class ActivitiesSessionReliabilityTests(unittest.TestCase):
   def test_raid_acknowledges_before_persisting_and_edits_deferred_response(self):
     source = (ROOT / "museum" / "activities.py").read_text(encoding="utf-8")
     raid = source.split("class RaidBattleView", 1)[1].split("class MemoryReadyView", 1)[0]
-    self.assertIn("await interaction.response.defer(thinking=False)", raid)
+    self.assertIn("await defer_interaction(interaction, update_source=True)", raid)
     self.assertIn("await interaction.edit_original_response(", raid)
 
 
