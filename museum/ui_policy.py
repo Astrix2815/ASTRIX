@@ -90,13 +90,18 @@ def release_view_interaction(view) -> None:
 
 
 async def defer_interaction(interaction, *, ephemeral: bool = False,
+                            thinking: bool | None = None,
                             update_source: bool = False) -> bool:
-    """Acknowledge a component interaction once, before slow work begins."""
+    """Acknowledge once while preserving Discord's default component semantics."""
     response = interaction.response
     if response.is_done():
         return False
     if update_source:
         await response.defer(thinking=False)
+    elif thinking is None and not ephemeral:
+        await response.defer()
+    elif thinking is None:
+        await response.defer(ephemeral=True)
     else:
-        await response.defer(ephemeral=ephemeral, thinking=True)
+        await response.defer(ephemeral=ephemeral, thinking=thinking)
     return True
