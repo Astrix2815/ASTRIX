@@ -438,3 +438,15 @@ for const_locale, localized_code in _ARCADE_RAID_LOCALIZED_CODE.items():
         EXTRA_UI_PHRASES[const_locale][_ARCADE_RAID_TEMPLATE] = translated.replace(
             "\n", "\n" + localized_code + " ", 1
         )
+
+
+_ARCADE_ENCODED_DOCTRINE = "Encoded doctrine protocol: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Decode each value with x = {multiplier} × (y - {offset}) mod 4. Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT"
+_ARCADE_ENCODED_DOCTRINE_TRANSLATIONS = {
+    "vi": "Mật mã học thuyết: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Giải mã từng giá trị theo x = {multiplier} × (y - {offset}) mod 4. Bảng hành động: 0=TẤN CÔNG, 1=PHÒNG THỦ, 2=KỸ NĂNG, 3=NGẮT CHIÊU",
+    "ja": "暗号化された教義プロトコル：CHARGE={charge}、GUARD={guard}、CHANNEL={channel}。各値を x = {multiplier} × (y - {offset}) mod 4 で復号してください。行動キー：0=攻撃、1=防御、2=スキル、3=妨害",
+    "zh-CN": "加密战术协议：CHARGE={charge}、GUARD={guard}、CHANNEL={channel}。使用 x = {multiplier} × (y - {offset}) mod 4 解码每个数值。行动代码：0=攻击，1=防御，2=技能，3=打断",
+    "hi": "एन्कोडेड सिद्धांत प्रोटोकॉल: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}। प्रत्येक मान को x = {multiplier} × (y - {offset}) mod 4 से डिकोड करें। एक्शन कुंजी: 0=हमला, 1=रक्षा, 2=कौशल, 3=रोकना",
+    "ko": "암호화된 교리 프로토콜: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. 각 값을 x = {multiplier} × (y - {offset}) mod 4로 해독하세요. 행동 키: 0=공격, 1=방어, 2=스킬, 3=차단",
+}
+for const_locale, translated in _ARCADE_ENCODED_DOCTRINE_TRANSLATIONS.items():
+    EXTRA_UI_PHRASES[const_locale][_ARCADE_ENCODED_DOCTRINE] = translated
