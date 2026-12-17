@@ -2050,7 +2050,7 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a team unequip (a uqw)", "Remove an Armament. Usage: a team unequip <character>.", "team", False),
           ("a team clear", "Clear the active lineup. Usage: a team clear.", "team", False),
           ("a build (a charbuild)", "Open the Museum Build Archive and its interactive character build pages.", "build", True),
-          ("a weapon (a armament)", "Browse Armament recommendations. Supply a character name to compare gear.", "weapon", False),
+          ("a weapon (a armament)", "Browse cross-game Armament recommendations for all five supported games. Works in any ASTRIX game channel; no per-game Build channel is required.", "weapon", False),
           ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
           ("a recommend", "View character and team recommendations. Supply a character name.", "recommend", False),
       ),

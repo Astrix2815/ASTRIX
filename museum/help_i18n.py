@@ -756,3 +756,15 @@ _HELP_BUILD_SEPARATION = {
 for _source, _translations in _HELP_BUILD_SEPARATION.items():
     for _locale, _translation in _translations.items():
         HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
+
+
+# Clarify that the ASTRIX Armament Archive is cross-game and not channel-gated per game.
+_WEAPON_ARCHIVE_HELP = {
+    "vi": "Xem đề xuất Vũ khí xuyên suốt cả năm trò chơi được hỗ trợ. Dùng được trong mọi kênh game của ASTRIX; không cần kênh Build riêng theo từng game.",
+    "ja": "対応する5つのゲームすべての装備おすすめを横断して確認できます。ASTRIXのどのゲームチャンネルでも使用でき、ゲーム別Buildチャンネルは不要です。",
+    "zh-CN": "浏览全部五款支持游戏的跨游戏武器推荐。可在任何 ASTRIX 游戏频道使用，无需进入各游戏专属 Build 频道。",
+    "hi": "सभी पाँच समर्थित गेम के लिए क्रॉस-गेम Armament सुझाव देखें। ASTRIX के किसी भी गेम चैनल में उपयोग करें; अलग गेम-विशिष्ट Build चैनल की आवश्यकता नहीं है।",
+    "ko": "지원되는 5개 게임 전체의 크로스게임 무장 추천을 확인하세요. ASTRIX의 모든 게임 채널에서 사용할 수 있으며 게임별 Build 채널은 필요하지 않습니다.",
+}
+for _locale, _translation in _WEAPON_ARCHIVE_HELP.items():
+    HELP_PHRASES.setdefault(_locale, {})["Browse cross-game Armament recommendations for all five supported games. Works in any ASTRIX game channel; no per-game Build channel is required."] = _translation
