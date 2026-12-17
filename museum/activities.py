@@ -3358,6 +3358,32 @@ class AstralActivities(commands.Cog):
         except (discord.NotFound, discord.HTTPException, AttributeError):
             pass
 
+    async def _build_unique_arcade_session(self, uid, game_id, difficulty, language):
+        """Build and persist a player-scoped no-repeat question history atomically."""
+        import asyncio
+        from museum.arcade_session import build_session, question_fingerprint
+
+        game = self._game()
+        if game is None:
+            raise RuntimeError("Arcade data service is unavailable")
+        async with game._user_lock(uid):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(uid), data)
+            history = player.get("arcade_question_history_v1")
+            if not isinstance(history, list):
+                history = []
+            session_seed = secrets.token_hex(16)
+            session = build_session(
+                game_id, difficulty, session_seed, language=language,
+                seen_fingerprints=history,
+            )
+            fingerprints = [question_fingerprint(item) for item in session.encounters]
+            # Keep the latest 100,000 unique question fingerprints per player.
+            # Compact 64-bit digests keep this history much smaller than storing prompts.
+            player["arcade_question_history_v1"] = list(dict.fromkeys([*history, *fingerprints]))[-100000:]
+            await game._save_data(data)
+        return session
+
     async def open_game(self, interaction, key, difficulty="adept", force_practice=False):
         """Start a validated multi-encounter Arcade session."""
         if not await self._interaction_allowed(interaction):
@@ -3385,15 +3411,10 @@ class AstralActivities(commands.Cog):
         game_id = {"memory": "paradox", "expedition": "fracture"}.get(key, key)
 
         try:
-            from museum.arcade_session import build_session
             from museum.arcade_discord import ArcadeSessionView
 
-            session_seed = secrets.token_hex(8)
-            session = build_session(
-                game_id,
-                difficulty,
-                session_seed,
-                language=language,
+            session = await self._build_unique_arcade_session(
+                interaction.user.id, game_id, difficulty, language,
             )
             await self.record_activity_start(
                 interaction.user.id, key, difficulty, phone_mode, reward_eligible,
