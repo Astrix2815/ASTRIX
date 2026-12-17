@@ -573,6 +573,11 @@ class ArcadeSessionView(discord.ui.View):
     async def _raid_target(self, interaction):
         if not await self._authorized(interaction):
             return
+        if self.session.current is None or self.session.current.metadata["intents"][min(self.raid_turn, 2)] != "GUARD":
+            return await interaction.response.send_message(
+                ui_text(self.language, "Target the Warden only during GUARD."),
+                ephemeral=True,
+            )
         self.raid_targeted = True
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
