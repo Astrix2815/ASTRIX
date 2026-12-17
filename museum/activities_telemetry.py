@@ -6,6 +6,7 @@ are recorded.
 """
 from __future__ import annotations
 
+import math
 import time
 
 EVENT_LIMIT = 100
@@ -111,6 +112,8 @@ def record_activity_event(
         player["astral_activity_sessions"] = sessions
     try:
         timestamp = float(time.time() if now is None else now)
+        if not math.isfinite(timestamp):
+            timestamp = time.time()
     except (TypeError, ValueError, OverflowError):
         timestamp = time.time()
     session = sessions.get(game) if isinstance(sessions.get(game), dict) else {}
@@ -120,9 +123,15 @@ def record_activity_event(
         tier = "medium"
     try:
         started_at = float(session.get("started_at", timestamp))
+        if not math.isfinite(started_at):
+            started_at = timestamp
     except (TypeError, ValueError, OverflowError):
         started_at = timestamp
-    duration_ms = max(0, int((timestamp - started_at) * 1000))
+    # Bound corrupted or stale sessions so telemetry cannot overflow on conversion.
+    elapsed_seconds = min(30 * 24 * 60 * 60, max(0.0, timestamp - started_at))
+    duration_ms = int(elapsed_seconds * 1000)
+    score_value = _safe_nonnegative_int(score)
+    reward_value = _safe_nonnegative_int(reward)
     tier_stats = stats["difficulty_stats"][tier]
 
     if event == "started":
@@ -158,8 +167,8 @@ def record_activity_event(
         tier_stats["successes"] += int(bool(success))
         tier_stats["scored_completed" if eligible else "practice_completed"] += 1
         if eligible:
-            awarded_score = max(0, int(score or 0))
-            awarded_reward = max(0, int(reward or 0))
+            awarded_score = score_value
+            awarded_reward = reward_value
             stats["score_total"] = int(stats.get("score_total", 0)) + awarded_score
             stats["reward_total"] = int(stats.get("reward_total", 0)) + awarded_reward
             tier_stats["score_total"] += awarded_score
@@ -171,7 +180,7 @@ def record_activity_event(
         ) + 1
         if eligible:
             samples = list(stats.get("score_samples") or [])
-            samples.append(max(0, int(score or 0)))
+            samples.append(score_value)
             stats["score_samples"] = samples[-SCORE_SAMPLE_LIMIT:]
     elif event in {"abandoned", "timeout"}:
         if game not in sessions:
@@ -203,8 +212,8 @@ def record_activity_event(
         "phone_mode": mode,
         "reward_eligible": bool(reward_eligible or session.get("reward_eligible", False)),
         "success": bool(success) if event == "completed" else None,
-        "score": max(0, int(score or 0)) if event == "completed" else None,
-        "reward": max(0, int(reward or 0)) if event == "completed" else None,
+        "score": score_value if event == "completed" else None,
+        "reward": reward_value if event == "completed" else None,
         "duration_ms": duration_ms if event in {"completed", "abandoned", "timeout", "error"} else None,
         "at": int(timestamp),
     })
