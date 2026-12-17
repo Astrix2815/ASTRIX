@@ -4153,10 +4153,10 @@ class AstralActivities(commands.Cog):
             done = milestone["id"] in claimed
             ready = points >= milestone["points"] and not done
             status = ui_text(language, "CLAIMED") if done else (ui_text(language, "READY TO CLAIM") if ready else ui_text(language, "LOCKED"))
-            lines.append(f"• **{milestone['points']} AP** — {ui_text(language, milestone['value'])} ({ui_text(language, milestone['kind'])}) · {status}")
+            lines.append(f"• **{milestone['points']} Season Score** — {ui_text(language, milestone['value'])} ({ui_text(language, milestone['kind'])}) · {status}")
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL ARCADE SEASON"),
-            description=_tr(language, "Season {season} · Season Score: {points} · AP earned: {ap_earned}.\n\n{rewards}\n\nUse a arcade season claim to collect reached milestones.", season=season_id, points=points, ap_earned=int(season.get("ap_earned", 0) or 0), rewards="\n".join(lines)),
+            description=_tr(language, "Season {season} · Season Score: {points} · AP earned: {ap_earned}.\n\n{rewards}\n\nUse a arcade season claim to collect reached milestones. Use a arcade season top to view the ranking.", season=season_id, points=points, ap_earned=int(season.get("ap_earned", 0) or 0), rewards="\n".join(lines)),
             color=discord.Color.from_rgb(35, 29, 69),
         )
         await ctx.send(embed=embed)
