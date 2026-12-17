@@ -132,6 +132,9 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "the complete chain; no answer choices are provided."
             + (" Include a short justification naming an intermediate event."
                if rank >= 2 else "")
+            + (" IMPOSSIBLE: submit a rigorous proof of at least 79 words, "
+               "name the full transitive path, and justify why the reverse order is impossible."
+               if rank == 5 else "")
         ),
         answer=answer,
         options=options,
@@ -195,6 +198,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             + "\n"
             + "Write the overloaded link identifier and explain why its load violates the reactor limit. "
             + "You may inspect the crystal controls to validate your diagnosis."
+            + (" IMPOSSIBLE: provide at least 64 words of proof, cite the exact load and limit, "
+               "and explain why every other link satisfies the capacity constraint."
+               if rank == 5 else "")
         ),
         answer=answer,
         options=options,
@@ -385,6 +391,9 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         f"Second layer: Caesar shift by {shift}.\n"
         "Recover the key in Key Lab, reverse the Vigenere layer, then undo "
         "the Caesar shift. Submit the exact archive phrase."
+        + (" IMPOSSIBLE: include at least 79 words explaining the recovered key, "
+           "the intermediate transformation, and why the decoded phrase is valid."
+           if tier_rank == 5 else "")
     )
     encounter = Encounter(
         encounter_id=f"CIP-{index + 1:02d}",
