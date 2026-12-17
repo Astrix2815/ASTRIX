@@ -3592,7 +3592,7 @@ class GeodeSectionView(AstrixLayoutView):
     self.cog = cog
     self.uid = str(user_id)
     self.player = dict(player or {})
-    self.language = _saved_locale(cog, self.uid)
+    self.language = normalize_language(self.player.get("language", "en"))
     self.phone_mode = is_phone_mode(self.player)
     self.selected_stone = next(
         (key for key in ("primordial", "astral", "rough")
