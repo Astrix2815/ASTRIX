@@ -342,8 +342,8 @@ def build_phone_overview_embed(
     claimed = set(quest_state.get("claimed") if isinstance(quest_state.get("claimed"), list) else [])
 
     locale = normalize_language(player.get("language", "en"))
-    mode_label = ui_text(locale, "Enabled" if bool(player.get("phone_mode")) else "Disabled")
-    phone_enabled = bool(player.get("phone_mode"))
+    mode_label = ui_text(locale, "Enabled" if is_phone_mode(player) else "Disabled")
+    phone_enabled = is_phone_mode(player)
     embed = discord.Embed(
         title="ASTRIX — Phone Overview",
         description=(
@@ -450,7 +450,7 @@ class PhoneOverviewView(discord.ui.View):
 
     def _sync_buttons(self):
         self.toggle_details.label = "Show details" if self.compact else "Hide details"
-        self.toggle_mode.label = "Turn Phone Mode OFF" if self.player.get("phone_mode") else "Turn Phone Mode ON"
+        self.toggle_mode.label = "Turn Phone Mode OFF" if is_phone_mode(self.player) else "Turn Phone Mode ON"
         self.open_visual_hub.disabled = False
         localize_view(self, self.language)
 
@@ -525,7 +525,7 @@ class PhoneOverviewView(discord.ui.View):
             await self.cog._save_data(data)
             self.player = player
         self._sync_buttons()
-        if not bool(self.player.get("phone_mode")):
+        if not is_phone_mode(self.player):
             # Turning Phone Mode off should immediately return the curator to
             # the full visual hub; do not leave the compact overview on screen.
             from museum.views import MuseumHubView
