@@ -552,7 +552,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
                 prompt, answer, options, explanation = activities._make_raid_challenge("en", "medium")
         self.assertIn("exactly 90 units", prompt)
-        scan = prompt.split("Sector capacities: ", 1)[1]
+        scan = prompt.split("Sector capacities: ", 1)[1].split(". Which sector", 1)[0]
         readings = [int(part.split(": ", 1)[1]) for part in scan.split(" | ")]
         self.assertEqual(len(readings), 4)
         self.assertIn(90, readings)
