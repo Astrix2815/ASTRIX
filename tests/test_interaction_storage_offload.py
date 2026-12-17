@@ -37,7 +37,7 @@ class InteractionStorageOffloadTests(unittest.TestCase):
     def test_pull_preference_refresh_is_after_ack(self):
         tree = ast.parse(_source("museum/views.py"))
         pull = _find_class(tree, "PullBannerView")
-        for method_name in ("_do_pull_count",):
+        for method_name in ("_do_pull_count", "_on_currency"):
             method = _find_method(pull, method_name)
             calls = _calls(method)
             self.assertIn("defer_interaction", calls)
