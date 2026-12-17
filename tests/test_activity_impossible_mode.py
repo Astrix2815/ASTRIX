@@ -295,7 +295,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
         for mode, tier_counts in expected.items():
             for difficulty, count in tier_counts.items():
                 def choose(options):
-                    if mode in options and set(options).issubset(set(modes) | {"affine", "modular"}):
+                    if mode in options and set(options).issubset(set(modes) | {"affine", "modular", "vigenere"}):
                         return mode
                     return original_choice(options)
 
@@ -329,7 +329,7 @@ class ActivityImpossibleModeTests(unittest.TestCase):
         for mode, tier_values in expected.items():
             for difficulty, expected_value in tier_values.items():
                 def choose(options):
-                    if mode in options and set(options).issubset(set(modes) | {"affine", "modular"}):
+                    if mode in options and set(options).issubset(set(modes) | {"affine", "modular", "vigenere"}):
                         return mode
                     return original_choice(options)
 
