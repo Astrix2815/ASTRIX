@@ -112,10 +112,9 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         game="paradox",
         prompt=(
             "TEMPORAL ORDER AUDIT\n"
-            f"Archive events: {event_count} · Verified constraints: {len(verified_pairs)}\n"
-            "The following causal constraints are verified:\n"
+            f"{event_count} events · {len(verified_pairs)} verified links\n"
             f"{constraints}\n\n"
-            "Which archive record contradicts the complete causal order?\n"
+            "Identify the single contradictory record:\n"
             + "\n".join(f"{chr(65 + pos)}. {value}" for pos, value in enumerate(options))
         ),
         answer=answer,
