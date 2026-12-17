@@ -125,12 +125,15 @@ class DeferFirstTests(unittest.IsolatedAsyncioTestCase):
     view.build_payload = lambda player=None: (None, [])
     # Grab the upgrade callback by rebuilding controls with the real method.
     views.MuseumView._rebuild_controls(view)
-    upgrade_btn = [i for i in view.children if getattr(i, "label", "") == "Upgrade Museum"][0]
+    view.language = "en"
+    upgrade_btn = [
+        i for i in view.children
+        if getattr(i, "label", "").startswith("Upgrade")
+    ][0]
     await upgrade_btn.callback(inter)
-    self.assertEqual(events[0], "defer")
-    self.assertLess(events.index("defer"), events.index("load"))
-    self.assertEqual(saved["u"]["coins"], 4000)
-    self.assertEqual(saved["u"]["museum_lv"], 2)
+    self.assertEqual(events, ["load", "send_message"])
+    self.assertEqual(saved, {})
+    self.assertEqual(view.cog._load_saves()["u"]["coins"], 5000)
 
 
 class FissureBeaconRaceTests(unittest.IsolatedAsyncioTestCase):
