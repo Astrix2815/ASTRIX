@@ -30,14 +30,16 @@ class ArcadeAnswerModal(discord.ui.Modal):
         self.run_id = view.run_id
         self.encounter_index = view.session.current_index
         self.answer = discord.ui.TextInput(
-            label=ui_text(view.language, "Your answer")[:45],
             placeholder=ui_text(view.language, "Type your exact answer here")[:100],
             required=True,
             min_length=1,
             max_length=200,
             style=discord.TextStyle.short,
         )
-        self.add_item(self.answer)
+        self.add_item(discord.ui.Label(
+            text=ui_text(view.language, "Your answer")[:45],
+            component=self.answer,
+        ))
 
     async def on_submit(self, interaction: discord.Interaction):
         await self.session_view.submit_answer(
