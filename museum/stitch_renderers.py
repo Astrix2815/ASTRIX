@@ -223,9 +223,38 @@ def _title_strip(draw, width: int, y: int, title: str, size: int = 34,
                  max_width: int | None = None):
     """Centered title with gold rules and diamonds on each side."""
     title = _banner_text(title)
-    font = _display_font(title, size, True)
-    shown = _fit_text(draw, title, font, max_width or width - 300, 80)
-    tw = draw.textlength(shown, font=font)
+    available = max_width or width - 300
+    chosen_size = size
+    font = _display_font(title, chosen_size, True)
+    while chosen_size > 17 and draw.textlength(title, font=font) > available:
+        chosen_size -= 1
+        font = _display_font(title, chosen_size, True)
+    shown = title
+    if draw.textlength(shown, font=font) > available:
+        # Very long headings use two complete centered lines rather than "…".
+        words = title.split()
+        rows, row = [], ""
+        for word in words:
+            candidate = f"{row} {word}".strip()
+            if row and draw.textlength(candidate, font=font) > available:
+                rows.append(row); row = word
+            else:
+                row = candidate
+        if row: rows.append(row)
+        if len(rows) > 2:
+            # Keep the full heading by reducing the font until it fits two rows.
+            while chosen_size > 13 and len(rows) > 2:
+                chosen_size -= 1
+                font = _display_font(title, chosen_size, True)
+                rows, row = [], ""
+                for word in words:
+                    candidate = f"{row} {word}".strip()
+                    if row and draw.textlength(candidate, font=font) > available:
+                        rows.append(row); row = word
+                    else: row = candidate
+                if row: rows.append(row)
+        shown = rows[:2]
+    tw = draw.textlength(shown, font=font) if isinstance(shown, str) else 0
     left, right = int((width - tw) / 2), int((width + tw) / 2)
     mid = y + size // 2 + 4
     if left - 70 > 60:
@@ -233,10 +262,19 @@ def _title_strip(draw, width: int, y: int, title: str, size: int = 34,
         draw.line((right + 26, mid, width - 60, mid), fill=(*ui.PRIMARY, 140), width=1)
         ui.diamond(draw, (left - 18, mid), 5, fill=ui.PRIMARY)
         ui.diamond(draw, (right + 18, mid), 5, fill=ui.PRIMARY)
-    shown = _banner_text(shown)
-    draw.text((left, y), shown, font=font, fill=ui.ON_SURFACE)
-    if _TEXT_LOG is not None and shown:
-        _TEXT_LOG.append((draw.textbbox((left, y), shown, font=font), size, shown))
+    if isinstance(shown, list):
+        for index, row in enumerate(shown):
+            row_width = draw.textlength(row, font=font)
+            row_x = int((width - row_width) / 2)
+            draw.text((row_x, y + index * (chosen_size + 2)), row, font=font, fill=ui.ON_SURFACE)
+            if _TEXT_LOG is not None and row:
+                _TEXT_LOG.append((draw.textbbox((row_x, y + index * (chosen_size + 2)), row, font=font), chosen_size, row))
+    else:
+        shown = _banner_text(shown)
+        left = int((width - draw.textlength(shown, font=font)) / 2)
+        draw.text((left, y), shown, font=font, fill=ui.ON_SURFACE)
+        if _TEXT_LOG is not None and shown:
+            _TEXT_LOG.append((draw.textbbox((left, y), shown, font=font), chosen_size, shown))
 
 
 def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str,
@@ -2325,7 +2363,6 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
     return image.convert("RGB")
 
 
-@_localized_banner
 def _wrap_preserving_lines(draw, value, font, max_width: int, max_lines: int) -> list[str]:
     """Wrap each supplied row independently so grids and scanner tables stay legible."""
     raw = _banner_text(value)
@@ -2352,6 +2389,58 @@ def _wrap_preserving_lines(draw, value, font, max_width: int, max_lines: int) ->
             last = last[:-1].rstrip()
         lines[-1] = last + "…"
     return lines[:max_lines]
+
+
+def _wrap_complete(draw, value, font, max_width: int) -> list[str]:
+    """Wrap all content without dropping words or adding an ellipsis."""
+    raw = _banner_text(value)
+    if any(ord(char) > 127 for char in raw):
+        try:
+            font_name = font.getname()[1]
+        except Exception:
+            font_name = ""
+        font = _display_font(raw, getattr(font, "size", NAME_TEXT_PX), "Bold" in font_name)
+    result = []
+    for paragraph in (raw.splitlines() or [raw]):
+        if not paragraph.strip():
+            result.append("")
+            continue
+        line = ""
+        for word in paragraph.split():
+            candidate = f"{line} {word}".strip()
+            if draw.textlength(candidate, font=font) <= max_width:
+                line = candidate
+                continue
+            if line:
+                result.append(line)
+                line = ""
+            # Split only an individually over-wide token, never discard its tail.
+            token = ""
+            for char in word:
+                candidate = token + char
+                if token and draw.textlength(candidate, font=font) > max_width:
+                    result.append(token)
+                    token = char
+                else:
+                    token = candidate
+            line = token
+        if line:
+            result.append(line)
+    return result or [""]
+
+
+def _fit_wrapped_block(draw, value, max_width: int, max_height: int,
+                       start_size: int, *, bold: bool = False,
+                       min_size: int = 11) -> tuple[list[str], int, int]:
+    """Choose a readable font size that keeps every wrapped line inside a box."""
+    size = max(min_size, int(start_size))
+    while True:
+        font = _font(size, bold)
+        lines = _wrap_complete(draw, value, font, max_width)
+        leading = max(size + 3, int(size * 1.34))
+        if len(lines) * leading <= max_height or size <= min_size:
+            return lines, size, leading
+        size -= 1
 
 
 @_localized_banner
@@ -2630,12 +2719,13 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         x0, y0, x1, y1 = box
         body = str(body or "—")
         font_size = size or (19 if phone_mode else 18)
-        lines = _wrap_preserving_lines(
-            draw, body, _font(font_size), x1 - x0 - 38,
-            max_lines or (max(3, (y1-y0-66)//int(font_size*1.4))),
+        available_h = max(20, y1 - y0 - 64)
+        lines, font_size, leading = _fit_wrapped_block(
+            draw, body, x1 - x0 - 38, available_h, font_size,
+            min_size=11 if phone_mode else 12,
         )
         _draw_lines(draw, x0 + 20, y0 + 50, lines, font_size,
-                    ui.ON_SURFACE, leading=int(font_size * 1.38))
+                    ui.ON_SURFACE, leading=leading)
 
     def metric_card(box, label, value, color):
         x0, y0, x1, y1 = box
@@ -2761,12 +2851,14 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         art_path = _arcade_art_path(game_key, phone_mode, "brief")
         if phone_mode:
             _paste_arcade_art(image, art_path, (first[0] + 12, first[1] + 46, first[2] - 12, first[1] + 204), radius=12)
-            brief_lines = _wrap_preserving_lines(draw, brief, _font(15, True), first[2] - first[0] - 36, 6)
-            _draw_lines(draw, first[0] + 18, first[1] + 220, brief_lines, 15, ui.ON_SURFACE, True, leading=21)
+            text_y = first[1] + 220
+            brief_lines, text_size, leading = _fit_wrapped_block(draw, brief, first[2]-first[0]-36, first[3]-text_y-16, 15, bold=True, min_size=11)
+            _draw_lines(draw, first[0] + 18, text_y, brief_lines, text_size, ui.ON_SURFACE, True, leading=leading)
         else:
             _paste_arcade_art(image, art_path, (first[0] + 14, first[1] + 48, first[2] - 14, first[1] + 248), radius=12)
-            brief_lines = _wrap_preserving_lines(draw, brief, _font(18, True), first[2] - first[0] - 36, 12)
-            _draw_lines(draw, first[0] + 18, first[1] + 268, brief_lines, 18, ui.ON_SURFACE, True, leading=25)
+            text_y = first[1] + 268
+            brief_lines, text_size, leading = _fit_wrapped_block(draw, brief, first[2]-first[0]-36, first[3]-text_y-16, 18, bold=True, min_size=12)
+            _draw_lines(draw, first[0] + 18, text_y, brief_lines, text_size, ui.ON_SURFACE, True, leading=leading)
         panel(second, copy("RULES / REWARD INTELLIGENCE"), detail, ui.SECONDARY,
               15 if phone_mode else 17, 5 if phone_mode else 10)
         return image.convert("RGB")
@@ -2802,12 +2894,14 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         result_art = _arcade_art_path(result_game_key, phone_mode, "active")
         if phone_mode:
             _paste_arcade_art(image, result_art, (first[0] + 14, first[1] + 48, first[2] - 14, first[1] + 174), radius=12)
-            result_lines = _wrap_preserving_lines(draw, prompt, _font(15, True), first[2] - first[0] - 32, 7)
-            _draw_lines(draw, first[0] + 16, first[1] + 190, result_lines, 15, ui.ON_SURFACE, True, leading=21)
+            text_y = first[1] + 190
+            result_lines, text_size, leading = _fit_wrapped_block(draw, prompt, first[2]-first[0]-32, first[3]-text_y-14, 15, bold=True, min_size=11)
+            _draw_lines(draw, first[0] + 16, text_y, result_lines, text_size, ui.ON_SURFACE, True, leading=leading)
         else:
             _paste_arcade_art(image, result_art, (first[0] + 14, first[1] + 48, first[2] - 14, first[1] + 220), radius=12)
-            result_lines = _wrap_preserving_lines(draw, prompt, _font(17, True), first[2] - first[0] - 36, 10)
-            _draw_lines(draw, first[0] + 18, first[1] + 238, result_lines, 17, ui.ON_SURFACE, True, leading=24)
+            text_y = first[1] + 238
+            result_lines, text_size, leading = _fit_wrapped_block(draw, prompt, first[2]-first[0]-36, first[3]-text_y-14, 17, bold=True, min_size=12)
+            _draw_lines(draw, first[0] + 18, text_y, result_lines, text_size, ui.ON_SURFACE, True, leading=leading)
         panel(second,copy("REWARD / SESSION SUMMARY"),detail,ui.SECONDARY,
               18 if phone_mode else 17,14)
         return image.convert("RGB")
@@ -2839,19 +2933,17 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         _paste_arcade_art(image, art_path,
                           (prompt_box[0] + 14, prompt_box[1] + 48, prompt_box[2] - 14, prompt_box[1] + 226),
                           radius=12)
-        prompt_lines = _wrap_preserving_lines(draw, prompt, _font(17, True),
-                                              prompt_box[2] - prompt_box[0] - 36, 11)
-        _draw_lines(draw, prompt_box[0] + 18, prompt_box[1] + 244,
-                    prompt_lines, 17, ui.ON_SURFACE, True, leading=24)
+        text_y = prompt_box[1] + 244
+        prompt_lines, text_size, leading = _fit_wrapped_block(draw, prompt, prompt_box[2]-prompt_box[0]-36, prompt_box[3]-text_y-14, 17, bold=True, min_size=11)
+        _draw_lines(draw, prompt_box[0] + 18, text_y, prompt_lines, text_size, ui.ON_SURFACE, True, leading=leading)
     else:
         _paste_arcade_art(image, art_path,
                           (prompt_box[0] + 14, prompt_box[1] + 48,
                            prompt_box[2] - 14, prompt_box[1] + 228),
                           radius=12)
-        prompt_lines = _wrap_preserving_lines(draw, prompt, _font(18, True),
-                                              prompt_box[2] - prompt_box[0] - 36, 12)
-        _draw_lines(draw, prompt_box[0] + 18, prompt_box[1] + 246,
-                    prompt_lines, 18, ui.ON_SURFACE, True, leading=25)
+        text_y = prompt_box[1] + 246
+        prompt_lines, text_size, leading = _fit_wrapped_block(draw, prompt, prompt_box[2]-prompt_box[0]-36, prompt_box[3]-text_y-14, 18, bold=True, min_size=12)
+        _draw_lines(draw, prompt_box[0] + 18, text_y, prompt_lines, text_size, ui.ON_SURFACE, True, leading=leading)
     panel(detail_box,right_label,detail,ui.SECONDARY,
           18 if phone_mode else 17,18)
     if game_key=="raid":
