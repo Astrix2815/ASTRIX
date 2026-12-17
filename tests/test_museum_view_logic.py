@@ -450,6 +450,7 @@ class ResponsiveSecondaryScreenTests(unittest.TestCase):
     ]
     self.assertFalse(any("LOCKED" in label for label in labels))
     self.assertFalse(any(label.startswith(("Auto Curate:", "Auto Upgrade:", "Equip Best:")) for label in labels))
+    self.assertFalse(any(label.startswith(("Toggle:", "Use Item")) for label in labels))
 
   def test_geode_crack_five_requires_five_owned_stones(self):
     class FakeCog:
