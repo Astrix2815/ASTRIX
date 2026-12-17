@@ -483,7 +483,7 @@ class RedeemCodeCopyView(discord.ui.View):
       )
       async def copy_code(interaction: discord.Interaction, value=code):
         await interaction.response.send_message(
-            f"Your redeem code:\n```{value}```\nUse `/redeem {value}` or `a redeem {value}`.",
+            f"Your redeem code:\\n```{value}```\\nUse `/redeem {value}` or `a redeem {value}`.",
             ephemeral=True,
         )
       button.callback = copy_code
@@ -3782,7 +3782,7 @@ class MuseumGame(commands.Cog):
         embed = discord.Embed(
             title=ui_text("en", "✦ ASTRIX · CELESTIAL GIFT DROP ✦"),
             description=(
-                "A new transmission has arrived from the Astral Archive.\n"
+                "A new transmission has arrived from the Astral Archive.\\n"
                 "Claim these limited-time gifts before the portal closes."
             ),
             color=discord.Color.from_rgb(111, 92, 220),
@@ -3790,9 +3790,9 @@ class MuseumGame(commands.Cog):
         embed.add_field(
             name="💠 CODE 01 · ASTRAL WELCOME",
             value=(
-                "**`ASTRIX100`**\n"
-                "✧ 100 Astral Shards\n"
-                "✧ 20,000 Coins\n"
+                "**`ASTRIX100`**\\n"
+                "✧ 100 Astral Shards\\n"
+                "✧ 20,000 Coins\\n"
                 "✧ 1 Random Character"
             ),
             inline=False,
@@ -3800,15 +3800,15 @@ class MuseumGame(commands.Cog):
         embed.add_field(
             name="🏛️ CODE 02 · MUSEUM TREASURE",
             value=(
-                "**`MUSEUM50K`**\n"
-                "✧ 50,000 Coins\n"
-                "✧ 1 Random Character\n"
+                "**`MUSEUM50K`**\\n"
+                "✧ 50,000 Coins\\n"
+                "✧ 1 Random Character\\n"
                 "✧ 1 Random Geode"
             ),
             inline=False,
         )
         embed.add_field(name="♾️ Maximum Uses", value="Unlimited · once per account for each code", inline=True)
-        embed.add_field(name="⌛ Expires", value=f"<t:{expiry_unix}:F>\n<t:{expiry_unix}:R>", inline=True)
+        embed.add_field(name="⌛ Expires", value=f"<t:{expiry_unix}:F>\\n<t:{expiry_unix}:R>", inline=True)
         embed.add_field(
             name="✦ HOW TO REDEEM",
             value="Press a **Copy Code** button below, then use `/redeem CODE` or `a redeem CODE`.",
