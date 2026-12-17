@@ -2393,15 +2393,6 @@ class MuseumView(discord.ui.View):
         label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
         row=2, disabled=self.page >= pages - 1,
     )
-    clear_filters_btn = discord.ui.Button(
-        label=ui_text(self.language, "Reset"), emoji="🔄", style=discord.ButtonStyle.secondary,
-        row=2,
-        disabled=(
-            self.category_filter == "All"
-            and self.sort_order == "az"
-            and not self.search_query
-        ),
-    )
     curate_active = (
         self.cog._has_active_item(self.player, "auto_curate")
         if hasattr(self.cog, "_has_active_item") else False
@@ -2423,94 +2414,60 @@ class MuseumView(discord.ui.View):
         emoji="⛏️", style=discord.ButtonStyle.secondary, row=3,
         disabled=int(self.player.get("dig_lv", 1) or 1) >= 100,
     )
-    refresh_btn = discord.ui.Button(
-        label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary,
-        row=3,
-    )
-    more_actions_select = None
     auto_curate_owned = "auto_curate" in self.player.get("owned_items", [])
     auto_curate_enabled = bool(self.player.get("item_toggles", {}).get("auto_curate", False))
-    curate_toggle_btn = discord.ui.Button(
-        label=(
-            (
-                f"Curate: {'ON' if auto_curate_enabled else 'OFF'}"
-                if auto_curate_owned else "Curate: LOCKED"
-            ) if self.phone_mode else (
-                f"Auto-Curate: {'ON' if auto_curate_enabled else 'OFF'}"
-                if auto_curate_owned else "Auto-Curate: LOCKED"
-            )
-        ),
-        emoji="🖼️",
-        style=discord.ButtonStyle.secondary,
-        disabled=not auto_curate_owned,
-        row=4,
-    )
     auto_upgrade_owned = "auto_upgrade" in self.player.get("owned_items", [])
     auto_upgrade_enabled = bool(self.player.get("item_toggles", {}).get("auto_upgrade", False))
-    upgrade_toggle_btn = discord.ui.Button(
-        label=(
-            (
-                f"Auto-Upgrade: {'ON' if auto_upgrade_enabled else 'OFF'}"
-                if auto_upgrade_owned else "Auto-Upgrade: LOCKED"
-            ) if self.phone_mode else (
-                f"Auto-Upgrade Engine: {'ON' if auto_upgrade_enabled else 'OFF'}"
-                if auto_upgrade_owned else "Auto-Upgrade Engine: LOCKED"
-            )
-        ),
-        emoji="⚙️",
-        style=discord.ButtonStyle.secondary,
-        disabled=not auto_upgrade_owned,
-        row=4,
-    )
-    if self.phone_mode:
-      more_options = []
-      if auto_curate_owned:
-        more_options.append(discord.SelectOption(
-            label=ui_text(
-                self.language,
-                f"Auto-Curate: {'ON' if auto_curate_enabled else 'OFF'}",
-            ),
-            value="toggle_auto_curate",
-            emoji="🖼️",
-        ))
-      if auto_upgrade_owned:
-        more_options.append(discord.SelectOption(
-            label=ui_text(
-                self.language,
-                f"Auto-Upgrade Engine: {'ON' if auto_upgrade_enabled else 'OFF'}",
-            ),
-            value="toggle_auto_upgrade",
-            emoji="⚙️",
-        ))
-      if curate_active:
-        more_options.append(discord.SelectOption(
-            label=ui_text(self.language, "Curate Now"),
-            value="curate",
-            emoji="✨",
-        ))
-      has_active_filters = (
-          self.category_filter != "All"
-          or self.sort_order != "az"
-          or bool(self.search_query)
-      )
-      if has_active_filters:
-        more_options.append(discord.SelectOption(
-            label=ui_text(self.language, "Reset filters"),
-            value="reset_filters",
-            emoji="🔄",
-        ))
+
+    # One secondary-action menu on both clients; primary actions stay visible.
+    more_options = []
+    if auto_curate_owned:
       more_options.append(discord.SelectOption(
-          label=ui_text(self.language, "Refresh"),
-          value="refresh",
+          label=ui_text(
+              self.language,
+              f"Auto-Curate: {'ON' if auto_curate_enabled else 'OFF'}",
+          ),
+          value="toggle_auto_curate",
+          emoji="🖼️",
+      ))
+    if auto_upgrade_owned:
+      more_options.append(discord.SelectOption(
+          label=ui_text(
+              self.language,
+              f"Auto-Upgrade Engine: {'ON' if auto_upgrade_enabled else 'OFF'}",
+          ),
+          value="toggle_auto_upgrade",
+          emoji="⚙️",
+      ))
+    if self.phone_mode and curate_active:
+      more_options.append(discord.SelectOption(
+          label=ui_text(self.language, "Curate Now"),
+          value="curate",
+          emoji="✨",
+      ))
+    has_active_filters = (
+        self.category_filter != "All"
+        or self.sort_order != "az"
+        or bool(self.search_query)
+    )
+    if has_active_filters:
+      more_options.append(discord.SelectOption(
+          label=ui_text(self.language, "Reset filters"),
+          value="reset_filters",
           emoji="🔄",
       ))
-      more_actions_select = discord.ui.Select(
-          placeholder=ui_text(self.language, "More Actions"),
-          options=more_options,
-          min_values=1,
-          max_values=1,
-          row=4,
-      )
+    more_options.append(discord.SelectOption(
+        label=ui_text(self.language, "Refresh"),
+        value="refresh",
+        emoji="🔄",
+    ))
+    more_actions_select = discord.ui.Select(
+        placeholder=ui_text(self.language, "More Actions"),
+        options=more_options,
+        min_values=1,
+        max_values=1,
+        row=4,
+    )
 
     async def search(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2699,27 +2656,18 @@ class MuseumView(discord.ui.View):
     auto_btn.callback = auto_curate
     upgrade_btn.callback = upgrade
     excavation_upgrade_btn.callback = upgrade_excavation
-    refresh_btn.callback = refresh
-    curate_toggle_btn.callback = lambda i: toggle_automation(i, "auto_curate")
-    upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
-    clear_filters_btn.callback = clear_filters
     navigation_controls = (
         search_btn, prev_btn, page_btn, next_btn,
-    ) if self.phone_mode else (
-        search_btn, prev_btn, page_btn, next_btn, clear_filters_btn,
     )
     for item in navigation_controls:
       self.add_item(item)
     if self.phone_mode:
       for item in (upgrade_btn, excavation_upgrade_btn, more_actions_select):
         self.add_item(item)
-      more_actions_select.callback = more_actions
     else:
-      for item in (
-          auto_btn, upgrade_btn, excavation_upgrade_btn, refresh_btn,
-          curate_toggle_btn, upgrade_toggle_btn,
-      ):
+      for item in (auto_btn, upgrade_btn, excavation_upgrade_btn, more_actions_select):
         self.add_item(item)
+    more_actions_select.callback = more_actions
 
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
