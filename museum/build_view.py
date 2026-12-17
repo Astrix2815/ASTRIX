@@ -12,6 +12,7 @@ from museum.astral_resonance import CHARACTER_DIRECTORY
 from museum.resonance import get_recommendations
 from museum.i18n import normalize_language, ui_text, localize_modal, localize_view
 from museum.build_i18n import build_text
+from museum.phone_mode import is_phone_mode
 
 
 def _norm_asset_name(value: str) -> str:
@@ -199,7 +200,7 @@ class BuildGuideView(discord.ui.View):
         self.cog = cog
         try:
             saved_player = cog._get_player(self.owner_id, cog._load_saves()) if cog is not None else {}
-            self.phone_mode = bool(saved_player.get("phone_mode"))
+            self.phone_mode = is_phone_mode(saved_player)
             self.language = normalize_language(saved_player.get("language", self.language))
         except Exception:
             self.phone_mode = False
@@ -222,7 +223,7 @@ class BuildGuideView(discord.ui.View):
             try:
                 latest = self.cog._get_player(self.owner_id, self.cog._load_saves())
                 self.language = normalize_language(latest.get("language", self.language))
-                self.phone_mode = bool(latest.get("phone_mode"))
+                self.phone_mode = is_phone_mode(latest)
             except Exception as exc:
                 print(f"[ASTRIX] Build banner locale refresh fallback: {type(exc).__name__}: {exc}")
         image = stitch_renderers.render_build_page(
@@ -409,7 +410,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
         try:
             player = cog._get_player(self.owner_id, cog._load_saves())
             self.language = normalize_language(player.get("language"))
-            self.phone_mode = bool(player.get("phone_mode"))
+            self.phone_mode = is_phone_mode(player)
             self.PER_PAGE = 5 if self.phone_mode else type(self).PER_PAGE
         except Exception:
             self.language = "en"
