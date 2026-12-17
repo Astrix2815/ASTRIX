@@ -93,6 +93,20 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(stats["abandoned_duration_ms_total"], 12000)
         self.assertEqual(stats["duration_ms_total"], 0)
 
+    def test_error_closes_active_session_and_tracks_failed_duration(self):
+        player = {}
+        record_activity_event(
+            player, "started", "cipher", difficulty="hard",
+            phone_mode=True, reward_eligible=True, now=100,
+        )
+        duration = record_activity_event(player, "error", "cipher", now=107)
+        stats = player["astral_activity_telemetry"]["games"]["cipher"]
+        self.assertEqual(duration, 7000)
+        self.assertEqual(stats["errors"], 1)
+        self.assertEqual(stats["abandoned"], 1)
+        self.assertEqual(stats["abandoned_duration_ms_total"], 7000)
+        self.assertNotIn("cipher", player["astral_activity_sessions"])
+
     def test_summary_aggregates_across_players(self):
         players = []
         for phone_mode in (True, False):
