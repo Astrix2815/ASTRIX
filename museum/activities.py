@@ -3167,7 +3167,8 @@ class AstralActivities(commands.Cog):
             value=(
                 "`a activities admin player @user` · "
                 "`a activities admin reset @user [game|all]` · "
-                "`a activities admin preview [game] [difficulty]`"
+                "`a activities admin preview [game] [difficulty]` · "
+                "`a activities admin telemetry [game|all]`"
             ),
             inline=False,
         )
