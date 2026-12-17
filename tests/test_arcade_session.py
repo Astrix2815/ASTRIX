@@ -17,6 +17,7 @@ from museum.arcade_session import (
     resolve_raid_turn,
     normalize_difficulty,
     question_fingerprint,
+    question_space_estimate,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
@@ -119,6 +120,22 @@ class ArcadeLocalizationTests(unittest.TestCase):
         self.assertNotIn(raid.metadata["solution"]["CHARGE"], translated)
 
 
+class ArcadeProceduralSpaceTests(unittest.TestCase):
+    def test_all_impossible_games_have_billions_of_theoretical_variants(self):
+        for game in ("paradox", "fracture", "cipher", "raid"):
+            with self.subTest(game=game):
+                self.assertGreater(question_space_estimate(game, "impossible"), 1_000_000_000)
+
+    def test_impossible_tier_requires_longer_written_proofs(self):
+        paradox = generate_paradox_encounter("proof-depth", 0, "impossible")
+        fracture = generate_fracture_encounter("proof-depth", 0, "impossible")
+        cipher = generate_cipher_encounter("proof-depth", 0, "impossible")
+        self.assertGreaterEqual(paradox.metadata["minimum_explanation_words"], 75)
+        self.assertGreaterEqual(fracture.metadata["minimum_explanation_words"], 60)
+        self.assertTrue(cipher.metadata["requires_explanation"])
+        self.assertEqual(len(cipher.answer.split("-")[-1]), 5)
+
+
 class ArcadeDifficultyTests(unittest.TestCase):
     def test_six_tiers_have_progressively_larger_sessions(self):
         self.assertEqual(
@@ -153,8 +170,8 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 encounter.answer,
                 f"{candidate_pairs[0][1]} occurred before {candidate_pairs[0][0]}",
             )
-            self.assertEqual(len(encounter.metadata["events"]), 5)
-            self.assertEqual(len(true_pairs), 4)
+            self.assertEqual(len(encounter.metadata["events"]), 6)
+            self.assertEqual(len(true_pairs), 5)
 
     def test_fracture_has_exactly_one_overloaded_link(self):
         for seed in range(250):
@@ -163,8 +180,8 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             capacity = encounter.metadata["capacity"]
             loads = encounter.metadata["loads"]
             self.assertEqual(sum(value > capacity for value in loads), 1)
-            self.assertEqual(len(encounter.options), 5)
-            self.assertEqual(len(loads), 5)
+            self.assertEqual(len(encounter.options), 6)
+            self.assertEqual(len(loads), 6)
             self.assertEqual(
                 sum(option == encounter.answer for option in encounter.options),
                 1,
@@ -174,10 +191,10 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             paradox = generate_paradox_encounter("tier-scale", rank, tier)
             fracture = generate_fracture_encounter("tier-scale", rank, tier)
-            self.assertEqual(len(paradox.metadata["events"]), 4 + rank)
-            self.assertEqual(len(paradox.metadata["verified_pairs"]), 3 + rank)
-            self.assertEqual(len(fracture.metadata["loads"]), 4 + rank)
-            self.assertEqual(len(fracture.options), 4 + rank)
+            self.assertEqual(len(paradox.metadata["events"]), 4 + rank * 2)
+            self.assertEqual(len(paradox.metadata["verified_pairs"]), 3 + rank * 2)
+            self.assertEqual(len(fracture.metadata["loads"]), 4 + rank * 2)
+            self.assertEqual(len(fracture.options), 4 + rank * 2)
             self.assertEqual(sum(load > fracture.metadata["capacity"] for load in fracture.metadata["loads"]), 1)
 
     def test_cipher_is_deterministic_and_has_a_layered_reversible_signal(self):
