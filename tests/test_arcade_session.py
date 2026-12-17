@@ -21,7 +21,7 @@ from museum.arcade_session import (
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
-from museum.arcade_i18n import normalize_localized_arcade_answer
+from museum.arcade_i18n import normalize_localized_arcade_answer, localize_arcade_prompt
 
 
 class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
@@ -367,6 +367,20 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
         }
         self.assertEqual(decoded, raid.metadata["solution"])
         self.assertIsNotNone(raid.metadata["incident_code"])
+
+
+class ArcadeCausalGraphLocalizationTests(unittest.TestCase):
+    def test_branching_paradox_instructions_are_localized_without_changing_ids(self):
+        encounter = generate_paradox_encounter("locale-graph", 0, "impossible")
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                prompt = localize_arcade_prompt(locale, encounter.prompt)
+                self.assertNotIn("ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION", prompt)
+                self.assertNotIn("TASK: Identify the single claim", prompt)
+                self.assertNotIn("PROOF FORMAT (required)", prompt)
+                self.assertIn("PATH: E-", prompt)
+                self.assertIn("E-", prompt)
+                self.assertEqual(prompt.count("E-"), encounter.prompt.count("E-"))
 
 
 class ArcadeDifficultyTests(unittest.TestCase):
