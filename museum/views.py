@@ -3430,6 +3430,7 @@ class GeodeView(discord.ui.View):
     embed.set_footer(text='ASTRIX • Geode Stones • Purchases and cracks are saved to your profile')
     return localize_embed(embed, self.player.get('language'))
 
+  @single_flight_view_callback
   async def _on_stone_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
@@ -3439,6 +3440,7 @@ class GeodeView(discord.ui.View):
     self._rebuild_controls()
     await _localized_original_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
 
+  @single_flight_view_callback
   async def _on_count_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
@@ -3641,6 +3643,7 @@ class GeodeSectionView(discord.ui.LayoutView):
     ))
     localize_view(self, self.language)
 
+  @single_flight_view_callback
   async def _select_stone(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
@@ -4886,6 +4889,7 @@ class MuseumShopView(discord.ui.View):
     embed.set_footer(text="ASTRIX  •  Select an item to preview  •  Purchases are saved to your curator profile")
     return localize_embed(embed, self.player.get("language"))
 
+  @single_flight_view_callback
   async def _on_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
