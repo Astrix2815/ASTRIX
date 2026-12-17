@@ -1874,18 +1874,18 @@ class MuseumProgressionView(discord.ui.View):
         ui_text(self.language, "Museum · MAX")
         if museum_level >= 100
         else (
-            ui_text(self.language, "Museum Upgrade")
+            ui_text(self.language, "Upgrade Museum")
             if self.phone_mode
-            else ui_text(self.language, f"Museum · {museum_cost:,} Coins")
+            else ui_text(self.language, f"Upgrade Museum · {museum_cost:,} Coins")
         )
     )
     excavation_label = (
         ui_text(self.language, "Excavation · MAX")
         if excavation_level >= 100
         else (
-            ui_text(self.language, "Excavation Upgrade")
+            ui_text(self.language, "Upgrade Excavation")
             if self.phone_mode
-            else ui_text(self.language, f"Excavation · {excavation_cost:,} Coins")
+            else ui_text(self.language, f"Upgrade Excavation · {excavation_cost:,} Coins")
         )
     )
     museum_button = discord.ui.Button(
