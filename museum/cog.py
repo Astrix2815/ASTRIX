@@ -55,6 +55,7 @@ from museum.catalog import (
     required_fragments_for_entry,
 )
 from museum.economy_simulation import build_live_supply_crate_balance_report
+from museum.progression_simulation import build_progression_upgrade_report
 
 from museum.views import (
     AchievementsView,
@@ -2907,6 +2908,38 @@ class MuseumGame(commands.Cog):
           delete_after=15,
           allowed_mentions=discord.AllowedMentions.none(),
       )
+
+  @commands.command(name="admin_progression_audit", hidden=True)
+  @commands.is_owner()
+  async def admin_progression_audit_cmd(self, ctx: commands.Context):
+    """Generate a read-only Excavation and Museum upgrade curve report."""
+    report = await asyncio.to_thread(
+        build_progression_upgrade_report,
+        max_level=100,
+        expedition_hours=24.0,
+        rest_hours=float(DIG_REST_HOURS),
+    )
+    first_dig = report["excavation"][0]
+    last_dig = report["excavation"][-1]
+    first_museum = report["museum"][0]
+    content = (
+        "📈 **ASTRIX Progression Upgrade Audit**\n"
+        f"Excavation Lv.1→2: **{first_dig['next_upgrade_cost']:,} Coins**; "
+        f"base full-expedition gain: **+{first_dig['incremental_coins_per_full_expedition']:,.0f} Coins** "
+        f"(about {first_dig['full_expedition_claims_to_recover_upgrade_cost']:.2f} full claims to recover).\n"
+        f"Excavation Lv.{last_dig['from_level']}→100: **{last_dig['next_upgrade_cost']:,} Coins**.\n"
+        f"Museum Lv.1→2: **{first_museum['next_upgrade_cost']:,} Coins** "
+        f"for **+1 display slot**; no direct Coin return is assumed.\n"
+        f"Total cost Lv.1→100 — Excavation: **{report['total_cost_to_max']['excavation']:,}**; "
+        f"Museum: **{report['total_cost_to_max']['museum']:,} Coins**.\n"
+        "*Base-case diagnostic only; buffs, event multipliers, stochastic drops, "
+        "Curio mix and actual player inventory are excluded.*"
+    )
+    file = discord.File(
+        io.BytesIO(json.dumps(report, ensure_ascii=False, indent=2).encode("utf-8")),
+        filename="astrix_progression_upgrade_audit.json",
+    )
+    await ctx.send(content=content, file=file)
 
   @commands.command(name="admin_economy_audit", hidden=True)
   @commands.is_owner()
