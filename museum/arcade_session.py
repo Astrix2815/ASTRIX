@@ -124,7 +124,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             f"{event_count} events · {len(verified_pairs)} verified links\n"
             f"{constraints}\n\n"
             "Reconstruct the event order. Identify the contradictory relation and "
-            "write it as EVENT-X occurred before EVENT-Y. Prove the direction using "
+            "write it as E-XX occurred before E-YY. Prove the direction using "
             "the complete chain; no answer choices are provided."
         ),
         answer=answer,
@@ -236,6 +236,13 @@ _CIPHER_PREFIXES = (
     "PHOTON", "SINGULARITY", "ECLIPSE", "HYPERSPACE", "PULSAR",
     "MAGNETAR", "DARKMATTER", "SUPERNOVA", "ASTROPHYSICAL",
     "TRANSDIMENSIONAL", "STARDUST", "IONIC", "PLASMA",
+    "ASTROMETRIC", "INTERGALACTIC", "EXTRASOLAR", "HYPERCHRONIC",
+    "MULTIVERSAL", "SUBQUANTUM", "ELECTROMAGNETIC", "ASTROLOGICAL",
+    "SUPRANOVA", "NEUTRINO", "HELIOSPHERIC", "MAGNETOSPHERIC",
+    "PROTOPLANETARY", "COSMOGRAPHIC", "PHOTONIC", "NEBULOSITY",
+    "ASTRODYNAMIC", "CHRONOSPHERIC", "LUMINESCENT", "PLANETARY",
+    "SIDEREAL", "SPECTRAL", "TEMPORAL", "SPACETIME", "EXTRADIMENSIONAL",
+    "PARALLACTIC", "GRAVITONIC", "SOLARWIND", "STELLARWIND",
 )
 _CIPHER_NOUNS = (
     "ARCHIVE", "RELAY", "OBSERVATORY", "CONSTELLATION", "HORIZON",
@@ -244,6 +251,12 @@ _CIPHER_NOUNS = (
     "CHRONICLE", "RESONANCE", "CATALYST", "ARRAY", "CONVERGENCE",
     "NEXUS", "FREQUENCY", "PARALLAX", "MEMORY", "SEQUENCE",
     "CORE", "EQUINOX", "VECTOR", "REACTOR", "MANIFOLD",
+    "ARCHIPELAGO", "CIPHER", "LABYRINTH", "TELEMETRY", "CONDUIT",
+    "SYNTHESIS", "CATACLYSM", "BLUEPRINT", "ALGORITHM", "ARCHITECTURE",
+    "EXPERIMENT", "HYPOTHESIS", "OBSERVATION", "SIMULATION", "CATALOG",
+    "REPOSITORY", "DYNAMICS", "EQUILIBRIUM", "SPECTRUM", "SPECTROGRAPH",
+    "TELESCOPE", "NAVIGATOR", "STARFORGE", "WAYSTATION", "CHAMBER",
+    "CORRIDOR", "SANCTUARY", "MONOLITH", "CONVERTER", "RESONATOR",
 )
 _EXPANDED_CIPHER_PHRASES = tuple(
     f"{prefix} {noun}"
@@ -435,6 +448,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             f"Hostile: {warden}. Arena: {arena}.\n"
             f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
             f"Environmental anomaly: {anomaly}.\n"
+            f"Telegraphed sequence: {' → '.join(intents)}.\n"
             "Build a three-turn response plan from the telegraphed intents. Interrupt "
             "CHANNEL before it resolves, defend against CHARGE, and exploit GUARD "
             "recovery windows. Coordinate and spend skill energy deliberately."
