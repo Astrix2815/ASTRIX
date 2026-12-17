@@ -1938,7 +1938,7 @@ class MuseumProgressionView(discord.ui.View):
     data = await asyncio.to_thread(self.cog._load_saves)
     self.player = self.cog._get_player(self.uid, data)
     self.language = normalize_language(self.player.get("language", self.language))
-    self.phone_mode = bool(self.player.get("phone_mode"))
+    self.phone_mode = is_phone_mode(self.player)
     return self.player
 
   async def _refresh_panel(self, interaction: discord.Interaction):
@@ -2197,7 +2197,7 @@ class MuseumView(discord.ui.View):
     self.player = player
     self.display_name = display_name
     self.language = normalize_language(player.get("language", "en"))
-    self.phone_mode = bool(player.get("phone_mode"))
+    self.phone_mode = is_phone_mode(player)
     # Phone gets one large, portrait-led Curio detail per page; desktop keeps
     # the original four-card 2×2 exhibition grid.
     self.PER_PAGE = 2 if self.phone_mode else type(self).PER_PAGE
@@ -2854,7 +2854,7 @@ class InventoryView(discord.ui.View):
     self.uid = str(user_id)
     self.player = player
     self.display_name = display_name
-    self.phone_mode = bool(player.get("phone_mode"))
+    self.phone_mode = is_phone_mode(player)
     self.PER_PAGE = 3 if self.phone_mode else type(self).PER_PAGE
     self.category = "armaments"
     self.search_query = ""
@@ -3512,7 +3512,7 @@ class GeodeSectionView(discord.ui.LayoutView):
     self.uid = str(user_id)
     self.player = dict(player or {})
     self.language = _saved_locale(cog, self.uid)
-    self.phone_mode = bool(self.player.get("phone_mode"))
+    self.phone_mode = is_phone_mode(self.player)
     self.selected_stone = next(
         (key for key in ("primordial", "astral", "rough")
          if int(self.player.get("stones", {}).get(key, 0) or 0) > 0),
@@ -3833,7 +3833,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     self.player = dict(player or {})
     self.display_name = display_name
     self.language = _saved_locale(cog, self.uid)
-    self.phone_mode = bool(self.player.get("phone_mode"))
+    self.phone_mode = is_phone_mode(self.player)
     # Phone Mode starts with the useful team summary and keeps per-character
     # descriptions behind one explicit control. Artwork and edit actions remain.
     self.show_details = not self.phone_mode
@@ -4665,7 +4665,7 @@ class MuseumShopView(discord.ui.View):
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
-    self.phone_mode = bool(player.get("phone_mode"))
+    self.phone_mode = is_phone_mode(player)
     self.selected_id = next(iter(SHOP_ITEMS.keys()), "afk_radar")
     self._rebuild_controls()
 
@@ -5986,7 +5986,7 @@ class TeamView(discord.ui.View):
     self.character_page = 0
     self.armament_page = 0
     self.message = None
-    self.phone_mode = bool(player.get("phone_mode"))
+    self.phone_mode = is_phone_mode(player)
     self.select_page_size = 10 if self.phone_mode else 23
     self._art_cache: dict[str, str | None] = {}
     self._banner_cache: dict[tuple, bytes] = {}
@@ -7454,7 +7454,7 @@ class CuratorProfileView(discord.ui.View):
     self.avatar_bytes = avatar_bytes
     self.entries = list(entries or [])
     self.player = dict(player or {})
-    self.phone_mode = bool(self.player.get("phone_mode"))
+    self.phone_mode = is_phone_mode(self.player)
     equipped_frame = self.player.get("astral_arcade_equipped_frame")
     if not equipped_frame and "Eclipse Profile Frame" in (self.player.get("astral_arcade_frames") or []):
       equipped_frame = "eclipse_profile_frame"
@@ -8148,7 +8148,7 @@ class MuseumHubView(discord.ui.View):
           target_view = AchievementsView(
               int(self.uid), player.get("achievements", []),
               player.get("equipped_title"),
-              phone_mode=bool(player.get("phone_mode")),
+              phone_mode=is_phone_mode(player),
           )
           embed = target_view.build_embed()
 
