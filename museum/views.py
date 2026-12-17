@@ -3994,6 +3994,7 @@ class SectionedTeamView(discord.ui.LayoutView):
       return
     await interaction.response.send_modal(_TeamSlotSectionModal(self, slot))
 
+  @single_flight_view_callback
   async def _toggle_auto_equip(self, interaction):
     if not await self._check_owner(interaction):
       return
@@ -4014,6 +4015,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     await self._render_async()
     await interaction.edit_original_response(view=self, attachments=self.banner_files)
 
+  @single_flight_view_callback
   async def _clear_team(self, interaction):
     if not await self._check_owner(interaction):
       return
