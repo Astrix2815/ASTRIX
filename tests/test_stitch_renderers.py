@@ -23,7 +23,7 @@ class StitchRendererTests(unittest.TestCase):
         for key in ("memory", "expedition", "cipher", "raid"):
             for phone in (False, True):
                 path = R._arcade_art_path(key, phone)
-                self.assertTrue(path, f"missing {key} artwork for phone={phone}")
+                self.assertTrue(path, f"missing {key} artwork for phone={phone}; module={R.__file__}; cwd={os.getcwd()}; root={R._ARCADE_ROOT}")
                 self.assertTrue(os.path.isfile(path), path)
         for key in ("memory", "expedition", "cipher", "raid"):
             for phone in (False, True):

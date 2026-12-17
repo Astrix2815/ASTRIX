@@ -405,13 +405,27 @@ def _arcade_art_path(game_key: str, phone_mode: bool = False, state: str = "") -
     relative = record.get(key) or record.get(suffix)
     if not relative:
         return None
-    # Resolve against the module root first, then the process working
-    # directory. The latter keeps source-file test loaders and packaged
-    # deployments working when the module is imported from an alternate path.
+
+    roots = []
+    for start in (__file__, os.getcwd()):
+        current = os.path.abspath(start)
+        if os.path.isfile(current):
+            current = os.path.dirname(current)
+        for _ in range(8):
+            if current not in roots:
+                roots.append(current)
+            if os.path.isdir(os.path.join(current, "ASTRIX_STITCH_UI", "arcade")):
+                candidate = os.path.join(current, relative)
+                if os.path.isfile(candidate):
+                    return candidate
+            parent = os.path.dirname(current)
+            if parent == current:
+                break
+            current = parent
     for root in (_ARCADE_ROOT, os.getcwd()):
-        path = os.path.join(root, relative)
-        if os.path.isfile(path):
-            return path
+        candidate = os.path.join(root, relative)
+        if os.path.isfile(candidate):
+            return candidate
     return None
 
 
