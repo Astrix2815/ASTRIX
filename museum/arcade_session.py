@@ -195,6 +195,30 @@ def _caesar_encrypt(text: str, shift: int) -> str:
     )
 
 
+def decrypt_cipher_signal(ciphertext: str, key: str, shift: int) -> str:
+    """Reverse the Vigenere layer followed by the Caesar layer."""
+    normalized_key = _letters_only(key)
+    if not normalized_key:
+        raise ValueError("Cipher key must contain at least one letter")
+    output = []
+    cursor = 0
+    for char in str(ciphertext):
+        if "A" <= char.upper() <= "Z":
+            key_shift = ord(normalized_key[cursor % len(normalized_key)]) - 65
+            value = ord(char.upper()) - 65
+            output.append(chr((value - key_shift) % 26 + 65))
+            cursor += 1
+        else:
+            output.append(char)
+    intermediate = "".join(output)
+    normalized_shift = int(shift) % 26
+    return "".join(
+        chr((ord(char) - 65 - normalized_shift) % 26 + 65)
+        if "A" <= char <= "Z" else char
+        for char in intermediate
+    )
+
+
 def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
     """Generate a layered Vigenere/Caesar ciphertext with a reproducible key clue."""
     rng = _stable_rng(seed, "cipher", index)
