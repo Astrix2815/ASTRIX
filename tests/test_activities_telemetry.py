@@ -107,6 +107,21 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(stats["abandoned_duration_ms_total"], 7000)
         self.assertNotIn("cipher", player["astral_activity_sessions"])
 
+    def test_legacy_partial_difficulty_counts_are_migrated_safely(self):
+        player = {
+            "astral_activity_telemetry": {
+                "version": 1,
+                "games": {"memory": {"difficulty_counts": {"easy": 3}}},
+                "events": [],
+            }
+        }
+        record_activity_event(
+            player, "started", "memory", difficulty="impossible",
+            phone_mode=False, reward_eligible=False, now=1,
+        )
+        counts = player["astral_activity_telemetry"]["games"]["memory"]["difficulty_counts"]
+        self.assertEqual(counts, {"easy": 3, "medium": 0, "hard": 0, "impossible": 1})
+
     def test_summary_aggregates_across_players(self):
         players = []
         for phone_mode in (True, False):
