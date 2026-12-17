@@ -540,7 +540,7 @@ class PhoneCatalogActionLayoutTests(unittest.TestCase):
       labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
       self.assertTrue(any("Detail" in label for label in labels))
       self.assertIn("Clear Filters", labels)
-      self.assertEqual(sum(isinstance(item, discord.ui.Button) for item in view.children), 5)
+      self.assertEqual(sum(isinstance(item, discord.ui.Button) and item.row == 4 for item in view.children), 5)
 
 
 if __name__ == "__main__":
