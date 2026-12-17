@@ -2496,7 +2496,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     eyebrow = "ASTRAL ARCADE"
     if game_key == "hub":
         heading = title or "Astral Arcade"
-        eyebrow = copy("ACTIVITIES HUB")
+        eyebrow = "ASTRAL ARCADE"
     elif game_key == "difficulty":
         eyebrow = copy("SELECT DIFFICULTY")
     elif game_key == "statistics":
