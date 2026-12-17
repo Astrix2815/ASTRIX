@@ -1790,7 +1790,7 @@ class MuseumProgressionView(discord.ui.View):
     self.uid = str(user_id)
     self.player = player if isinstance(player, dict) else {}
     self.language = normalize_language(self.player.get("language", "en"))
-    self.phone_mode = bool(self.player.get("phone_mode"))
+    self.phone_mode = is_phone_mode(self.player)
     self.parent_view = parent_view
     self.message = None
     self._rebuild_controls()
@@ -2150,7 +2150,7 @@ class MuseumUpgradeConfirmView(discord.ui.View):
       player = self.cog._get_player(self.uid, data)
       parent.player = player
       parent.language = normalize_language(player.get("language", self.language))
-      parent.phone_mode = bool(player.get("phone_mode"))
+      parent.phone_mode = is_phone_mode(player)
       parent._rebuild_controls()
       await interaction.edit_original_response(
           content=None,
@@ -2501,7 +2501,7 @@ class MuseumView(discord.ui.View):
     self.page = getattr(self, "page", 0)
     self.player = getattr(self, "player", {}) or {}
     self.language = getattr(self, "language", "en")
-    self.phone_mode = bool(getattr(self, "phone_mode", self.player.get("phone_mode", False)))
+    self.phone_mode = bool(getattr(self, "phone_mode", is_phone_mode(self.player)))
     self.clear_items()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     categories = sorted(
