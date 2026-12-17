@@ -386,6 +386,41 @@ class PuzzleValidationAndBalanceTests(unittest.TestCase):
         finally:
             activities.random.setstate(state)
 
+    def test_chrono_echo_is_a_real_n_back_stream_with_exact_match_count(self):
+        original_choice = activities.random.choice
+        state = activities.random.getstate()
+        try:
+            activities.random.seed(20261220)
+            def force_nback(values):
+                if isinstance(values, tuple) and "sequence" in values and "nback" in values:
+                    return "nback"
+                return original_choice(values)
+
+            expected = {
+                "easy": (2, 8, 1),
+                "medium": (2, 12, 2),
+                "hard": (3, 16, 3),
+                "impossible": (4, 20, 4),
+            }
+            for tier, (n_value, length, matches) in expected.items():
+                with patch.object(activities.random, "choice", side_effect=force_nback):
+                    reveal, question, answer, options, explanation = activities._make_memory_challenge("en", tier)
+                stream = reveal.split(": ", 1)[1].split()
+                observed = sum(
+                    stream[index] == stream[index - n_value]
+                    for index in range(n_value, len(stream))
+                )
+                with self.subTest(tier=tier):
+                    self.assertEqual(len(stream), length)
+                    self.assertEqual(observed, matches)
+                    self.assertEqual(int(answer), matches)
+                    self.assertIn(answer, options)
+                    self.assertEqual(len(options), 5)
+                    self.assertIn(f"{n_value}-back", reveal)
+                    self.assertIn(f"{n_value} positions earlier", question)
+        finally:
+            activities.random.setstate(state)
+
     def test_memory_grid_uses_numeric_cell_distractors(self):
         original_choice = activities.random.choice
 
