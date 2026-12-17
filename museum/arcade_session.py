@@ -382,6 +382,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "initial_angles": initial_angles,
             "target_angle": 120,
             "tier_rank": rank,
+            "boundary_loads": [limit, limit - 1],
+            "variant": "strict_capacity_boundary",
         },
     )
     encounter.validate()
