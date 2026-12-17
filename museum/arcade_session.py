@@ -194,6 +194,25 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     for left, right in candidates[:extra_edge_target]:
         graph[left].add(right)
 
+    incoming = {event: set() for event in events}
+    for left, targets in graph.items():
+        for right in targets:
+            incoming[right].add(left)
+    order_positions = {event: pos for pos, event in enumerate(hidden_order)}
+    witness_positions_by_event = [order_positions[event] for event in witness_path]
+    for event in events:
+        if graph[event] or incoming[event]:
+            continue
+        pos = order_positions[event]
+        anchor = min(
+            witness_path,
+            key=lambda item: abs(order_positions[item] - pos),
+        )
+        if order_positions[anchor] < pos:
+            graph[anchor].add(event)
+        else:
+            graph[event].add(anchor)
+
     reachable = []
     for left in events:
         for right in events:
