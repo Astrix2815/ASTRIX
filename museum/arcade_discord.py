@@ -990,7 +990,7 @@ class ArcadeSessionView(discord.ui.View):
             item.disabled = True
         summary = self.session.summary()
         perfect = summary["correct_answers"] == summary["encounters_total"]
-        score = (
+        ap_reward = (
             round(self.reward * summary["correct_answers"] / summary["encounters_total"])
             if self.reward_eligible else 0
         )
@@ -998,7 +998,7 @@ class ArcadeSessionView(discord.ui.View):
             result_text = await self.cog.record_result(
                 interaction.user.id,
                 self.record_key,
-                score,
+                ap_reward,
                 perfect,
                 guild_id=getattr(interaction, "guild_id", None),
             )
@@ -1019,7 +1019,10 @@ class ArcadeSessionView(discord.ui.View):
             f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']}\n"
             f"**{ui_text(self.language, 'Wrong answers')}:** {summary['wrong_answers']}\n"
             f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']}\n"
-            f"**{ui_text(self.language, 'Accuracy')}:** {summary['accuracy']:.0%}\n\n"
+            f"**{ui_text(self.language, 'Hint Penalty')}:** -{summary['hint_penalty']}\n"
+            f"**{ui_text(self.language, 'Performance Score')}:** {summary['performance_score']:,}\n"
+            f"**{ui_text(self.language, 'Accuracy')}:** {summary['accuracy']:.0%}\n"
+            f"{ui_text(self.language, 'Hints reduce performance score; AP rewards are unchanged.')}\n\n"
             f"{result_text}"
         )
         embed = discord.Embed(
