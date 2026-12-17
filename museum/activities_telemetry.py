@@ -68,10 +68,12 @@ def record_activity_event(
     duration_ms = max(0, int((timestamp - float(session.get("started_at", timestamp))) * 1000))
 
     if event == "started":
+        mode = bool(phone_mode)
+        tier = str(difficulty or "medium")
         sessions[game] = {
             "started_at": timestamp,
-            "difficulty": str(difficulty or "medium"),
-            "phone_mode": bool(phone_mode),
+            "difficulty": tier,
+            "phone_mode": mode,
             "reward_eligible": bool(reward_eligible),
         }
         stats["starts"] = int(stats.get("starts", 0)) + 1
