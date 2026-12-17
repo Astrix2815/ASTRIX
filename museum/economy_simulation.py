@@ -272,3 +272,54 @@ def build_worst_case_pool_report(
                 **simulation,
             }
     return report
+
+
+def build_live_supply_crate_balance_report(
+    artifact_pool: dict[str, dict],
+    *,
+    trials: int = 2_000,
+    seed: int = 2815,
+) -> dict[str, dict[str, Any]]:
+    """Build a full report from the same catalog and pull configuration as live ASTRIX.
+
+    Fragment requirements come from museum.catalog.required_fragments_for_entry;
+    tier weights, pity caps and soft pity come from museum.config.PULL_CONFIG.
+    The caller should pass the post-registry MuseumGame.artifact_pool so the
+    ASTRIX Curio archive and preloaded roster match production eligibility.
+    """
+    from museum.catalog import required_fragments_for_entry
+    from museum.config import PULL_CONFIG
+
+    fragment_requirements = {}
+    for name, info in (artifact_pool or {}).items():
+        if not isinstance(info, dict):
+            continue
+        section = str(info.get("section") or "").strip().lower()
+        game = str(info.get("game") or "").strip().upper()
+        is_character = section in {"character", "characters"}
+        is_armament = section in {
+            "armaments", "weapons", "light cones", "lightcones",
+            "w-engines", "wengines", "signature", "signatures",
+        }
+        is_astrix_curio = (
+            game == "ASTRIX"
+            and section in {"curio", "curios"}
+            and str(info.get("id") or "").startswith("CUR-")
+        )
+        if is_character or is_armament or is_astrix_curio:
+            fragment_requirements[name] = required_fragments_for_entry(name, info)
+
+    coins = PULL_CONFIG["coins"]
+    shards = PULL_CONFIG["shards"]
+    return build_worst_case_pool_report(
+        artifact_pool,
+        fragment_requirements,
+        tier_weights_by_currency={
+            "coins": coins["tier_weights"],
+            "shards": shards["tier_weights"],
+        },
+        pity_caps=coins.get("pity_caps"),
+        soft_pity=shards.get("soft_pity"),
+        trials=trials,
+        seed=seed,
+    )
