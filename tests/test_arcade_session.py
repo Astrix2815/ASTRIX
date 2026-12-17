@@ -457,6 +457,10 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             event_index = encounter.prompt.split("EVENT INDEX: ", 1)[1].splitlines()[0].split(", ")
             self.assertEqual(set(event_index), set(encounter.metadata["events"]))
             graph = encounter.metadata["graph"]
+            involved = set(graph)
+            for targets in graph.values():
+                involved.update(targets)
+            self.assertEqual(involved, set(encounter.metadata["events"]))
             false_claims = []
             for statement in encounter.options:
                 left, right = statement.replace(" occurred before ", "|").split("|")
