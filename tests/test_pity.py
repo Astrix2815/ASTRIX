@@ -32,9 +32,9 @@ class PityStateMachineTests(unittest.TestCase):
 
   def test_soft_pity_force_chance_hits_configured_total_probability(self):
     soft = {"tier": "Mythic", "start": 80, "step": 3.0}
-    counters = {"Mythic": 80}
+    counters = {"Mythic": 81}
     force = pity.soft_force_chance(counters, soft, 0.037)
-    self.assertAlmostEqual(1 - (1 - 0.037) * (1 - force), 0.03)
+    self.assertAlmostEqual(1 - (1 - 0.037) * (1 - force), 0.06)
 
   def test_soft_pity_is_disabled_before_start_and_at_invalid_configs(self):
     soft = {"tier": "Mythic", "start": 80, "step": 3.0}
