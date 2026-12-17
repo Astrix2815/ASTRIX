@@ -520,7 +520,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             with patch.object(activities.random, "choice", side_effect=choose):
                 with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
                     prompt, answer, options, explanation = activities._make_cipher_challenge("en", difficulty)
-            bit_lengths[difficulty] = len(prompt.rsplit(" ", 1)[-1].rstrip("."))
+            bit_lengths[difficulty] = len(prompt.split("rune ", 1)[1].split(" ", 1)[0])
         self.assertEqual(bit_lengths, {"easy": 6, "medium": 10, "hard": 13})
 
     def test_medium_expedition_hazard_requires_pressure_check(self):
@@ -552,7 +552,8 @@ class ConstellationMemoryTests(unittest.TestCase):
             with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
                 prompt, answer, options, explanation = activities._make_raid_challenge("en", "medium")
         self.assertIn("exactly 90 units", prompt)
-        readings = [int(value) for value in re.findall(r": (\\d+)", prompt)]
+        scan = prompt.split("Sector capacities: ", 1)[1]
+        readings = [int(part.split(": ", 1)[1]) for part in scan.split(" | ")]
         self.assertEqual(len(readings), 4)
         self.assertIn(90, readings)
         self.assertTrue(all(76 <= value <= 104 for value in readings))
