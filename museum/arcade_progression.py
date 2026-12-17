@@ -9,18 +9,19 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 ARCADE_GAMES = ("memory", "cipher", "expedition", "raid")
-WEEKLY_RESOURCE_AP_CAP = 200
+WEEKLY_RESOURCE_AP_CAP = 400
 
 # Dig baseline at Lv.1 over 24h: ~1,078 Coins, ~0.21 expected Shards,
 # ~0.30 Rough, ~0.088 Astral and ~0.012 Primordial Geodes before bonuses.
 # Direct Geode exchange is priced at its existing Coin-shop equivalent; rarer
 # Shards and targeted Fragments carry a premium for bypassing random Dig drops.
 EXCHANGE_RATES = {
-    "coins": {"ap": 10, "reward": 100, "weekly_cap": 2000},
-    "fragments": {"ap": 60, "reward": 1, "weekly_cap": 2},
-    "shards": {"ap": 80, "reward": 1, "weekly_cap": 1},
-    "rough": {"ap": 70, "reward": 1, "weekly_cap": 1},
-    "astral": {"ap": 180, "reward": 1, "weekly_cap": 1},
+    "coins": {"ap": 10, "reward": 100, "weekly_cap": 5000},
+    "fragments": {"ap": 60, "reward": 1, "weekly_cap": 4},
+    "shards": {"ap": 80, "reward": 1, "weekly_cap": 2},
+    "rough": {"ap": 70, "reward": 1, "weekly_cap": 3},
+    "astral": {"ap": 180, "reward": 1, "weekly_cap": 2},
+    "mythic_fragments": {"ap": 250, "reward": 1, "weekly_cap": 1},
 }
 
 COSMETIC_CATALOG = {
@@ -38,6 +39,10 @@ COSMETIC_CATALOG = {
     "starlit_title": {"name": "Astral Wayfarer", "kind": "title", "value": "Astral Wayfarer", "cost": 150, "rarity": "Epic", "icon": "✦", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (8).png"},
     "nebula_title": {"name": "Wanderer of the Nebula", "kind": "title", "value": "Wanderer of the Nebula", "cost": 180, "rarity": "Epic", "icon": "☄️", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (9).png"},
     "archive_title": {"name": "Keeper of the Astral Archive", "kind": "title", "value": "Keeper of the Astral Archive", "cost": 280, "rarity": "Legendary", "icon": "📚", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (10).png"},
+    # Seasonal cosmetics are loaned for the active four-week season only.
+    "seasonal_nebula_frame": {"name": "Seasonal Nebula Frame", "kind": "frame", "value": "Seasonal Nebula Frame", "cost": 180, "rarity": "Epic", "icon": "🌌", "category": "Seasonal Cosmetics", "seasonal": True, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (2).png"},
+    "seasonal_champion_badge": {"name": "Seasonal Champion Insignia", "kind": "badge", "value": "Seasonal Champion Insignia", "cost": 240, "rarity": "Legendary", "icon": "🏆", "category": "Seasonal Cosmetics", "seasonal": True, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (7).png"},
+    "seasonal_vanguard_title": {"name": "Seasonal Vanguard", "kind": "title", "value": "Seasonal Vanguard", "cost": 300, "rarity": "Mythic", "icon": "✦", "category": "Seasonal Cosmetics", "seasonal": True, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (10).png"},
 }
 
 SEASON_MILESTONES = (
@@ -83,6 +88,7 @@ def _weekly_ledger(player: dict, week: str) -> dict:
         ledger = {
             "week": str(week), "ap_spent": 0,
             "coins": 0, "fragments": 0, "shards": 0, "rough": 0, "astral": 0,
+            "mythic_fragments": 0,
         }
         player["astral_activity_exchange_week"] = ledger
     ledger.setdefault("ap_spent", 0)
@@ -255,6 +261,8 @@ def exchange_ap(player: dict, resource: str, amount: int, week: str,
         if not isinstance(stones, dict):
             stones = player["stones"] = {}
         stones[resource] = max(0, _safe_int(stones.get(resource, 0))) + reward
+    elif resource == "mythic_fragments":
+        player["mythic_fragments"] = max(0, _safe_int(player.get("mythic_fragments", 0))) + reward
     else:
         fragments = player.setdefault("fragments", {})
         if not isinstance(fragments, dict):
@@ -290,7 +298,16 @@ def purchase_cosmetic(player: dict, item_id: str, week: str) -> dict:
     balance = max(0, _safe_int(player.get("astral_activity_spendable_ap", 0)))
     if balance < cost:
         return {"ok": False, "reason": "insufficient_ap", "balance": balance, "cost": cost}
-    if item["kind"] == "item":
+    if item.get("seasonal"):
+        season_id = season_for_week(str(week))
+        seasonal = player.get("astral_arcade_seasonal_cosmetics")
+        if not isinstance(seasonal, dict):
+            seasonal = player["astral_arcade_seasonal_cosmetics"] = {}
+        owned_this_season = seasonal.setdefault(season_id, [])
+        if item_id in owned_this_season:
+            return {"ok": False, "reason": "already_owned"}
+        owned_this_season.append(item_id)
+    elif item["kind"] == "item":
         owned = player.get("owned_items")
         if not isinstance(owned, list):
             owned = player["owned_items"] = []
@@ -337,6 +354,14 @@ def equip_cosmetic(player: dict, item_id: str) -> dict:
         return {"ok": False, "reason": "invalid_cosmetic"}
     item = COSMETIC_CATALOG[item_id]
     kind = item["kind"]
+    if item.get("seasonal"):
+        current_season = season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
+        seasonal = player.get("astral_arcade_seasonal_cosmetics")
+        owned = isinstance(seasonal, dict) and item_id in (seasonal.get(current_season) or [])
+        if not owned:
+            return {"ok": False, "reason": "not_owned"}
+        player[f"astral_arcade_seasonal_equipped_{kind}"] = item_id
+        return {"ok": True, "kind": kind, "item": item_id, "name": item["name"]}
     if kind == "frame":
         owned = item["value"] in (player.get("astral_arcade_frames") or []) or item_id in (player.get("owned_items") or [])
         if not owned:
