@@ -19,6 +19,7 @@ from museum.arcade_session import (
     question_fingerprint,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
+from museum.build_i18n import build_text
 
 
 class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
@@ -71,6 +72,26 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             f"{first} precedes {second} because the verified chain places the second event earlier",
             require_explanation=True,
         )["correct"])
+
+
+class ArcadeLocalizationTests(unittest.TestCase):
+    def test_generated_written_puzzles_are_localized(self):
+        paradox = generate_paradox_encounter("locale-paradox", 0, "expert")
+        translated = build_text("vi", paradox.prompt)
+        self.assertIn("ĐIỀU TRA TRẬT TỰ THỜI GIAN", translated)
+        self.assertNotIn("TEMPORAL ORDER AUDIT", translated)
+
+        fracture = generate_fracture_encounter("locale-fracture", 0, "expert")
+        translated_fracture = build_text("ja", fracture.prompt)
+        self.assertIn("エネルギー経路制御", translated_fracture)
+        self.assertNotIn("ENERGY ROUTING", translated_fracture)
+
+    def test_raid_doctrine_and_directive_are_localized_inside_template(self):
+        raid = generate_raid_encounter("locale-raid", 0, "expert")
+        translated = build_text("vi", raid.prompt)
+        self.assertIn("Học thuyết:", translated)
+        self.assertNotIn(raid.metadata["doctrine"], translated)
+        self.assertNotIn(raid.metadata["solution"]["CHARGE"], translated)
 
 
 class ArcadeDifficultyTests(unittest.TestCase):
