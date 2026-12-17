@@ -1991,7 +1991,7 @@ class ActivityGameView(discord.ui.View):
         visual = None
         if hasattr(self.cog, "_activity_file"):
             visual = await self.cog._activity_file_async(
-                "results", self.difficulty.upper(),
+                f"results_{self.key}", self.difficulty.upper(),
                 "PRACTICE COMPLETE" if not self.reward_eligible else "RESULT",
                 ui_text(self.language, "Challenge Cleared" if correct else "Challenge Complete"),
                 ui_text(self.language, "Private challenge · Only you can see this"),
@@ -2410,7 +2410,7 @@ class RaidBattleView(discord.ui.View):
         if hasattr(self.cog, "_activity_file"):
             visual = await asyncio.to_thread(
                 self.cog._activity_file,
-                "results", self.difficulty.upper(),
+                f"results_{self.key}", self.difficulty.upper(),
                 "PRACTICE COMPLETE" if not self.reward_eligible else "RAID COMPLETE",
                 ui_text(self.language, "✦ RAID COMPLETE"),
                 ui_text(self.language, "Private solo encounter · Only you can see this"),

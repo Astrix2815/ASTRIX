@@ -362,78 +362,6 @@ def _paste_art(canvas, path, box, centering=(0.5, 0.15)):
         return False
 
 
-
-
-_ARCADE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_ARCADE_ART = {
-    "memory": {
-        "pc": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_pc/images/01._arcade_hub_pc_1.png",
-        "phone": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_phone/images/01._arcade_hub_phone_1.png",
-        "brief_pc": "ASTRIX_STITCH_UI/arcade/03._mission_briefing_pc/images/03._mission_briefing_pc_1.png",
-        "brief_phone": "ASTRIX_STITCH_UI/arcade/03._mission_briefing_phone/images/03._mission_briefing_phone_1.png",
-    },
-    "expedition": {
-        "pc": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_pc/images/01._arcade_hub_pc_2.png",
-        "phone": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_phone/images/01._arcade_hub_phone_2.png",
-        "active_pc": "ASTRIX_STITCH_UI/arcade/06._geode_fracture_protocol_pc/images/06._geode_fracture_protocol_pc_1.png",
-        "active_phone": "ASTRIX_STITCH_UI/arcade/06._geode_fracture_protocol_phone/images/06._geode_fracture_protocol_phone_1.png",
-        "failure": "ASTRIX_STITCH_UI/arcade/12._geode_failure_recovery_pc/images/12._geode_failure_recovery_pc_1.png",
-    },
-    "cipher": {
-        "pc": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_pc/images/01._arcade_hub_pc_3.png",
-        "phone": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_phone/images/01._arcade_hub_phone_3.png",
-    },
-    "raid": {
-        "pc": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_pc/images/01._arcade_hub_pc_4.png",
-        "phone": "ASTRIX_STITCH_UI/arcade/01._arcade_hub_phone/images/01._arcade_hub_phone_4.png",
-        "active_pc": "ASTRIX_STITCH_UI/arcade/08._astral_raid_battle_hud_pc/images/08._astral_raid_battle_hud_pc_1.png",
-        "active_phone": "ASTRIX_STITCH_UI/arcade/08._astral_raid_battle_hud_phone/images/08._astral_raid_battle_hud_phone_1.png",
-        "phase": "ASTRIX_STITCH_UI/arcade/13._astral_raid_phase_transition_pc/images/13._astral_raid_phase_transition_pc_1.png",
-    },
-}
-
-
-def _arcade_art_path(game_key: str, phone_mode: bool = False, state: str = "") -> str | None:
-    """Resolve Stitch artwork from the checked-in arcade design bundle."""
-    record = _ARCADE_ART.get(str(game_key or "").lower(), {})
-    suffix = "phone" if phone_mode else "pc"
-    key = state if state else suffix
-    if state == "brief":
-        key = "brief_phone" if phone_mode else "brief_pc"
-    elif state == "active":
-        key = "active_phone" if phone_mode else "active_pc"
-    relative = record.get(key) or record.get(suffix)
-    if not relative:
-        return None
-    path = os.path.join(_ARCADE_ROOT, relative)
-    return path if os.path.isfile(path) else None
-
-
-def _paste_arcade_art(canvas, path: str | None, box, *, alpha: int = 255, radius: int = 12) -> bool:
-    """Cover a Stitch artwork slot without stretching; crop only its outer edges."""
-    if not path or not os.path.isfile(path):
-        return False
-    x0, y0, x1, y1 = map(int, box)
-    if x1 <= x0 or y1 <= y0:
-        return False
-    try:
-        with Image.open(path) as source:
-            art = ImageOps.fit(source.convert("RGBA"), (x1 - x0, y1 - y0),
-                               method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
-        if alpha < 255:
-            art.putalpha(art.getchannel("A").point(lambda value: value * alpha // 255))
-        mask = Image.new("L", art.size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, art.width - 1, art.height - 1),
-                                                radius=radius, fill=255)
-        art.putalpha(mask)
-        canvas.alpha_composite(art, (x0, y0))
-        ImageDraw.Draw(canvas).rounded_rectangle((x0, y0, x1, y1),
-                                                   radius=radius, outline=(*ui.OUTLINE, 230), width=2)
-        return True
-    except Exception:
-        return False
-
-
 def _paste_catalog_art(canvas, item, path, box):
     """Zoom category artwork to fill its card; preserve character portraits unchanged."""
     record = item or {}
@@ -2339,9 +2267,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
 
     raw_key = str(game or "hub").lower()
     is_intro = raw_key.startswith("intro_")
-    is_results = raw_key.startswith("results_")
-    result_game_key = raw_key.removeprefix("results_") if is_results else ""
-    game_key = "results" if is_results else raw_key.removeprefix("intro_")
+    game_key = raw_key.removeprefix("intro_")
     game_titles = {
         "memory": "Astral Paradox",
         "cipher": "Astral Cipher",
@@ -2766,26 +2692,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             left_w=int((inner_w-gap)*.52)
             first=(margin,top,margin+left_w,height-34)
             second=(margin+left_w+gap,top,width-margin,height-34)
-        panel(first,copy("RUN RESULT"),"",ui.SUCCESS,21 if phone_mode else 19,12)
-        result_art = _arcade_art_path(result_game_key, phone_mode, "active")
-        if phone_mode:
-            _paste_arcade_art(image, result_art,
-                              (first[0] + 14, first[1] + 48, first[2] - 14, first[1] + 174),
-                              radius=12)
-            result_lines = _wrap_preserving_lines(draw, prompt, _font(15, True),
-                                                  first[2] - first[0] - 32, 7)
-            _draw_lines(draw, first[0] + 16, first[1] + 190,
-                        result_lines, 15, ui.ON_SURFACE, True, leading=21)
-        else:
-            art_w = min(210, int((first[2] - first[0]) * 0.40))
-            _paste_arcade_art(image, result_art,
-                              (first[0] + 14, first[1] + 48,
-                               first[0] + 14 + art_w, first[3] - 18),
-                              radius=12)
-            result_lines = _wrap_preserving_lines(draw, prompt, _font(17, True),
-                                                  first[2] - first[0] - art_w - 48, 12)
-            _draw_lines(draw, first[0] + art_w + 28, first[1] + 58,
-                        result_lines, 17, ui.ON_SURFACE, True, leading=24)
+        panel(first,copy("RUN RESULT"),prompt,ui.SUCCESS,21 if phone_mode else 19,12)
         panel(second,copy("REWARD / SESSION SUMMARY"),detail,ui.SECONDARY,
               18 if phone_mode else 17,14)
         return image.convert("RGB")
