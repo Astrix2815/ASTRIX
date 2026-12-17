@@ -1232,7 +1232,11 @@ class MuseumGame(commands.Cog):
     # Never migrate it into Phone Mode: doing so silently forced desktop users
     # into compact layouts after an upgrade. Phone Mode is opt-in explicitly.
     p.pop("accessible_mode", None)
-    p.setdefault("phone_mode", False)
+    if not p.get("phone_mode_choice_v1"):
+      p["phone_mode"] = False
+      p["phone_mode_choice_v1"] = True
+    else:
+      p.setdefault("phone_mode", False)
     p["language"] = normalize_language(p.get("language"))
     p.setdefault("item_toggles", {})
     if not p.get("automation_defaults_off_v1"):
