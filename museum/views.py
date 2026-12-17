@@ -48,7 +48,7 @@ from museum.ui_assets import render_panel_image
 from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
 from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 from museum.phone_mode import is_phone_mode, get_saved_phone_mode
-from museum.ui_policy import disable_view
+from museum.ui_policy import disable_view, defer_interaction
 
 # Shared bounded render caches: keep Museum artwork warm across command invocations.
 @lru_cache(maxsize=16)
@@ -1173,7 +1173,7 @@ class PullBannerView(discord.ui.View):
       return
     # Respond inside Discord's 3 s window BEFORE the pull (load/save/RNG) runs.
     if not interaction.response.is_done():
-      await interaction.response.defer()
+      await defer_interaction(interaction)
     if not self.cog or not hasattr(self.cog, "run_pull_action"):
       return await _localized_followup_send(interaction, _view_locale(self), 
           "❌ Pull handler unavailable.", ephemeral=True
@@ -1234,7 +1234,7 @@ class PullBannerView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       if not interaction.response.is_done():
-        await interaction.response.defer()
+        await defer_interaction(interaction)
       self.currency = interaction.data["values"][0]
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
@@ -1298,7 +1298,7 @@ class PullBannerView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       if not interaction.response.is_done():
-        await interaction.response.defer()
+        await defer_interaction(interaction)
       filter_kind, selected = interaction.data["values"][0].split("|", 1)
       if filter_kind == "game":
         self.game_filter = selected if selected in self._available_games(all_items) or selected == "All" else "All"
@@ -1338,7 +1338,7 @@ class PullBannerView(discord.ui.View):
         if not await self._check_owner(interaction):
           return
         if not interaction.response.is_done():
-          await interaction.response.defer()
+          await defer_interaction(interaction)
         self.cursor = int(interaction.data["values"][0])
         self.show_detail = True
         self._rebuild_controls()
@@ -1396,7 +1396,7 @@ class PullBannerView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       if not interaction.response.is_done():
-        await interaction.response.defer()
+        await defer_interaction(interaction)
       self.page = max(0, self.page - 1)
       self.cursor = 0
       self._rebuild_controls()
@@ -1407,7 +1407,7 @@ class PullBannerView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       if not interaction.response.is_done():
-        await interaction.response.defer()
+        await defer_interaction(interaction)
       self.page = min(total_pages - 1, self.page + 1)
       self.cursor = 0
       self._rebuild_controls()
@@ -1710,7 +1710,7 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
     if not await view._check_owner(interaction):
       return
     if not interaction.response.is_done():
-      await interaction.response.defer()
+      await defer_interaction(interaction)
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
       return await _localized_followup_send(interaction, _view_locale(self), 
@@ -1943,7 +1943,7 @@ class MuseumProgressionView(discord.ui.View):
   async def _refresh_panel(self, interaction: discord.Interaction):
     if not await self.interaction_check(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     await self._reload_player()
     self._rebuild_controls()
     await interaction.edit_original_response(embed=self.build_embed(), view=self)
@@ -1960,7 +1960,7 @@ class MuseumProgressionView(discord.ui.View):
   async def _open_upgrade(self, interaction: discord.Interaction, upgrade_type: str):
     if not await self.interaction_check(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     await self._reload_player()
     museum_level, excavation_level, balance = self._levels_and_balance()
     is_excavation = upgrade_type == "excavation"
@@ -2072,7 +2072,7 @@ class MuseumUpgradeConfirmView(discord.ui.View):
   async def confirm_upgrade(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self.interaction_check(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     error = None
     result_level = None
     cost = 0
@@ -2149,7 +2149,7 @@ class MuseumUpgradeConfirmView(discord.ui.View):
     if not await self.interaction_check(interaction):
       return
     if isinstance(self.parent_view, MuseumProgressionView):
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       await self.parent_view._reload_player()
       self.parent_view._rebuild_controls()
       await interaction.edit_original_response(
@@ -2526,7 +2526,7 @@ class MuseumView(discord.ui.View):
     async def _on_category(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       selected = str(interaction.data["values"][0]).partition("|")[2]
       if selected == "All" or selected in categories:
         self.category_filter = selected
@@ -2559,7 +2559,7 @@ class MuseumView(discord.ui.View):
     async def _on_sort(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       selected = str(interaction.data["values"][0])
       if selected in {"az", "za"}:
         self.sort_order = selected
@@ -2646,7 +2646,7 @@ class MuseumView(discord.ui.View):
     async def clear_filters(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       self.category_filter = "All"
       self.game_filter = "All"
       self.tier_filter = "All"
@@ -2660,7 +2660,7 @@ class MuseumView(discord.ui.View):
     async def change_page(interaction: discord.Interaction, delta: int):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       self.page = max(0, min(pages - 1, self.page + delta))
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
@@ -2669,7 +2669,7 @@ class MuseumView(discord.ui.View):
     async def auto_curate(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       async with _player_lock(self.cog, self.uid):
         data = self.cog._load_saves()
         player = self.cog._get_player(self.uid, data)
@@ -2685,7 +2685,7 @@ class MuseumView(discord.ui.View):
     async def open_progression(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer(ephemeral=True, thinking=True)
+      await defer_interaction(interaction, ephemeral=True, thinking=True)
       data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       self.player = player
@@ -2701,7 +2701,7 @@ class MuseumView(discord.ui.View):
     async def refresh(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       data = self.cog._load_saves()
       self.player = self.cog._get_player(self.uid, data)
       self._rebuild_controls()
@@ -2711,7 +2711,7 @@ class MuseumView(discord.ui.View):
     async def toggle_automation(interaction: discord.Interaction, item_id: str):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       action_logs = []
       async with _player_lock(self.cog, self.uid):
         data = self.cog._load_saves()
@@ -2797,7 +2797,7 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
           ephemeral=True,
       )
     if not interaction.response.is_done():
-      await interaction.response.defer()
+      await defer_interaction(interaction)
     view.search_query = str(self.query_input.component.value or "").strip()
     view.page = 0
     view._rebuild_controls()
@@ -3054,7 +3054,7 @@ class InventoryView(discord.ui.View):
       async def _on_phone_category_sort(interaction: discord.Interaction):
         if not await self._check_owner(interaction):
           return
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         selected = (interaction.data or {}).get("values", [""])[0]
         kind, _, value = selected.partition(":")
         if kind == "category" and value in {key for key, _, _ in self.CATEGORIES}:
@@ -3088,7 +3088,7 @@ class InventoryView(discord.ui.View):
       async def _on_category(interaction: discord.Interaction):
         if not await self._check_owner(interaction):
           return
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         selected_category = (interaction.data or {}).get("values", [""])[0]
         if selected_category in {key for key, _, _ in self.CATEGORIES}:
           self.category = selected_category
@@ -3120,7 +3120,7 @@ class InventoryView(discord.ui.View):
       async def _on_sort(interaction: discord.Interaction):
         if not await self._check_owner(interaction):
           return
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         selected_sort = (interaction.data or {}).get("values", [""])[0]
         if selected_sort in {"az", "za"}:
           self.sort_order = selected_sort
@@ -3158,7 +3158,7 @@ class InventoryView(discord.ui.View):
     async def _on_clear(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       self.search_query = ""
       self.page = 0
       self._rebuild_controls()
@@ -3167,7 +3167,7 @@ class InventoryView(discord.ui.View):
     async def _on_page(interaction: discord.Interaction, delta: int):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       self.page = max(0, min(pages - 1, self.page + delta))
       self._rebuild_controls()
       await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
@@ -3242,7 +3242,7 @@ class GeodeCrackResultsView(discord.ui.View):
           ephemeral=True,
       )
     if not interaction.response.is_done():
-      await interaction.response.defer()
+      await defer_interaction(interaction)
     self.page = max(0, min(len(self.results) - 1, self.page + delta))
     self._rebuild_controls()
     embed, files = await asyncio.to_thread(self.build_payload)
@@ -3406,7 +3406,7 @@ class GeodeView(discord.ui.View):
   async def _on_stone_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self.selected_stone = interaction.data['values'][0]
     self._refresh_player()
     self._rebuild_controls()
@@ -3415,7 +3415,7 @@ class GeodeView(discord.ui.View):
   async def _on_count_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self.crack_count = int(interaction.data['values'][0])
     self._refresh_player()
     self._rebuild_controls()
@@ -3424,7 +3424,7 @@ class GeodeView(discord.ui.View):
   async def _on_buy(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     message = ''
     async with _player_lock(self.cog, self.uid):
       data = self.cog._load_saves()
@@ -3456,7 +3456,7 @@ class GeodeView(discord.ui.View):
           ephemeral=True,
       )
     self.last_crack_at = now
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     # Component interactions do not contain application-command data;
     # Context.from_interaction() raises ValueError for this callback.
     class _CrackInteractionContext:
@@ -3615,7 +3615,7 @@ class GeodeSectionView(discord.ui.LayoutView):
   async def _select_stone(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self.selected_stone = interaction.data["values"][0]
     self._render()
     await interaction.edit_original_response(view=self)
@@ -3623,7 +3623,7 @@ class GeodeSectionView(discord.ui.LayoutView):
   async def _buy(self, interaction: discord.Interaction, stone_key: str):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     message = ""
     async with _player_lock(self.cog, self.uid):
       data = self.cog._load_saves()
@@ -3656,7 +3656,7 @@ class GeodeSectionView(discord.ui.LayoutView):
           ephemeral=True,
       )
     self.last_crack_at = now
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     # A component interaction has no command payload, so it cannot be
     # converted with Context.from_interaction(). Provide the small context
     # interface used by _crack_cmd_locked instead, routing its result to the
@@ -3715,7 +3715,7 @@ class _TeamSlotSectionModal(discord.ui.Modal):
     char_name = str(self.character.value or "").strip()
     arm_name = str(self.armament.value or "").strip()
     error = None
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     async with _player_lock(parent.cog, parent.uid):
       data = await asyncio.to_thread(parent.cog._load_saves)
       player = parent.cog._get_player(parent.uid, data)
@@ -3946,7 +3946,7 @@ class SectionedTeamView(discord.ui.LayoutView):
   async def _previous_slots(self, interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self.slot_page = max(0, self.slot_page - 1)
     self._render()
     await interaction.edit_original_response(view=self, attachments=self.banner_files)
@@ -3954,7 +3954,7 @@ class SectionedTeamView(discord.ui.LayoutView):
   async def _next_slots(self, interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self.slot_page = min(1, self.slot_page + 1)
     self._render()
     await interaction.edit_original_response(view=self, attachments=self.banner_files)
@@ -3962,7 +3962,7 @@ class SectionedTeamView(discord.ui.LayoutView):
   async def _toggle_details(self, interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self.show_details = not self.show_details
     self._render()
     await interaction.edit_original_response(view=self, attachments=self.banner_files)
@@ -3981,7 +3981,7 @@ class SectionedTeamView(discord.ui.LayoutView):
   async def _toggle_auto_equip(self, interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     async with _player_lock(self.cog, self.uid):
       data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
@@ -4001,7 +4001,7 @@ class SectionedTeamView(discord.ui.LayoutView):
   async def _clear_team(self, interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     async with _player_lock(self.cog, self.uid):
       data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
@@ -4015,7 +4015,7 @@ class SectionedTeamView(discord.ui.LayoutView):
   async def _refresh_panel(self, interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     data = await asyncio.to_thread(self.cog._load_saves)
     self.player = self.cog._get_player(self.uid, data)
     await self._render_async()
@@ -4044,7 +4044,7 @@ class _SectionedCatalogSearchModal(discord.ui.Modal):
     if str(interaction.user.id) != parent.uid:
       return await interaction.response.send_message("Only the curator who opened this panel can search it.", ephemeral=True)
     if not interaction.response.is_done():
-      await interaction.response.defer()
+      await defer_interaction(interaction)
     parent.logic.search_query = str(self.query_input.value or "").strip()
     parent.logic.page = 0
     parent.logic.cursor = 0
@@ -4446,7 +4446,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     localize_view(self, self.language)
 
   async def _update(self, interaction):
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self._render()
     if self.kind == "index" and self.image_message is not None:
       # Keep the generated artwork as a normal Discord image attachment rather
@@ -4856,7 +4856,7 @@ class MuseumShopView(discord.ui.View):
   async def _on_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self.selected_id = interaction.data["values"][0]
     self._refresh_player()
     self._rebuild_controls()
@@ -4867,7 +4867,7 @@ class MuseumShopView(discord.ui.View):
   async def _on_buy(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     msg = await self.cog.process_shop_buy(
         self.uid, self.selected_id, channel=interaction.channel
     )
@@ -4885,7 +4885,7 @@ class MuseumShopView(discord.ui.View):
   async def _toggle_item(self, interaction: discord.Interaction, item_id: str):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     auto_logs = []
     async with _player_lock(self.cog, self.uid):
       data = self.cog._load_saves()
@@ -4923,7 +4923,7 @@ class MuseumShopView(discord.ui.View):
   async def _on_use(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     if self.selected_id != "fissure_beacon":
       return await _localized_followup_send(interaction, _view_locale(self), 
           ui_text(self.player.get("language"), "❌ Cannot use this item directly."),
@@ -5012,7 +5012,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
     if not await view._check_owner(interaction):
       return
     if not interaction.response.is_done():
-      await interaction.response.defer()
+      await defer_interaction(interaction)
     view.apply_search(self.query_input.component.value)
     emb, fls = await asyncio.to_thread(view.build_payload)
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
@@ -5393,7 +5393,7 @@ class MuseumIndexView(discord.ui.View):
       ):
         if not await self._check_owner(interaction):
           return
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         self.cat_key = tk
         self.game_filter = "All"
         self.tier_filter = "All"
@@ -5435,7 +5435,7 @@ class MuseumIndexView(discord.ui.View):
     async def _on_game_select(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       self.game_filter = interaction.data["values"][0]
       self.page = 0
       self.cursor = 0
@@ -5483,7 +5483,7 @@ class MuseumIndexView(discord.ui.View):
     async def _on_tier_select(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       selected_filter = interaction.data["values"][0]
       if selected_filter == "__SORT_AZ__":
         self.sort_order = "az"
@@ -5526,7 +5526,7 @@ class MuseumIndexView(discord.ui.View):
       async def _on_entry_select(interaction: discord.Interaction):
         if not await self._check_owner(interaction):
           return
-        await interaction.response.defer()
+        await defer_interaction(interaction)
         self.cursor = int(interaction.data["values"][0])
         self.show_detail = True
         self._rebuild_controls()
@@ -5573,7 +5573,7 @@ class MuseumIndexView(discord.ui.View):
     async def _on_prev(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       self.page = max(0, self.page - 1)
       self.cursor = 0
       self._rebuild_controls()
@@ -5583,7 +5583,7 @@ class MuseumIndexView(discord.ui.View):
     async def _on_next(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       self.page = min(total_pages - 1, self.page + 1)
       self.cursor = 0
       self._rebuild_controls()
@@ -5598,7 +5598,7 @@ class MuseumIndexView(discord.ui.View):
     async def _on_detail(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       self.show_detail = not self.show_detail
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
@@ -5607,7 +5607,7 @@ class MuseumIndexView(discord.ui.View):
     async def _on_reset(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       self.game_filter = "All"
       self.tier_filter = "All"
       self.search_query = ""
@@ -5842,7 +5842,7 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
     if not await view._check_owner(interaction):
       return
     if not interaction.response.is_done():
-      await interaction.response.defer()
+      await defer_interaction(interaction)
     view.armament_search_query = str(self.query_input.component.value or "").strip()
     view.armament_page = 0
     view._rebuild_controls()
@@ -5878,7 +5878,7 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
     if not await view._check_owner(interaction):
       return
     if not interaction.response.is_done():
-      await interaction.response.defer()
+      await defer_interaction(interaction)
     view.character_search_query = str(self.query_input.component.value or "").strip()
     view.character_page = 0
     view._rebuild_controls()
@@ -5942,7 +5942,7 @@ class TeamView(discord.ui.View):
 
   async def _safe_defer(self, interaction: discord.Interaction):
     if not interaction.response.is_done():
-      await interaction.response.defer()
+      await defer_interaction(interaction)
 
   async def _apply_message_update(
       self,
@@ -6715,7 +6715,7 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
           ephemeral=True,
       )
     if not interaction.response.is_done():
-      await interaction.response.defer()
+      await defer_interaction(interaction)
     view.search_query = self.query_input.component.value.strip()
     view.page = 0
     view.cursor = 0
@@ -6906,7 +6906,7 @@ class UnlockedCollectionView(discord.ui.View):
         if not await self._check_owner(interaction):
           return
         if not interaction.response.is_done():
-          await interaction.response.defer()
+          await defer_interaction(interaction)
         self.type_filter = tk
         self.page = 0
         self.cursor = 0
@@ -6931,7 +6931,7 @@ class UnlockedCollectionView(discord.ui.View):
     async def _on_status(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       selected_filter = interaction.data["values"][0]
       if selected_filter == "__SORT_AZ__":
         self.sort_order = "az"
@@ -6977,7 +6977,7 @@ class UnlockedCollectionView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       if not interaction.response.is_done():
-        await interaction.response.defer()
+        await defer_interaction(interaction)
       self.game_filter = interaction.data["values"][0]
       self.page = 0
       self.cursor = 0
@@ -7014,7 +7014,7 @@ class UnlockedCollectionView(discord.ui.View):
         if not await self._check_owner(interaction):
           return
         if not interaction.response.is_done():
-          await interaction.response.defer()
+          await defer_interaction(interaction)
         self.cursor = int(interaction.data["values"][0])
         self.show_detail = True
         self._rebuild_controls()
@@ -7058,7 +7058,7 @@ class UnlockedCollectionView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       if not interaction.response.is_done():
-        await interaction.response.defer()
+        await defer_interaction(interaction)
       self.page = max(0, self.page - 1)
       self.cursor = 0
       self._rebuild_controls()
@@ -7069,7 +7069,7 @@ class UnlockedCollectionView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       if not interaction.response.is_done():
-        await interaction.response.defer()
+        await defer_interaction(interaction)
       self.page = min(total_pages - 1, self.page + 1)
       self.cursor = 0
       self._rebuild_controls()
@@ -7085,7 +7085,7 @@ class UnlockedCollectionView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       if not interaction.response.is_done():
-        await interaction.response.defer()
+        await defer_interaction(interaction)
       self.show_detail = not self.show_detail
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
@@ -7095,7 +7095,7 @@ class UnlockedCollectionView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       if not interaction.response.is_done():
-        await interaction.response.defer()
+        await defer_interaction(interaction)
       self.type_filter = "All"
       self.status_filter = "Unlocked"
       self.game_filter = "All"
@@ -7735,7 +7735,7 @@ class CuratorProfileView(discord.ui.View):
     async def _on_section(interaction: discord.Interaction):
       if await self._deny_non_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       values = (interaction.data or {}).get("values") or []
       if values and values[0] in self._navigation_sections():
         self.active_section = values[0]
@@ -7767,7 +7767,7 @@ class CuratorProfileView(discord.ui.View):
     async def _select_details(interaction: discord.Interaction):
       if await self._deny_non_owner(interaction):
         return
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       selected = (interaction.data or {}).get("values", [])
       self.selected_details = [key for key, *_ in self.DETAIL_OPTIONS if key in selected]
       self.active_section = self._normalize_section(self.active_section)
@@ -7817,7 +7817,7 @@ class LanguageSettingsView(discord.ui.View):
             language_text(self.language, "not_owner"), ephemeral=True
         )
       selected = normalize_language(interaction.data.get("values", ["en"])[0])
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       async with self.cog._user_lock(self.uid):
         data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
@@ -7857,7 +7857,7 @@ class LanguageSettingsView(discord.ui.View):
             language_text(self.language, "not_owner"), ephemeral=True
         )
       selected = normalize_language(interaction.data.get("values", ["en"])[0])
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       async with self.cog._user_lock(self.uid):
         data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
@@ -7951,7 +7951,7 @@ class MuseumHubView(discord.ui.View):
             "Only the curator who opened this menu can use its navigation.",
             ephemeral=True,
         )
-      await interaction.response.defer()
+      await defer_interaction(interaction)
       try:
         data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
