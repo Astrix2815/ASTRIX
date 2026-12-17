@@ -18,7 +18,7 @@ from museum.arcade_progression import (
 )
 from museum.i18n import localize_view, normalize_language, ui_text
 from museum.phone_mode import is_phone_mode, set_phone_mode
-from museum.ui_policy import disable_view, defer_interaction
+from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 from museum.community_timezone import get_timezone
 async def _disable_activity_view_on_timeout(view):
     """Disable expired activity controls and update the visible message."""
@@ -1588,7 +1588,7 @@ class RaidBattleView(discord.ui.View):
         # Claim the turn synchronously before the first await. Discord may
         # deliver duplicate submissions before the updated screen is visible.
         if self._resolving:
-            if not modal_submit and not interaction.response.is_done():
+            if not modal_submit and not interaction_is_done(interaction):
                 await interaction.response.send_message(
                     ui_text(self.language, "This turn is already being processed."),
                     ephemeral=True,
@@ -2120,7 +2120,7 @@ class AstralActivities(commands.Cog):
 
         # Slash invocations must acknowledge within Discord's 3-second window.
         if getattr(ctx, "interaction", None) is not None:
-            if not ctx.interaction.response.is_done():
+            if not interaction_is_done(ctx.interaction):
                 await defer_interaction(ctx.interaction, ephemeral=True, thinking=True)
 
         progress_message = await ctx.send(ui_text(language, "Preparing ASTRIX progression roles…"))
@@ -2331,7 +2331,7 @@ class AstralActivities(commands.Cog):
             language,
             "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
         )
-        if interaction.response.is_done():
+        if interaction_is_done(interaction):
             await interaction.followup.send(message, ephemeral=True)
         else:
             await interaction.response.send_message(message, ephemeral=True)
@@ -2694,7 +2694,7 @@ class AstralActivities(commands.Cog):
             return await ctx.send(message)
 
         interaction = getattr(ctx, "interaction", None)
-        if interaction is not None and not interaction.response.is_done():
+        if interaction is not None and not interaction_is_done(interaction):
             await defer_interaction(interaction, ephemeral=True, thinking=True)
 
         record = await self._record(ctx.author.id, getattr(ctx.guild, "id", None))
