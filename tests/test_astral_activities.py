@@ -489,6 +489,76 @@ class ConstellationMemoryTests(unittest.TestCase):
                         self.assertEqual(len(options), expected)
                         self.assertEqual(len(set(options)), expected)
 
+    def test_medium_memory_sequence_is_a_clear_step_above_easy(self):
+        modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
+        original_choice = random.choice
+
+        def choose(options):
+            if tuple(options) == modes:
+                return "sequence"
+            return original_choice(options)
+
+        lengths = {}
+        for difficulty in ("easy", "medium", "hard"):
+            with patch.object(activities.random, "choice", side_effect=choose):
+                with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
+                    reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
+            lengths[difficulty] = int(reveal.split("(", 1)[1].split(" ", 1)[0])
+        self.assertEqual(lengths, {"easy": 5, "medium": 12, "hard": 17})
+
+    def test_medium_cipher_binary_requires_more_bits_than_easy(self):
+        modes = ("equation", "sequence", "binary", "caesar")
+        original_choice = random.choice
+
+        def choose(options):
+            if tuple(options) == modes:
+                return "binary"
+            return original_choice(options)
+
+        bit_lengths = {}
+        for difficulty in ("easy", "medium", "hard"):
+            with patch.object(activities.random, "choice", side_effect=choose):
+                with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
+                    prompt, answer, options, explanation = activities._make_cipher_challenge("en", difficulty)
+            bit_lengths[difficulty] = len(prompt.split("rune ", 1)[1].split(" ", 1)[0])
+        self.assertEqual(bit_lengths, {"easy": 6, "medium": 10, "hard": 13})
+
+    def test_medium_expedition_hazard_requires_pressure_check(self):
+        modes = ("hazard_scan", "resonance", "echo_map", "relic_trace")
+        original_choice = random.choice
+
+        def choose(options):
+            if tuple(options) == modes:
+                return "hazard_scan"
+            return original_choice(options)
+
+        with patch.object(activities.random, "choice", side_effect=choose):
+            with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
+                prompt, answer, options, explanation = activities._make_expedition_challenge("en", "medium")
+        self.assertEqual(prompt.count("%"), 5)
+        self.assertIn("at or below 55%", prompt)
+        self.assertIn(answer, options)
+
+    def test_medium_raid_power_uses_close_decoys(self):
+        modes = activities._RAID_COPY["en"]["modes"]
+        original_choice = random.choice
+
+        def choose(options):
+            if tuple(options) == modes:
+                return next(item for item in modes if item[0] == "power")
+            return original_choice(options)
+
+        with patch.object(activities.random, "choice", side_effect=choose):
+            with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
+                prompt, answer, options, explanation = activities._make_raid_challenge("en", "medium")
+        self.assertIn("exactly 90 units", prompt)
+        scan = prompt.split("Sector capacities: ", 1)[1].split(". Which sector", 1)[0]
+        readings = [int(part.split(": ", 1)[1]) for part in scan.split(" | ")]
+        self.assertEqual(len(readings), 4)
+        self.assertIn(90, readings)
+        self.assertTrue(all(76 <= value <= 104 for value in readings))
+        self.assertIn(answer, options)
+
     def test_memory_grid_size_tracks_selected_difficulty(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
         original_choice = random.choice
@@ -496,7 +566,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             if tuple(options) == modes:
                 return "grid"
             return original_choice(options)
-        expected = {"easy": "3×3", "medium": "4×4", "hard": "7×7", "impossible": "9×9"}
+        expected = {"easy": "3×3", "medium": "5×5", "hard": "7×7", "impossible": "9×9"}
         for difficulty, size in expected.items():
             with patch.object(activities.random, "choice", side_effect=choose):
                 reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
