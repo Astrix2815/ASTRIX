@@ -644,7 +644,7 @@ class PhoneTeamNavigationTests(unittest.TestCase):
 
     player = {"phone_mode": True, "team": [], "equipped_armaments": {},
               "owned_items": [], "item_toggles": {}, "museum_lv": 1}
-    with patch.object(TeamView, "_get_team_slots", return_value=["", "", "", ""]), \\
+    with patch.object(TeamView, "_get_team_slots", return_value=["", "", "", ""]), \
          patch.object(TeamView, "build_payload", return_value=(None, [])):
       view = SectionedTeamView(FakeCog(), 123, player, display_name="Tester")
     rows = [child for child in view.children if isinstance(child, discord.ui.ActionRow)]
@@ -663,7 +663,7 @@ class PhoneTeamNavigationTests(unittest.TestCase):
 
     player = {"phone_mode": False, "team": [], "equipped_armaments": {},
               "owned_items": [], "item_toggles": {}, "museum_lv": 1}
-    with patch.object(TeamView, "_get_team_slots", return_value=["", "", "", ""]), \\
+    with patch.object(TeamView, "_get_team_slots", return_value=["", "", "", ""]), \
          patch.object(TeamView, "build_payload", return_value=(None, [])):
       view = SectionedTeamView(FakeCog(), 123, player, display_name="Tester")
     self.assertFalse(any(isinstance(child, discord.ui.ActionRow) for child in view.children))
