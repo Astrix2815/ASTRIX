@@ -198,8 +198,17 @@ _CIPHER_WORDS = (
     "CELESTIAL ENGINE", "QUANTUM HORIZON", "ECLIPSE PROTOCOL",
     "STELLAR MEMORY", "VOID CARTOGRAPHY", "CHRONO RELAY",
     "PHOTON CASCADE", "GRAVITY WELL", "DARK MATTER",
+    "INTERSTELLAR ARCHIVE", "CHRONOLOGICAL PARADOX",
+    "ASTRAL OBSERVATORY", "TRANSMISSION PROTOCOL",
+    "CELESTIAL NAVIGATION", "NEBULAR CARTOGRAPHY",
+    "DIMENSIONAL ANCHOR", "ECLIPSE TRANSMISSION",
+    "SINGULARITY ENGINE", "QUANTUM CONSTELLATION",
 )
-_CIPHER_KEYS = ("ORION", "LYRA", "VEGA", "SIRIUS", "ANDROMEDA", "PULSAR", "ZENITH")
+_CIPHER_KEYS = (
+    "ORION", "LYRA", "VEGA", "SIRIUS", "ANDROMEDA", "PULSAR", "ZENITH",
+    "CASSIOPEIA", "SAGITTARIUS", "TRIANGULUM", "OBSERVATORY",
+    "HYPERION", "PERSEIDS", "EQUATORIAL", "CONSTELLATION",
+)
 
 
 def _letters_only(value: str) -> str:
@@ -276,6 +285,14 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         "ANDROMEDA": "the chained princess constellation",
         "PULSAR": "a rapidly rotating neutron star",
         "ZENITH": "the point directly overhead",
+        "CASSIOPEIA": "the W-shaped northern constellation",
+        "SAGITTARIUS": "the zodiac constellation pointing toward the Milky Way's center",
+        "TRIANGULUM": "the small northern constellation named for a three-sided shape",
+        "OBSERVATORY": "a facility for observing celestial objects",
+        "HYPERION": "Saturn's irregularly shaped moon",
+        "PERSEIDS": "the annual meteor shower that peaks in August",
+        "EQUATORIAL": "relating to Earth's equator",
+        "CONSTELLATION": "a named pattern of stars in the sky",
     }
     key_length = len(key)
     distractors = set()
