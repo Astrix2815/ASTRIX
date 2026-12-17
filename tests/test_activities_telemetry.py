@@ -253,6 +253,34 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(summary["difficulty_stats"]["easy"]["successes"], 0)
         self.assertEqual(summary["score_samples"], [10, 0, 0])
 
+    def test_invalid_score_reward_and_nonfinite_timestamps_are_safe(self):
+        player = {}
+        record_activity_event(
+            player, "started", "memory", difficulty="hard",
+            reward_eligible=True, now=float("nan"),
+        )
+        duration = record_activity_event(
+            player, "completed", "memory", success=True,
+            score=object(), reward="not-a-number", now=float("inf"),
+        )
+        stats = player["astral_activity_telemetry"]["games"]["memory"]
+        self.assertGreaterEqual(duration, 0)
+        self.assertEqual(stats["score_total"], 0)
+        self.assertEqual(stats["reward_total"], 0)
+        self.assertEqual(stats["score_samples"], [0])
+        self.assertEqual(player["astral_activity_telemetry"]["events"][-1]["score"], 0)
+        self.assertEqual(player["astral_activity_telemetry"]["events"][-1]["reward"], 0)
+
+    def test_stale_session_duration_is_bounded(self):
+        player = {}
+        record_activity_event(
+            player, "started", "expedition", difficulty="impossible", now=1,
+        )
+        duration = record_activity_event(
+            player, "completed", "expedition", success=False, now=10**12,
+        )
+        self.assertEqual(duration, 30 * 24 * 60 * 60 * 1000)
+
     def test_summary_merges_difficulty_metrics_and_migrates_legacy_stats(self):
         players = []
         for success, started_at, finished_at in ((False, 1, 6), (True, 10, 20)):
