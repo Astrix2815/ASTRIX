@@ -951,6 +951,7 @@ class ActivitiesHub(discord.ui.View):
         super().__init__(timeout=1800)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.phone_mode = bool(phone_mode)
+        self.message = None
         game_options = [discord.SelectOption(label=_activity_label(language, key)[:100], value=key, emoji=emoji)
                         for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️"))]
         game_select = discord.ui.Select(placeholder=ui_text(language, "Choose an activity"),
@@ -1141,6 +1142,11 @@ class ActivitiesHub(discord.ui.View):
     async def on_timeout(self):
         for item in self.children:
             item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
 
 
 class ActivityIntroView(discord.ui.View):
@@ -1149,6 +1155,7 @@ class ActivityIntroView(discord.ui.View):
         super().__init__(timeout=900)
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.phone_mode = bool(phone_mode)
+        self.message = None
         start = discord.ui.Button(
             label=ui_text(language, "Choose Difficulty"),
             style=discord.ButtonStyle.primary, row=0,
@@ -1181,6 +1188,11 @@ class ActivityIntroView(discord.ui.View):
     async def on_timeout(self):
         for item in self.children:
             item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
 
 
 class ActivityDifficultyView(discord.ui.View):
@@ -1191,6 +1203,7 @@ class ActivityDifficultyView(discord.ui.View):
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.reward_eligible = bool(reward_eligible)
         self.phone_mode = bool(phone_mode)
+        self.message = None
         options = []
         for difficulty, label, emoji in (("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"), ("hard", "Hard", "🟠"), ("impossible", "Impossible", "🔴")):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
@@ -1234,6 +1247,11 @@ class ActivityDifficultyView(discord.ui.View):
     async def on_timeout(self):
         for item in self.children:
             item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
 
 
 class ActivityAnswerModal(discord.ui.Modal):
@@ -1383,7 +1401,7 @@ class ActivityGameView(discord.ui.View):
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
         if modal_submit and self.message is not None:
-            await self.message.edit(
+            result_view.message = await self.message.edit(
                 embed=embed, view=result_view,
                 attachments=[visual] if visual is not None else [],
             )
@@ -1391,6 +1409,10 @@ class ActivityGameView(discord.ui.View):
             await interaction.edit_original_response(
                 embed=embed, view=result_view, attachments=[visual] if visual is not None else [],
             )
+            try:
+                result_view.message = await interaction.original_response()
+            except (discord.NotFound, discord.HTTPException, AttributeError):
+                pass
 
     def _choose(self, choice):
         async def callback(interaction):
@@ -1418,6 +1440,7 @@ class ActivityResultView(discord.ui.View):
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.difficulty = key, difficulty
         self.phone_mode = bool(phone_mode)
+        self.message = None
         again = discord.ui.Button(
             label=ui_text(language, "Practice Again"),
             style=discord.ButtonStyle.primary, row=0,
@@ -1457,6 +1480,11 @@ class ActivityResultView(discord.ui.View):
     async def on_timeout(self):
         for item in self.children:
             item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
 
 
 
@@ -1704,9 +1732,13 @@ class RaidBattleView(discord.ui.View):
         kwargs = {"embed": embed, "view": result_view,
                   "attachments": [visual] if visual is not None else []}
         if modal_submit and self.message is not None:
-            self.message = await self.message.edit(**kwargs)
+            result_view.message = await self.message.edit(**kwargs)
         else:
             await interaction.edit_original_response(**kwargs)
+            try:
+                result_view.message = await interaction.original_response()
+            except (discord.NotFound, discord.HTTPException, AttributeError):
+                pass
 
     def _choose(self, choice):
         async def callback(interaction):
@@ -2515,13 +2547,16 @@ class AstralActivities(commands.Cog):
         )
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-        await interaction.edit_original_response(
-            embed=embed,
-            view=ActivityIntroView(
-                self, interaction.user.id, language, key, phone_mode=phone_mode,
-            ),
-            attachments=[visual] if visual is not None else [],
+        view = ActivityIntroView(
+            self, interaction.user.id, language, key, phone_mode=phone_mode,
         )
+        await interaction.edit_original_response(
+            embed=embed, view=view, attachments=[visual] if visual is not None else [],
+        )
+        try:
+            view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException, AttributeError):
+            pass
 
     async def open_difficulty(self, interaction, key):
         if not await self._interaction_allowed(interaction):
@@ -2559,11 +2594,16 @@ class AstralActivities(commands.Cog):
         )
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-        await interaction.edit_original_response(
-            embed=embed,
-            view=ActivityDifficultyView(self, interaction.user.id, language, key, reward_eligible, phone_mode=phone_mode),
-            attachments=[visual] if visual is not None else [],
+        view = ActivityDifficultyView(
+            self, interaction.user.id, language, key, reward_eligible, phone_mode=phone_mode,
         )
+        await interaction.edit_original_response(
+            embed=embed, view=view, attachments=[visual] if visual is not None else [],
+        )
+        try:
+            view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException, AttributeError):
+            pass
 
     async def open_game(self, interaction, key, difficulty="medium", force_practice=False):
         # Defense in depth: every entry point must enforce the category allowlist.
