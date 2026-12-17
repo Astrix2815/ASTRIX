@@ -621,16 +621,37 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("is_phone_mode(player)", source)
         self.assertIn("render_activity_banner", source)
 
-    def test_prefix_activities_keeps_command_and_delivers_private_dm_panel(self):
+    def test_prefix_activities_posts_owner_locked_panel_in_invoking_channel(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         self.assertIn('@commands.hybrid_group(', source)
         self.assertIn('name="activities", aliases=["activity", "mini"]', source)
-        self.assertIn("view.message = await ctx.author.send(embed=embed, view=view", source)
-        self.assertIn("I've sent your private Astral Arcade panel in direct messages.", source)
-        self.assertIn("except discord.Forbidden:", source)
+        self.assertIn("view.message = await ctx.send(embed=embed, view=view", source)
+        self.assertNotIn("ctx.author.send(embed=embed, view=view", source)
+        self.assertNotIn("private Astral Arcade panel in direct messages", source)
         self.assertIn('if getattr(ctx, "interaction", None) is not None:', source)
         self.assertIn("interaction.user.id != self.owner_id", source)
+
+    def test_activity_views_and_answer_modals_have_longer_idle_timeouts(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        # Hub: 2h; briefing/difficulty/result/raid: 1h; active game: 30m;
+        # memory-ready and exact-answer modals: 15m.
+        self.assertIn("super().__init__(timeout=7200)", source)
+        self.assertEqual(source.count("super().__init__(timeout=3600)"), 4)
+        self.assertIn("super().__init__(timeout=1800)", source)
+        self.assertEqual(source.count("super().__init__(timeout=900)"), 1)
+        self.assertEqual(source.count("timeout=900)"), 3)
+
+    def test_activities_acknowledge_before_slow_player_storage_lookups(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        interaction_allowed = source.split("async def _interaction_allowed", 1)[1].split("async def cog_check", 1)[0]
+        self.assertLess(interaction_allowed.index("await defer_interaction"), interaction_allowed.index("await self._language"))
+        cog_interaction_check = source.split("async def interaction_check", 1)[1].split("def _game", 1)[0]
+        self.assertLess(cog_interaction_check.index("await defer_interaction"), cog_interaction_check.index("await self._language"))
+        command = source.split("async def activities(self, ctx):", 1)[1].split("@activities.group", 1)[0]
+        self.assertLess(command.index("await defer_interaction"), command.index("await self._language"))
 
     def test_activity_renderer_accepts_locale_metadata_from_the_cog(self):
         from pathlib import Path

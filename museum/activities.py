@@ -960,7 +960,7 @@ def _make_memory_challenge(language, difficulty="medium"):
 
 class ActivitiesHub(discord.ui.View):
     def __init__(self, cog, owner_id, language, phone_mode=False):
-        super().__init__(timeout=1800)
+        super().__init__(timeout=7200)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.phone_mode = bool(phone_mode)
         self.message = None
@@ -1185,7 +1185,7 @@ class ActivitiesHub(discord.ui.View):
 class ActivityIntroView(discord.ui.View):
     """Game briefing screen before difficulty selection."""
     def __init__(self, cog, owner_id, language, key, phone_mode=False):
-        super().__init__(timeout=900)
+        super().__init__(timeout=3600)
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.phone_mode = bool(phone_mode)
         self.message = None
@@ -1251,7 +1251,7 @@ class ActivityDifficultyView(discord.ui.View):
     """Private Easy / Medium / Hard selector shown before each run."""
 
     def __init__(self, cog, owner_id, language, key, reward_eligible=True, phone_mode=False):
-        super().__init__(timeout=900)
+        super().__init__(timeout=3600)
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.reward_eligible = bool(reward_eligible)
         self.phone_mode = bool(phone_mode)
@@ -1333,7 +1333,7 @@ class ActivityAnswerModal(discord.ui.Modal):
     """Exact-answer entry for Impossible mode; no answer choices are exposed."""
 
     def __init__(self, parent):
-        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=300)
+        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=900)
         self.parent = parent
         self.answer_input = discord.ui.TextInput(
             placeholder=_activity_text(parent.language, "Type your answer here"),
@@ -1368,7 +1368,7 @@ class ActivityAnswerModal(discord.ui.Modal):
 class ActivityGameView(discord.ui.View):
     def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation,
                  reward_eligible=True, difficulty="medium", phone_mode=False):
-        super().__init__(timeout=600)
+        super().__init__(timeout=1800)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.answer, self.reward = key, str(answer), int(reward)
         self.reward_eligible = bool(reward_eligible)
@@ -1556,7 +1556,7 @@ class ActivityResultView(discord.ui.View):
     """Post-run actions: repeat only as Practice or return to the private Hub."""
 
     def __init__(self, cog, owner_id, language, key, difficulty, phone_mode=False):
-        super().__init__(timeout=900)
+        super().__init__(timeout=3600)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.difficulty = key, difficulty
         self.phone_mode = bool(phone_mode)
@@ -1634,7 +1634,7 @@ class RaidAnswerModal(discord.ui.Modal):
     """Exact tactical target entry for Impossible Raid encounters."""
 
     def __init__(self, parent):
-        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=300)
+        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=900)
         self.parent = parent
         self.answer_input = discord.ui.TextInput(
             placeholder=_activity_text(parent.language, "Type your answer here"),
@@ -1671,7 +1671,7 @@ class RaidBattleView(discord.ui.View):
 
     def __init__(self, cog, owner_id, language, encounters, reward=20, reward_eligible=True,
                  difficulty="medium", phone_mode=False):
-        super().__init__(timeout=900)
+        super().__init__(timeout=3600)
         self.cog = cog
         self.owner_id = int(owner_id)
         self.language = language
@@ -1946,7 +1946,7 @@ class RaidBattleView(discord.ui.View):
 class MemoryReadyView(discord.ui.View):
     def __init__(self, cog, owner_id, language, question, answer, options, explanation,
                  reward_eligible=True, difficulty="medium", reward=30, phone_mode=False):
-        super().__init__(timeout=300)
+        super().__init__(timeout=900)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.reward_eligible = bool(reward_eligible)
         self.difficulty, self.phone_mode = str(difficulty), bool(phone_mode)
@@ -2569,15 +2569,17 @@ class AstralActivities(commands.Cog):
         await ctx.send("Usage: `a progression_role @member <add|remove> <special role>`.")
 
     async def _interaction_allowed(self, interaction):
-        # Prefix entry points deliver the owner-locked Arcade UI by DM because
-        # Discord has no ephemeral response type for message commands.
-        # Every activity view still verifies its original owner_id separately.
+        # Prefix entry points post the owner-locked Arcade UI in the invoking
+        # server channel. Every activity view verifies its original owner_id.
         if getattr(interaction, "guild", None) is None:
             return True
         if is_allowed_gameplay_channel(interaction.channel):
             return True
+        # Acknowledge before loading the player's locale from storage. A slow
+        # save backend must never consume Discord's 3-second interaction window.
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         language = await self._language(interaction.user.id)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             ui_text(language,
                     "🎮 Gameplay commands are only available in the designated ASTRIX game categories."),
             ephemeral=True,
@@ -2608,15 +2610,15 @@ class AstralActivities(commands.Cog):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if is_allowed_gameplay_channel(interaction.channel):
             return True
+        # Reject out-of-category commands only after an immediate ACK; locale
+        # retrieval can involve storage I/O and must happen after defer.
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         language = await self._language(interaction.user.id)
         message = ui_text(
             language,
             "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
         )
-        if interaction_is_done(interaction):
-            await interaction.followup.send(message, ephemeral=True)
-        else:
-            await interaction.response.send_message(message, ephemeral=True)
+        await interaction.followup.send(message, ephemeral=True)
         return False
 
     def _game(self):
@@ -3026,16 +3028,20 @@ class AstralActivities(commands.Cog):
         description="Play skill-based Astral Activities", invoke_without_command=True,
     )
     async def activities(self, ctx):
-        language = await self._language(ctx.author.id)
-        if self._game() is None:
-            message = ui_text(language, "The Museum systems are still loading. Please try again.")
-            if getattr(ctx, "interaction", None) is not None:
-                return await ctx.interaction.response.send_message(message, ephemeral=True)
-            return await ctx.send(message)
-
+        # Slash invocations must be acknowledged before any player-save lookup.
+        # Prefix invocations have no interaction token and continue normally.
         interaction = getattr(ctx, "interaction", None)
         if interaction is not None and not interaction_is_done(interaction):
             await defer_interaction(interaction, ephemeral=True, thinking=True)
+
+        language = await self._language(ctx.author.id)
+        if self._game() is None:
+            message = ui_text(language, "The Museum systems are still loading. Please try again.")
+            if interaction is not None:
+                if interaction_is_done(interaction):
+                    return await interaction.followup.send(message, ephemeral=True)
+                return await interaction.response.send_message(message, ephemeral=True)
+            return await ctx.send(message)
 
         record = await self._record(ctx.author.id, getattr(ctx.guild, "id", None))
         played = set(record.get("played", []))
@@ -3100,24 +3106,13 @@ class AstralActivities(commands.Cog):
             )
             return
 
-        # Message commands cannot create ephemeral responses. Deliver the
-        # owner-locked panel by DM so the activity itself remains private.
-        try:
-            if visual is not None:
-                view.message = await ctx.author.send(embed=embed, view=view, file=visual)
-            else:
-                view.message = await ctx.author.send(embed=embed, view=view)
-        except discord.Forbidden:
-            await ctx.send(
-                ui_text(language, "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again."),
-                delete_after=12,
-            )
-            return
-        if ctx.guild is not None:
-            await ctx.send(
-                ui_text(language, "I've sent your private Astral Arcade panel in direct messages."),
-                delete_after=8,
-            )
+        # Prefix commands post the Arcade hub in the channel where the
+        # command was invoked. The view remains owner-locked, so other members
+        # can see the panel but cannot control this player's session.
+        if visual is not None:
+            view.message = await ctx.send(embed=embed, view=view, file=visual)
+        else:
+            view.message = await ctx.send(embed=embed, view=view)
 
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
     async def activities_admin(self, ctx):
