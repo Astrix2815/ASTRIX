@@ -1232,7 +1232,11 @@ class MuseumGame(commands.Cog):
     # Never migrate it into Phone Mode: doing so silently forced desktop users
     # into compact layouts after an upgrade. Phone Mode is opt-in explicitly.
     p.pop("accessible_mode", None)
-    p.setdefault("phone_mode", False)
+    if not p.get("phone_mode_choice_v1"):
+      p["phone_mode"] = False
+      p["phone_mode_choice_v1"] = True
+    else:
+      p.setdefault("phone_mode", False)
     p["language"] = normalize_language(p.get("language"))
     p.setdefault("item_toggles", {})
     if not p.get("automation_defaults_off_v1"):
@@ -3183,9 +3187,11 @@ class MuseumGame(commands.Cog):
       selected = (mode or "").strip().lower()
       if selected in {"on", "enable", "phone", "mobile"}:
         player["phone_mode"] = True
+        player["phone_mode_choice_v1"] = True
         await self._save_data(data)
       elif selected in {"off", "disable", "visual"}:
         player["phone_mode"] = False
+        player["phone_mode_choice_v1"] = True
         await self._save_data(data)
         # Complete the mode switch in the same response so players do not
         # need to run a second command just to reach the standard visual hub.
@@ -4701,8 +4707,8 @@ class MuseumGame(commands.Cog):
     # Weapon opens directly on Equipment; the remaining tabs stay available.
     # Weapon dossiers use their own Build/Weapon artwork only. Per-game
     # Build Data commands are registered separately in bot.py.
-    from museum.build_view import _find_uploaded_build_art
-    art_path = _find_uploaded_build_art({
+    from museum.build_view import _resolve_build_artwork
+    art_path = _resolve_build_artwork({
         "name": data.get("name", character), "game": data.get("game")
     })
     player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")

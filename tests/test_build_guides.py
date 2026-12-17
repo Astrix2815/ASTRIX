@@ -14,7 +14,7 @@ from museum.build_guides import (
     list_game_guides,
     resolve_build_guide,
 )
-from museum.build_view import _find_uploaded_build_art
+from museum.build_view import _find_uploaded_build_art, _resolve_build_artwork
 
 
 class BuildGuideDirectoryTests(unittest.TestCase):
@@ -174,6 +174,35 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                     _find_uploaded_build_art({"game": "HSR", "name": "Acheron"}),
                     build_art,
                 )
+
+    def test_build_art_falls_back_to_game_scoped_character_portrait(self):
+        with patch("museum.build_view._find_uploaded_build_art", return_value=None):
+            with patch("museum.catalog.find_local_artwork", return_value="/assets/hsr/acheron.webp") as resolver:
+                result = _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
+        self.assertEqual(result, "/assets/hsr/acheron.webp")
+        resolver.assert_called_once_with(
+            "Acheron", {"game": "HSR", "section": "Characters"}
+        )
+
+    def test_build_art_prefers_dedicated_build_asset(self):
+        with patch("museum.build_view._find_uploaded_build_art", return_value="/assets/acheron_build.webp"):
+            with patch("museum.catalog.find_local_artwork") as resolver:
+                self.assertEqual(
+                    _resolve_build_artwork({"game": "HSR", "name": "Acheron"}),
+                    "/assets/acheron_build.webp",
+                )
+                resolver.assert_not_called()
+
+    def test_build_view_refreshes_saved_phone_mode_before_rebuilding_controls(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "build_view.py").read_text(encoding="utf-8")
+        guide = source.split("class BuildGuideView", 1)[1].split(
+            "class _BuildSearchModal", 1
+        )[0]
+        self.assertIn('self.phone_mode = bool(latest.get("phone_mode"))', guide)
+        self.assertIn("self._rebuild()", guide.split("async def _refresh", 1)[1])
 
     def test_unknown_names_do_not_create_fabricated_guides(self):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))

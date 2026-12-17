@@ -379,6 +379,7 @@ class PhoneModeNavigationTests(unittest.TestCase):
         )[0]
         self.assertIn("await ctx.defer()", command)
         self.assertIn("player[\"phone_mode\"] = False", command)
+        self.assertIn('player["phone_mode_choice_v1"] = True', command)
         self.assertIn("MuseumHubView(self, ctx.author.id, ctx.author.display_name)", command)
         self.assertIn("embed=hub.build_home_embed(player), view=hub", command)
 
@@ -503,6 +504,9 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         )[0]
         self.assertIn('p.pop("accessible_mode", None)', player_init)
         self.assertIn('p.setdefault("phone_mode", False)', player_init)
+        self.assertIn('if not p.get("phone_mode_choice_v1"):', player_init)
+        self.assertIn('p["phone_mode"] = False', player_init)
+        self.assertIn('p["phone_mode_choice_v1"] = True', player_init)
         self.assertNotIn(
             'p.setdefault("phone_mode", bool(p.pop("accessible_mode", False)))',
             player_init,
@@ -585,6 +589,26 @@ class PhoneComponentRenderAcknowledgementTests(unittest.TestCase):
         )[0]
         self.assertLess(modal.index("await interaction.response.defer()"), modal.index("embed = view.build_embed()"))
 
+
+    def test_legacy_index_and_collection_detail_renderers_receive_phone_mode(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        index = source.split("class MuseumIndexView", 1)[1].split(
+            "class ", 1
+        )[0]
+        self.assertIn("phone_mode=self.phone_mode", index)
+        self.assertIn("self.per_page = 2 if self.phone_mode else 8", index)
+        self.assertIn("self.phone_mode", index.split("cache_key =", 1)[1][:200])
+        unlock = source.split("class UnlockedCollectionView", 1)[1].split(
+            "class RestorationProgressView", 1
+        )[0]
+        self.assertIn("phone_mode=self.phone_mode", unlock)
+        restoration = source.split("class RestorationProgressView", 1)[1].split(
+            "class CuratorProfileView", 1
+        )[0]
+        self.assertIn("phone_mode=self.phone_mode", restoration)
 
 if __name__ == "__main__":
     unittest.main()
