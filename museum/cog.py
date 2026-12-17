@@ -520,10 +520,11 @@ class MuseumGame(commands.Cog):
     return False
 
   async def cog_check(self, ctx: commands.Context) -> bool:
-    # Owner-only maintenance commands must remain usable outside gameplay
-    # categories and in DMs. Their own @commands.is_owner check still
-    # enforces the permission boundary.
-    if await self.bot.is_owner(ctx.author):
+    # Only explicitly owner-only admin commands bypass the gameplay
+    # category gate. Regular gameplay commands remain category-restricted
+    # even when invoked by the configured bot owner.
+    command_name = str(getattr(getattr(ctx, "command", None), "name", "") or "")
+    if command_name.startswith("admin_") and await self.bot.is_owner(ctx.author):
       return True
     if is_allowed_gameplay_channel(ctx.channel):
       return True
