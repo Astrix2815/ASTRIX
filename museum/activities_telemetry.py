@@ -12,7 +12,7 @@ import time
 EVENT_LIMIT = 100
 SCORE_SAMPLE_LIMIT = 50
 VALID_GAMES = {"memory", "cipher", "expedition", "raid"}
-DIFFICULTY_TIERS = ("easy", "medium", "hard", "impossible")
+DIFFICULTY_TIERS = ("easy", "medium", "hard", "impossible", "initiate", "adept", "expert", "master", "nightmare")
 _TIER_COUNTERS = (
     "starts", "completed", "successes", "scored_completed",
     "practice_completed", "abandoned", "timeouts", "replays", "errors",
