@@ -542,6 +542,15 @@ class ArcadeSession:
         }
 
     def summary(self) -> dict:
+        hint_penalty = sum(
+            {"observation": 25, "reasoning": 50, "guidance": 100}.get(tier, 0)
+            for tiers in self.hint_usage.values()
+            for tier in tiers
+        )
+        performance_score = max(
+            0,
+            len(self.encounters) * 1000 - self.wrong_answers * 100 - hint_penalty,
+        )
         return {
             "game": self.game,
             "difficulty": self.difficulty,
@@ -552,6 +561,8 @@ class ArcadeSession:
             "wrong_answers": self.wrong_answers,
             "correct_answers": self.correct_answers,
             "hints_used": sum(len(items) for items in self.hint_usage.values()),
+            "hint_penalty": hint_penalty,
+            "performance_score": performance_score,
             "hint_tiers": {index: tuple(items) for index, items in self.hint_usage.items()},
             "action_count": self.action_count,
             "finished": self.finished,
