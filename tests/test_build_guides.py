@@ -14,7 +14,7 @@ from museum.build_guides import (
     list_game_guides,
     resolve_build_guide,
 )
-from museum.build_view import _find_uploaded_build_art
+from museum.build_view import _find_uploaded_build_art, _resolve_build_artwork
 
 
 class BuildGuideDirectoryTests(unittest.TestCase):
