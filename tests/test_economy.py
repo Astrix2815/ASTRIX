@@ -127,3 +127,18 @@ class DailyStreakTests(unittest.TestCase):
 
 if __name__ == "__main__":
   unittest.main()
+
+
+class GeodeDropPoolTests(unittest.TestCase):
+
+  def test_primordial_is_exclusive_to_active_events(self):
+    keys, weights = economy.geode_drop_weights(False)
+    self.assertEqual(keys, ("rough", "astral"))
+    self.assertEqual(weights, (75, 25))
+    self.assertNotIn("primordial", keys)
+
+  def test_event_pool_includes_primordial_with_configured_weights(self):
+    keys, weights = economy.geode_drop_weights(True)
+    self.assertEqual(keys, ("rough", "astral", "primordial"))
+    self.assertEqual(weights, (60, 30, 10))
+    self.assertEqual(sum(weights), 100)
