@@ -10305,6 +10305,22 @@ def ui_text(language: str | None, value: str) -> str:
             "zh-CN": "显示模式", "hi": "डिस्प्ले मोड", "ko": "디스플레이 모드",
         },
     })
+    section_copy.update({
+        "Choose Index category...": {
+            "vi": "Chọn danh mục Index...",
+            "ja": "Indexカテゴリを選択...",
+            "zh-CN": "选择 Index 分类...",
+            "hi": "Index श्रेणी चुनें...",
+            "ko": "Index 카테고리 선택...",
+        },
+        "Choose collection type...": {
+            "vi": "Chọn loại bộ sưu tập...",
+            "ja": "コレクションの種類を選択...",
+            "zh-CN": "选择收藏类型...",
+            "hi": "संग्रह प्रकार चुनें...",
+            "ko": "컬렉션 유형 선택...",
+        },
+    })
     translated_section = section_copy.get(value.strip(), {}).get(locale)
     if translated_section:
         return translated_section
