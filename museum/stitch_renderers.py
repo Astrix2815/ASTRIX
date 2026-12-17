@@ -546,45 +546,56 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver, 
     draw = ImageDraw.Draw(image, "RGBA")
 
     if phone_mode:
-        # Phone follows Stitch's 2×2 catalog rather than a wide desktop grid.
-        height = 820
+        # Phone uses two full-width stacked cards. A two-column grid shrank
+        # artwork and copy too far to remain readable on narrow Discord clients.
         image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
-                      "Four entries • tap an entry below to inspect its full detail",
+                      "Two entries • artwork beside readable details • select an entry below",
                       chips=chips)
         draw = ImageDraw.Draw(image, "RGBA")
-        left, gap_x, card_w, card_h = 38, 18, 553, 268
-        top, gap_y, art_w = CONTENT_TOP + 2, 12, 146
-        for i in range(4):
-            col, row = i % 2, i // 2
-            x = left + col * (card_w + gap_x)
-            y = top + row * (card_h + gap_y)
+        left, card_w, card_h, gap_y = 38, 1124, 268, 12
+        top, art_w = CONTENT_TOP + 2, 238
+        for i in range(2):
+            x, y = left, top + i * (card_h + gap_y)
             item = (items or [])[i] if i < len(items or []) else None
             if not item:
                 continue
             rarity = str(item.get("rarity") or "Common")
             accent = RARITY.get(rarity, ui.ON_MUTED)
-            ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=14)
-            art_box = (x+9, y+9, x+9+art_w, y+card_h-9)
+            ui.corner_frame(draw, (x, y, x + card_w, y + card_h),
+                            accent=accent, corner=14)
+            art_box = (x + 10, y + 10, x + art_w, y + card_h - 10)
             if not _paste_catalog_art(image, item, image_resolver(item), art_box):
                 _placeholder(draw, art_box, "NO ART", (*accent, 110))
-            tx, tw = x+art_w+22, card_w-art_w-38
-            _text(draw, (tx, y+12), f"#{page*4+i+1:03d}", 13, ui.ON_SUBTLE, True, True)
-            _text(draw, (tx, y+33), rarity.upper(), 14, accent, True, True)
-            name_y = _draw_lines(draw, tx, y+56,
-                                 _wrap(draw, item.get("name", "Unknown"), _font(19, True), tw, 2),
-                                 19, ui.ON_SURFACE, True, leading=23)
+            tx, tw = x + art_w + 24, card_w - art_w - 48
+            _text(draw, (tx, y + 14), f"#{page * 2 + i + 1:03d}",
+                  17, ui.ON_SUBTLE, True, True)
+            _text(draw, (tx + 88, y + 14), rarity.upper(),
+                  18, accent, True, True)
+            name_y = _draw_lines(
+                draw, tx, y + 44,
+                _wrap(draw, item.get("name", "Unknown"), _font(27, True), tw, 2),
+                27, ui.ON_SURFACE, True, leading=32,
+            )
             game = str(item.get("game") or "HSR").upper()
             section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
-            meta_y = _draw_lines(draw, tx, name_y+4,
-                                 _wrap(draw, f"{game} • {section}", _font(13, True, True), tw, 2),
-                                 13, ui.SECONDARY, True, True, leading=16)
-            draw.line((tx, meta_y+7, x+card_w-12, meta_y+7), fill=ui.OUTLINE_SUBTLE, width=1)
-            description = str(item.get("description") or item.get("lore") or
-                              item.get("short_description") or item.get("subtitle") or
-                              "No short description available.").strip()
+            meta_y = _draw_lines(
+                draw, tx, name_y + 4,
+                _wrap(draw, f"{game} • {section}", _font(17, True, True), tw, 2),
+                17, ui.SECONDARY, True, True, leading=21,
+            )
+            draw.line((tx, meta_y + 8, x + card_w - 16, meta_y + 8),
+                      fill=ui.OUTLINE_SUBTLE, width=1)
+            description = str(
+                item.get("description") or item.get("lore")
+                or item.get("short_description") or item.get("subtitle")
+                or "No short description available."
+            ).strip()
             description = translate_catalog_description(_BANNER_LOCALE.get(), description)
-            _draw_lines(draw, tx, meta_y+16, _wrap(draw, description, _font(13), tw, 3),
-                        13, ui.ON_MUTED, leading=16)
+            _draw_lines(
+                draw, tx, meta_y + 18,
+                _wrap(draw, description, _font(18), tw, 3),
+                18, ui.ON_MUTED, leading=23,
+            )
     else:
         # Desktop keeps the original 4-column × 2-row archive grid.
         left, gap_x, card_w, card_h = 38, 14, 270, 260
