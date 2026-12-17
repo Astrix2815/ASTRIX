@@ -223,7 +223,12 @@ class ArcadeSessionView(discord.ui.View):
             else:
                 primary_label = "Defend" if intent == "CHARGE" else "Attack"
                 primary_action = "defend" if intent == "CHARGE" else "attack"
-                self._add_button(primary_label, self._raid_action_callback(primary_action), row=0)
+                self._add_button(
+                    primary_label,
+                    self._raid_action_callback(primary_action),
+                    row=0,
+                    disabled=intent == "CHANNEL",
+                )
                 self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=0,
                                  disabled=intent != "CHANNEL")
                 self._add_button("Target", self._raid_target, row=0,
