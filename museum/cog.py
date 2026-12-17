@@ -60,6 +60,7 @@ from museum.views import (
     MuseumShopView,
     MuseumView,
     MuseumUpgradeConfirmView,
+    build_upgrade_confirmation_embed,
     InventoryView,
     PullBannerView,
     MuseumHubView,
@@ -3537,7 +3538,7 @@ class MuseumGame(commands.Cog):
               ctx, embed=embed, view=view, ephemeral=True
           )
         try:
-          await ctx.author.send(embed=embed, view=view)
+          view.message = await ctx.author.send(embed=embed, view=view)
           return await self._send_localized(
               ctx, "I've sent your private upgrade confirmation in DMs."
           )
@@ -3557,16 +3558,8 @@ class MuseumGame(commands.Cog):
               ctx, f"Insufficient Coins. Upgrade requires **{cost:,}**; "
               f"your balance is **{balance:,}**."
           )
-        embed = discord.Embed(
-            title="Confirm Museum Upgrade",
-            description=(
-                f"**Museum Level:** {level} → **{level + 1}**\n"
-                f"**Cost:** {cost:,} Coins\n"
-                f"**Your balance:** {balance:,} → {balance - cost:,} Coins\n\n"
-                f"**Benefit:** Display capacity increases from **{level + 2}** "
-                f"to **{level + 3}** Curios."
-            ),
-            color=discord.Color.blurple(),
+        embed = build_upgrade_confirmation_embed(
+            player.get("language", "en"), "museum", level, level + 1, cost, balance,
         )
         confirm_view = MuseumUpgradeConfirmView(
             self, ctx.author.id, player.get("language", "en"),
@@ -3592,17 +3585,9 @@ class MuseumGame(commands.Cog):
                 f"balance: **{balance:,}**."
             )
           total_cost = balance - remaining
-          embed = discord.Embed(
-              title="Confirm Bulk Museum Upgrade",
-              description=(
-                  f"**Museum Level:** {level} → **{target_level}** "
-                  f"(+{target_level - level} levels)\n"
-                  f"**Total cost:** {total_cost:,} Coins\n"
-                  f"**Remaining balance:** {remaining:,} Coins\n\n"
-                  f"**Benefit:** Display capacity increases from **{level + 2}** "
-                  f"to **{target_level + 2}** Curios."
-              ),
-              color=discord.Color.blurple(),
+          embed = build_upgrade_confirmation_embed(
+              player.get("language", "en"), "museum",
+              level, target_level, total_cost, balance,
           )
           confirm_view = MuseumUpgradeConfirmView(
               self, ctx.author.id, player.get("language", "en"),

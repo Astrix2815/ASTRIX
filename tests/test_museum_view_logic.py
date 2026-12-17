@@ -1,7 +1,30 @@
 import unittest
 
 from museum.cog import MuseumGame
-from museum.views import InventoryView, MuseumUpgradeConfirmView, MuseumView
+from museum.views import (
+    InventoryView, MuseumUpgradeConfirmView, MuseumView,
+    build_upgrade_confirmation_embed,
+)
+from museum.i18n import ui_text
+
+
+
+
+class MuseumUpgradeLocalizationTests(unittest.TestCase):
+  def test_upgrade_action_menu_is_localized_for_every_supported_ui_language(self):
+    for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+      with self.subTest(locale=locale):
+        self.assertNotEqual(ui_text(locale, "More Actions"), "More Actions")
+        self.assertNotEqual(ui_text(locale, "Auto-Curate: ON"), "Auto-Curate: ON")
+        self.assertNotEqual(
+            ui_text(locale, "Auto-Upgrade Engine: OFF"),
+            "Auto-Upgrade Engine: OFF",
+        )
+        self.assertNotEqual(ui_text(locale, "Reset filters"), "Reset filters")
+        self.assertNotEqual(
+            ui_text(locale, "Open More Actions to manage automation passes."),
+            "Open More Actions to manage automation passes.",
+        )
 
 
 class MuseumViewFilteringTests(unittest.TestCase):
@@ -24,7 +47,10 @@ class MuseumViewFilteringTests(unittest.TestCase):
 
     self.assertEqual(view._get_displayed(), ["A Curio"])
     self.assertEqual(view._get_active_displayed(), ["A Curio"])
-    selectors = [item for item in view.children if hasattr(item, "options")]
+    selectors = [
+        item for item in view.children
+        if hasattr(item, "options") and item.row in {0, 1}
+    ]
     self.assertEqual(len(selectors), 2)
     for selector in selectors:
       self.assertLessEqual(
@@ -252,6 +278,9 @@ class MuseumViewFilteringTests(unittest.TestCase):
     class FakeCog:
       artifact_pool = {}
 
+      def _has_active_item(self, player, item_id):
+        return bool(player.get("item_toggles", {}).get(item_id, False))
+
     player = {
         "museum_lv": 4,
         "coins": 9000,
@@ -270,6 +299,87 @@ class MuseumViewFilteringTests(unittest.TestCase):
         if getattr(item, "label", "").startswith("Excavation")
     )
     self.assertIn("800 Coins", excavation.label)
+    self.assertEqual(upgrade.row, excavation.row)
+    self.assertEqual(upgrade.row, 3)
+    self.assertEqual(upgrade.style, __import__("discord").ButtonStyle.secondary)
+    self.assertEqual(excavation.style, __import__("discord").ButtonStyle.secondary)
+    desktop_row_four = [item for item in gallery.children if item.row == 4]
+    self.assertEqual(len(desktop_row_four), 1)
+    self.assertTrue(hasattr(desktop_row_four[0], "options"))
+    self.assertEqual(
+        {option.value for option in desktop_row_four[0].options},
+        {"refresh"},
+    )
+    self.assertEqual(
+        len([item for item in gallery.children if item.row == 2]),
+        4,
+    )
+    self.assertEqual(
+        len([item for item in gallery.children if item.row == 3]),
+        3,
+    )
+
+    phone_gallery = MuseumView(
+        FakeCog(), 123, {**player, "phone_mode": True}, display_name="Tester"
+    )
+    phone_upgrades = [
+        item for item in phone_gallery.children
+        if getattr(item, "label", "").startswith(("Upgrade", "Excavation"))
+    ]
+    self.assertEqual(len(phone_upgrades), 2)
+    self.assertEqual({item.row for item in phone_upgrades}, {3})
+    self.assertTrue(all(item.style == __import__("discord").ButtonStyle.secondary for item in phone_upgrades))
+    phone_row_four = [item for item in phone_gallery.children if item.row == 4]
+    self.assertEqual(len(phone_row_four), 1)
+    more_menu = phone_row_four[0]
+    self.assertTrue(hasattr(more_menu, "options"))
+    self.assertEqual(
+        {option.value for option in more_menu.options},
+        {"refresh"},
+    )
+    managed_player = {
+        **player,
+        "phone_mode": True,
+        "owned_items": ["auto_curate", "auto_upgrade"],
+        "item_toggles": {"auto_curate": True, "auto_upgrade": False},
+    }
+    managed_phone = MuseumView(
+        FakeCog(), 123, managed_player, display_name="Tester"
+    )
+    managed_menu = next(
+        item for item in managed_phone.children
+        if hasattr(item, "options") and item.row == 4
+    )
+    self.assertEqual(
+        {option.value for option in managed_menu.options},
+        {"toggle_auto_curate", "toggle_auto_upgrade", "curate", "refresh"},
+    )
+    self.assertEqual(
+        len([item for item in managed_phone.children if item.row == 2]),
+        4,
+    )
+
+    embed = build_upgrade_confirmation_embed("en", "museum", 4, 5, 4000, 9000)
+    self.assertEqual(embed.title, "Confirm Museum Upgrade")
+    self.assertIn("Lv. 4", embed.description)
+    self.assertEqual([field.name for field in embed.fields], [
+        "Upgrade Cost", "Balance After", "Upgrade Benefit",
+    ])
+    self.assertIn("7 Curios", embed.fields[2].value)
+    self.assertFalse(embed.fields[0].inline)
+    self.assertFalse(embed.fields[1].inline)
+    self.assertIn("No Coins are spent", embed.footer.text)
+    bulk_embed = build_upgrade_confirmation_embed(
+        "en", "museum", 4, 7, 18000, 50000
+    )
+    self.assertEqual(bulk_embed.title, "Confirm Bulk Museum Upgrade")
+    self.assertIn("Lv. 7", bulk_embed.description)
+    self.assertIn("9 Curios", bulk_embed.fields[2].value)
+
+    excavation_embed = build_upgrade_confirmation_embed(
+        "en", "excavation", 1, 2, 800, 1200
+    )
+    self.assertEqual(excavation_embed.color.value, 0x5CE1E6)
 
     confirmation = MuseumUpgradeConfirmView(
         FakeCog(), 123, "en", expected_level=4
