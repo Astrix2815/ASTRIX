@@ -115,7 +115,7 @@ class ArcadeDifficultySelectorTests(unittest.TestCase):
         view = activities.ActivityDifficultyView(
             None, 42, "en", "cipher", reward_eligible=True, phone_mode=True,
         )
-        selector = next(item for item in view.children if isinstance(item, discord.ui.Select))
+        selector = next(item for item in view.children if type(item).__name__ == "Select")
         self.assertEqual(
             [option.value for option in selector.options],
             ["initiate", "adept", "expert", "master", "nightmare", "impossible"],
