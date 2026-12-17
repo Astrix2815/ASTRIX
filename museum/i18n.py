@@ -10294,6 +10294,9 @@ _ACTIVITY_STATUS_COPY = {
         "I've sent your private Astral Arcade panel in direct messages.": "Mình đã gửi bảng Astral Arcade riêng cho bạn qua tin nhắn trực tiếp.",
         "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.": "Mình không thể gửi bảng Arcade riêng. Hãy bật tin nhắn trực tiếp từ máy chủ này rồi thử lại.",
         "This challenge has already ended.": "Thử thách này đã kết thúc.",
+        "Compare two pinned facts before submitting.": "So sánh hai dữ kiện đã ghim trước khi gửi đáp án.",
+        "CAUSAL COMPARISON VERIFIED": "ĐÃ XÁC MINH SO SÁNH NHÂN QUẢ",
+        "Neither pinned record resolves the contradiction. Unpin one and inspect another record.": "Hai bản ghi đã ghim không giải quyết được mâu thuẫn. Hãy bỏ ghim một bản ghi và kiểm tra bản ghi khác.",
     },
     "ja": {
         "Choose one of four games, then select one of six difficulty tiers.": "4つのゲームから1つ選び、6段階の難易度から選択してください。",
@@ -10348,6 +10351,9 @@ _ACTIVITY_STATUS_COPY = {
         "I've sent your private Astral Arcade panel in direct messages.": "専用のAstral Arcadeパネルをダイレクトメッセージに送信しました。",
         "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.": "専用Arcadeパネルを送信できませんでした。このサーバーからのダイレクトメッセージを有効にして、もう一度お試しください。",
         "This challenge has already ended.": "このチャレンジは終了しました。",
+        "Compare two pinned facts before submitting.": "送信する前に、固定した2つの事実を比較してください。",
+        "CAUSAL COMPARISON VERIFIED": "因果関係の比較を確認しました",
+        "Neither pinned record resolves the contradiction. Unpin one and inspect another record.": "固定した2件の記録では矛盾を解決できません。1件の固定を解除して別の記録を調べてください。",
     },
     "zh-CN": {
         "Choose one of four games, then select one of six difficulty tiers.": "从四款游戏中选择一款，然后选择六个难度等级之一。",
@@ -10402,6 +10408,9 @@ _ACTIVITY_STATUS_COPY = {
         "I've sent your private Astral Arcade panel in direct messages.": "已通过私信向你发送专属 Astral Arcade 面板。",
         "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.": "无法向你发送专属 Arcade 面板。请启用此服务器的私信功能后重试。",
         "This challenge has already ended.": "此挑战已结束。",
+        "Compare two pinned facts before submitting.": "提交前请比较已固定的两条事实。",
+        "CAUSAL COMPARISON VERIFIED": "因果比较已验证",
+        "Neither pinned record resolves the contradiction. Unpin one and inspect another record.": "固定的两条记录都无法解释矛盾。请取消固定其中一条并检查其他记录。",
     },
     "hi": {
         "Choose one of four games, then select one of six difficulty tiers.": "चार खेलों में से एक चुनें, फिर छह कठिनाई स्तरों में से एक चुनें।",
@@ -10456,6 +10465,9 @@ _ACTIVITY_STATUS_COPY = {
         "I've sent your private Astral Arcade panel in direct messages.": "आपका निजी Astral Arcade पैनल डायरेक्ट मैसेज में भेज दिया गया है।",
         "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.": "आपका निजी Arcade पैनल नहीं भेजा जा सका। इस सर्वर से डायरेक्ट मैसेज चालू करें और फिर कोशिश करें।",
         "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
+        "Compare two pinned facts before submitting.": "जमा करने से पहले पिन किए गए दो तथ्यों की तुलना करें।",
+        "CAUSAL COMPARISON VERIFIED": "कारणात्मक तुलना सत्यापित",
+        "Neither pinned record resolves the contradiction. Unpin one and inspect another record.": "पिन किए गए दोनों रिकॉर्ड विरोधाभास का समाधान नहीं करते। एक रिकॉर्ड अनपिन करें और दूसरे की जाँच करें।",
     },
     "ko": {
         "Choose one of four games, then select one of six difficulty tiers.": "네 가지 게임 중 하나를 선택한 다음 여섯 가지 난이도 중 하나를 선택하세요。",
@@ -10510,6 +10522,9 @@ _ACTIVITY_STATUS_COPY = {
         "I've sent your private Astral Arcade panel in direct messages.": "개인 Astral Arcade 패널을 DM으로 보냈습니다.",
         "I couldn't send your private Arcade panel. Enable direct messages from this server, then try again.": "개인 Arcade 패널을 DM으로 보낼 수 없습니다. 이 서버의 DM을 허용한 후 다시 시도하세요.",
         "This challenge has already ended.": "이 도전은 이미 종료되었습니다.",
+        "Compare two pinned facts before submitting.": "제출하기 전에 고정한 두 사실을 비교하세요.",
+        "CAUSAL COMPARISON VERIFIED": "인과 관계 비교 확인 완료",
+        "Neither pinned record resolves the contradiction. Unpin one and inspect another record.": "고정한 두 기록으로는 모순을 해결할 수 없습니다. 하나를 고정 해제하고 다른 기록을 조사하세요.",
     },
 }
 for _locale, _phrases in _ACTIVITY_STATUS_COPY.items():
