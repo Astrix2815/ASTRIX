@@ -537,7 +537,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             f"Encoded doctrine protocol: CHARGE={encoded_protocol['CHARGE']}, "
             f"GUARD={encoded_protocol['GUARD']}, CHANNEL={encoded_protocol['CHANNEL']}. "
             f"Decode each value with x = {multiplier} × (y - {offset}) mod 4. "
-            "Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT."
+            "Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT"
         )
     encounter = Encounter(
         encounter_id=f"RAID-{index + 1:02d}",
@@ -566,6 +566,8 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "intents": intents,
             "incident_code": incident_code,
             "encoded_protocol": encoded_protocol,
+            "protocol_multiplier": multiplier if rank == 5 else None,
+            "protocol_offset": offset if rank == 5 else None,
             "warden": warden,
             "arena": arena,
             "anomaly": anomaly,
