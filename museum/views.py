@@ -6496,7 +6496,7 @@ class TeamView(discord.ui.View):
         row=4,
     )
 
-    async def _on_auto_equip_toggle(interaction: discord.Interaction):
+    async def _on_auto_equip_toggle_impl(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
       await self._safe_defer(interaction)
@@ -6523,7 +6523,19 @@ class TeamView(discord.ui.View):
         status += "\n" + "\n".join(logs)
       await _localized_followup_send(interaction, _view_locale(self), status, ephemeral=True)
 
-    auto_equip_btn.callback = _on_auto_equip_toggle
+        async def _on_auto_equip_toggle(interaction: discord.Interaction):
+      if not claim_view_interaction(self):
+        return await _localized_interaction_send(
+            interaction, _view_locale(self),
+            "Your Auto-Equip preference is already being updated. Please wait.",
+            ephemeral=True,
+        )
+      try:
+        return await _on_auto_equip_toggle_impl(interaction)
+      finally:
+        release_view_interaction(self)
+
+auto_equip_btn.callback = _on_auto_equip_toggle
 
     async def _on_roster_page(interaction: discord.Interaction, target: str, delta: int):
       if not await self._check_owner(interaction):
