@@ -450,3 +450,13 @@ _ARCADE_ENCODED_DOCTRINE_TRANSLATIONS = {
 }
 for const_locale, translated in _ARCADE_ENCODED_DOCTRINE_TRANSLATIONS.items():
     EXTRA_UI_PHRASES[const_locale][_ARCADE_ENCODED_DOCTRINE] = translated
+
+
+for const_locale, translated in {
+    "vi": "Cosmetic mùa này cần {required} Điểm mùa giải. Điểm hiện tại của bạn là {score}.",
+    "ja": "このシーズン限定コスメにはシーズンスコア {required} が必要です。現在のスコアは {score} です。",
+    "zh-CN": "该赛季外观需要 {required} 赛季积分。你当前的积分为 {score}。",
+    "hi": "इस मौसमी कॉस्मेटिक के लिए {required} सीज़न स्कोर चाहिए। आपका वर्तमान स्कोर {score} है।",
+    "ko": "시즌 한정 꾸미기 아이템에는 시즌 점수 {required}점이 필요합니다. 현재 점수는 {score}점입니다.",
+}.items():
+    EXTRA_UI_PHRASES[const_locale]["This seasonal cosmetic requires {required} Season Score. Your current score is {score}."] = translated
