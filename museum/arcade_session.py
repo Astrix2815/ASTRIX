@@ -141,95 +141,166 @@ def _stable_rng(seed: int | str, game: str, index: int) -> random.Random:
     return random.Random(int.from_bytes(digest[:8], "big"))
 
 
+def _causal_path(graph: dict[str, set[str]], start: str, goal: str) -> list[str] | None:
+    """Return one verifiable directed witness path, if it exists."""
+    queue = [(start, [start])]
+    visited = {start}
+    while queue:
+        node, path = queue.pop(0)
+        if node == goal:
+            return path
+        for neighbor in sorted(graph.get(node, ())):
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append((neighbor, [*path, neighbor]))
+    return None
+
+
 def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
-    """Build a temporal-order puzzle whose inference depth scales with difficulty."""
+    """Generate a causal-graph contradiction puzzle with a unique false claim.
+
+    Unlike the old linear timeline, the archive is a branching DAG. Players
+    identify the sole reversed claim and prove it with an actual directed path;
+    unrelated events are deliberate distractors, not mandatory filler.
+    """
     rng = _stable_rng(seed, "paradox", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    event_count = 4 + rank * 2
+    event_count = 6 + rank * 2
     events = [f"E-{number:02d}" for number in rng.sample(range(1, 100), event_count)]
-    order = list(events)
-    rng.shuffle(order)
+    hidden_order = list(events)
+    rng.shuffle(hidden_order)
+    graph: dict[str, set[str]] = {event: set() for event in events}
 
-    # A complete causal chain makes every relation provable, but higher tiers
-    # require reasoning across longer transitive paths rather than more clicks.
-    verified_pairs = [(order[pos], order[pos + 1]) for pos in range(event_count - 1)]
-    # Higher tiers force longer transitive deductions. Impossible must
-    # reconstruct a path with at least six intermediate events, not merely
-    # spot a reversed adjacent pair.
-    minimum_gap = 2 + rank
-    candidate_pool = [
-        (order[left], order[right])
-        for left in range(event_count)
-        for right in range(left + 1, event_count)
-        if right - left >= minimum_gap
+    # Build a non-linear witness path. Its depth scales independently from
+    # the total event count, so difficulty is inference depth, not just volume.
+    witness_size = min(event_count, 3 + rank)
+    witness_positions = sorted(rng.sample(range(event_count), witness_size))
+    witness_path = [hidden_order[pos] for pos in witness_positions]
+    for left, right in zip(witness_path, witness_path[1:]):
+        graph[left].add(right)
+
+    # Add branching and converging evidence without creating shortcuts through
+    # the witness path. All edges respect the hidden causal order (a DAG).
+    witness_nodes = set(witness_path)
+    extra_edge_target = event_count + rank * 3
+    candidates = [
+        (hidden_order[a], hidden_order[b])
+        for a in range(event_count)
+        for b in range(a + 1, event_count)
+        if hidden_order[a] not in witness_nodes or hidden_order[b] not in witness_nodes
     ]
-    candidate_true_pairs = rng.sample(candidate_pool, 3)
-    false_pair = (candidate_true_pairs[0][1], candidate_true_pairs[0][0])
-    earlier_index = order.index(false_pair[1])
-    later_index = order.index(false_pair[0])
-    intermediate_events = order[earlier_index + 1:later_index]
+    rng.shuffle(candidates)
+    for left, right in candidates[:extra_edge_target]:
+        graph[left].add(right)
+
+    reachable = []
+    for left in events:
+        for right in events:
+            if left != right and _causal_path(graph, left, right):
+                reachable.append((left, right))
+    witness_start, witness_end = witness_path[0], witness_path[-1]
+    false_pair = (witness_end, witness_start)
+    true_pool = [
+        pair for pair in reachable
+        if pair != (witness_start, witness_end)
+        and pair[1] != pair[0]
+    ]
+    rng.shuffle(true_pool)
+    candidate_true_pairs = true_pool[:3]
+    if len(candidate_true_pairs) != 3:
+        raise RuntimeError("Causal graph did not produce enough distinct true claims")
+
     statements = [
-        f"{left} occurred before {right}"
-        for left, right in candidate_true_pairs
+        f"{left} occurred before {right}" for left, right in candidate_true_pairs
     ] + [f"{false_pair[0]} occurred before {false_pair[1]}"]
     rng.shuffle(statements)
     answer = f"{false_pair[0]} occurred before {false_pair[1]}"
-    options = tuple(statements)
-    constraints = "\n".join(
-        f"• {left} precedes {right}" for left, right in verified_pairs
+    edge_lines = [
+        f"• {left} precedes {right}"
+        for left in events for right in sorted(graph[left])
+    ]
+    edge_count = sum(len(targets) for targets in graph.values())
+    min_words = 80 if rank == 5 else (24 + rank * 10 if rank >= 2 else 0)
+    prompt = (
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\\n"
+        f"{event_count} archive events · {edge_count} verified causal records · "
+        f"{len(statements)} disputed claims (exactly one is false)\\n"
+        + "\\n".join(edge_lines)
+        + "\\n\\nDISPUTED CLAIMS:\\n"
+        + "\\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
+        + "\\n\\nTASK: Identify the single claim that reverses the proven causal direction. "
+        "Do not reconstruct a total timeline: the evidence defines a branching graph, "
+        "and unrelated events may not have a fixed order. "
+        "Your first line must state the false claim exactly as: E-XX occurred before E-YY. "
+        "Explain which verified records form a continuous path that proves the opposite "
+        "direction, and why the disputed claim is therefore impossible."
+        + (f" Write {min_words}–140 words; focus on the causal proof, not a retelling." if rank >= 2 else "")
+        + ("\\nPROOF FORMAT (required):\\n"
+           "1) First line: E-XX occurred before E-YY\\n"
+           "2) Explanation: 80–140 words. Name every intermediate event on your proof path "
+           "and explain how each adjacent link follows from the archive.\\n"
+           "3) Final line: PATH: E-XX > E-XX > ... > E-XX\\n"
+           "The PATH starts at the event that is actually earlier and ends at the event "
+           "that is actually later. Include only the continuous proof path; do not add "
+           "unrelated events. Each ID must appear once. The explanation and PATH must agree."
+           if rank == 5 else "")
+        + "\\nNo multiple-choice selection is required; submit a written proof."
     )
     encounter = Encounter(
         encounter_id=f"PAR-{index + 1:02d}",
         game="paradox",
-        prompt=(
-            "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION\n"
-            f"{event_count} events · {len(verified_pairs)} verified links\n"
-            f"{constraints}\n\n"
-            "Reconstruct the complete event order and identify the one contradictory relation. "
-            "First line must be exactly: E-XX occurred before E-YY. "
-            + (f"Then explain the full chain in {4 + rank * 15 if rank < 5 else 80}–140 words, "
-               "naming every intermediate event. " if rank >= 2 else "")
-            + ("On a separate line, copy this exact certificate format: "
-               "PATH: E-XX > E-XX > ... > E-XX. " if rank == 5 else "")
-            + "No multiple-choice answers are provided."
-            + (" IMPOSSIBLE: the proof must contain 80–140 words (certificate lines do not count). "
-               "Your PATH line must list every event exactly once in causal order, from the earliest "
-               "to the latest, using the exact event IDs shown above. Explain why the reversed "
-               "contradictory relation cannot be true."
-               if rank == 5 else "")
-        ),
+        prompt=prompt,
         answer=answer,
-        options=options,
+        options=tuple(statements),
         explanation=(
-            f"The verified chain orders {event_count} events. "
-            f"The contradictory record reverses the proven relation: {answer}."
+            f"The archive proves {witness_start} before {witness_end} through "
+            + " > ".join(witness_path)
+            + f"; the disputed claim reverses that direction: {answer}."
         ),
-        observation_hint="Trace every verified precedence relation from its earlier event to its later event.",
-        reasoning_hint="Use transitivity: if A precedes B and B precedes C, then A must precede C.",
-        guidance_hint=f"Reconstruct the full {event_count}-event chain, then check the direction of each candidate record.",
-        mechanic="temporal_constraint_audit",
+        observation_hint=(
+            "Treat each verified record as a directed arrow. Follow arrows forward; "
+            "a chain of arrows proves transitive precedence."
+        ),
+        reasoning_hint=(
+            "Look for the disputed claim whose reverse direction has a continuous "
+            "directed path. Ignore event pairs with no path between them."
+        ),
+        guidance_hint=(
+            f"Start at {witness_start} and trace the converging/branching records "
+            "until the opposite endpoint is reached. Check every adjacent link."
+        ),
+        mechanic="branching_causal_graph",
         metadata={
             "events": events,
-            "verified_pairs": verified_pairs,
+            "verified_pairs": [(left, right) for left in events for right in sorted(graph[left])],
             "candidate_true_pairs": candidate_true_pairs,
+            "graph": {key: sorted(value) for key, value in graph.items()},
             "accepted_answers": [
                 f"{false_pair[0]} before {false_pair[1]}",
                 f"{false_pair[0]} precedes {false_pair[1]}",
                 f"{false_pair[0]} happened before {false_pair[1]}",
-                f"{false_pair[0]} came before {false_pair[1]}",
             ],
-            "required_intermediate_events": intermediate_events,
-            "proof_path": order,
+            "required_intermediate_events": witness_path[1:-1],
+            "proof_path": witness_path,
             "requires_explanation": rank >= 2,
-            "minimum_explanation_words": 80 if rank == 5 else 4 + rank * 15,
+            "minimum_explanation_words": min_words if rank >= 2 else 4,
             "max_explanation_words": 140 if rank >= 2 else None,
             "tier_rank": rank,
+            "variant": "branching_dag",
+            "witness_depth": len(witness_path) - 1,
+            "edge_count": edge_count,
         },
     )
     encounter.validate()
+    # Generator invariant: exactly one candidate is false under graph reachability.
+    false_claims = [
+        statement for statement in statements
+        if not _causal_path(graph, *statement.replace(" occurred before ", "|").split("|")[::-1])
+    ]
+    if false_claims != [answer]:
+        raise RuntimeError("Generated Paradox does not have exactly one provable contradiction")
     return encounter
-
 
 def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
     """Build an energy-routing puzzle with more links and operations at higher tiers."""
