@@ -3260,19 +3260,21 @@ class GeodeCrackResultsView(discord.ui.View):
     self.clear_items()
     total = max(1, len(self.results))
     previous = discord.ui.Button(
-        label=ui_text(self.language, "Previous page"),
+        label=None,
         emoji="◀️",
         style=discord.ButtonStyle.secondary,
         disabled=self.page <= 0,
         row=0,
     )
+    previous._astrix_icon_only = True
     next_button = discord.ui.Button(
-        label=ui_text(self.language, "Next page"),
+        label=None,
         emoji="▶️",
         style=discord.ButtonStyle.secondary,
         disabled=self.page >= total - 1,
         row=0,
     )
+    next_button._astrix_icon_only = True
     page_label = discord.ui.Button(
         label=f"{self.page + 1}/{total}",
         style=discord.ButtonStyle.secondary,
