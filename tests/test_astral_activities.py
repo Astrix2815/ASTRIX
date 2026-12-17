@@ -640,7 +640,8 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("super().__init__(timeout=7200)", source)
         self.assertEqual(source.count("super().__init__(timeout=3600)"), 4)
         self.assertIn("super().__init__(timeout=1800)", source)
-        self.assertEqual(source.count("super().__init__(timeout=900)"), 3)
+        self.assertEqual(source.count("super().__init__(timeout=900)"), 1)
+        self.assertEqual(source.count("timeout=900)"), 3)
 
     def test_activity_renderer_accepts_locale_metadata_from_the_cog(self):
         from pathlib import Path
