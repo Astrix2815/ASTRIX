@@ -585,6 +585,53 @@ class LiveSectionedCatalogPhoneTests(unittest.TestCase):
         isinstance(item, discord.ui.Button) and item.label == "Reset"
         for row in rows for item in row.children
     ))
+class PhoneInventoryMuseumActionTests(unittest.TestCase):
+  def test_phone_inventory_moves_clear_search_to_filter_menu(self):
+    class FakeCog:
+      artifact_pool = {}
+
+    player = {"phone_mode": True, "completed": [], "coins": 0, "astral_shards": 0,
+              "stones": {}, "fragments": {}, "owned_items": [], "consumables": {}}
+    view = InventoryView(FakeCog(), 123, player)
+    view.search_query = "test"
+    view._rebuild_controls()
+    buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
+    self.assertEqual([item.label for item in buttons], ["Search", "Prev", "Next"])
+    selector = next(item for item in view.children if isinstance(item, discord.ui.Select))
+    self.assertIn("clear:search", {option.value for option in selector.options})
+
+  def test_pc_inventory_keeps_explicit_clear_search_button(self):
+    class FakeCog:
+      artifact_pool = {}
+
+    player = {"phone_mode": False, "completed": [], "coins": 0, "astral_shards": 0,
+              "stones": {}, "fragments": {}, "owned_items": [], "consumables": {}}
+    view = InventoryView(FakeCog(), 123, player)
+    view.search_query = "test"
+    view._rebuild_controls()
+    labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+    self.assertIn("Clear Search", labels)
+    self.assertEqual(len(labels), 4)
+
+  def test_phone_museum_removes_redundant_page_button(self):
+    class FakeCog:
+      artifact_pool = {}
+
+    player = {"phone_mode": True, "museum_lv": 1, "completed": [], "displayed": [],
+              "owned_items": [], "item_toggles": {}, "coins": 0}
+    view = MuseumView(FakeCog(), 123, player, display_name="Tester")
+    row_two = [item for item in view.children if isinstance(item, discord.ui.Button) and item.row == 2]
+    self.assertEqual({item.label for item in row_two}, {"Search", "Previous", "Next"})
+    self.assertFalse(any(item.label == "1/1" for item in view.children if isinstance(item, discord.ui.Button)))
+
+  def test_pc_museum_keeps_page_button(self):
+    class FakeCog:
+      artifact_pool = {}
+
+    player = {"phone_mode": False, "museum_lv": 1, "completed": [], "displayed": [],
+              "owned_items": [], "item_toggles": {}, "coins": 0}
+    view = MuseumView(FakeCog(), 123, player, display_name="Tester")
+    self.assertTrue(any(item.label == "1/1" for item in view.children if isinstance(item, discord.ui.Button)))
 
 if __name__ == "__main__":
   unittest.main()
