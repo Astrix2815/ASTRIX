@@ -389,6 +389,11 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertEqual(excavation.upgrade_type, "excavation")
 
 
+  def test_upgrade_confirm_and_cancel_share_single_flight_protection(self):
+    self.assertTrue(hasattr(MuseumUpgradeConfirmView.confirm_upgrade, "__wrapped__"))
+    self.assertTrue(hasattr(MuseumUpgradeConfirmView.cancel_upgrade, "__wrapped__"))
+
+
 class ResponsiveSecondaryScreenTests(unittest.TestCase):
   def test_shop_actions_use_distinct_pc_and_phone_rows(self):
     class FakeCog:
