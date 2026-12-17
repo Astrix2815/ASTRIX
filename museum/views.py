@@ -3631,6 +3631,7 @@ class GeodeSectionView(discord.ui.LayoutView):
     five = discord.ui.Button(label="Crack 5", emoji="💠", style=discord.ButtonStyle.primary,
         disabled=int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 1)
     one.callback = lambda interaction: self._crack(interaction, 1)
+    five.disabled = int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 5
     five.callback = lambda interaction: self._crack(interaction, 5)
     self.add_item(discord.ui.ActionRow(one, five))
     self.add_item(discord.ui.TextDisplay(
@@ -3955,7 +3956,10 @@ class SectionedTeamView(discord.ui.LayoutView):
       )
       next_button.callback = self._next_slots
       self.add_item(discord.ui.ActionRow(details_button, previous, page_label, next_button))
-      self.add_item(discord.ui.ActionRow(auto_button, clear, refresh))
+      phone_actions = [clear, refresh]
+      if owned_auto:
+        phone_actions.insert(0, auto_button)
+      self.add_item(discord.ui.ActionRow(*phone_actions))
     else:
       self.add_item(discord.ui.Section(
           discord.ui.TextDisplay(
@@ -4761,8 +4765,12 @@ class MuseumShopView(discord.ui.View):
     }
     for item_id, item_cfg in automation_items[:5]:
       is_owned = item_id in self.player.get("owned_items", [])
+      # The item selector already exposes unowned passes and their prices.
+      # Do not duplicate them as dead, disabled LOCKED switches below it.
+      if not is_owned:
+        continue
       enabled = bool(self.player.get("item_toggles", {}).get(item_id, self.cog._item_toggle_default(item_id)))
-      state = ("ON" if enabled else "OFF") if is_owned else "LOCKED"
+      state = "ON" if enabled else "OFF"
       control = discord.ui.Button(
           label=f"{short_labels.get(item_id, item_cfg['name'])}: {state}"[:80],
           style=(
