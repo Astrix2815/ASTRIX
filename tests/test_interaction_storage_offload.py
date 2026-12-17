@@ -36,7 +36,7 @@ def _calls(method):
 class InteractionStorageOffloadTests(unittest.TestCase):
     def test_pull_preference_refresh_is_after_ack(self):
         tree = ast.parse(_source("museum/views.py"))
-        pull = _find_class(tree, "PullView")
+        pull = _find_class(tree, "PullBannerView")
         for method_name in ("_do_pull_count",):
             method = _find_method(pull, method_name)
             calls = _calls(method)
@@ -75,7 +75,7 @@ class InteractionStorageOffloadTests(unittest.TestCase):
         tree = ast.parse(_source("museum/views.py"))
         for class_name, methods in (
             ("TeamView", ("_on_char_select", "_on_arm_select", "_on_clear", "_on_auto_equip_toggle_impl")),
-            ("ShopView", ("_toggle_item", "_on_use")),
+            ("MuseumShopView", ("_toggle_item", "_on_use")),
         ):
             try:
                 cls = _find_class(tree, class_name)
@@ -89,7 +89,7 @@ class InteractionStorageOffloadTests(unittest.TestCase):
 
     def test_quest_claim_offloads_player_file_read(self):
         tree = ast.parse(_source("museum/cog.py"))
-        board = _find_class(tree, "QuestBoardView")
+        board = _find_class(tree, "DailyQuestView")
         claim = _find_method(board, "_claim_all")
         rendered = ast.unparse(claim)
         self.assertIn("asyncio.to_thread(self.cog._load_saves)", rendered)
