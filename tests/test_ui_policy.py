@@ -8,6 +8,7 @@ from museum.ui_policy import (
     plan_action_rows,
     release_view_interaction,
     resolve_phone_mode,
+    single_flight_view_callback,
 )
 from museum.phone_mode import is_phone_mode, set_phone_mode
 
@@ -47,6 +48,56 @@ class UiPolicyTests(unittest.TestCase):
         self.assertFalse(claim_view_interaction(view))
         release_view_interaction(view)
         self.assertTrue(claim_view_interaction(view))
+
+    def test_single_flight_decorator_rejects_overlapping_callbacks_and_releases(self):
+        import asyncio
+
+        class Response:
+            def __init__(self):
+                self.messages = []
+                self.done = False
+
+            def is_done(self):
+                return self.done
+
+            async def send_message(self, content, **kwargs):
+                self.messages.append((content, kwargs))
+                self.done = True
+
+        class View:
+            def __init__(self):
+                self.started = asyncio.Event()
+                self.finish = asyncio.Event()
+                self.calls = 0
+
+            @single_flight_view_callback
+            async def mutate(self, interaction):
+                self.calls += 1
+                self.started.set()
+                await self.finish.wait()
+                return "committed"
+
+        async def run():
+            view = View()
+            first = SimpleNamespace(response=Response())
+            second = SimpleNamespace(response=Response())
+            task = asyncio.create_task(view.mutate(first))
+            await view.started.wait()
+            self.assertIsNone(await view.mutate(second))
+            self.assertEqual(view.calls, 1)
+            self.assertEqual(len(second.response.messages), 1)
+            view.finish.set()
+            self.assertEqual(await task, "committed")
+            self.assertFalse(getattr(view, "_astrix_interaction_processing", False))
+            view.finish.clear()
+            view.started.clear()
+            retry = asyncio.create_task(view.mutate(first))
+            await view.started.wait()
+            view.finish.set()
+            self.assertEqual(await retry, "committed")
+            self.assertEqual(view.calls, 2)
+
+        asyncio.run(run())
 
     def test_disable_view_disables_all_interactive_children(self):
         view = SimpleNamespace(children=[
