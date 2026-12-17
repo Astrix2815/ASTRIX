@@ -1227,7 +1227,11 @@ class MuseumGame(commands.Cog):
     p.setdefault("resonance_bonds", [])
     p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
     p.setdefault("owned_items", [])
-    p.setdefault("phone_mode", bool(p.pop("accessible_mode", False)))
+    # Legacy accessible_mode was an accessibility preference, not a viewport choice.
+    # Never migrate it into Phone Mode: doing so silently forced desktop users
+    # into compact layouts after an upgrade. Phone Mode is opt-in explicitly.
+    p.pop("accessible_mode", None)
+    p.setdefault("phone_mode", False)
     p["language"] = normalize_language(p.get("language"))
     p.setdefault("item_toggles", {})
     if not p.get("automation_defaults_off_v1"):
