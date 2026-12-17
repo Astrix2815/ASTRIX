@@ -1740,13 +1740,14 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
 class MuseumUpgradeConfirmView(discord.ui.View):
   """Private, owner-only confirmation for a single Museum level purchase."""
 
-  def __init__(self, cog, user_id: int, language: str, parent_view=None, target_level: int | None = None):
+  def __init__(self, cog, user_id: int, language: str, parent_view=None, target_level: int | None = None, expected_level: int | None = None):
     super().__init__(timeout=300)
     self.cog = cog
     self.uid = str(user_id)
     self.language = normalize_language(language)
     self.parent_view = parent_view
     self.target_level = target_level
+    self.expected_level = expected_level
     self.confirmed = False
 
   async def interaction_check(self, interaction: discord.Interaction) -> bool:
@@ -1776,7 +1777,9 @@ class MuseumUpgradeConfirmView(discord.ui.View):
       player = self.cog._get_player(self.uid, data)
       level = int(player.get("museum_lv", 1) or 1)
       target_level = min(100, max(level + 1, int(self.target_level or (level + 1))))
-      if level >= 100:
+      if self.expected_level is not None and level != self.expected_level:
+        error = "Your Museum level changed after this prompt was opened. Please reopen the upgrade screen."
+      elif level >= 100:
         error = "Your Museum has already reached the maximum level."
       else:
         cost = sum(range(level, target_level)) * 1000
@@ -2363,7 +2366,8 @@ class MuseumView(discord.ui.View):
           color=discord.Color.from_rgb(*_ui.PRIMARY),
       )
       confirm_view = MuseumUpgradeConfirmView(
-          self.cog, interaction.user.id, _view_locale(self), self
+          self.cog, interaction.user.id, _view_locale(self), self,
+          expected_level=level,
       )
       await _localized_interaction_send(
           interaction, _view_locale(self),
