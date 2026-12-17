@@ -2713,7 +2713,26 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         "raid":(copy("TACTICAL ENCOUNTER"),copy("WARDEN INTELLIGENCE")),
     }
     left_label,right_label=game_headings.get(game_key,("MISSION / CHALLENGE","INTELLIGENCE"))
-    panel(prompt_box,left_label,prompt,accent,21 if phone_mode else 19,16)
+    panel(prompt_box,left_label,"",accent,21 if phone_mode else 19,16)
+    art_path = _arcade_art_path(game_key, phone_mode, "active")
+    if phone_mode:
+        _paste_arcade_art(image, art_path,
+                          (prompt_box[0] + 14, prompt_box[1] + 48, prompt_box[2] - 14, prompt_box[1] + 226),
+                          radius=12)
+        prompt_lines = _wrap_preserving_lines(draw, prompt, _font(17, True),
+                                              prompt_box[2] - prompt_box[0] - 36, 11)
+        _draw_lines(draw, prompt_box[0] + 18, prompt_box[1] + 244,
+                    prompt_lines, 17, ui.ON_SURFACE, True, leading=24)
+    else:
+        art_w = min(240, int((prompt_box[2] - prompt_box[0]) * 0.40))
+        _paste_arcade_art(image, art_path,
+                          (prompt_box[0] + 14, prompt_box[1] + 48,
+                           prompt_box[0] + 14 + art_w, prompt_box[3] - 18),
+                          radius=12)
+        prompt_lines = _wrap_preserving_lines(draw, prompt, _font(18, True),
+                                              prompt_box[2] - prompt_box[0] - art_w - 56, 16)
+        _draw_lines(draw, prompt_box[0] + art_w + 34, prompt_box[1] + 58,
+                    prompt_lines, 18, ui.ON_SURFACE, True, leading=25)
     panel(detail_box,right_label,detail,ui.SECONDARY,
           18 if phone_mode else 17,18)
     if game_key=="raid":
