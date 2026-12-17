@@ -590,6 +590,25 @@ class PhoneComponentRenderAcknowledgementTests(unittest.TestCase):
         self.assertLess(modal.index("await interaction.response.defer()"), modal.index("embed = view.build_embed()"))
 
 
+    def test_legacy_index_and_collection_detail_renderers_receive_phone_mode(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        index = source.split("class MuseumIndexView", 1)[1].split(
+            "class ", 1
+        )[0]
+        self.assertIn("phone_mode=self.phone_mode", index)
+        self.assertIn("self.phone_mode", index.split("cache_key =", 1)[1].split("\\n", 1)[0])
+        unlock = source.split("class UnlockedCollectionView", 1)[1].split(
+            "class RestorationProgressView", 1
+        )[0]
+        self.assertIn("phone_mode=self.phone_mode", unlock)
+        restoration = source.split("class RestorationProgressView", 1)[1].split(
+            "class CuratorProfileView", 1
+        )[0]
+        self.assertIn("phone_mode=self.phone_mode", restoration)
+
 if __name__ == "__main__":
     unittest.main()
 
