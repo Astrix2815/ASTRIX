@@ -1,7 +1,10 @@
 import unittest
 
 from museum.cog import MuseumGame
-from museum.views import InventoryView, MuseumUpgradeConfirmView, MuseumView
+from museum.views import (
+    InventoryView, MuseumUpgradeConfirmView, MuseumView,
+    build_upgrade_confirmation_embed,
+)
 
 
 class MuseumViewFilteringTests(unittest.TestCase):
@@ -270,6 +273,35 @@ class MuseumViewFilteringTests(unittest.TestCase):
         if getattr(item, "label", "").startswith("Excavation")
     )
     self.assertIn("800 Coins", excavation.label)
+    self.assertEqual(upgrade.row, excavation.row)
+    self.assertEqual(upgrade.row, 3)
+    self.assertEqual(upgrade.style, __import__("discord").ButtonStyle.secondary)
+    self.assertEqual(excavation.style, __import__("discord").ButtonStyle.secondary)
+
+    phone_gallery = MuseumView(
+        FakeCog(), 123, {**player, "phone_mode": True}, display_name="Tester"
+    )
+    phone_upgrades = [
+        item for item in phone_gallery.children
+        if getattr(item, "label", "").startswith(("Upgrade", "Excavation"))
+    ]
+    self.assertEqual(len(phone_upgrades), 2)
+    self.assertEqual({item.row for item in phone_upgrades}, {3})
+    self.assertTrue(all(item.style == __import__("discord").ButtonStyle.secondary for item in phone_upgrades))
+
+    embed = build_upgrade_confirmation_embed("en", "museum", 4, 5, 4000, 9000)
+    self.assertEqual(embed.title, "Confirm Museum Upgrade")
+    self.assertIn("Lv. 4", embed.description)
+    self.assertEqual([field.name for field in embed.fields], [
+        "Upgrade Cost", "Balance After", "Upgrade Benefit",
+    ])
+    self.assertIn("5 Curios", embed.fields[2].value)
+    self.assertIn("No Coins are spent", embed.footer.text)
+
+    excavation_embed = build_upgrade_confirmation_embed(
+        "en", "excavation", 1, 2, 800, 1200
+    )
+    self.assertEqual(excavation_embed.color.value, 0x5CE1E6)
 
     confirmation = MuseumUpgradeConfirmView(
         FakeCog(), 123, "en", expected_level=4
