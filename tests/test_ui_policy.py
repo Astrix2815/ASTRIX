@@ -69,8 +69,9 @@ class UiPolicyTests(unittest.TestCase):
 
     def test_defer_acknowledges_once(self):
         class Response:
-            done = False
-            calls = []
+            def __init__(self):
+                self.done = False
+                self.calls = []
 
             def is_done(self):
                 return self.done
