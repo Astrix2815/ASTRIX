@@ -6523,7 +6523,7 @@ class TeamView(discord.ui.View):
         status += "\n" + "\n".join(logs)
       await _localized_followup_send(interaction, _view_locale(self), status, ephemeral=True)
 
-        async def _on_auto_equip_toggle(interaction: discord.Interaction):
+    async def _on_auto_equip_toggle(interaction: discord.Interaction):
       if not claim_view_interaction(self):
         return await _localized_interaction_send(
             interaction, _view_locale(self),
