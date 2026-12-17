@@ -38,7 +38,7 @@ from museum.phone_mode import (
     PhoneTextPager, PhoneOverviewView, is_phone_mode, set_phone_mode,
     build_phone_overview_embed, build_phone_overview_content,
 )
-from museum.ui_policy import disable_view, defer_interaction
+from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, CODE_DURATION_DAYS)
@@ -506,7 +506,7 @@ class MuseumGame(commands.Cog):
   async def interaction_check(self, interaction: discord.Interaction) -> bool:
     if is_allowed_gameplay_channel(interaction.channel):
       return True
-    if not interaction.response.is_done():
+    if not interaction_is_done(interaction):
       await interaction.response.send_message(
           "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
           ephemeral=True,
@@ -2086,7 +2086,7 @@ class MuseumGame(commands.Cog):
       description="View active global events, cooldowns & consumables",
   )
   async def cooldowns_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     """Cooldown dashboard lives in the core Museum cog, not the optional cog."""
     try:
@@ -2378,7 +2378,7 @@ class MuseumGame(commands.Cog):
   async def profile_cmd(
       self, ctx: commands.Context, member: discord.Member | None = None
   ):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     self._sync_character_registry()
     target = member or ctx.author
@@ -2436,7 +2436,7 @@ class MuseumGame(commands.Cog):
   async def unlock_cmd(
       self, ctx: commands.Context, member: discord.Member | None = None
   ):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
     target = member or ctx.author
@@ -2497,7 +2497,7 @@ class MuseumGame(commands.Cog):
       description="View & claim quick Daily Quests",
   )
   async def quest_cmd(self, ctx: commands.Context, action: str = ""):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
       return await self._quest_cmd_locked(ctx, action)
@@ -3064,7 +3064,7 @@ class MuseumGame(commands.Cog):
       *,
       item_id: str = "",
   ):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
@@ -3191,7 +3191,7 @@ class MuseumGame(commands.Cog):
       description="Configure compact phone-friendly interactive screens",
   )
   async def phone_cmd(self, ctx: commands.Context, mode: str = ""):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
@@ -3229,7 +3229,7 @@ class MuseumGame(commands.Cog):
       description="Open the unified ASTRIX navigation hub",
   )
   async def menu_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     self._sync_character_registry()
     data = self._load_saves()
@@ -3252,7 +3252,7 @@ class MuseumGame(commands.Cog):
       description="Create your Museum profile & claim Starter Gift",
   )
   async def start_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
@@ -3275,7 +3275,7 @@ class MuseumGame(commands.Cog):
       name="dig", aliases=["exc"], description="Start an AFK excavation expedition"
   )
   async def dig_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
@@ -3307,7 +3307,7 @@ class MuseumGame(commands.Cog):
       description="Collect Coins, fragments & Geode stones from your expedition",
   )
   async def claim_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
       return await self._claim_cmd_locked(ctx)
@@ -3518,7 +3518,7 @@ class MuseumGame(commands.Cog):
       description="Choose your preferred ASTRIX language",
   )
   async def language_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     """Open the interactive per-user language selector."""
     from museum.views import LanguageSettingsView
@@ -3534,7 +3534,7 @@ class MuseumGame(commands.Cog):
       description="View and manage your Museum exhibits, level and display synergy",
   )
   async def museum_cmd(self, ctx: commands.Context, action: str = ""):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
       data = await asyncio.to_thread(self._load_saves)
@@ -3654,7 +3654,7 @@ class MuseumGame(commands.Cog):
       ),
   )
   async def index_cmd(self, ctx: commands.Context, *, query: str = ""):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
@@ -3678,7 +3678,7 @@ class MuseumGame(commands.Cog):
       description="Track your artifact restoration progress",
   )
   async def progress_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     await asyncio.to_thread(self._sync_character_registry)
     self._refresh_tier_cache()
@@ -3756,7 +3756,7 @@ class MuseumGame(commands.Cog):
       description="Browse your owned Armaments, Curios, Geodes, fragments & items",
   )
   async def inv_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     self._sync_character_registry()
     data = self._load_saves()
@@ -3854,7 +3854,7 @@ class MuseumGame(commands.Cog):
   @commands.cooldown(1, 4.0, commands.BucketType.user)
   async def redeem_cmd(self, ctx: commands.Context, code: str):
     """Redeem a one-time gift code for your account."""
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer(ephemeral=True)
     await asyncio.to_thread(self._sync_character_registry)
     uid = str(ctx.author.id)
@@ -3945,7 +3945,7 @@ class MuseumGame(commands.Cog):
       count: str = "",
       currency: str = "coins",
   ):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     await asyncio.to_thread(self._sync_character_registry)
     uid = str(ctx.author.id)
@@ -3985,7 +3985,7 @@ class MuseumGame(commands.Cog):
       description="View, buy and manage all three Geode Stone types",
   )
   async def geode_cmd(self, ctx: commands.Context, buy_tier: str = ""):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     if buy_tier:
       async with self._user_lock(ctx.author.id):
@@ -4022,7 +4022,7 @@ class MuseumGame(commands.Cog):
   async def crack_cmd(
       self, ctx: commands.Context, stone_type: str = "", count: int = 1
   ):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     if not stone_type.strip():
       async with self._user_lock(ctx.author.id):
@@ -4238,7 +4238,7 @@ class MuseumGame(commands.Cog):
       name="event", aliases=["ev"], description="Check active Server Geode Event & rates"
   )
   async def event_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     data = self._load_saves()
     ev = self._get_active_event(data)
@@ -4259,7 +4259,7 @@ class MuseumGame(commands.Cog):
       description="Claim one-time rewards for collection milestones",
   )
   async def collection_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     from museum import progress as progress_lib
 
@@ -4334,7 +4334,7 @@ class MuseumGame(commands.Cog):
       description="View Achievements & equip Titles",
   )
   async def ach_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
@@ -4355,7 +4355,7 @@ class MuseumGame(commands.Cog):
       description="Equip an unlocked Achievement Title for stat buffs",
   )
   async def title_cmd(self, ctx: commands.Context, *, title_name: str = ""):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
@@ -4399,7 +4399,7 @@ class MuseumGame(commands.Cog):
       description="View server Museum rankings",
   )
   async def top_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     data = self._load_saves()
     rows = []
@@ -4444,7 +4444,7 @@ class MuseumGame(commands.Cog):
       description="Check Coins, active Title, Geodes & cooldowns",
   )
   async def bal_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
@@ -4467,7 +4467,7 @@ class MuseumGame(commands.Cog):
       name="daily", aliases=["dy"], description="Claim daily Coins & streak bonus"
   )
   async def daily_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
       return await self._daily_cmd_locked(ctx)
@@ -4505,7 +4505,7 @@ class MuseumGame(commands.Cog):
       name="vote", aliases=["vt"], description="Vote for ASTRIX and open the voting page"
   )
   async def vote_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
@@ -4539,7 +4539,7 @@ class MuseumGame(commands.Cog):
       description="Equip an owned armament to one of your characters",
   )
   async def equipweapon_cmd(self, ctx: commands.Context, *, loadout: str = ""):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     if "|" not in loadout:
       return await self._send_localized(ctx, 
@@ -4637,7 +4637,7 @@ class MuseumGame(commands.Cog):
       description="Unequip the armament from one of your characters",
   )
   async def unequipweapon_cmd(self, ctx: commands.Context, *, character: str = ""):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     if not character.strip():
       return await self._send_localized(ctx, "Usage: `a unequipweapon <character>`.")
@@ -4661,7 +4661,7 @@ class MuseumGame(commands.Cog):
       description="Open your team and equip its highest-scoring owned Armaments",
   )
   async def team_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
@@ -4689,7 +4689,7 @@ class MuseumGame(commands.Cog):
     if not character.strip():
       return await self._send_localized(ctx, "Usage: `a weapon <character>` — e.g. `a weapon Acheron`.")
 
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
     data = await asyncio.to_thread(get_recommendations, character)
@@ -4724,7 +4724,7 @@ class MuseumGame(commands.Cog):
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
     # Museum Build is the cross-game Museum feature. The separate per-game
     # Build Data commands live in bot.py and use their own channel/source routing.
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
     if not character.strip():
@@ -4755,7 +4755,7 @@ class MuseumGame(commands.Cog):
       description="Match your owned armaments to curated character recommendations",
   )
   async def recommend_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.interaction.response.defer(thinking=True)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
@@ -4810,7 +4810,7 @@ class MuseumGame(commands.Cog):
       description="Explore the ASTRIX Bond Archive and search cross-game Bonds by character.",
   )
   async def synergy_cmd(self, ctx: commands.Context, *, character: str = ""):
-    if ctx.interaction and not ctx.interaction.response.is_done():
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.interaction.response.defer(thinking=True)
 
     from museum.buff_research import CROSS_GAME_BONDS, BOND_MEMBER_ALIASES
