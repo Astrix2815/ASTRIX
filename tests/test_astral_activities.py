@@ -309,7 +309,7 @@ class PuzzleValidationAndBalanceTests(unittest.TestCase):
         interaction = SimpleNamespace(
             user=SimpleNamespace(id=42),
             edit_original_response=AsyncMock(),
-            original_response=AsyncMock(side_effect=RuntimeError("not available")),
+            original_response=AsyncMock(return_value=SimpleNamespace()),
         )
         with patch.object(activities, "defer_interaction", new=AsyncMock()):
             await view._ready(interaction)
