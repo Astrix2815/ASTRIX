@@ -48,7 +48,7 @@ from museum.ui_assets import render_panel_image
 from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
 from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 from museum.phone_mode import is_phone_mode, get_saved_phone_mode
-from museum.ui_policy import disable_view, defer_interaction, interaction_is_done, plan_action_rows, single_flight_view_callback
+from museum.ui_policy import disable_view, defer_interaction, interaction_is_done, plan_action_rows, single_flight_view_callback, claim_view_interaction, release_view_interaction
 
 # Shared bounded render caches: keep Museum artwork warm across command invocations.
 @lru_cache(maxsize=16)
@@ -2715,8 +2715,7 @@ class MuseumView(discord.ui.View):
       embed, files = await asyncio.to_thread(self.build_payload)
       await self._update_gallery(interaction, embed, files)
 
-    @single_flight_view_callback
-    async def toggle_automation(interaction: discord.Interaction, item_id: str):
+    async def _toggle_automation_impl(interaction: discord.Interaction, item_id: str):
       if not await self._check_owner(interaction):
         return
       await defer_interaction(interaction)
@@ -2753,6 +2752,20 @@ class MuseumView(discord.ui.View):
       await _localized_followup_send(
           interaction, _view_locale(self), message, ephemeral=True
       )
+
+    async def toggle_automation(interaction: discord.Interaction, item_id: str):
+      if not claim_view_interaction(self):
+        if not interaction_is_done(interaction):
+          await _localized_interaction_send(
+              interaction, _view_locale(self),
+              "This action is already being processed. Please wait.",
+              ephemeral=True,
+          )
+        return
+      try:
+        await _toggle_automation_impl(interaction, item_id)
+      finally:
+        release_view_interaction(self)
 
     search_btn.callback = search
     prev_btn.callback = lambda i: change_page(i, -1)
