@@ -115,6 +115,13 @@ def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[s
     root = root or os.path.dirname(os.path.dirname(__file__))
     extensions = {".png", ".jpg", ".jpeg", ".webp"}
     aliases = {
+        "kazuha": "Kaedehara Kazuha",
+        "mblade": "Mortenax Blade",
+        "robinsummer": "Robin Summeretto",
+        "waveflair": "Aventurine Waveflair",
+        "sw999": "Silver Wolf Lv 999",
+        "danhengil": "Dan Heng Imbibitor Lunae",
+        "danhengpt": "Dan Heng Permansor Terrae",
         "anemotraveler": "Traveler Anemo",
         "cryotraveler": "Traveler Cryo",
         "dendrotraveler": "Traveler Dendro",
