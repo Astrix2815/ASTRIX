@@ -2369,7 +2369,7 @@ class MuseumGame(commands.Cog):
   ):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     target = member or ctx.author
     async with self._user_lock(target.id):
       data = self._load_saves()
@@ -3220,7 +3220,7 @@ class MuseumGame(commands.Cog):
   async def menu_cmd(self, ctx: commands.Context):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     if is_phone_mode(player):
@@ -3302,7 +3302,7 @@ class MuseumGame(commands.Cog):
       return await self._claim_cmd_locked(ctx)
 
   async def _claim_cmd_locked(self, ctx: commands.Context):
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     start_str = player.get("expedition_end") or player.get("dig_start")
@@ -3747,7 +3747,7 @@ class MuseumGame(commands.Cog):
   async def inv_cmd(self, ctx: commands.Context):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     view = InventoryView(
