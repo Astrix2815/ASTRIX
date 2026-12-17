@@ -403,9 +403,9 @@ _ARCADE_IMPOSSIBLE_SUFFIXES = {
     },
 }
 _ARCADE_PROMPT_BASES = {
-    "paradox": "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION\\n{count} events · {links} verified links\\n{constraints}\\n\\nReconstruct the event order. Identify the contradictory relation and write it as E-XX occurred before E-YY. Prove the direction using the complete chain; no answer choices are provided. Include a short justification naming an intermediate event.",
-    "fracture": "FRACTURE / ENERGY ROUTING\\nActive links: {links} · Reactor limit: {limit} units per link.\\nInspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.\\n\\nWrite the overloaded link identifier and explain why its load violates the reactor limit. You may inspect the crystal controls to validate your diagnosis.",
-    "cipher": "CIPHER WORKBENCH / LAYERED SIGNAL\\nCiphertext: {ciphertext}\\nKey length: {length} letters.\\nKey clue: {clue}.\\nSecond layer: Caesar shift by {shift}.\\nRecover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.",
+    "paradox": "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION\n{count} events · {links} verified links\n{constraints}\n\nReconstruct the event order. Identify the contradictory relation and write it as E-XX occurred before E-YY. Prove the direction using the complete chain; no answer choices are provided. Include a short justification naming an intermediate event.",
+    "fracture": "FRACTURE / ENERGY ROUTING\nActive links: {links} · Reactor limit: {limit} units per link.\nInspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.\n\nWrite the overloaded link identifier and explain why its load violates the reactor limit. You may inspect the crystal controls to validate your diagnosis.",
+    "cipher": "CIPHER WORKBENCH / LAYERED SIGNAL\nCiphertext: {ciphertext}\nKey length: {length} letters.\nKey clue: {clue}.\nSecond layer: Caesar shift by {shift}.\nRecover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.",
 }
 for (const_locale, suffixes) in _ARCADE_IMPOSSIBLE_SUFFIXES.items():
     for game, suffix in suffixes.items():
