@@ -75,6 +75,16 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                 with self.subTest(locale=locale, phrase=phrase):
                     self.assertNotEqual(ui_text(locale, phrase), phrase)
 
+    def test_all_arcade_game_titles_are_localized_in_all_supported_languages(self):
+        titles = (
+            "Astral Paradox", "Astral Cipher",
+            "Geode: Fracture Protocol", "Astral Raid",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for title in titles:
+                with self.subTest(locale=locale, title=title):
+                    self.assertNotEqual(activities._activity_text(locale, title), title)
+
     def test_activity_selector_labels_are_localized_in_all_phone_languages(self):
         phrases = (
             "Choose an activity", "More options", "Choose your answer",
