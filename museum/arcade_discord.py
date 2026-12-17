@@ -850,7 +850,7 @@ class ArcadeSessionView(discord.ui.View):
         elif encounter is not None and self.record_key == "expedition":
             detail += (
                 f"\nNODE: {self.fracture_selected_index + 1 if self.fracture_selected_index is not None else 'NONE'}"
-                f" · LINKS: {len(self.fracture_connected)}/3"
+                f" · LINKS: {len(self.fracture_connected)}/{max(0, len(encounter.metadata['loads']) - 1)}"
                 f" · ISOLATED: {self.fracture_isolated_index is not None}"
                 f" · STABLE: {self.fracture_stabilized}"
             )
