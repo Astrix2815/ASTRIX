@@ -5,6 +5,64 @@ machine-stable; all explanatory prose and dynamic labels are localized.
 """
 import re
 
+_CAUSAL_GRAPH_COPY = {
+    "vi": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / ĐIỀU TRA ĐỒ THỊ NHÂN QUẢ",
+        "DISPUTED CLAIMS:": "CÁC MỆNH ĐỀ CẦN ĐỐI CHIẾU:",
+        "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "NHIỆM VỤ: Tìm duy nhất mệnh đề đảo ngược chiều nhân quả đã được chứng minh. Không cần dựng một dòng thời gian tuyệt đối: dữ kiện tạo thành đồ thị phân nhánh, nên các sự kiện không liên quan có thể không có thứ tự cố định. Dòng đầu tiên phải ghi chính xác mệnh đề sai theo mẫu: E-XX xảy ra trước E-YY. Hãy giải thích các bản ghi đã xác minh tạo thành đường đi liên tục chứng minh chiều ngược lại và vì sao mệnh đề đang xét không thể đúng.",
+        "PROOF FORMAT (required):": "ĐỊNH DẠNG CHỨNG MINH (bắt buộc):",
+        "1) First line: E-XX occurred before E-YY": "1) Dòng đầu: E-XX xảy ra trước E-YY",
+        "2) Explanation: 80–140 words. Name every intermediate event on your proof path and explain how each adjacent link follows from the archive.": "2) Giải thích: 80–140 từ. Nêu mọi sự kiện trung gian trên đường chứng minh và giải thích từng liên kết liền kề được suy ra từ dữ liệu lưu trữ như thế nào.",
+        "3) Final line: PATH: E-XX > E-XX > ... > E-XX": "3) Dòng cuối: PATH: E-XX > E-XX > ... > E-XX",
+        "The PATH starts at the event that is actually earlier and ends at the event that is actually later. Include only the continuous proof path; do not add unrelated events. Each ID must appear once. The explanation and PATH must agree.": "PATH bắt đầu tại sự kiện thực sự xảy ra sớm hơn và kết thúc tại sự kiện thực sự xảy ra muộn hơn. Chỉ ghi đường chứng minh liên tục, không thêm sự kiện không liên quan. Mỗi mã chỉ xuất hiện một lần. Phần giải thích và PATH phải khớp nhau.",
+        "No multiple-choice selection is required; submit a written proof.": "Không chọn đáp án trắc nghiệm; hãy nộp bài chứng minh theo định dạng trên."
+    },
+    "ja": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / 因果グラフ調査",
+        "DISPUTED CLAIMS:": "検証対象の主張：",
+        "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "課題：証明済みの因果方向を逆転させている唯一の主張を特定してください。全イベントの時系列を復元する必要はありません。証拠は分岐グラフを形成しており、無関係なイベント間に固定順序はない場合があります。1行目に誤った主張を「E-XX は E-YY より前に発生」と正確に記入してください。反対方向を証明する連続した経路を、どの検証済み記録が構成するのか、なぜ対象の主張が成立しないのかを説明してください。",
+        "PROOF FORMAT (required):": "証明形式（必須）：",
+        "1) First line: E-XX occurred before E-YY": "1) 1行目：E-XX は E-YY より前に発生",
+        "2) Explanation: 80–140 words. Name every intermediate event on your proof path and explain how each adjacent link follows from the archive.": "2) 説明：80～140語。証明経路上の中間イベントをすべて挙げ、隣接する各リンクが記録からどう導かれるか説明してください。",
+        "3) Final line: PATH: E-XX > E-XX > ... > E-XX": "3) 最終行：PATH: E-XX > E-XX > ... > E-XX",
+        "The PATH starts at the event that is actually earlier and ends at the event that is actually later. Include only the continuous proof path; do not add unrelated events. Each ID must appear once. The explanation and PATH must agree.": "PATHは実際に早いイベントから実際に遅いイベントへ進みます。連続した証明経路のみを記載し、無関係なイベントを追加しないでください。各IDは1回だけ使用します。説明とPATHを一致させてください。",
+        "No multiple-choice selection is required; submit a written proof.": "選択式ではありません。指定形式で証明を提出してください。"
+    },
+    "zh-CN": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / 因果关系图调查",
+        "DISPUTED CLAIMS:": "待核验的命题：",
+        "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "任务：找出唯一一个颠倒了已证实因果方向的命题。无需重建完整时间线：证据构成分支图，无关事件之间可能不存在固定顺序。第一行必须准确写出错误命题：E-XX 发生在 E-YY 之前。说明哪些已验证记录构成连续路径并证明相反方向，以及为什么该命题不可能成立。",
+        "PROOF FORMAT (required):": "证明格式（必填）：",
+        "1) First line: E-XX occurred before E-YY": "1）第一行：E-XX 发生在 E-YY 之前",
+        "2) Explanation: 80–140 words. Name every intermediate event on your proof path and explain how each adjacent link follows from the archive.": "2）解释：80–140词。写出证明路径上的所有中间事件，并说明每一条相邻关系如何由档案记录推出。",
+        "3) Final line: PATH: E-XX > E-XX > ... > E-XX": "3）最后一行：PATH: E-XX > E-XX > ... > E-XX",
+        "The PATH starts at the event that is actually earlier and ends at the event that is actually later. Include only the continuous proof path; do not add unrelated events. Each ID must appear once. The explanation and PATH must agree.": "PATH 必须从实际较早的事件开始，到实际较晚的事件结束。只填写连续的证明路径，不要加入无关事件。每个编号只能出现一次。解释内容必须与 PATH 一致。",
+        "No multiple-choice selection is required; submit a written proof.": "本题不需要选择选项，请按指定格式提交书面证明。"
+    },
+    "hi": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / कारणात्मक ग्राफ़ जाँच",
+        "DISPUTED CLAIMS:": "जाँच के लिए दावे:",
+        "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "कार्य: उस एकमात्र दावे को पहचानें जो सिद्ध कारणात्मक दिशा को उलटता है। पूरी समयरेखा बनाना आवश्यक नहीं है: साक्ष्य एक शाखित ग्राफ़ बनाते हैं और असंबंधित घटनाओं का निश्चित क्रम नहीं भी हो सकता। पहली पंक्ति में गलत दावा ठीक इस रूप में लिखें: E-XX, E-YY से पहले घटित हुआ। बताएँ कि कौन-से सत्यापित रिकॉर्ड विपरीत दिशा सिद्ध करने वाला सतत मार्ग बनाते हैं और इसलिए विवादित दावा असंभव क्यों है।",
+        "PROOF FORMAT (required):": "प्रमाण का प्रारूप (अनिवार्य):",
+        "1) First line: E-XX occurred before E-YY": "1) पहली पंक्ति: E-XX, E-YY से पहले घटित हुआ",
+        "2) Explanation: 80–140 words. Name every intermediate event on your proof path and explain how each adjacent link follows from the archive.": "2) व्याख्या: 80–140 शब्द। प्रमाण-पथ की हर मध्यवर्ती घटना का नाम दें और समझाएँ कि हर जुड़ा हुआ लिंक अभिलेख से कैसे सिद्ध होता है।",
+        "3) Final line: PATH: E-XX > E-XX > ... > E-XX": "3) अंतिम पंक्ति: PATH: E-XX > E-XX > ... > E-XX",
+        "The PATH starts at the event that is actually earlier and ends at the event that is actually later. Include only the continuous proof path; do not add unrelated events. Each ID must appear once. The explanation and PATH must agree.": "PATH वास्तविक रूप से पहले हुई घटना से शुरू होकर बाद में हुई घटना पर समाप्त होना चाहिए। केवल सतत प्रमाण-पथ लिखें; असंबंधित घटनाएँ न जोड़ें। प्रत्येक ID केवल एक बार आए। व्याख्या और PATH एक-दूसरे से मेल खाने चाहिए।",
+        "No multiple-choice selection is required; submit a written proof.": "यह बहुविकल्पीय प्रश्न नहीं है। निर्धारित प्रारूप में लिखित प्रमाण जमा करें।"
+    },
+    "ko": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / 인과 그래프 조사",
+        "DISPUTED CLAIMS:": "검증할 주장:",
+        "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "과제: 입증된 인과 방향을 뒤집는 단 하나의 주장을 찾으세요. 전체 시간순을 재구성할 필요는 없습니다. 증거는 분기 그래프를 이루며 서로 무관한 사건 사이에는 고정된 순서가 없을 수 있습니다. 첫 줄에는 틀린 주장을 정확히 `E-XX가 E-YY보다 먼저 발생` 형식으로 적으세요. 반대 방향을 입증하는 연속 경로를 어떤 검증 기록이 구성하는지, 해당 주장이 왜 성립할 수 없는지 설명하세요.",
+        "PROOF FORMAT (required):": "증명 형식(필수):",
+        "1) First line: E-XX occurred before E-YY": "1) 첫 줄: E-XX는 E-YY보다 먼저 발생",
+        "2) Explanation: 80–140 words. Name every intermediate event on your proof path and explain how each adjacent link follows from the archive.": "2) 설명: 80~140단어. 증명 경로의 모든 중간 사건을 쓰고 인접한 각 연결이 기록에서 어떻게 도출되는지 설명하세요.",
+        "3) Final line: PATH: E-XX > E-XX > ... > E-XX": "3) 마지막 줄: PATH: E-XX > E-XX > ... > E-XX",
+        "The PATH starts at the event that is actually earlier and ends at the event that is actually later. Include only the continuous proof path; do not add unrelated events. Each ID must appear once. The explanation and PATH must agree.": "PATH는 실제로 더 이른 사건에서 시작해 실제로 더 늦은 사건에서 끝나야 합니다. 연속된 증명 경로만 적고 무관한 사건은 추가하지 마세요. 각 ID는 한 번만 사용하며 설명과 PATH가 일치해야 합니다.",
+        "No multiple-choice selection is required; submit a written proof.": "객관식 선택은 없습니다. 지정된 형식으로 서면 증명을 제출하세요."
+    }
+}
+
 _PROMPT_COPY = {
     "vi": {
         "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION": "KIỂM TRA TRÌNH TỰ THỜI GIAN · ĐIỀU TRA BẰNG LẬP LUẬN",
@@ -338,6 +396,21 @@ def localize_arcade_prompt(language: str, value: object) -> str:
         source = re.sub(
             r"Then write a ([0-9]+)–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal\.",
             lambda match: word_templates["cipher"].format(minimum=match.group(1)),
+            source,
+        )
+    causal_copy = _CAUSAL_GRAPH_COPY.get(locale, {})
+    for original, translated in causal_copy.items():
+        source = source.replace(original, translated)
+    if locale in _COUNT_TEMPLATES:
+        source = re.sub(
+            r"(?m)^(\\d+) archive events · (\\d+) verified causal records · (\\d+) disputed claims \\(exactly one is false\\)$",
+            lambda match: {
+                "vi": f"{match.group(1)} sự kiện lưu trữ · {match.group(2)} bản ghi nhân quả đã xác minh · {match.group(3)} mệnh đề cần đối chiếu (chỉ một mệnh đề sai)",
+                "ja": f"アーカイブイベント {match.group(1)} 件 · 検証済み因果記録 {match.group(2)} 件 · 検証対象の主張 {match.group(3)} 件（誤りは1件）",
+                "zh-CN": f"{match.group(1)} 个档案事件 · {match.group(2)} 条已验证因果记录 · {match.group(3)} 个待核验命题（仅一个错误）",
+                "hi": f"{match.group(1)} अभिलेख घटनाएँ · {match.group(2)} सत्यापित कारणात्मक रिकॉर्ड · {match.group(3)} जाँच दावे (केवल एक गलत)",
+                "ko": f"기록 사건 {match.group(1)}개 · 검증된 인과 기록 {match.group(2)}개 · 검증할 주장 {match.group(3)}개(오류는 하나)",
+            }[locale],
             source,
         )
     for original, translated in _PROMPT_COPY.get(locale, {}).items():
