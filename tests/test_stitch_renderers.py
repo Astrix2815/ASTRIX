@@ -202,6 +202,23 @@ class StitchRendererTests(unittest.TestCase):
         finally:
             R._TEXT_LOG = None
     
+    def test_phone_museum_banner_keeps_artwork_below_header_chips(self):
+        from museum import stitch_renderers as R
+        R._TEXT_LOG = []
+        try:
+            banner = render_museum_banner(
+                {"museum_lv": 3, "museum_name": "Curator", "displayed": ["The Atlas"]},
+                "The Atlas of Dying Stars",
+                {"id": "CUR-001", "category": "The Starbound Atlas",
+                 "description": "A preserved map of vanished constellations."},
+                None, 3, 1, 1, phone_mode=True,
+            )
+            self.assertEqual(banner.size, (1200, 420))
+            drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
+            self.assertIn("FEATURED EXHIBIT", drawn)
+            self.assertIn("The Atlas of Dying Stars", drawn)
+        finally:
+            R._TEXT_LOG = None
     def test_museum_has_a_standalone_horizontal_artwork_banner(self):
         from museum import stitch_renderers as R
         R._TEXT_LOG = []
