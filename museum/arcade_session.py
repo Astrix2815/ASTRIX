@@ -186,15 +186,18 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION\n"
             f"{event_count} events · {len(verified_pairs)} verified links\n"
             f"{constraints}\n\n"
-            "Reconstruct the event order. Identify the contradictory relation and "
-            "write it as E-XX occurred before E-YY. Prove the direction using "
-            "the complete chain; no answer choices are provided."
-            + (" Include a short justification naming an intermediate event."
-               if rank >= 2 else "")
-            + (" IMPOSSIBLE: submit a rigorous proof of at least 79 words, "
-               "add a separate exact certificate line: PATH: E-XX > E-XX > ... " 
-               "with every event in causal order, then justify why the reverse order is impossible."
-               if rank == 5 else "")
+            "Reconstruct the complete event order and identify the one contradictory relation. "
+            "First line must be exactly: E-XX occurred before E-YY. "
+            + (f"Then explain the full chain in {4 + rank * 15 if rank < 5 else 80}–140 words, "
+               "naming every intermediate event. " if rank >= 2 else "")
+            + ("On a separate line, copy this exact certificate format: "
+               "PATH: E-XX > E-XX > ... > E-XX. " if rank == 5 else "")
+            + "No multiple-choice answers are provided."
+            + (" IMPOSSIBLE: the proof must contain 80–140 words (certificate lines do not count). "
+               "Your PATH line must list every event exactly once in causal order, from the earliest "
+               "to the latest, using the exact event IDs shown above. Explain why the reversed "
+               "contradictory relation cannot be true."
+
         ),
         answer=answer,
         options=options,
@@ -219,7 +222,8 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "required_intermediate_events": intermediate_events,
             "proof_path": order,
             "requires_explanation": rank >= 2,
-            "minimum_explanation_words": 4 + rank * 15,
+            "minimum_explanation_words": 80 if rank == 5 else 4 + rank * 15,
+            "max_explanation_words": 140 if rank == 5 else None,
             "tier_rank": rank,
         },
     )
@@ -257,12 +261,14 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "Inspect every active connection, isolate the only overloaded link, "
             "connect all stable links, and align the misdirected crystal node.\n"
             + "\n"
-            + "Write the overloaded link identifier and explain why its load violates the reactor limit. "
-            + "You may inspect the crystal controls to validate your diagnosis."
-            + (" IMPOSSIBLE: provide at least 64 words of proof, cite the exact load and limit, "
-               "and explain why every other link satisfies the capacity constraint. Add exact lines: "
-               "AUDIT: A=load; B=load; ... for every link, and OVERLOAD: X."
-               if rank == 5 else "")
+            + "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed "
+            + "load exceeds the reactor limit and why every other link is safe. You may inspect "
+            + "the crystal controls to validate your diagnosis."
+            + (f" Write a {4 + rank * 12 if rank < 5 else 64}–140-word proof. On separate lines, "
+               "add the exact certificates: AUDIT: A=load; B=load; ... (include every link in "
+               "alphabetical order and replace each load with its displayed number); OVERLOAD: X. "
+               "The X in the first and last lines must be the same link letter."
+
         ),
         answer=answer,
         options=options,
@@ -287,7 +293,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 f"LINK {overloaded_letter} LOAD {overloaded}",
             ],
             "requires_explanation": rank >= 2,
-            "minimum_explanation_words": 4 + rank * 12,
+            "minimum_explanation_words": 64 if rank == 5 else 4 + rank * 12,
+            "max_explanation_words": 140 if rank == 5 else None,
             "required_evidence": [str(overloaded), str(limit)],
             "rotate_index": rotate_index,
             "initial_angles": initial_angles,
@@ -454,10 +461,12 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         f"Second layer: Caesar shift by {shift}.\n"
         "Recover the key in Key Lab, reverse the Vigenere layer, then undo "
         "the Caesar shift. Submit the exact archive phrase."
-        + (" IMPOSSIBLE: include at least 79 words explaining the recovered key, "
-           "the intermediate transformation, and why the decoded phrase is valid. Add an exact line: "
-           "DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (one exact line, no trailing punctuation)."
-           if tier_rank == 5 else "")
+        + (" First line must contain only the exact decoded archive phrase. "
+           "Then write an 80–140-word proof explaining the recovered key, the intermediate text "
+           "after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: "
+           "DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... "
+           "(replace each placeholder with the actual value; no trailing punctuation)."
+
     )
     encounter = Encounter(
         encounter_id=f"CIP-{index + 1:02d}",
@@ -474,7 +483,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
             "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
             "requires_explanation": tier_rank >= 3,
-            "minimum_explanation_words": 4 + tier_rank * 15,
+            "minimum_explanation_words": 80 if tier_rank == 5 else 4 + tier_rank * 15,
+            "max_explanation_words": 140 if tier_rank == 5 else None,
             "required_evidence": [key, str(shift)] if tier_rank >= 3 else [],
             "tier_rank": tier_rank,
         },
@@ -813,22 +823,33 @@ class ArcadeSession:
             require_explanation and bool(self.current.metadata.get("requires_explanation"))
         )
         minimum_words = max(4, int(self.current.metadata.get("minimum_explanation_words", 4)))
-        explanation_valid = len(explanation.split()) >= minimum_words
+        # Certificate lines are machine-checkable evidence, not prose. Keep
+        # them out of the word count so players cannot satisfy the proof limit
+        # by pasting a long PATH/AUDIT/DECRYPTION payload.
+        proof_body = "\n".join(
+            line for line in explanation.splitlines()
+            if not re.match(r"^\s*(?:PATH:|AUDIT:|OVERLOAD:|DECRYPTION:)", line, re.IGNORECASE)
+        ).strip()
+        proof_word_count = len(proof_body.split())
+        maximum_words = self.current.metadata.get("max_explanation_words")
+        explanation_valid = proof_word_count >= minimum_words and (
+            maximum_words is None or proof_word_count <= int(maximum_words)
+        )
         required_events = self.current.metadata.get("required_intermediate_events", ())
         if required_events:
             # Impossible Paradox asks for the complete transitive chain, not
             # a single conveniently named intermediate event. Lower tiers
             # retain the lighter evidence threshold.
             evidence_check = (
-                all(normalize_answer(event) in explanation for event in required_events)
+                all(normalize_answer(event) in proof_body for event in required_events)
                 if int(self.current.metadata.get("tier_rank", 0)) >= 5
-                else any(normalize_answer(event) in explanation for event in required_events)
+                else any(normalize_answer(event) in proof_body for event in required_events)
             )
             explanation_valid = explanation_valid and evidence_check
         required_evidence = self.current.metadata.get("required_evidence", ())
         if required_evidence:
             explanation_valid = explanation_valid and all(
-                normalize_answer(item) in explanation for item in required_evidence
+                normalize_answer(item) in proof_body for item in required_evidence
             )
         if int(self.current.metadata.get("tier_rank", 0)) >= 5:
             explanation_valid = (
