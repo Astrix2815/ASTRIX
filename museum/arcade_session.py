@@ -199,7 +199,6 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         for right in targets:
             incoming[right].add(left)
     order_positions = {event: pos for pos, event in enumerate(hidden_order)}
-    witness_positions_by_event = [order_positions[event] for event in witness_path]
     for event in events:
         if graph[event] or incoming[event]:
             continue
