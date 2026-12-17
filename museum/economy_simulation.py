@@ -251,7 +251,7 @@ def build_worst_case_pool_report(
                 candidates.append((required / share, name, required, share))
             if not candidates:
                 continue
-            _, target_name, required, share = max(candidates, key=lambda row: (row[0], row[1]))
+            _, target_name, required, share = min(candidates, key=lambda row: (-row[0], row[1]))
             simulation = simulate_target_completion(
                 tier_weights=weights,
                 target_tier=tier,
