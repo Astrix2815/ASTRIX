@@ -266,6 +266,142 @@ class PuzzleValidationAndBalanceTests(unittest.TestCase):
                             self.assertEqual(len(options), len(set(options)))
                             self.assertEqual(options.count(answer), 1)
 
+    def test_advanced_cipher_families_are_unique_and_mathematically_correct(self):
+        import re
+        state = activities.random.getstate()
+        try:
+            activities.random.seed(20261217)
+            affine_seen = False
+            modular_seen = False
+            for tier in ("hard", "impossible"):
+                for _ in range(500):
+                    prompt, answer, options, _ = activities._make_cipher_challenge("en", tier)
+                    normalized = [activities._normalize_activity_answer(value) for value in options]
+                    self.assertEqual(len(normalized), len(set(normalized)))
+                    self.assertEqual(normalized.count(activities._normalize_activity_answer(answer)), 1)
+                    if "E(x)=" in prompt:
+                        match = re.search(r"a=(\d+), b=(\d+), decode: ([A-Z]+)", prompt)
+                        self.assertIsNotNone(match)
+                        a, b, encoded = int(match.group(1)), int(match.group(2)), match.group(3)
+                        inverse = pow(a, -1, 26)
+                        decoded = "".join(
+                            "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[
+                                (inverse * ("ABCDEFGHIJKLMNOPQRSTUVWXYZ".index(char) - b)) % 26
+                            ] for char in encoded
+                        )
+                        self.assertEqual(decoded, answer)
+                        affine_seen = True
+                    if "two locked gates" in prompt:
+                        match = re.search(
+                            r"y=\((\d+)×x\+(\d+)\) mod (\d+), then z=\((\d+)×y\+(\d+)\) mod \d+\. The final signal is (\d+)",
+                            prompt,
+                        )
+                        self.assertIsNotNone(match)
+                        a, b, modulus, c, d, final_signal = map(int, match.groups())
+                        intermediate = ((final_signal - d) * pow(c, -1, modulus)) % modulus
+                        recovered = ((intermediate - b) * pow(a, -1, modulus)) % modulus
+                        self.assertEqual(str(recovered), answer)
+                        modular_seen = True
+                    if affine_seen and modular_seen:
+                        break
+            self.assertTrue(affine_seen)
+            self.assertTrue(modular_seen)
+        finally:
+            activities.random.setstate(state)
+
+    def test_expedition_route_planning_has_exactly_one_valid_multi_constraint_route(self):
+        import re
+        state = activities.random.getstate()
+        try:
+            activities.random.seed(20261218)
+            for tier in ("hard", "impossible"):
+                found = False
+                for _ in range(500):
+                    prompt, answer, options, _ = activities._make_expedition_challenge("en", tier)
+                    if "Choose the only route" not in prompt:
+                        continue
+                    limits = re.search(r"at or below (\d+)%, and combined fuel use is at or below (\d+)", prompt)
+                    self.assertIsNotNone(limits)
+                    pressure_limit, fuel_limit = map(int, limits.groups())
+                    valid_routes = []
+                    for line in prompt.splitlines():
+                        match = re.match(
+                            r"(Route [A-D]) \([^)]*\): (stable|unstable), (\d+)% / (\d+) fuel; "
+                            r"(stable|unstable), (\d+)% / (\d+) fuel; total (\d+)",
+                            line,
+                        )
+                        if not match:
+                            continue
+                        name, state1, pressure1, fuel1, state2, pressure2, fuel2, total = match.groups()
+                        safe = (
+                            state1 == "stable" and state2 == "stable"
+                            and int(pressure1) <= pressure_limit
+                            and int(pressure2) <= pressure_limit
+                            and int(total) <= fuel_limit
+                            and int(total) == int(fuel1) + int(fuel2)
+                        )
+                        if safe:
+                            valid_routes.append(name)
+                    self.assertEqual(valid_routes, [answer])
+                    self.assertIn(answer, options)
+                    found = True
+                    break
+                self.assertTrue(found, f"route-plan mode was not generated for {tier}")
+        finally:
+            activities.random.setstate(state)
+
+    def test_raid_phase_shift_applies_each_state_change_in_order(self):
+        import re
+        state = activities.random.getstate()
+        try:
+            activities.random.seed(20261219)
+            for tier in ("hard", "impossible"):
+                found = False
+                for _ in range(500):
+                    prompt, answer, options, _ = activities._make_raid_challenge("en", tier)
+                    if "initial shield order" not in prompt:
+                        continue
+                    initial_match = re.search(
+                        r"initial shield order is (.+?)\. Apply these changes IN ORDER: (.+?)\. After all changes, which sector is unshielded at phase (\d+)",
+                        prompt,
+                    )
+                    self.assertIsNotNone(initial_match)
+                    cycle = initial_match.group(1).split(" → ")
+                    operations = initial_match.group(2).split("; ")
+                    phase = int(initial_match.group(3))
+                    for operation in operations:
+                        rotate = re.fullmatch(r"rotate left (\d+) position\(s\)", operation)
+                        swap = re.fullmatch(r"swap positions (\d+) and (\d+)", operation)
+                        if rotate:
+                            amount = int(rotate.group(1))
+                            cycle = cycle[amount:] + cycle[:amount]
+                        elif swap:
+                            first, second = int(swap.group(1)) - 1, int(swap.group(2)) - 1
+                            cycle[first], cycle[second] = cycle[second], cycle[first]
+                        else:
+                            self.fail(f"unrecognized shield operation: {operation}")
+                    self.assertEqual(answer, cycle[(phase - 1) % 4])
+                    self.assertIn(answer, options)
+                    found = True
+                    break
+                self.assertTrue(found, f"phase-shift mode was not generated for {tier}")
+        finally:
+            activities.random.setstate(state)
+
+    def test_memory_grid_uses_numeric_cell_distractors(self):
+        original_choice = activities.random.choice
+
+        def force_grid(values):
+            if isinstance(values, tuple) and "sequence" in values and "grid" in values:
+                return "grid"
+            return original_choice(values)
+
+        with patch.object(activities.random, "choice", side_effect=force_grid):
+            _, _, answer, options, _ = activities._make_memory_challenge("en", "hard")
+        self.assertTrue(answer.isdigit())
+        self.assertTrue(all(str(option).isdigit() for option in options))
+        self.assertEqual(options.count(answer), 1)
+
     def test_fingerprint_is_stable_and_does_not_store_raw_answers(self):
         first = activities._activity_fingerprint(
             "cipher", "hard", "Decode signal 101", "NOVA", ["NOVA", "LUNA"],
