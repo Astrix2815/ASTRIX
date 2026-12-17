@@ -1,5 +1,6 @@
 """Tests for the Discord-independent ASTRAL ARCADE session engine."""
 import unittest
+from types import SimpleNamespace
 
 import discord
 
@@ -224,6 +225,59 @@ class ArcadeDiscordViewTests(unittest.TestCase):
     class FakeCog:
         async def _interaction_allowed(self, interaction):
             return True
+
+    class FakeResponse:
+        def __init__(self):
+            self.sent = []
+            self.done = False
+
+        def is_done(self):
+            return self.done
+
+        async def send_message(self, content, **kwargs):
+            self.sent.append((content, kwargs))
+            self.done = True
+
+    def _interaction(self, user_id):
+        return SimpleNamespace(user=SimpleNamespace(id=user_id), response=self.FakeResponse())
+
+    async def test_arcade_view_rejects_non_owner_interactions(self):
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory",
+            build_session("paradox", "initiate", "owner-check"),
+            reward=10, phone_mode=True,
+        )
+        interaction = self._interaction(999)
+        self.assertFalse(await view._authorized(interaction))
+        self.assertEqual(len(interaction.response.sent), 1)
+        self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
+
+    async def test_stale_answer_modal_cannot_submit_into_a_new_run(self):
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "cipher",
+            build_session("cipher", "initiate", "stale-modal"),
+            reward=10, phone_mode=True,
+        )
+        modal = ArcadeAnswerModal(view)
+        view.run_id = "replacement-run"
+        interaction = self._interaction(123)
+        modal.answer._value = "NOVA"
+        await modal.on_submit(interaction)
+        self.assertEqual(view.session.current_index, 0)
+        self.assertEqual(len(interaction.response.sent), 1)
+
+    async def test_duplicate_arcade_submission_is_rejected_before_scoring(self):
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory",
+            build_session("paradox", "initiate", "duplicate-submit"),
+            reward=10, phone_mode=True,
+        )
+        view._resolving = True
+        interaction = self._interaction(123)
+        await view.submit_answer(interaction, view.session.current.answer)
+        self.assertEqual(view.session.current_index, 0)
+        self.assertEqual(view.session.attempts, 0)
+        self.assertEqual(len(interaction.response.sent), 1)
 
     def test_normal_session_uses_real_select_and_contextual_buttons(self):
         session = build_session("paradox", "expert", "discord-view")
