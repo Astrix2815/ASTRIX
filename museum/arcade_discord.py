@@ -185,18 +185,22 @@ class ArcadeSessionView(discord.ui.View):
                     self._add_button("Pin Fact", self._pin_fact, row=1, disabled=self.selected_option_index is None)
                     if len(self.pinned_indices) == 2:
                         self._add_button("Compare", self._compare_facts, row=1)
-                    if self.selected_option_index is not None:
+                    if self.selected_option_index is not None and not self.phone_mode:
                         self._add_button("Submit", self._submit_selected, row=1)
                 else:
-                    self._add_button("Inspect Crystal", self._inspect_selected, row=1)
+                    if not self.phone_mode:
+                        self._add_button("Inspect Crystal", self._inspect_selected, row=1)
+                        self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
                     self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
                     self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
                     self._add_button("Isolate", self._isolate_crystal, row=1, disabled=self.fracture_selected_index is None)
-                    self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
-                    self._add_button("Stabilize", self._stabilize_crystal, row=2)
-                    self._add_button("Simulate", self._simulate_fracture, row=2)
-                    if self.fracture_simulation_passed:
-                        self._add_button("Execute", self._execute_fracture, row=2, style=discord.ButtonStyle.success)
+                    if self.phone_mode:
+                        self._add_button("Simulate", self._simulate_fracture, row=2)
+                    else:
+                        self._add_button("Stabilize", self._stabilize_crystal, row=2)
+                        self._add_button("Simulate", self._simulate_fracture, row=2)
+                        if self.fracture_simulation_passed:
+                            self._add_button("Execute", self._execute_fracture, row=2, style=discord.ButtonStyle.success)
         elif self.record_key == "cipher":
             self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
             if not self.phone_mode:
@@ -394,7 +398,13 @@ class ArcadeSessionView(discord.ui.View):
             )
         options = self.session.current.options
         first, second = (options[index] for index in self.pinned_indices)
-        message = f"**CAUSAL COMPARISON**\nA. {first}\nB. {second}"
+        if self.phone_mode:
+            if self.session.current.answer in {first, second}:
+                await self.submit_answer(interaction, self.session.current.answer)
+                return
+            message = "Neither pinned record resolves the contradiction. Unpin one and inspect another record."
+        else:
+            message = f"**CAUSAL COMPARISON**\nA. {first}\nB. {second}"
         await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
 
     async def _submit_selected(self, interaction):
