@@ -221,7 +221,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         for left in events for right in sorted(graph[left])
     ]
     edge_count = sum(len(targets) for targets in graph.values())
-    min_words = 80 if rank == 5 else (24 + rank * 10 if rank >= 2 else 0)
+    min_words = 80 if rank == 5 else (24 + rank * 10 if rank >= 2 else 12 + rank * 6)
     prompt = (
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\\n"
         f"{event_count} archive events · {edge_count} verified causal records · "
@@ -236,7 +236,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         "Your first line must state the false claim exactly as: E-XX occurred before E-YY. "
         "Explain which verified records form a continuous path that proves the opposite "
         "direction, and why the disputed claim is therefore impossible."
-        + (f" Write {min_words}–140 words; focus on the causal proof, not a retelling." if rank >= 2 else "")
+        + f" Write a {min_words}–140-word explanation; focus on the causal proof, not a retelling."
         + ("\\nPROOF FORMAT (required):\\n"
            "1) First line: E-XX occurred before E-YY\\n"
            "2) Explanation: 80–140 words. Name every intermediate event on your proof path "
@@ -345,9 +345,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             + "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed "
             + "load exceeds the reactor limit and why every other link is safe. You may inspect "
             + "the crystal controls to validate your diagnosis."
-            + (f" Write a {4 + rank * 12 if rank < 5 else 64}–140-word proof citing the exact "
-               "overloaded load and reactor limit, and explaining why every other link is safe."
-               if rank >= 2 else "")
+            + (f" Write a {12 + rank * 10 if rank < 5 else 64}–140-word proof citing the exact "
+               "overloaded load and reactor limit, and explaining why every other link is safe.")
             + (" IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load; B=load; ..."
                "(include every link in alphabetical order and replace each load with its displayed number); "
                "OVERLOAD: X. The X in the first and last lines must be the same link letter."
