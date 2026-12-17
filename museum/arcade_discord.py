@@ -86,6 +86,12 @@ class CipherKeyModal(discord.ui.Modal):
         candidate = "".join(char for char in str(self.key.value).upper() if char.isalpha())
         view.cipher_candidate_key = candidate
         expected = view.session.current.metadata["key"]
+        if candidate == expected and view.phone_mode:
+            metadata = view.session.current.metadata
+            view.cipher_transformed_text = decrypt_cipher_signal(
+                metadata["ciphertext"], candidate, metadata["caesar_shift"],
+            )
+            view.cipher_transform_ready = True
         await defer_interaction(interaction, update_source=True)
         view._build_controls()
         await view._refresh(
@@ -194,24 +200,37 @@ class ArcadeSessionView(discord.ui.View):
                         self._add_button("Execute", self._execute_fracture, row=2, style=discord.ButtonStyle.success)
         elif self.record_key == "cipher":
             self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
-            self._add_button("Frequency", self._cipher_frequency, row=0)
-            self._add_button("Pattern", self._cipher_pattern, row=0)
-            self._add_button("Transform", self._cipher_transform, row=0)
-            self._add_button("Compare", self._cipher_compare, row=0)
-            self._add_button("Validate", self._cipher_validate, row=1,
+            if not self.phone_mode:
+                self._add_button("Frequency", self._cipher_frequency, row=0)
+                self._add_button("Pattern", self._cipher_pattern, row=0)
+                self._add_button("Transform", self._cipher_transform, row=0)
+                self._add_button("Compare", self._cipher_compare, row=0)
+            self._add_button("Validate", self._cipher_validate, row=1 if not self.phone_mode else 0,
                              disabled=not self.cipher_transform_ready)
-            self._add_button("Submit", self._open_answer_modal, row=1,
+            self._add_button("Submit", self._open_answer_modal, row=1 if not self.phone_mode else 0,
                              disabled=not self.cipher_validated, style=discord.ButtonStyle.success)
         elif self.record_key == "raid":
-            self._add_button("Scout", self._raid_scout, row=0)
-            self._add_button("Target", self._raid_target, row=0)
-            self._add_button("Attack", self._raid_action_callback("attack"), row=1)
-            self._add_button("Defend", self._raid_action_callback("defend"), row=1)
-            self._add_button("Skill", self._raid_action_callback("skill"), row=1)
-            self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
-            self._add_button("Coordinate", self._raid_action_callback("coordinate"), row=2)
-            self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
-                             disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
+            intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
+            if not self.phone_mode:
+                self._add_button("Scout", self._raid_scout, row=0)
+                self._add_button("Target", self._raid_target, row=0)
+                self._add_button("Attack", self._raid_action_callback("attack"), row=1)
+                self._add_button("Defend", self._raid_action_callback("defend"), row=1)
+                self._add_button("Skill", self._raid_action_callback("skill"), row=1)
+                self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
+                self._add_button("Coordinate", self._raid_action_callback("coordinate"), row=2)
+                self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
+                                 disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
+            else:
+                primary_label = "Defend" if intent == "CHARGE" else "Attack"
+                primary_action = "defend" if intent == "CHARGE" else "attack"
+                self._add_button(primary_label, self._raid_action_callback(primary_action), row=0)
+                self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=0,
+                                 disabled=intent != "CHANNEL")
+                self._add_button("Target", self._raid_target, row=0,
+                                 disabled=intent != "GUARD")
+                self._add_button("Confirm Turn", self._raid_confirm_turn, row=1,
+                                 disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
         utility_row = 3 if self.record_key in {"memory", "expedition", "raid"} else 2
         self._add_button("Hint", self._show_hint, row=utility_row)
         self._add_button("Rules", self._show_rules, row=utility_row)
