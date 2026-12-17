@@ -79,12 +79,13 @@ class BuildGuideDirectoryTests(unittest.TestCase):
 
     def test_all_supported_games_have_386_indexed_name_or_form_entries(self):
         self.assertEqual(set(GUIDE_ROSTERS), {"HSR", "GI", "WUWA", "ZZZ", "AE"})
+        self.assertGreaterEqual(len(GUIDE_ROSTERS["GI"]), 131)
+        self.assertIn("Anastasya", GUIDE_ROSTERS["GI"])
+        self.assertIn("Danica", GUIDE_ROSTERS["GI"])
         self.assertEqual(
-            {game: len(names) for game, names in GUIDE_ROSTERS.items()},
-            {"HSR": 94, "GI": 129, "WUWA": 61, "ZZZ": 66, "AE": 36},
+            len(get_all_build_records()),
+            sum(map(len, GUIDE_ROSTERS.values())),
         )
-        self.assertEqual(sum(map(len, GUIDE_ROSTERS.values())), 386)
-        self.assertEqual(len(get_all_build_records()), 386)
 
     def test_every_game_has_multiple_independent_reference_sites(self):
         guides = {item["game"]: item for item in list_game_guides()}
@@ -102,7 +103,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             with self.subTest(game=record["game"], name=record["name"]):
                 self.assertGreaterEqual(len(record["sources"]), 3)
                 self.assertTrue(
-                    all(source["url"].startswith("https://www.google.com/search?q=")
+                    all(source["url"].startswith("https://")
                         for source in record["sources"])
                 )
                 self.assertTrue(
@@ -283,6 +284,42 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         )[0]
         self.assertIn("self.phone_mode = is_phone_mode(latest)", guide)
         self.assertIn("self._rebuild()", guide.split("async def _refresh", 1)[1])
+
+    def test_uploaded_game_folder_files_are_discovered_as_new_roster_entries(self):
+        from museum.build_guides import discover_uploaded_roster_names
+
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "gi"))
+            Image.new("RGB", (32, 32)).save(os.path.join(root, "gi", "NewPlayable.png"))
+            Image.new("RGB", (32, 32)).save(os.path.join(root, "gi", "Another_Unit.webp"))
+            discovered = discover_uploaded_roster_names(root)
+        self.assertEqual(discovered["GI"], ("Another Unit", "New Playable"))
+
+    def test_anastasya_and_danica_resolve_to_direct_version_73_guides(self):
+        anastasya = resolve_build_guide("Anastasya")
+        danica = resolve_build_guide("GI Danica")
+        self.assertEqual(anastasya["game"], "GI")
+        self.assertEqual(danica["game"], "GI")
+        self.assertTrue(anastasya["is_direct_guide"])
+        self.assertTrue(danica["is_direct_guide"])
+        self.assertIn("anastasya-build-guide", anastasya["guide_url"])
+        self.assertIn("danica-build-guide", danica["guide_url"])
+        self.assertGreaterEqual(len(anastasya["sources"]), 3)
+        self.assertGreaterEqual(len(danica["sources"]), 3)
+
+    def test_anastasya_and_danica_have_verified_weapon_families_and_build_profiles(self):
+        from museum.resonance import get_recommendations
+
+        anastasya = get_recommendations("GI Anastasya")
+        danica = get_recommendations("GI Danica")
+        self.assertEqual(anastasya["weapon_class"], "Bow")
+        self.assertEqual(danica["weapon_class"], "Claymore")
+        self.assertEqual(anastasya["main_stats"]["Sands"], "ATK%")
+        self.assertEqual(danica["main_stats"]["Goblet"], "ATK%")
+        self.assertTrue(anastasya["equipment_sets"])
+        self.assertTrue(danica["equipment_sets"])
+        self.assertTrue(anastasya["recommended_team"])
+        self.assertTrue(danica["recommended_team"])
 
     def test_unknown_names_do_not_create_fabricated_guides(self):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))
