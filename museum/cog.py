@@ -1904,8 +1904,13 @@ class MuseumGame(commands.Cog):
 
       # Natural full drops never reset pity; only an actual pity reward does.
       if full_pity_trigger:
-        character_entries = [(name, entry) for name, entry in pool.items()
-                             if str(entry.get("section") or "").strip().lower() == "characters"]
+        all_character_entries = [(name, entry) for name, entry in pool.items()
+                                 if str(entry.get("section") or "").strip().lower() == "characters"]
+        unowned_character_entries = [(name, entry) for name, entry in all_character_entries
+                                     if name not in completed_set]
+        # Prefer a genuinely new complete Character; duplicate conversion is
+        # only the fallback after the player has completed the entire roster.
+        character_entries = unowned_character_entries or all_character_entries
         if character_entries:
           available_tiers = {str(entry.get("rarity") or "Common") for _, entry in character_entries}
           tier_weights = pity_lib.full_character_tier_weights(available_tiers)

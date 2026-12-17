@@ -82,6 +82,11 @@ class FullCharacterPityTests(unittest.TestCase):
     self.assertGreater(weights["Epic"], weights["Legendary"])
     self.assertGreater(weights["Legendary"], weights["Mythic"])
 
+  def test_pity_tier_weights_only_include_available_character_tiers(self):
+    weights = pity.full_character_tier_weights({"Common", "Epic"})
+    self.assertEqual(set(weights), {"Common", "Epic"})
+    self.assertGreater(weights["Common"], weights["Epic"])
+
   def test_progress_line_clamps_invalid_values_and_shows_progress(self):
     self.assertIn("650/1,000", pity.full_character_progress_line(650))
     self.assertIn("Soft pity active", pity.full_character_progress_line(950))
