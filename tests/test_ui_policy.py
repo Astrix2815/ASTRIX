@@ -1,0 +1,79 @@
+import unittest
+from types import SimpleNamespace
+
+from museum.ui_policy import (
+    claim_view_interaction,
+    defer_interaction,
+    disable_view,
+    plan_action_rows,
+    release_view_interaction,
+    resolve_phone_mode,
+)
+
+
+class UiPolicyTests(unittest.TestCase):
+    def test_phone_mode_is_explicit_and_string_false_is_false(self):
+        self.assertTrue(resolve_phone_mode(player={"phone_mode": True}))
+        self.assertTrue(resolve_phone_mode(player={"phone_mode": "on"}))
+        self.assertFalse(resolve_phone_mode(player={"phone_mode": "false"}))
+        self.assertFalse(resolve_phone_mode(player={}))
+        self.assertFalse(resolve_phone_mode())
+
+    def test_action_rows_fit_discord_limits_in_both_modes(self):
+        actions = list(range(31))
+        for phone_mode, row_capacity in ((True, 1), (False, 4)):
+            pages = plan_action_rows(actions, phone_mode=phone_mode)
+            self.assertEqual([item for page in pages for row in page for item in row], actions)
+            for page in pages:
+                self.assertLessEqual(len(page), 5)
+                for row in page:
+                    self.assertLessEqual(len(row), row_capacity)
+
+    def test_invalid_row_count_is_rejected(self):
+        for count in (0, 6):
+            with self.assertRaises(ValueError):
+                plan_action_rows([], phone_mode=False, max_rows=count)
+
+    def test_view_callback_is_single_flight(self):
+        view = SimpleNamespace()
+        self.assertTrue(claim_view_interaction(view))
+        self.assertFalse(claim_view_interaction(view))
+        release_view_interaction(view)
+        self.assertTrue(claim_view_interaction(view))
+
+    def test_disable_view_disables_all_interactive_children(self):
+        view = SimpleNamespace(children=[
+            SimpleNamespace(disabled=False),
+            SimpleNamespace(disabled=True),
+            SimpleNamespace(label="label only"),
+        ])
+        self.assertEqual(disable_view(view), 1)
+        self.assertTrue(view.children[0].disabled)
+        self.assertTrue(view.children[1].disabled)
+
+    def test_defer_acknowledges_once(self):
+        class Response:
+            done = False
+            calls = []
+
+            def is_done(self):
+                return self.done
+
+            async def defer(self, **kwargs):
+                self.calls.append(kwargs)
+                self.done = True
+
+        async def run():
+            response = Response()
+            interaction = SimpleNamespace(response=response)
+            self.assertTrue(await defer_interaction(interaction, ephemeral=True))
+            self.assertFalse(await defer_interaction(interaction, ephemeral=True))
+            self.assertEqual(len(response.calls), 1)
+            self.assertEqual(response.calls[0], {"ephemeral": True, "thinking": False})
+
+        import asyncio
+        asyncio.run(run())
+
+
+if __name__ == "__main__":
+    unittest.main()
