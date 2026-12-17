@@ -107,6 +107,8 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
             "CAUSAL COMPARISON VERIFIED",
             "Neither pinned record resolves the contradiction. Unpin one and inspect another record.",
             "Target the Warden only during GUARD.",
+            "Performance Score", "Hint Penalty",
+            "Hints reduce performance score; AP rewards are unchanged.",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             for phrase in phrases:
