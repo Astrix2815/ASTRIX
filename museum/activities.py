@@ -42,7 +42,7 @@ from museum.player_progression import (
 
 DAILY_CAP = 100
 REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
-DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 1.00}
+DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 1.00, "initiate": 0.50, "adept": 0.75, "expert": 1.00, "master": 1.00, "nightmare": 1.00}
 
 
 def _difficulty_reward(key, difficulty):
