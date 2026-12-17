@@ -1,5 +1,6 @@
 """Small, deterministic helpers for economy timers and streaks."""
 from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 def expedition_elapsed_hours(
@@ -74,3 +75,22 @@ def parse_pull_arguments(count: str | None, currency: str | None = "coins") -> t
   except (TypeError, ValueError):
     amount = 1
   return max(1, min(100, amount)), selected_currency
+
+
+def player_local_date(timezone_name: str | None = None, *, now: datetime | None = None) -> date:
+  """Return the calendar date in a player's IANA timezone.
+
+  Invalid or unset preferences safely fall back to the host's local timezone,
+  preserving legacy behaviour for players who have not selected a timezone.
+  Naive test timestamps are treated as host-local time.
+  """
+  current = now or datetime.now().astimezone()
+  if current.tzinfo is None:
+    current = current.astimezone()
+  name = str(timezone_name or "").strip()
+  if name:
+    try:
+      return current.astimezone(ZoneInfo(name)).date()
+    except (ZoneInfoNotFoundError, ValueError, TypeError):
+      pass
+  return current.astimezone().date()
