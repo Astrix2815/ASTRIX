@@ -2418,7 +2418,7 @@ class AstralActivities(commands.Cog):
         language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         _, player = await self._load_player(interaction.user.id)
-        phone_mode = bool(player.get("phone_mode"))
+        phone_mode = is_phone_mode(player)
         played = set(record.get("played", []))
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         embed = discord.Embed(
