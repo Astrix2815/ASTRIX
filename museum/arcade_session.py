@@ -381,6 +381,35 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
 
 
 _RAID_INTENTS = ("CHARGE", "GUARD", "CHANNEL")
+_RAID_WARDENS = (
+    "The Hollow Regent", "Vesper-9", "The Glass Sovereign", "Null Archivist",
+    "The Ashen Executor", "Chronos Warden", "The Pale Cartographer",
+    "Oblivion Engine", "The Fracture King", "The Silent Matriarch",
+    "The Starless Judge", "Axiom Devourer", "The Rift Colossus",
+    "The Drowned Oracle", "The Last Astronomer", "The Umbral Marshal",
+    "The Shattered Saint", "The Paradox Beast", "The Infinite Maw",
+    "The Eclipse Curator", "The Entropy Knight", "The Celestial Tyrant",
+    "The Memory Eater", "The Quantum Herald", "The Void Sovereign",
+)
+_RAID_ARENAS = (
+    "a collapsing observatory", "the drowned archive", "a fractured moon",
+    "the inverted citadel", "a silent orbital foundry", "the eclipse chamber",
+    "a gravity-warped library", "the prism cathedral", "a derelict starship",
+    "the event-horizon bridge", "a frozen reactor vault", "the nebula forge",
+    "the shattered ringworld", "a mirror dimension", "the chronal prison",
+    "the last beacon station", "a submerged engine hall", "the void garden",
+    "the broken constellation", "the singularity platform",
+)
+_RAID_ANOMALIES = (
+    "gravity reverses after each telegraph", "the arena leaks unstable energy",
+    "visibility is reduced by spectral interference", "the floor shifts between turns",
+    "chronal echoes repeat the previous intent", "the reactor periodically surges",
+    "the Warden's signals arrive out of phase", "dimensional static masks weak signals",
+    "the arena drains unused energy", "the party's formation is under pressure",
+    "the core emits misleading decoy pulses", "the battlefield distorts distance",
+    "residual energy amplifies the next strike", "the Warden is protected by a phase veil",
+    "the environment destabilizes after every missed response",
+)
 
 
 def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
@@ -395,14 +424,18 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     boss_hp = 74 + rank * 2 + rng.randint(0, 2)
     player_hp = 100 - rank * 3
     energy = 2 + (1 if rank >= 3 else 0)
+    warden = rng.choice(_RAID_WARDENS)
+    arena = rng.choice(_RAID_ARENAS)
+    anomaly = rng.choice(_RAID_ANOMALIES)
     encounter = Encounter(
         encounter_id=f"RAID-{index + 1:02d}",
         game="raid",
         prompt=(
-            "ASTRAL RAID / WARDEN PHASE\n"
-            f"Warden integrity: {boss_hp}. Party integrity: {player_hp}.\n"
-            f"Skill energy: {energy}.\n"
-            "Three tactical turns remain. Read each telegraphed intent, interrupt "
+            "ASTRAL RAID / TACTICAL INCIDENT\n"
+            f"Hostile: {warden}. Arena: {arena}.\n"
+            f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
+            f"Environmental anomaly: {anomaly}.\n"
+            "Build a three-turn response plan from the telegraphed intents. Interrupt "
             "CHANNEL before it resolves, defend against CHARGE, and exploit GUARD "
             "recovery windows. Coordinate and spend skill energy deliberately."
         ),
@@ -415,6 +448,9 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
         mechanic="three_turn_boss_phase",
         metadata={
             "intents": intents,
+            "warden": warden,
+            "arena": arena,
+            "anomaly": anomaly,
             "boss_hp": boss_hp,
             "player_hp": player_hp,
             "energy": energy,
