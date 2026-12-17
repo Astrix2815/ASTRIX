@@ -477,12 +477,10 @@ class ResponsiveSecondaryScreenTests(unittest.TestCase):
       def _get_player(self, user_id, data):
         return {"language": "en", "phone_mode": True, "stones": {}}
 
-    view = object.__new__(GeodeSectionView)
-    view.cog = FakeCog()
-    view.uid = "123"
-    view.phone_mode = False
+    from types import SimpleNamespace
+    view = SimpleNamespace(cog=FakeCog(), uid="123", phone_mode=False)
 
-    view._load_player()
+    GeodeSectionView._load_player(view)
 
     self.assertTrue(view.phone_mode)
 
