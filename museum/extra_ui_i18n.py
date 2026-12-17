@@ -512,3 +512,21 @@ _ARCADE_ACHIEVEMENT_LABELS = {
 }
 for const_locale, phrases in _ARCADE_ACHIEVEMENT_LABELS.items():
     EXTRA_UI_PHRASES[const_locale].update(phrases)
+
+
+# Correct daily-cap copy for the expanded ASTRAL ARCADE reward ceiling.
+_ARCADE_DAILY_CAP_400 = {
+    "vi": "Mỗi trò có một lượt nhận thưởng mỗi ngày. Giới hạn mỗi ngày: 400 Điểm Astral. Không nhận Xu, Mảnh, Shard hay Đá Geode. Dig vẫn là tuyến kiếm tài nguyên chính. Sau khi nhận thưởng, mọi thử thách vẫn có thể chơi ở Chế độ Luyện tập mà không nhận thêm thưởng.",
+    "ja": "各ゲームの報酬対象プレイは1日1回です。Astralポイントの1日上限は400です。コイン、フラグメント、シャード、ジオードストーンは付与されません。資源獲得の主な手段はDigです。報酬獲得後も、すべてのチャレンジを報酬なしの練習モードでプレイできます。",
+    "zh-CN": "每款游戏每天只有一次可领取奖励的挑战。Astral 积分每日上限为 400。不会发放 Coins、碎片、Shards 或 Geode Stones。Dig 仍是主要资源获取途径。领取奖励后，所有挑战仍可在无奖励的练习模式中继续游玩。",
+    "hi": "हर गेम में प्रतिदिन केवल एक पुरस्कार-योग्य प्रयास मिलता है। Astral Points की दैनिक सीमा 400 है। Coins, Fragments, Shards या Geode Stones नहीं मिलते। संसाधन पाने का मुख्य तरीका Dig ही है। पुरस्कार लेने के बाद भी हर चुनौती बिना पुरस्कार वाले Practice Mode में खेली जा सकती है।",
+    "ko": "각 게임에서 보상 대상 도전은 하루 한 번입니다. Astral 포인트 일일 한도는 400입니다. Coins, Fragments, Shards 또는 Geode Stones는 지급되지 않습니다. 자원 획득의 주요 경로는 Dig입니다. 보상을 받은 뒤에도 모든 도전은 보상 없는 연습 모드로 계속 플레이할 수 있습니다.",
+}
+_ARCADE_DAILY_CAP_SOURCE = (
+    "One reward-eligible attempt per game each day. Daily cap: 400 Astral Points. "
+    "No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary "
+    "farming route. After rewards are claimed, every challenge remains playable in "
+    "Practice Mode with zero rewards."
+)
+for _locale, _translation in _ARCADE_DAILY_CAP_400.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {})[_ARCADE_DAILY_CAP_SOURCE] = _translation
