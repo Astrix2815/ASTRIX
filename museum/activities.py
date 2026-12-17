@@ -585,6 +585,16 @@ _EXPEDITION_HARD_COPY = {
 }
 
 
+_EXPEDITION_ROUTE_TERMS = {
+    "en": {"route": "Route", "stable": "stable", "unstable": "unstable", "fuel": "fuel", "total": "total"},
+    "vi": {"route": "Tuyến", "stable": "ổn định", "unstable": "bất ổn", "fuel": "nhiên liệu", "total": "tổng"},
+    "ja": {"route": "航路", "stable": "安定", "unstable": "不安定", "fuel": "燃料", "total": "合計"},
+    "zh-CN": {"route": "路线", "stable": "稳定", "unstable": "不稳定", "fuel": "燃料", "total": "总计"},
+    "hi": {"route": "मार्ग", "stable": "स्थिर", "unstable": "अस्थिर", "fuel": "ईंधन", "total": "कुल"},
+    "ko": {"route": "경로", "stable": "안정", "unstable": "불안정", "fuel": "연료", "total": "합계"},
+}
+
+
 _EXPEDITION_ROUTE_COPY = {
     "en": "Choose the only route where BOTH segments are stable, each pressure reading is at or below {pressure_limit}%, and combined fuel use is at or below {fuel_limit}.\n{scan}",
     "vi": "Chọn tuyến đường duy nhất thỏa mãn TẤT CẢ: cả HAI chặng đều ổn định, áp suất mỗi chặng không vượt {pressure_limit}%, và tổng nhiên liệu không vượt {fuel_limit}.\n{scan}",
@@ -610,7 +620,8 @@ def _generate_expedition_challenge_raw(language, difficulty="medium"):
         locale = normalize_language(language)
         pressure_limit = random.randint(30, 36) if difficulty == "hard" else random.randint(18, 24)
         fuel_limit = random.randint(12, 16) if difficulty == "hard" else random.randint(8, 11)
-        route_names = ("Route A", "Route B", "Route C", "Route D")
+        words = _EXPEDITION_ROUTE_TERMS.get(locale, _EXPEDITION_ROUTE_TERMS["en"])
+        route_names = tuple(f"{words['route']} {letter}" for letter in "ABCD")
         route_pairs = [("North", "East"), ("East", "South"), ("South", "West"), ("West", "North")]
         safe_index = random.randrange(4)
         records = []
@@ -632,19 +643,23 @@ def _generate_expedition_challenge_raw(language, difficulty="medium"):
                 f2 = random.randint(2, 5)
             total_fuel = f1 + f2
             records.append(
-                f"{route_names[index]} ({first} → {second}): "
-                f"{states[0]}, {p1}% / {f1} fuel; "
-                f"{states[1]}, {p2}% / {f2} fuel; total {total_fuel}"
+                f"{route_names[index]} ({_tr(language, first)} → {_tr(language, second)}): "
+                f"{words[states[0]]}, {p1}% / {f1} {words['fuel']}; "
+                f"{words[states[1]]}, {p2}% / {f2} {words['fuel']}; "
+                f"{words['total']} {total_fuel}"
             )
         answer = route_names[safe_index]
         scan = "\n".join(records)
         template = _EXPEDITION_ROUTE_COPY.get(locale, _EXPEDITION_ROUTE_COPY["en"])
         prompt = template.format(pressure_limit=pressure_limit, fuel_limit=fuel_limit, scan=scan)
-        explanation = _tr(
-            language,
-            "{route} is the only route satisfying both stability checks, both pressure limits and the combined fuel budget.",
-            route=answer,
-        )
+        explanation = {
+            "en": "{route} is the only route satisfying both stability checks, both pressure limits and the combined fuel budget.",
+            "vi": "{route} là tuyến duy nhất đáp ứng cả hai điều kiện ổn định, giới hạn áp suất và ngân sách nhiên liệu.",
+            "ja": "{route}だけが、2区間の安定性・圧力制限・合計燃料の条件をすべて満たす。",
+            "zh-CN": "{route}是唯一同时满足两段稳定性、压力限制和总燃料预算的路线。",
+            "hi": "{route} ही एकमात्र मार्ग है जो दोनों स्थिरता जाँच, दबाव सीमा और कुल ईंधन बजट पूरा करता है।",
+            "ko": "{route}만이 두 구간의 안정성, 압력 제한, 총 연료 예산을 모두 충족한다.",
+        }.get(locale, "{route} is the only route satisfying both stability checks, both pressure limits and the combined fuel budget.").format(route=answer)
         route_options = list(route_names)
     elif mode == "hazard_scan":
         if difficulty in {"medium", "hard", "impossible"}:
