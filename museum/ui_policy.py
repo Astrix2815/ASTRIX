@@ -63,6 +63,9 @@ def plan_action_rows(actions, *, phone_mode: bool, max_rows: int = 5):
 _BUTTON_EMOJI_LABELS = {
     "◀": "Previous", "◀️": "Previous", "⬅": "Back", "⬅️": "Back",
     "▶": "Next", "▶️": "Next", "➡": "Next", "➡️": "Next",
+    "⏪": "Previous", "⏩": "Next", "❮": "Previous", "❯": "Next",
+    "‹": "Previous", "›": "Next", "←": "Back", "→": "Next",
+    "✕": "Clear", "×": "Clear",
     "🔍": "Search", "🔎": "Search", "✖": "Clear", "✖️": "Clear",
     "❌": "Clear", "↩": "Back", "↩️": "Back", "🔙": "Back",
     "🏠": "Home", "🔄": "Refresh", "❔": "Help", "❓": "Help",
@@ -79,7 +82,13 @@ def accessible_button_label(item) -> str | None:
     emoji vocabulary. Unknown artwork/game icons remain untouched rather than
     receiving a misleading generic label.
     """
-    if getattr(item, "label", None):
+    current_label = str(getattr(item, "label", None) or "").strip()
+    if current_label:
+        # Arrow-only labels are visually compact but not a meaningful action
+        # name for assistive technology or players unfamiliar with the icon.
+        mapped_label = _BUTTON_EMOJI_LABELS.get(current_label)
+        if mapped_label:
+            return mapped_label
         return None
     custom_id = str(getattr(item, "custom_id", "") or "").casefold()
     custom_labels = (
