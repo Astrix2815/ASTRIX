@@ -4636,7 +4636,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="weapon",
       aliases=["armament", "lightcone", "wengine"],
-      description="Open ASTRIX's cross-game Armament Archive and recommendations",
+      description="Open the ASTRIX Weapon Archive for Signature and compatible alternatives",
   )
   async def weapon_cmd(self, ctx: commands.Context, *, character: str = ""):
     # This is ASTRIX's cross-game, native compatibility archive. It is not
