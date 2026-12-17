@@ -92,6 +92,29 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )
         self.assertIn("asyncio.to_thread(guide.build_payload)", picker)
 
+    def test_economy_and_geode_mutations_are_single_flight_guarded(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        guarded = (
+            ("MuseumUpgradeConfirmView", "confirm_upgrade", "MuseumView"),
+            ("MuseumShopView", "_on_buy", "MuseumView"),
+            ("MuseumShopView", "_toggle_item", "MuseumView"),
+            ("MuseumShopView", "_on_use", "MuseumView"),
+            ("GeodeView", "_on_buy", "GeodeSectionView"),
+            ("GeodeView", "_on_crack", "GeodeSectionView"),
+            ("GeodeSectionView", "_buy", "_TeamSlotSectionModal"),
+            ("GeodeSectionView", "_crack", "_TeamSlotSectionModal"),
+        )
+        for class_name, method_name, next_class in guarded:
+            region = source.split(f"class {class_name}", 1)[1].split(
+                f"class {next_class}", 1
+            )[0]
+            method = region.split(f"async def {method_name}", 1)[0]
+            self.assertIn(
+                "@single_flight_view_callback",
+                method[-250:],
+                f"{class_name}.{method_name} must reject overlapping clicks",
+            )
+
     def test_build_synergy_renderer_has_every_referenced_ui_color(self):
         ui = (ROOT / "museum" / "stitch_ui.py").read_text(encoding="utf-8")
         renderer = (ROOT / "museum" / "stitch_renderers.py").read_text(encoding="utf-8")
