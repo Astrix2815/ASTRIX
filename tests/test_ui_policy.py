@@ -11,6 +11,7 @@ from museum.ui_policy import (
     release_view_interaction,
     resolve_phone_mode,
     single_flight_view_callback,
+    single_flight_callback,
 )
 from museum.phone_mode import is_phone_mode, set_phone_mode
 
@@ -214,6 +215,64 @@ class UiPolicyTests(unittest.TestCase):
             interaction = SimpleNamespace(response=response)
             self.assertTrue(await defer_interaction(interaction, thinking=True))
             self.assertEqual(response.calls, [{"ephemeral": False, "thinking": True}])
+
+        asyncio.run(run())
+
+
+    def test_single_flight_guard_serializes_dynamic_component_callbacks(self):
+        import asyncio
+
+        class Response:
+            def __init__(self):
+                self.messages = []
+                self.done = False
+
+            def is_done(self):
+                return self.done
+
+            async def send_message(self, content, **kwargs):
+                self.messages.append((content, kwargs))
+                self.done = True
+
+        class View:
+            language = "vi"
+
+        async def run():
+            view = View()
+            started = asyncio.Event()
+            finish = asyncio.Event()
+            calls = {"count": 0}
+
+            async def callback(interaction):
+                calls["count"] += 1
+                started.set()
+                await finish.wait()
+                return "saved"
+
+            guarded = single_flight_callback(view, callback)
+            first = SimpleNamespace(response=Response())
+            second = SimpleNamespace(response=Response())
+            task = asyncio.create_task(guarded(first))
+            await started.wait()
+
+            self.assertIsNone(await guarded(second))
+            self.assertEqual(calls["count"], 1)
+            self.assertEqual(len(second.response.messages), 1)
+            self.assertEqual(
+                second.response.messages[0][0],
+                "Thao tác này đang được xử lý. Vui lòng chờ.",
+            )
+
+            finish.set()
+            self.assertEqual(await task, "saved")
+            self.assertFalse(getattr(view, "_astrix_interaction_processing", False))
+
+            async def failing_callback(interaction):
+                raise RuntimeError("save failed")
+
+            with self.assertRaisesRegex(RuntimeError, "save failed"):
+                await single_flight_callback(view, failing_callback)(first)
+            self.assertFalse(getattr(view, "_astrix_interaction_processing", False))
 
         asyncio.run(run())
 
