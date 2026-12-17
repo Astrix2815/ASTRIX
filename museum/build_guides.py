@@ -272,7 +272,7 @@ DIRECT_CHARACTER_GUIDES = {
         "url": "https://mobalytics.gg/genshin-impact/characters/anastasya-build-guide",
         "alternatives": (
             ("Icy Veins", "https://www.icy-veins.com/genshin-impact/anastasya-guide-best-builds"),
-            ("Genshin Guides", "https://genshinguides.com/en/characters/anastasya/"),
+            ("GameWith", "https://gamewith.net/genshin-impact/article/show/25145"),
         ),
     },
     ("GI", "danica"): {
@@ -280,7 +280,7 @@ DIRECT_CHARACTER_GUIDES = {
         "url": "https://mobalytics.gg/genshin-impact/characters/danica-build-guide",
         "alternatives": (
             ("Icy Veins", "https://www.icy-veins.com/genshin-impact/danica-guide-best-builds"),
-            ("Genshin Guides", "https://genshinguides.com/en/characters/danica/"),
+            ("GameWith", "https://gamewith.net/genshin-impact/article/show/76473"),
         ),
     },
 }
