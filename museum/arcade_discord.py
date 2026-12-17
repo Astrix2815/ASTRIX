@@ -222,6 +222,12 @@ class ArcadeSessionView(discord.ui.View):
                 self._add_button("Defend", self._raid_action_callback("defend"), row=1)
                 self._add_button("Skill", self._raid_action_callback("skill"), row=1)
                 self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
+                self._add_button(
+                    "Coordinate",
+                    self._raid_coordinate,
+                    row=2,
+                    disabled=self.raid_coordinate_bonus,
+                )
                 self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
                                  disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
             else:
@@ -523,6 +529,19 @@ class ArcadeSessionView(discord.ui.View):
             "CHARGE → Defend · CHANNEL → Interrupt or Skill · GUARD → Attack",
             ephemeral=True,
         )
+
+    async def _raid_coordinate(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.raid_coordinate_bonus:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Coordination is already prepared for this turn."),
+                ephemeral=True,
+            )
+        self.raid_coordinate_bonus = True
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "COORDINATION READY · NEXT STRIKE +8")
 
     async def _raid_target(self, interaction):
         if not await self._authorized(interaction):
