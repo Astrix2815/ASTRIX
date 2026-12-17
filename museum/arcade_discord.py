@@ -225,20 +225,31 @@ class ArcadeSessionView(discord.ui.View):
                 self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
                                  disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
             else:
-                primary_label = "Defend" if intent == "CHARGE" else "Attack"
-                primary_action = "defend" if intent == "CHARGE" else "attack"
+                # Phone mode exposes only the correct context action for the
+                # telegraphed intent; no redundant/invalid attack controls.
+                primary = {
+                    "CHARGE": ("Defend", "defend"),
+                    "GUARD": ("Attack", "attack"),
+                    "CHANNEL": ("Interrupt", "interrupt"),
+                }[intent]
                 self._add_button(
-                    primary_label,
-                    self._raid_action_callback(primary_action),
+                    primary[0],
+                    self._raid_action_callback(primary[1]),
                     row=0,
-                    disabled=intent == "CHANNEL",
                 )
-                self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=0,
-                                 disabled=intent != "CHANNEL")
-                self._add_button("Target", self._raid_target, row=0,
-                                 disabled=intent != "GUARD")
-                self._add_button("Confirm Turn", self._raid_confirm_turn, row=1,
-                                 disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
+                self._add_button(
+                    "Target",
+                    self._raid_target,
+                    row=0,
+                    disabled=intent != "GUARD",
+                )
+                self._add_button(
+                    "Confirm Turn",
+                    self._raid_confirm_turn,
+                    row=1,
+                    disabled=self.raid_action is None,
+                    style=discord.ButtonStyle.primary,
+                )
         utility_row = 3 if self.record_key in {"memory", "expedition", "raid"} else 2
         self._add_button("Hint", self._show_hint, row=utility_row)
         self._add_button("Rules", self._show_rules, row=utility_row)
