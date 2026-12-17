@@ -74,6 +74,34 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
         self.assertIsNotNone(path, f"No artwork resolved for alias: {alias}")
         self.assertTrue(os.path.isfile(path), path)
 
+  def test_stale_game_metadata_recovers_unique_character_art_from_real_game_root(self):
+    # Some older roster records default to HSR when GAME_BY_SLUG lacks an
+    # entry, while the actual character portrait is stored under another game.
+    gi_dir = os.path.join(self.temp_dir.name, "gi", "character")
+    os.makedirs(gi_dir, exist_ok=True)
+    gi_path = os.path.join(gi_dir, "Furina.png")
+    with open(gi_path, "wb") as image:
+      image.write(b"test-image")
+    catalog._IMG_INDEX_CACHE = None
+
+    resolved = catalog.find_local_character_art("Furina", {"game": "HSR"})
+    self.assertEqual(resolved, gi_path)
+
+  def test_cross_game_art_fallback_refuses_ambiguous_duplicate_names(self):
+    gi_dir = os.path.join(self.temp_dir.name, "gi", "character")
+    zzz_dir = os.path.join(self.temp_dir.name, "zzz", "character")
+    os.makedirs(gi_dir, exist_ok=True)
+    os.makedirs(zzz_dir, exist_ok=True)
+    gi_path = os.path.join(gi_dir, "Astra.png")
+    zzz_path = os.path.join(zzz_dir, "Astra.png")
+    for path in (gi_path, zzz_path):
+      with open(path, "wb") as image:
+        image.write(b"test-image")
+    catalog._IMG_INDEX_CACHE = None
+
+    resolved = catalog.find_local_character_art("Astra", {"game": "HSR"})
+    self.assertIsNone(resolved)
+
   def test_level_variants_prefer_dedicated_art_and_fall_back_to_base(self):
     cases = {
         "Silver Wolf LV.999": "sw999.png",
