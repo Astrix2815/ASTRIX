@@ -99,9 +99,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         certificate = "PATH: " + " > ".join(encounter.metadata["proof_path"])
         tampered = certificate.replace(encounter.metadata["proof_path"][0], "E-99")
         self.assertFalse(session.submit(
-            f"{encounter.answer}\n{tampered} {filler}", require_explanation=True
+            f"{encounter.answer}\n{tampered}\n{filler}", require_explanation=True
         )["correct"])
-        complete = f"{encounter.answer} because every adjacent constraint establishes the causal order.\n{certificate} {filler}"
+        complete = f"{encounter.answer} because every adjacent constraint establishes the causal order.\n{certificate}\n{filler}"
         self.assertTrue(session.submit(complete, require_explanation=True)["correct"])
 
     def test_impossible_fracture_requires_both_numeric_evidence_values(self):
@@ -128,7 +128,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             require_explanation=True,
         )["correct"])
         self.assertTrue(session.submit(
-            f"LINK {letter} IS OVERLOADED because load {load} exceeds capacity {limit}.\n{certificate} {filler}",
+            f"LINK {letter} IS OVERLOADED because load {load} exceeds capacity {limit}.\n{certificate}\n{filler}",
             require_explanation=True,
         )["correct"])
 
@@ -156,7 +156,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             require_explanation=True,
         )["correct"])
         self.assertTrue(session.submit(
-            f"{encounter.answer} because each reversible layer is independently accounted for.\n{certificate} {filler}",
+            f"{encounter.answer} because each reversible layer is independently accounted for.\n{certificate}\n{filler}",
             require_explanation=True,
         )["correct"])
 
