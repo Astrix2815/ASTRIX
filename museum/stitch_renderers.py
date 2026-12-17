@@ -223,7 +223,7 @@ def _title_strip(draw, width: int, y: int, title: str, size: int = 34,
                  max_width: int | None = None):
     """Centered title with gold rules and diamonds on each side."""
     title = _banner_text(title)
-    available = max_width or width - 300
+    available = max_width or width - (64 if width <= 600 else 300)
     chosen_size = size
     font = _display_font(title, chosen_size, True)
     while chosen_size > 17 and draw.textlength(title, font=font) > available:
@@ -253,7 +253,7 @@ def _title_strip(draw, width: int, y: int, title: str, size: int = 34,
                         rows.append(row); row = word
                     else: row = candidate
                 if row: rows.append(row)
-        shown = rows[:2]
+        shown = rows
     tw = draw.textlength(shown, font=font) if isinstance(shown, str) else 0
     left, right = int((width - tw) / 2), int((width + tw) / 2)
     mid = y + size // 2 + 4
