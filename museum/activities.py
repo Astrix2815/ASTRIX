@@ -3132,11 +3132,17 @@ class AstralActivities(commands.Cog):
             starts = stats["starts"]
             completed = stats["completed"]
             completion_rate = completed / starts * 100 if starts else 0.0
+            abandon_rate = stats["abandoned"] / starts * 100 if starts else 0.0
+            replay_rate = stats["replays"] / completed * 100 if completed else 0.0
+            error_rate = stats["errors"] / starts * 100 if starts else 0.0
             average_seconds = stats["duration_ms_total"] / completed / 1000 if completed else 0.0
             phone_share = stats["phone_starts"] / max(1, stats["phone_starts"] + stats["pc_starts"]) * 100
             scored = stats["scored_completed"]
             average_score = stats["score_total"] / scored if scored else 0.0
             average_reward = stats["reward_total"] / scored if scored else 0.0
+            samples = sorted(stats["score_samples"])
+            score_p50 = samples[len(samples) // 2] if samples else 0
+            score_range = f"Score p50 {score_p50} · range {samples[0]}–{samples[-1]}" if samples else "Score distribution: no scored samples"
             tiers = stats["difficulty_counts"]
             tier_line = " / ".join(
                 f"{tier.title()} {tiers[tier]}" for tier in ("easy", "medium", "hard", "impossible")
@@ -3144,10 +3150,11 @@ class AstralActivities(commands.Cog):
             lines.append(
                 f"**{label}** — {completed}/{starts} completed ({completion_rate:.1f}%) · "
                 f"{scored} scored / {stats['practice_completed']} practice · "
-                f"{stats['abandoned']} abandoned / {stats['timeouts']} timeouts · {stats['replays']} replays\n"
+                f"{stats['abandoned']} abandoned ({abandon_rate:.1f}%) / {stats['timeouts']} timeouts · "
+                f"{stats['replays']} replays ({replay_rate:.1f}%)\n"
                 f"Avg {average_seconds:.1f}s · Avg score {average_score:.1f} · "
-                f"Avg AP {average_reward:.1f} · Phone {phone_share:.1f}%\n"
-                f"Difficulty runs: {tier_line}"
+                f"Avg AP {average_reward:.1f} · Errors {stats['errors']} ({error_rate:.1f}%) · Phone {phone_share:.1f}%\n"
+                f"{score_range}\nDifficulty runs: {tier_line}"
             )
         total_rate = totals["completed"] / totals["starts"] * 100 if totals["starts"] else 0.0
         total_avg = totals["duration_ms_total"] / totals["completed"] / 1000 if totals["completed"] else 0.0
