@@ -131,6 +131,31 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(interaction.response.message)
         self.assertFalse(view.finished)
 
+    async def test_failed_impossible_modal_launch_releases_modal_lock(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+        class FakeResponse:
+            async def send_modal(self, modal):
+                raise RuntimeError("Discord rejected the modal response")
+
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            response=FakeResponse(),
+        )
+        view = activities.ActivityGameView(
+            FakeCog(), 42, "en", "cipher", "SIGIL",
+            ["SIGIL"], 30, "The signal is decoded.",
+            difficulty="impossible",
+        )
+
+        with self.assertRaisesRegex(RuntimeError, "rejected the modal"):
+            await view._enter_answer(interaction)
+
+        self.assertFalse(view.modal_open)
+        self.assertFalse(view.finished)
+
     async def test_practice_completion_never_calls_score_or_save_path(self):
         class FakeCog:
             async def _interaction_allowed(self, interaction):

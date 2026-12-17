@@ -1437,7 +1437,14 @@ class ActivityGameView(discord.ui.View):
                 ui_text(self.language, "The answer form is already open."), ephemeral=True
             )
         self.modal_open = True
-        await interaction.response.send_modal(ActivityAnswerModal(self))
+        try:
+            await interaction.response.send_modal(ActivityAnswerModal(self))
+        except Exception:
+            # Discord can reject a modal if the interaction expired or the
+            # response was already acknowledged. Do not leave the challenge
+            # permanently locked behind a phantom open modal.
+            self.modal_open = False
+            raise
 
     async def _resolve_answer(self, interaction, choice, modal_submit=False):
         if not await self.cog._interaction_allowed(interaction):
