@@ -10649,7 +10649,7 @@ def localize_view(view, language: str | None):
         # Discord has no custom aria-label for message buttons. Add a concise
         # visible name to familiar icon-only actions before capturing the
         # original text, so localization works on the first render.
-        if hasattr(item, "emoji") and getattr(item, "label", None) is None:
+        if hasattr(item, "emoji"):
             label = accessible_button_label(item)
             if label:
                 try:
