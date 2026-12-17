@@ -197,7 +197,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
                "Your PATH line must list every event exactly once in causal order, from the earliest "
                "to the latest, using the exact event IDs shown above. Explain why the reversed "
                "contradictory relation cannot be true."
-
+               if rank == 5 else "")
         ),
         answer=answer,
         options=options,
@@ -268,7 +268,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                "add the exact certificates: AUDIT: A=load; B=load; ... (include every link in "
                "alphabetical order and replace each load with its displayed number); OVERLOAD: X. "
                "The X in the first and last lines must be the same link letter."
-
+               if rank >= 2 else "")
         ),
         answer=answer,
         options=options,
