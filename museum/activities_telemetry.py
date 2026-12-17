@@ -66,17 +66,26 @@ def record_activity_event(
     if not isinstance(sessions, dict):
         sessions = {}
         player["astral_activity_sessions"] = sessions
-    timestamp = float(time.time() if now is None else now)
+    try:
+        timestamp = float(time.time() if now is None else now)
+    except (TypeError, ValueError, OverflowError):
+        timestamp = time.time()
     session = sessions.get(game) if isinstance(sessions.get(game), dict) else {}
     mode = bool(session.get("phone_mode", phone_mode))
     tier = str(session.get("difficulty") or difficulty or "medium").lower()
     if tier not in {"easy", "medium", "hard", "impossible"}:
         tier = "medium"
-    duration_ms = max(0, int((timestamp - float(session.get("started_at", timestamp))) * 1000))
+    try:
+        started_at = float(session.get("started_at", timestamp))
+    except (TypeError, ValueError, OverflowError):
+        started_at = timestamp
+    duration_ms = max(0, int((timestamp - started_at) * 1000))
 
     if event == "started":
         mode = bool(phone_mode)
-        tier = str(difficulty or "medium")
+        tier = str(difficulty or "medium").lower()
+        if tier not in {"easy", "medium", "hard", "impossible"}:
+            tier = "medium"
         sessions[game] = {
             "started_at": timestamp,
             "difficulty": tier,
