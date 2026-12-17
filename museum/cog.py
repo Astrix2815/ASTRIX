@@ -3454,7 +3454,10 @@ class MuseumGame(commands.Cog):
       message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
       overview.message = message
       return message
-    view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
+    view = MuseumHubView(
+        self, ctx.author.id, ctx.author.display_name,
+        language=player.get("language", "en"),
+    )
     message = await self._send_localized(ctx, embed=view.build_home_embed(player), view=view)
     view.message = message
 
