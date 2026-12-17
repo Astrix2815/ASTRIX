@@ -87,6 +87,16 @@ class InteractionStorageOffloadTests(unittest.TestCase):
                 method = _find_method(cls, method_name)
                 self.assertIn("asyncio.to_thread", ast.unparse(method))
 
+    def test_shop_callbacks_refresh_player_off_loop(self):
+        tree = ast.parse(_source("museum/views.py"))
+        shop = _find_class(tree, "MuseumShopView")
+        for method_name in ("_on_select", "_on_buy", "_on_use"):
+            method = _find_method(shop, method_name)
+            rendered = ast.unparse(method)
+            self.assertIn("asyncio.to_thread(self._refresh_player)", rendered)
+        toggle = _find_method(shop, "_toggle_item")
+        self.assertIn("self.build_embed(refresh=False)", ast.unparse(toggle))
+
     def test_quest_claim_offloads_player_file_read(self):
         tree = ast.parse(_source("museum/cog.py"))
         board = _find_class(tree, "DailyQuestView")
