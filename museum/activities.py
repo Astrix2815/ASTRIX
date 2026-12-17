@@ -773,7 +773,7 @@ def _generate_raid_challenge_raw(language, difficulty="medium"):
         random.shuffle(cycle)
         phase = random.randint(1, {"easy": 4, "medium": 10, "hard": 16, "impossible": 28}.get(difficulty, 10))
         answer = cycle[(phase - 1) % len(cycle)]
-        displayed_cycle = (cycle * ((phase + len(cycle) - 1) // len(cycle)))[:phase]
+        displayed_cycle = _repeat_cycle_to_phase(cycle, phase)
         values = {"cycle": " → ".join(displayed_cycle), "phase": phase, "sector": answer}
     elif mode == "power":
         target = random.randint(*{"easy": (8, 20), "medium": (35, 90), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (35, 90)))
@@ -2001,6 +2001,15 @@ class RaidBattleView(discord.ui.View):
 # intentionally lightweight; every generated payload must pass this contract
 # before it can reach a Discord view or scoring callback.
 _ACTIVITY_DIFFICULTIES = frozenset({"easy", "medium", "hard", "impossible"})
+
+
+def _repeat_cycle_to_phase(cycle, phase):
+    cycle = list(cycle)
+    phase = max(0, int(phase))
+    if not cycle or phase == 0:
+        return []
+    repeats = (phase + len(cycle) - 1) // len(cycle)
+    return (cycle * repeats)[:phase]
 
 
 def _activity_fingerprint(game, difficulty, prompt, answer, options):
