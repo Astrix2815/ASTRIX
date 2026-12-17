@@ -589,6 +589,18 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertLessEqual(max(row_counts.values()), 5)
         self.assertLessEqual(len(view.children), 40)
 
+    def test_impossible_raid_does_not_reveal_correct_actions_or_scout_hints(self):
+        for phone_mode in (False, True):
+            session = build_session("raid", "impossible", f"raid-impossible-controls-{phone_mode}")
+            view = ArcadeSessionView(
+                self.FakeCog(), 123, "en", "raid", session, reward=100,
+                reward_eligible=True, phone_mode=phone_mode,
+            )
+            labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+            self.assertTrue({"Attack", "Defend", "Skill", "Interrupt"} <= labels)
+            self.assertNotIn("Scout", labels)
+            self.assertNotIn("Hint", labels)
+
     def test_pc_raid_target_is_only_available_during_guard(self):
         session = build_session("raid", "expert", "raid-pc-target-context")
         view = ArcadeSessionView(
