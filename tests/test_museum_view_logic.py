@@ -467,6 +467,25 @@ class ResponsiveSecondaryScreenTests(unittest.TestCase):
     self.assertEqual(len(automation), 3)
     self.assertEqual(set(automation), {3})
 
+  def test_open_geode_refreshes_saved_phone_mode_before_render(self):
+    from museum.views import GeodeSectionView
+
+    class FakeCog:
+      def _load_saves(self):
+        return {}
+
+      def _get_player(self, user_id, data):
+        return {"language": "en", "phone_mode": True, "stones": {}}
+
+    view = object.__new__(GeodeSectionView)
+    view.cog = FakeCog()
+    view.uid = "123"
+    view.phone_mode = False
+
+    view._load_player()
+
+    self.assertTrue(view.phone_mode)
+
   def test_achievements_phone_layout_uses_compact_page_size(self):
     desktop = AchievementsView(123, [], None)
     phone = AchievementsView(123, [], None, phone_mode=True)
