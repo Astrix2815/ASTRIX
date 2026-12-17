@@ -272,5 +272,107 @@ class ActivityImpossibleModeTests(unittest.TestCase):
             self.assertIn("Impossible", content)
 
 
+    def test_memory_match_shift_pattern_and_path_have_monotonic_load(self):
+        modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
+        original_choice = activities.random.choice
+        original_randint = activities.random.randint
+        expected = {
+            "match": {"easy": 5, "medium": 8, "hard": 9, "impossible": 11},
+            "shift": {"easy": 3, "medium": 6, "hard": 7, "impossible": 9},
+            "pattern": {"easy": 2, "medium": 5, "hard": 6, "impossible": 8},
+            "path": {"easy": 4, "medium": 11, "hard": 17, "impossible": 28},
+        }
+        for mode, tier_counts in expected.items():
+            for difficulty, count in tier_counts.items():
+                def choose(options):
+                    if tuple(options) == modes:
+                        return mode
+                    return original_choice(options)
+
+                with patch.object(activities.random, "choice", side_effect=choose):
+                    with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
+                        reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
+                if mode == "match":
+                    observed = len(reveal.split("Memorize these shuffled relic pairs: ", 1)[1].split())
+                elif mode == "shift":
+                    observed = len(reveal.split("Memorize the first arrangement: ", 1)[1].split("\\nThen", 1)[0].split())
+                elif mode == "pattern":
+                    sequence = reveal.split("Memorize the repeating pattern: ", 1)[1].split()
+                    observed = (len(sequence) + 1) // 3
+                else:
+                    observed = len(reveal.split("Memorize the scout's nebula route: ", 1)[1].split())
+                self.assertEqual(observed, count, (mode, difficulty))
+                self.assertIn(answer, options)
+
+    def test_cipher_complexity_increases_for_all_four_puzzle_types(self):
+        modes = ("equation", "sequence", "binary", "caesar")
+        original_choice = activities.random.choice
+        original_randint = activities.random.randint
+        expected = {
+            "equation": {"easy": 12, "medium": 34, "hard": 48, "impossible": 90},
+            "sequence": {"easy": 4, "medium": 7, "hard": 9, "impossible": 12},
+            "binary": {"easy": 6, "medium": 10, "hard": 13, "impossible": 18},
+            "caesar": {"easy": 5, "medium": 15, "hard": 22, "impossible": 25},
+        }
+        for mode, tier_values in expected.items():
+            for difficulty, expected_value in tier_values.items():
+                def choose(options):
+                    if tuple(options) == modes:
+                        return mode
+                    return original_choice(options)
+
+                with patch.object(activities.random, "choice", side_effect=choose):
+                    with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
+                        prompt, answer, options, explanation = activities._make_cipher_challenge("en", difficulty)
+                if mode == "equation":
+                    match = re.search(r"Sun = (\\d+), Diamond = (\\d+)", prompt)
+                    observed = max(int(match.group(1)), int(match.group(2)))
+                elif mode == "sequence":
+                    raw = prompt.split("sequence: ", 1)[1].split(", ?", 1)[0]
+                    observed = len(raw.split(" → "))
+                elif mode == "binary":
+                    raw = prompt.split("rune ", 1)[1].split(" ", 1)[0]
+                    observed = len(raw)
+                else:
+                    observed = int(re.search(r"shifted forward by (\\d+) letters", prompt).group(1))
+                self.assertEqual(observed, expected_value, (mode, difficulty))
+                self.assertIn(answer, options)
+
+    def test_raid_shield_phase_and_intercept_symbol_pool_scale(self):
+        modes = activities._RAID_COPY["en"]["modes"]
+        original_choice = activities.random.choice
+        original_randint = activities.random.randint
+        expected_phase = {"easy": 4, "medium": 10, "hard": 16, "impossible": 28}
+        expected_markers = {"easy": 3, "medium": 4, "hard": 6, "impossible": 8}
+        marker_glyphs = set("✦◆☾◇⌘⬟✧✪")
+        for difficulty in expected_phase:
+            def choose_shield(options):
+                if tuple(options) == modes:
+                    return next(item for item in modes if item[0] == "shield")
+                return original_choice(options)
+
+            with patch.object(activities.random, "choice", side_effect=choose_shield):
+                with patch.object(activities.random, "randint", side_effect=lambda low, high: high):
+                    prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
+            phase = int(re.search(r"phase (\\d+)", prompt).group(1))
+            self.assertEqual(phase, expected_phase[difficulty])
+            self.assertIn(answer, options)
+
+            marker_pool_sizes = []
+
+            def choose_intercept(options):
+                values = tuple(options)
+                if values == modes:
+                    return next(item for item in modes if item[0] == "intercept")
+                if len(options) in marker_pool_sizes + [expected_markers[difficulty]] and set(options).issubset(marker_glyphs):
+                    marker_pool_sizes.append(len(options))
+                return original_choice(options)
+
+            with patch.object(activities.random, "choice", side_effect=choose_intercept):
+                prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
+            self.assertIn(expected_markers[difficulty], marker_pool_sizes)
+            self.assertIn(answer, options)
+
+
 if __name__ == "__main__":
     unittest.main()
