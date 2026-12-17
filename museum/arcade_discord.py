@@ -215,13 +215,13 @@ class ArcadeSessionView(discord.ui.View):
         elif self.record_key == "raid":
             intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
             if not self.phone_mode:
-                self._add_button("Scout", self._raid_scout, row=0)
+                if self.raid_turn == 0:
+                    self._add_button("Scout", self._raid_scout, row=0)
                 self._add_button("Target", self._raid_target, row=0)
                 self._add_button("Attack", self._raid_action_callback("attack"), row=1)
                 self._add_button("Defend", self._raid_action_callback("defend"), row=1)
                 self._add_button("Skill", self._raid_action_callback("skill"), row=1)
                 self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
-                self._add_button("Coordinate", self._raid_action_callback("coordinate"), row=2)
                 self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
                                  disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
             else:
