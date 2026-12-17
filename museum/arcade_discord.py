@@ -25,7 +25,7 @@ class ArcadeAnswerModal(discord.ui.Modal):
         super().__init__(
             title=ui_text(view.language, "Submit Answer")[:45],
             custom_id=f"arcade-answer:{view.run_id}:{view.session.current_index}",
-            timeout=300,
+            timeout=900,
         )
         self.session_view = view
         self.run_id = view.run_id
@@ -57,7 +57,7 @@ class CipherKeyModal(discord.ui.Modal):
         super().__init__(
             title=ui_text(view.language, "Cipher Key Lab")[:45],
             custom_id=f"arcade-key:{view.run_id}:{view.session.current_index}",
-            timeout=300,
+            timeout=900,
         )
         self.session_view = view
         self.run_id = view.run_id
