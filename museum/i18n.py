@@ -37807,6 +37807,10 @@ _UPGRADE_UI_LABELS = {
     "MAX LEVEL": "CẤP TỐI ĐA",
     "Curate": "Trưng bày",
     "More Actions": "Thao tác khác",
+    "Auto-Curate: ON": "Tự trưng bày: BẬT",
+    "Auto-Curate: OFF": "Tự trưng bày: TẮT",
+    "Auto-Upgrade Engine: ON": "Tự động nâng cấp: BẬT",
+    "Auto-Upgrade Engine: OFF": "Tự động nâng cấp: TẮT",
   },
   "ja": {
     "Confirm Excavation Upgrade": "発掘アップグレードを確認",
@@ -37825,6 +37829,10 @@ _UPGRADE_UI_LABELS = {
     "MAX LEVEL": "最大レベル",
     "Curate": "展示",
     "More Actions": "その他の操作",
+    "Auto-Curate: ON": "自動展示：ON",
+    "Auto-Curate: OFF": "自動展示：OFF",
+    "Auto-Upgrade Engine: ON": "自動アップグレード：ON",
+    "Auto-Upgrade Engine: OFF": "自動アップグレード：OFF",
   },
   "zh-CN": {
     "Confirm Excavation Upgrade": "确认升级挖掘",
@@ -37843,6 +37851,10 @@ _UPGRADE_UI_LABELS = {
     "MAX LEVEL": "已达最高等级",
     "Curate": "布展",
     "More Actions": "更多操作",
+    "Auto-Curate: ON": "自动布展：开启",
+    "Auto-Curate: OFF": "自动布展：关闭",
+    "Auto-Upgrade Engine: ON": "自动升级引擎：开启",
+    "Auto-Upgrade Engine: OFF": "自动升级引擎：关闭",
   },
   "hi": {
     "Confirm Excavation Upgrade": "खुदाई अपग्रेड की पुष्टि करें",
@@ -37861,6 +37873,10 @@ _UPGRADE_UI_LABELS = {
     "MAX LEVEL": "अधिकतम स्तर",
     "Curate": "प्रदर्शित करें",
     "More Actions": "अन्य कार्रवाइयाँ",
+    "Auto-Curate: ON": "स्वतः प्रदर्शन: चालू",
+    "Auto-Curate: OFF": "स्वतः प्रदर्शन: बंद",
+    "Auto-Upgrade Engine: ON": "स्वचालित अपग्रेड: चालू",
+    "Auto-Upgrade Engine: OFF": "स्वचालित अपग्रेड: बंद",
   },
   "ko": {
     "Confirm Excavation Upgrade": "발굴 업그레이드 확인",
@@ -37879,6 +37895,10 @@ _UPGRADE_UI_LABELS = {
     "MAX LEVEL": "최대 레벨",
     "Curate": "전시",
     "More Actions": "기타 작업",
+    "Auto-Curate: ON": "자동 전시: 켜짐",
+    "Auto-Curate: OFF": "자동 전시: 꺼짐",
+    "Auto-Upgrade Engine: ON": "자동 업그레이드: 켜짐",
+    "Auto-Upgrade Engine: OFF": "자동 업그레이드: 꺼짐",
   },
 }
 for _locale, _copy in _UPGRADE_UI_LABELS.items():
