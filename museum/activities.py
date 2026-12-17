@@ -818,7 +818,8 @@ def _make_memory_challenge(language, difficulty="medium"):
 
     elif mode == "nback":  # Chrono Echo
         length = nback_lengths
-        sequence = [random.choice(symbols[:5]) for _ in range(length)]
+        symbol_count = 6 if difficulty == "medium" else 5
+        sequence = [random.choice(symbols[:symbol_count]) for _ in range(length)]
         answer = sequence[-3]
         reveal = _tr(language, "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
                      count=length, sequence="  ".join(sequence))
