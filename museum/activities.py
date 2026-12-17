@@ -329,7 +329,7 @@ def _make_cipher_challenge(language, difficulty=None):
     tier = tiers.get(str(difficulty or "").lower(), random.choice(("I", "II", "III")))
 
     if mode == "equation":
-        upper = {"I": 12, "II": 18, "III": 48, "IV": 90}[tier]
+        upper = {"I": 12, "II": 34, "III": 48, "IV": 90}[tier]
         sun, diamond = random.randint(3, upper), random.randint(2, max(9, upper - 2))
         answer = sun * 2 + diamond
         prompt = _tr(
@@ -342,9 +342,9 @@ def _make_cipher_challenge(language, difficulty=None):
         distractors.extend(answer + offset for offset in range(1, 8))
         options = [answer] + [value for value in distractors if value != answer]
     elif mode == "sequence":
-        start = random.randint(2, 12 if tier == "I" else 20 if tier == "II" else 60 if tier == "III" else 120)
-        step = random.randint(2, 6 if tier == "I" else 9 if tier == "II" else 18 if tier == "III" else 35)
-        length = random.randint(3, 4 if tier == "I" else 5 if tier == "II" else 9 if tier == "III" else 12)
+        start = random.randint(2, 12 if tier == "I" else 36 if tier == "II" else 60 if tier == "III" else 120)
+        step = random.randint(2, 6 if tier == "I" else 14 if tier == "II" else 18 if tier == "III" else 35)
+        length = random.randint(3, 4 if tier == "I" else 7 if tier == "II" else 9 if tier == "III" else 12)
         if tier in {"III", "IV"} and random.choice((True, False)):
             acceleration = random.randint(2, 5 if tier == "III" else 11)
             differences = [step + acceleration * index for index in range(length)]
@@ -368,7 +368,7 @@ def _make_cipher_challenge(language, difficulty=None):
         explanation = _tr(language, "The next value is {answer}. {rule}", answer=answer, rule=rule)
         options = [answer, answer + step, max(1, answer - step), answer + step * 2, answer + 1]
     elif mode == "binary":
-        bits = random.randint(5, 6 if tier == "I" else 8 if tier == "II" else 13 if tier == "III" else 18)
+        bits = random.randint(5, 6 if tier == "I" else 10 if tier == "II" else 13 if tier == "III" else 18)
         answer = random.randint(2 ** (bits - 1), (2 ** bits) - 1)
         binary = format(answer, f"0{bits}b")
         prompt = _tr(language, "Convert the binary rune {binary} into a decimal number.", binary=binary)
@@ -377,7 +377,7 @@ def _make_cipher_challenge(language, difficulty=None):
     else:
         words = ("NOVA", "LUNA", "ORBIT", "STAR", "ECHO", "COMET", "ASTRA")
         word = random.choice(words)
-        shift = random.randint(1, 5 if tier == "I" else 9 if tier == "II" else 22 if tier == "III" else 25)
+        shift = random.randint(1, 5 if tier == "I" else 15 if tier == "II" else 22 if tier == "III" else 25)
         alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
         encoded = "".join(alphabet[(alphabet.index(char) + shift) % 26] for char in word)
         answer = word
@@ -458,8 +458,10 @@ def _make_expedition_challenge(language, difficulty="medium"):
     answer = random.choice(sectors)
 
     if mode == "hazard_scan":
-        if difficulty in {"hard", "impossible"}:
-            threshold = random.randint(25, 35) if difficulty == "hard" else random.randint(12, 22)
+        if difficulty in {"medium", "hard", "impossible"}:
+            threshold = (random.randint(45, 55) if difficulty == "medium" else
+                         random.randint(25, 35) if difficulty == "hard" else
+                         random.randint(12, 22))
             hazards = {sector: random.choice(("unstable", "toxic", "blocked", "stable")) for sector in sectors}
             hazards[answer] = "stable"
             pressure = {
@@ -501,8 +503,13 @@ def _make_expedition_challenge(language, difficulty="medium"):
             )
 
     elif mode == "resonance":
-        target = random.randint(*{"easy": (2, 8), "medium": (4, 16), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (4, 16)))
-        decoy_offsets = list(range(-9, 10)) if difficulty in {"hard", "impossible"} else list(range(1, max(10, target + 5)))
+        target = random.randint(*{"easy": (2, 8), "medium": (24, 90), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (24, 90)))
+        if difficulty in {"hard", "impossible"}:
+            decoy_offsets = list(range(-9, 10))
+        elif difficulty == "medium":
+            decoy_offsets = [*range(-22, -9), *range(10, 23)]
+        else:
+            decoy_offsets = list(range(1, max(10, target + 5)))
         readings = {}
         for sector in sectors:
             offset = random.choice([n for n in decoy_offsets if n != 0])
@@ -535,7 +542,7 @@ def _make_expedition_challenge(language, difficulty="medium"):
         prompt = _tr(
             language,
             "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
-            signal=" | ".join(random.sample(("A7-19", "C2-44", "M8-03", "R5-21"), {"easy": 1, "medium": 2, "hard": 4}.get(difficulty, 2))) + " | " + scan,
+            signal=" | ".join(random.sample(("A7-19", "C2-44", "M8-03", "R5-21"), {"easy": 1, "medium": 3, "hard": 4}.get(difficulty, 3))) + " | " + scan,
             clue=clues[answer],
         )
         explanation = _tr(
@@ -545,7 +552,7 @@ def _make_expedition_challenge(language, difficulty="medium"):
 
     else:  # relic_trace
         symbols = ("✦", "◆", "☾", "◇")
-        trace_length = {"easy": 3, "medium": 4, "hard": 9, "impossible": 14}.get(difficulty, 4)
+        trace_length = {"easy": 3, "medium": 7, "hard": 9, "impossible": 14}.get(difficulty, 7)
         traces = {}
         for sector in sectors:
             trace = []
@@ -662,14 +669,21 @@ def _make_raid_challenge(language, difficulty="medium"):
     elif mode == "shield":
         cycle = list(sectors)
         random.shuffle(cycle)
-        phase = random.randint(1, {"easy": 4, "medium": 6, "hard": 16, "impossible": 28}.get(difficulty, 6))
+        phase = random.randint(1, {"easy": 4, "medium": 10, "hard": 16, "impossible": 28}.get(difficulty, 10))
         answer = cycle[(phase - 1) % len(cycle)]
         displayed_cycle = (cycle * 2)[:phase]
         values = {"cycle": " → ".join(displayed_cycle), "phase": phase, "sector": answer}
     elif mode == "power":
-        target = random.randint(*{"easy": (8, 20), "medium": (12, 35), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (12, 35)))
+        target = random.randint(*{"easy": (8, 20), "medium": (35, 90), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (35, 90)))
         if difficulty in {"hard", "impossible"}:
             offsets = [-3, -2, -1, 1, 2, 3]
+            decoys = random.sample(offsets, len(sectors) - 1)
+            readings = {
+                sector: max(1, target + offset)
+                for sector, offset in zip((sector for sector in sectors if sector != answer), decoys)
+            }
+        elif difficulty == "medium":
+            offsets = [-14, -11, -8, -5, 5, 8, 11, 14]
             decoys = random.sample(offsets, len(sectors) - 1)
             readings = {
                 sector: max(1, target + offset)
@@ -682,7 +696,7 @@ def _make_raid_challenge(language, difficulty="medium"):
         values = {"target": target, "scan": scan, "sector": answer}
     else:
         marker_pool = ("✦", "◆", "☾", "◇", "⌘", "⬟")
-        markers = marker_pool[:{"easy": 4, "medium": 6, "hard": 6, "impossible": 6}.get(difficulty, 6)]
+        markers = marker_pool[:{"easy": 4, "medium": 5, "hard": 6, "impossible": 6}.get(difficulty, 5)]
         marker = random.choice(markers)
         readings = {sector: random.choice([item for item in markers if item != marker]) for sector in sectors}
         readings[answer] = marker
@@ -699,14 +713,14 @@ def _make_raid_challenge(language, difficulty="medium"):
 def _make_memory_challenge(language, difficulty="medium"):
     """Generate one of eight memory mechanics with tier-scaled recall load."""
     difficulty = str(difficulty or "medium").lower()
-    sequence_lengths = {"easy": (4, 5), "medium": (6, 8), "hard": (14, 17), "impossible": (20, 26)}.get(difficulty, (6, 8))
-    echo_lengths = {"easy": (4, 5), "medium": (6, 8), "hard": (14, 17), "impossible": (20, 26)}.get(difficulty, (6, 8))
-    match_sizes = {"easy": 4, "medium": 5, "hard": 8, "impossible": 10}.get(difficulty, 5)
-    shift_sizes = {"easy": 3, "medium": 4, "hard": 7, "impossible": 9}.get(difficulty, 4)
-    motif_sizes = {"easy": 2, "medium": 3, "hard": 6, "impossible": 8}.get(difficulty, 3)
-    path_lengths = {"easy": (3, 4), "medium": (5, 6), "hard": (14, 17), "impossible": (22, 28)}.get(difficulty, (5, 6))
-    grid_sizes = {"easy": 3, "medium": 4, "hard": 7, "impossible": 9}.get(difficulty, 4)
-    nback_lengths = {"easy": 5, "medium": 6, "hard": 13, "impossible": 18}.get(difficulty, 6)
+    sequence_lengths = {"easy": (4, 5), "medium": (10, 12), "hard": (14, 17), "impossible": (20, 26)}.get(difficulty, (6, 8))
+    echo_lengths = {"easy": (4, 5), "medium": (10, 12), "hard": (14, 17), "impossible": (20, 26)}.get(difficulty, (6, 8))
+    match_sizes = {"easy": 4, "medium": 7, "hard": 8, "impossible": 10}.get(difficulty, 5)
+    shift_sizes = {"easy": 3, "medium": 6, "hard": 7, "impossible": 9}.get(difficulty, 4)
+    motif_sizes = {"easy": 2, "medium": 5, "hard": 6, "impossible": 8}.get(difficulty, 3)
+    path_lengths = {"easy": (3, 4), "medium": (9, 11), "hard": (14, 17), "impossible": (22, 28)}.get(difficulty, (5, 6))
+    grid_sizes = {"easy": 3, "medium": 5, "hard": 7, "impossible": 9}.get(difficulty, 4)
+    nback_lengths = {"easy": 5, "medium": 10, "hard": 13, "impossible": 18}.get(difficulty, 6)
     symbol_sets = [
         ["✦", "◆", "☾", "✧", "●", "⬟", "✪", "✹", "✵", "✷", "✸", "✺"],
         ["α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ"],
@@ -720,7 +734,7 @@ def _make_memory_challenge(language, difficulty="medium"):
 
     if mode == "sequence":  # Stellar Sequence
         length = random.randint(*sequence_lengths)
-        sequence = [random.choice(symbols[:min(len(symbols), 5 + (2 if difficulty == "hard" else 5 if difficulty == "impossible" else 0))]) for _ in range(length)]
+        sequence = [random.choice(symbols[:min(len(symbols), 5 + (1 if difficulty == "medium" else 2 if difficulty == "hard" else 5 if difficulty == "impossible" else 0))]) for _ in range(length)]
         answer = " → ".join(sequence)
         reveal = _tr(language, "Memorize the stellar sequence ({count} symbols): {sequence}",
                      count=length, sequence="  ".join(sequence))
@@ -776,7 +790,8 @@ def _make_memory_challenge(language, difficulty="medium"):
 
     elif mode == "echo":  # Echo Recall: position, reverse or frequency
         length = random.randint(*echo_lengths)
-        sequence = [random.choice(symbols[:5]) for _ in range(length)]
+        symbol_count = 6 if difficulty == "medium" else 5
+        sequence = [random.choice(symbols[:symbol_count]) for _ in range(length)]
         echo_type = random.choice(("position", "reverse", "count"))
         if echo_type == "position":
             position = random.randint(1, length)
