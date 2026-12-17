@@ -99,41 +99,61 @@ class DeferFirstTests(unittest.IsolatedAsyncioTestCase):
     await view._on_toggle(inter)
     self.assertEqual(events[:2], ["defer", "load"])
 
-  async def test_upgrade_reloads_after_defer(self):
+  async def test_upgrade_center_opens_privately_without_charging(self):
     inter = _Order()
     events = inter.calls
     saved = {}
 
     class Cog:
+      artifact_pool = {}
+
       def _load_saves(self):
         events.append("load")
-        return {"u": {"coins": 5000, "museum_lv": 1}}
+        return {
+            "1": {
+                "coins": 5000,
+                "museum_lv": 1,
+                "dig_lv": 1,
+                "completed": [],
+                "displayed": [],
+                "owned_items": [],
+                "item_toggles": {},
+                "language": "en",
+                "phone_mode": False,
+            }
+        }
 
       def _get_player(self, uid, data):
-        return data["u"]
+        return data[str(uid)]
 
       async def _save_data(self, data):
         saved.update(data)
         events.append("save")
 
-    view = views.MuseumView.__new__(views.MuseumView)
-    views.discord.ui.View.__init__(view, timeout=None)
-    view.cog, view.uid, view.player = Cog(), "1", {}
-    view.page, view.search_query, view._gallery_cache = 0, "", {}
-    view.display_name = "T"
-    view._rebuild_controls = lambda: None
-    view.build_payload = lambda player=None: (None, [])
-    # Grab the upgrade callback by rebuilding controls with the real method.
-    views.MuseumView._rebuild_controls(view)
-    view.language = "en"
-    upgrade_btn = [
-        i for i in view.children
-        if getattr(i, "label", "").startswith("Upgrade")
-    ][0]
-    await upgrade_btn.callback(inter)
-    self.assertEqual(events, ["load", "send_message"])
+    view = views.MuseumView(
+        Cog(),
+        1,
+        {
+            "coins": 5000,
+            "museum_lv": 1,
+            "dig_lv": 1,
+            "completed": [],
+            "displayed": [],
+            "owned_items": [],
+            "item_toggles": {},
+            "language": "en",
+            "phone_mode": False,
+        },
+        display_name="T",
+    )
+    upgrades = next(
+        item for item in view.children
+        if getattr(item, "label", "") == "Upgrades"
+    )
+    await upgrades.callback(inter)
+    self.assertEqual(events, ["defer", "load", "edit_original_response"])
     self.assertEqual(saved, {})
-    self.assertEqual(view.cog._load_saves()["u"]["coins"], 5000)
+    self.assertEqual(view.player["coins"], 5000)
 
 
 class FissureBeaconRaceTests(unittest.IsolatedAsyncioTestCase):
