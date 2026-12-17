@@ -2497,7 +2497,7 @@ class MuseumView(discord.ui.View):
         more_options.append(discord.SelectOption(
             label=ui_text(self.language, "Reset filters"),
             value="reset_filters",
-            emoji="↺",
+            emoji="🔄",
         ))
       more_options.append(discord.SelectOption(
           label=ui_text(self.language, "Refresh"),
