@@ -1727,16 +1727,11 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
 
 
   async def on_timeout(self):
-    """Disable expired controls and update the attached message when possible."""
-    for child in self.children:
-      if hasattr(child, "disabled"):
-        child.disabled = True
-    message = getattr(self, "message", None)
-    if message is not None:
-      try:
-        await _localized_message_edit(message, _view_locale(self), view=self)
-      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
-        pass
+    """A timed-out search modal must not attempt to edit a message with a Modal as its View.
+
+    The gallery itself remains usable; the player can reopen Search from its controls.
+    """
+    return
 
 def build_upgrade_confirmation_embed(language: str, upgrade_type: str, level: int, balance: int, target_level: int | None = None) -> discord.Embed:
   """Build the same ASTRIX-styled purchase preview for every upgrade entry point."""
