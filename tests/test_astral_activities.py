@@ -103,6 +103,9 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
             "Choose your target", "Display Profile",
             "Choose a tactical action first.",
             "Choose one of four games, then select one of six difficulty tiers.",
+            "Compare two pinned facts before submitting.",
+            "CAUSAL COMPARISON VERIFIED",
+            "Neither pinned record resolves the contradiction. Unpin one and inspect another record.",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             for phrase in phrases:
