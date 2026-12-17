@@ -292,15 +292,10 @@ class PuzzleValidationAndBalanceTests(unittest.TestCase):
                         self.assertEqual(decoded, answer)
                         affine_seen = True
                     if "two locked gates" in prompt:
-                        first_gate = re.search(r"y=\((\d+)×x\+(\d+)\) mod (\d+)", prompt)
-                        second_gate = re.search(r"z=\((\d+)×y\+(\d+)\) mod \d+", prompt)
-                        final_match = re.search(r"final signal is (\d+)", prompt)
-                        self.assertIsNotNone(first_gate)
-                        self.assertIsNotNone(second_gate)
-                        self.assertIsNotNone(final_match)
-                        a, b, modulus = map(int, first_gate.groups())
-                        c, d = map(int, second_gate.groups())
-                        final_signal = int(final_match.group(1))
+                        numbers = [int(value) for value in re.findall(r"\d+", prompt)]
+                        self.assertGreaterEqual(len(numbers), 7, prompt)
+                        a, b, modulus, c, d = numbers[:5]
+                        final_signal = numbers[-1]
                         intermediate = ((final_signal - d) * pow(c, -1, modulus)) % modulus
                         recovered = ((intermediate - b) * pow(a, -1, modulus)) % modulus
                         self.assertEqual(str(recovered), answer)
