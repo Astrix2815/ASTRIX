@@ -2570,7 +2570,8 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                              fill=(*color, 28), outline=(*color, 185), width=2)
                 _text_center(draw, cx, cy-20, symbol, 34, color, True)
                 tx = box[0] + 94
-                _text(draw, (tx, y + 42), copy(game_descriptions[key]), 13, ui.ON_MUTED, True)
+                lines = _wrap_preserving_lines(draw, copy(game_descriptions[key]), _font(13, True), box[2] - tx - 16, 2)
+                _draw_lines(draw, tx, y + 38, lines, 13, ui.ON_MUTED, True, leading=16)
                 _text(draw, (tx, y + 76),
                       f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP",
                       11, color, True, True)
