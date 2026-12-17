@@ -133,6 +133,7 @@ class ArcadeSessionView(discord.ui.View):
         encounter = self.session.current
         self.selected_option_index = None
         self.pinned_indices = []
+        self.paradox_compared = False
         self.fracture_selected_index = None
         self.fracture_connected = set()
         self.fracture_isolated_index = None
@@ -185,7 +186,7 @@ class ArcadeSessionView(discord.ui.View):
                     self._add_button("Pin Fact", self._pin_fact, row=1, disabled=self.selected_option_index is None)
                     if len(self.pinned_indices) == 2:
                         self._add_button("Compare", self._compare_facts, row=1)
-                    if self.selected_option_index is not None and not self.phone_mode:
+                    if self.selected_option_index is not None and not self.phone_mode and self.paradox_compared:
                         self._add_button("Submit", self._submit_selected, row=1)
                 else:
                     if not self.phone_mode:
@@ -403,6 +404,7 @@ class ArcadeSessionView(discord.ui.View):
                 )
             self.pinned_indices.append(index)
             state = "FACT PINNED"
+        self.paradox_compared = False
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
         await self._refresh(interaction, state)
@@ -422,14 +424,36 @@ class ArcadeSessionView(discord.ui.View):
                 await self.submit_answer(interaction, self.session.current.answer)
                 return
             message = "Neither pinned record resolves the contradiction. Unpin one and inspect another record."
-        else:
-            message = f"**CAUSAL COMPARISON**\nA. {first}\nB. {second}"
-        await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
+            await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
+            return
+
+        self.paradox_compared = self.session.current.answer in {first, second}
+        if not self.paradox_compared:
+            await interaction.response.send_message(
+                build_text(
+                    self.language,
+                    "Neither pinned record resolves the contradiction. Unpin one and inspect another record.",
+                ),
+                ephemeral=True,
+            )
+            return
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "CAUSAL COMPARISON VERIFIED")
+        await interaction.followup.send(
+            f"**CAUSAL COMPARISON**\nA. {first}\nB. {second}",
+            ephemeral=True,
+        )
 
     async def _submit_selected(self, interaction):
         if not await self._authorized(interaction):
             return
         index = self.selected_option_index
+        if self.record_key == "memory" and not self.phone_mode and not self.paradox_compared:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Compare two pinned facts before submitting."),
+                ephemeral=True,
+            )
         if index is None or self.session.current is None:
             return await interaction.response.send_message(
                 ui_text(self.language, "Select an event record before submitting."),
