@@ -5,6 +5,8 @@ one consistent mode, row-planning, acknowledgement, and single-flight policy.
 """
 from __future__ import annotations
 
+from functools import wraps
+
 
 def resolve_phone_mode(cog=None, user_id=None, *, player=None) -> bool:
     """Resolve only the user's saved preference; never infer the Discord client."""
@@ -87,6 +89,34 @@ def claim_view_interaction(view) -> bool:
 def release_view_interaction(view) -> None:
     """Release a previously claimed callback after completion or failure."""
     view._astrix_interaction_processing = False
+
+
+def single_flight_view_callback(callback):
+    """Prevent overlapping state-changing callbacks on the same view.
+
+    The claim is acquired synchronously before the callback's first await and
+    always released, including when a callback raises. Duplicate clicks receive
+    a private acknowledgement instead of running the transaction twice.
+    """
+    @wraps(callback)
+    async def guarded(view, interaction, *args, **kwargs):
+        if not claim_view_interaction(view):
+            response = getattr(interaction, "response", None)
+            is_done = getattr(response, "is_done", None)
+            try:
+                if not callable(is_done) or not is_done():
+                    await response.send_message(
+                        "This action is already being processed. Please wait.",
+                        ephemeral=True,
+                    )
+            except Exception:
+                pass
+            return None
+        try:
+            return await callback(view, interaction, *args, **kwargs)
+        finally:
+            release_view_interaction(view)
+    return guarded
 
 
 async def defer_interaction(interaction, *, ephemeral: bool = False,
