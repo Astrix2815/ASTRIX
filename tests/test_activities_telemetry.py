@@ -28,6 +28,7 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(stats["duration_ms_total"], 12500)
         self.assertEqual(stats["phone_starts"], 1)
         self.assertEqual(stats["phone_completed"], 1)
+        self.assertEqual(stats["difficulty_counts"]["hard"], 1)
         self.assertNotIn("memory", player["astral_activity_sessions"])
 
     def test_abandonment_is_only_counted_for_an_active_session(self):
@@ -111,6 +112,7 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(summary["phone_starts"], 1)
         self.assertEqual(summary["pc_starts"], 1)
         self.assertEqual(summary["score_total"], 30)
+        self.assertEqual(summary["difficulty_counts"]["medium"], 2)
 
 
 if __name__ == "__main__":
