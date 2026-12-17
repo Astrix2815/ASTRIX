@@ -263,9 +263,11 @@ def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str,
                  _fit_text(draw, subtitle, sub_font, width - 140, 200),
                  subtitle_size, ui.ON_MUTED)
     if chips:
-        _chip_row(draw, chips, width, 140 if phone_mode else 128,
-                  size=19 if phone_mode else 14,
-                  height=40 if phone_mode else 30)
+        # Keep enlarged Phone Mode chips above CONTENT_TOP (172).
+        # The old 140px + 40px row overlapped the first panel by 8px.
+        _chip_row(draw, chips, width, 136 if phone_mode else 128,
+                  size=18 if phone_mode else 14,
+                  height=34 if phone_mode else 30)
     return image
 
 
@@ -871,7 +873,7 @@ def render_museum_banner(
     collection_count, displayed_count, phone_mode=False, synergy=1.0,
 ):
     """Wide desktop hero or compact, larger-type phone hero."""
-    width, height = 1200, (370 if phone_mode else 360)
+    width, height = 1200, (420 if phone_mode else 360)
     if phone_mode:
         chips = [
             (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
@@ -895,7 +897,8 @@ def render_museum_banner(
         phone_mode=phone_mode,
     )
     draw = ImageDraw.Draw(image, "RGBA")
-    content_top = 148 if phone_mode else CONTENT_TOP
+    # Phone header chips end at y=170; start the exhibit panel below them.
+    content_top = 190 if phone_mode else CONTENT_TOP
     box = (38, content_top, width - 38, height - 22)
     ui.corner_frame(draw, box, accent=ui.PRIMARY, fill=ui.SURFACE_LOW, corner=18)
     art_box = (52, content_top + 12, 390, height - 38)
