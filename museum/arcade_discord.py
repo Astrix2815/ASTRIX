@@ -977,7 +977,9 @@ class ArcadeSessionView(discord.ui.View):
         try:
             await defer_interaction(interaction, update_source=True)
             canonical_answer = normalize_localized_arcade_answer(self.language, answer)
-            result = self.session.submit(\n                canonical_answer, require_explanation=modal_submit, proof_locale=self.language,\n            )
+            result = self.session.submit(
+                canonical_answer, require_explanation=modal_submit, proof_locale=self.language,
+            )
             if not result.get("accepted"):
                 return
             if result.get("finished"):
