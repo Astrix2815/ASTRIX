@@ -36,6 +36,15 @@ class PityStateMachineTests(unittest.TestCase):
     force = pity.soft_force_chance(counters, soft, 0.037)
     self.assertAlmostEqual(1 - (1 - 0.037) * (1 - force), 0.06)
 
+  def test_soft_pity_uses_the_luck_adjusted_natural_rate(self):
+    weights = {"Common": 42, "Rare": 27, "Epic": 17.5, "Legendary": 9.8, "Mythic": 3.7}
+    adjusted = pity.adjusted_tier_probabilities(weights, 1.15)
+    soft = {"tier": "Mythic", "start": 80, "step": 3.0}
+    force = pity.soft_force_chance({"Mythic": 81}, soft, adjusted["Mythic"])
+    combined = 1 - (1 - adjusted["Mythic"]) * (1 - force)
+    self.assertAlmostEqual(combined, 0.06)
+    self.assertGreater(adjusted["Mythic"], weights["Mythic"] / sum(weights.values()))
+
   def test_soft_pity_is_disabled_before_start_and_at_invalid_configs(self):
     soft = {"tier": "Mythic", "start": 80, "step": 3.0}
     self.assertEqual(pity.soft_force_chance({"Mythic": 79}, soft, 0.037), 0.0)
