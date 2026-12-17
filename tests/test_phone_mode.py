@@ -493,6 +493,21 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         self.assertIn("discord.ui.Select(", guide)
         self.assertIn("self._refresh(interaction)", guide)
 
+    def test_legacy_accessibility_preference_never_enables_phone_layout(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "cog.py").read_text(encoding="utf-8")
+        player_init = source.split("def _get_player", 1)[1].split(
+            "def _is_completed_item", 1
+        )[0]
+        self.assertIn('p.pop("accessible_mode", None)', player_init)
+        self.assertIn('p.setdefault("phone_mode", False)', player_init)
+        self.assertNotIn(
+            'p.setdefault("phone_mode", bool(p.pop("accessible_mode", False)))',
+            player_init,
+        )
+
     def test_slow_hybrid_commands_acknowledge_before_player_io(self):
         from pathlib import Path
 
