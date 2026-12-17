@@ -200,6 +200,25 @@ class ArcadeLocalizationTests(unittest.TestCase):
 
 
 class ArcadeProceduralSpaceTests(unittest.TestCase):
+    def test_procedural_space_estimates_follow_actual_generator_choices(self):
+        import math
+        from museum.arcade_session import (
+            _RAID_WARDENS, _RAID_ARENAS, _RAID_ANOMALIES, _RAID_DOCTRINES,
+        )
+        rank = tuple(DIFFICULTY_ENCOUNTERS).index("impossible")
+        events = 4 + rank * 2
+        minimum_gap = 2 + rank
+        pair_count = sum(events - gap for gap in range(minimum_gap, events))
+        expected_paradox = math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4)
+        self.assertEqual(question_space_estimate("paradox", "impossible"), expected_paradox)
+
+        expected_raid = (
+            900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
+            * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
+            * math.factorial(3) * 3 * 8
+        )
+        self.assertEqual(question_space_estimate("raid", "impossible"), expected_raid)
+
     def test_all_impossible_games_have_billions_of_theoretical_variants(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
             with self.subTest(game=game):
