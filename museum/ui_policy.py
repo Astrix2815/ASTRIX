@@ -94,7 +94,8 @@ async def defer_interaction(interaction, *, ephemeral: bool = False,
                             update_source: bool = False) -> bool:
     """Acknowledge once while preserving Discord's default component semantics."""
     response = interaction.response
-    if response.is_done():
+    is_done = getattr(response, "is_done", None)
+    if callable(is_done) and is_done():
         return False
     if update_source:
         await response.defer(thinking=False)
