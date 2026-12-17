@@ -99,11 +99,15 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     # A complete causal chain makes every relation provable, but higher tiers
     # require reasoning across longer transitive paths rather than more clicks.
     verified_pairs = [(order[pos], order[pos + 1]) for pos in range(event_count - 1)]
+    # Higher tiers force longer transitive deductions. Impossible must
+    # reconstruct a path with at least six intermediate events, not merely
+    # spot a reversed adjacent pair.
+    minimum_gap = 2 + rank
     candidate_pool = [
         (order[left], order[right])
         for left in range(event_count)
         for right in range(left + 1, event_count)
-        if right - left >= 2
+        if right - left >= minimum_gap
     ]
     candidate_true_pairs = rng.sample(candidate_pool, 3)
     false_pair = (candidate_true_pairs[0][1], candidate_true_pairs[0][0])
