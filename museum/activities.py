@@ -3272,10 +3272,10 @@ class AstralActivities(commands.Cog):
         eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
         briefings = {
-            "memory": ui_text(language, "Memorize the constellation sequence, then identify the matching pattern."),
-            "cipher": ui_text(language, "Decode the encrypted archive signal using the clues shown on the screen."),
-            "expedition": ui_text(language, "Read the scanner data, compare sector readings and choose the safe or matching route."),
-            "raid": ui_text(language, "Study each tactical encounter and strike the exposed sector across three turns."),
+            "memory": ui_text(language, "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record."),
+            "cipher": ui_text(language, "Recover the repeating key, reverse the Vigenere layer, undo the Caesar shift, and verify the checksum."),
+            "expedition": ui_text(language, "Audit crystal loads, isolate the overloaded link, connect every stable link, and align the misdirected node."),
+            "raid": ui_text(language, "Read each Warden telegraph: defend against CHARGE, interrupt CHANNEL, and strike during GUARD."),
         }
         detail = ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.")
         status = ui_text(language, "SCORE RUN") if eligible else ui_text(language, "PRACTICE MODE · NO REWARDS")
