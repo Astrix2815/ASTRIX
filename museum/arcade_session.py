@@ -478,16 +478,18 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             f"Environmental anomaly: {anomaly}.\n"
             f"Telegraphed sequence: {sequence}.\n"
             f"Doctrine: {doctrine_name}. {directive}.\n"
-            "Build a three-turn response plan from the telegraphed intents. "
-            "CHANNEL before it resolves, defend against CHARGE, and exploit GUARD "
-            "recovery windows. Coordinate and spend skill energy deliberately."
+            "Build a three-turn response plan by applying the doctrine to each "
+            "telegraphed intent. Coordinate and spend skill energy deliberately."
         ),
         answer="TACTICAL VICTORY",
         options=("TACTICAL VICTORY", "TACTICAL FAILURE"),
         explanation="The Warden was defeated while the party retained integrity.",
-        observation_hint="CHANNEL is the highest-priority interrupt threat; CHARGE deals direct party damage.",
-        reasoning_hint="Use Interrupt against CHANNEL, Defend against CHARGE, and Attack during GUARD.",
-        guidance_hint="The encounter provides three turns: one skill charge, one interrupt window, and one attack opportunity.",
+        observation_hint=f"Apply the {doctrine_name} doctrine to the full telegraphed sequence, not just the current intent.",
+        reasoning_hint=(
+            f"Doctrine mapping: CHARGE → {solution['CHARGE']}; "
+            f"GUARD → {solution['GUARD']}; CHANNEL → {solution['CHANNEL']}."
+        ),
+        guidance_hint=f"Reserve skill energy for the {next(intent for intent, action in solution.items() if action == 'skill')} response.",
         mechanic="three_turn_boss_phase",
         metadata={
             "intents": intents,
