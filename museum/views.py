@@ -1919,7 +1919,7 @@ class MuseumProgressionView(discord.ui.View):
         style=discord.ButtonStyle.secondary,
         row=2 if self.phone_mode else 1,
     )
-    refresh_button.callback = self._refresh
+    refresh_button.callback = self._refresh_panel
     close_button.callback = self._close
     self.add_item(refresh_button)
     self.add_item(close_button)
@@ -1940,7 +1940,7 @@ class MuseumProgressionView(discord.ui.View):
     self.phone_mode = bool(self.player.get("phone_mode"))
     return self.player
 
-  async def _refresh(self, interaction: discord.Interaction):
+  async def _refresh_panel(self, interaction: discord.Interaction):
     if not await self.interaction_check(interaction):
       return
     await interaction.response.defer()
