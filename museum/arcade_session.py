@@ -313,7 +313,12 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     link_count = 4 + rank * 2
     limit = rng.randint(84, 112)
-    safe_loads = [rng.randint(max(20, limit - 42), limit - 1) for _ in range(link_count - 1)]
+    safe_loads = [rng.randint(max(20, limit - 42), limit - 2) for _ in range(link_count - 1)]
+    # Deliberate boundary traps: equality is safe, one below is safe, and
+    # only a strict greater-than comparison is an overload.
+    safe_loads[0] = limit
+    if len(safe_loads) > 1:
+        safe_loads[1] = limit - 1
     overloaded = rng.randint(limit + 4, limit + 35)
     values = safe_loads + [overloaded]
     rng.shuffle(values)
@@ -498,7 +503,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     key_pool = [item for item in _CIPHER_KEYS if len(item) >= 3 + tier_rank]
     phrase = rng.choice(phrase_pool or list(_CIPHER_WORDS))
     key = rng.choice(key_pool or list(_CIPHER_KEYS))
-    shift = rng.randint(2 + tier_rank, 9 + tier_rank)
+    shift_magnitude = rng.randint(2 + tier_rank, 9 + tier_rank)\n    shift = shift_magnitude if rng.choice((True, False)) else -shift_magnitude
     plaintext = phrase.upper()
     if tier_rank >= 3:
         plaintext += f"-{rng.randint(0, 99999):05d}"
@@ -560,7 +565,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         mechanic="layered_vigenere_caesar",
         metadata={
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
-            "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
+            "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,\n            "variant": "signed_caesar_after_vigenere",
             "requires_explanation": tier_rank >= 3,
             "minimum_explanation_words": 80 if tier_rank == 5 else 4 + tier_rank * 15,
             "max_explanation_words": 140 if tier_rank >= 3 else None,
