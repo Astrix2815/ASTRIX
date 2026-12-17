@@ -2575,8 +2575,11 @@ class AstralActivities(commands.Cog):
             return True
         if is_allowed_gameplay_channel(interaction.channel):
             return True
+        # Acknowledge before loading the player's locale from storage. A slow
+        # save backend must never consume Discord's 3-second interaction window.
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         language = await self._language(interaction.user.id)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             ui_text(language,
                     "🎮 Gameplay commands are only available in the designated ASTRIX game categories."),
             ephemeral=True,
@@ -2607,15 +2610,15 @@ class AstralActivities(commands.Cog):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if is_allowed_gameplay_channel(interaction.channel):
             return True
+        # Reject out-of-category commands only after an immediate ACK; locale
+        # retrieval can involve storage I/O and must happen after defer.
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         language = await self._language(interaction.user.id)
         message = ui_text(
             language,
             "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
         )
-        if interaction_is_done(interaction):
-            await interaction.followup.send(message, ephemeral=True)
-        else:
-            await interaction.response.send_message(message, ephemeral=True)
+        await interaction.followup.send(message, ephemeral=True)
         return False
 
     def _game(self):
@@ -3025,16 +3028,20 @@ class AstralActivities(commands.Cog):
         description="Play skill-based Astral Activities", invoke_without_command=True,
     )
     async def activities(self, ctx):
-        language = await self._language(ctx.author.id)
-        if self._game() is None:
-            message = ui_text(language, "The Museum systems are still loading. Please try again.")
-            if getattr(ctx, "interaction", None) is not None:
-                return await ctx.interaction.response.send_message(message, ephemeral=True)
-            return await ctx.send(message)
-
+        # Slash invocations must be acknowledged before any player-save lookup.
+        # Prefix invocations have no interaction token and continue normally.
         interaction = getattr(ctx, "interaction", None)
         if interaction is not None and not interaction_is_done(interaction):
             await defer_interaction(interaction, ephemeral=True, thinking=True)
+
+        language = await self._language(ctx.author.id)
+        if self._game() is None:
+            message = ui_text(language, "The Museum systems are still loading. Please try again.")
+            if interaction is not None:
+                if interaction_is_done(interaction):
+                    return await interaction.followup.send(message, ephemeral=True)
+                return await interaction.response.send_message(message, ephemeral=True)
+            return await ctx.send(message)
 
         record = await self._record(ctx.author.id, getattr(ctx.guild, "id", None))
         played = set(record.get("played", []))
