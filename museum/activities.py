@@ -4041,7 +4041,7 @@ class AstralActivities(commands.Cog):
         _, player = await self._load_player(ctx.author.id)
         embeds = _cosmetic_gallery_embeds(player, language)
         for embed in embeds:
-            embed.set_footer(text=ui_text(language, "Permanent cosmetics · use a arcade cosmetic_equip <item> to equip owned items."))
+            embed.set_footer(text=ui_text(language, "Permanent and seasonal cosmetics · seasonal items expire at season end. Use a arcade cosmetic_equip <item> to equip owned items."))
         await ctx.send(embeds=embeds[:10])
         if len(embeds) > 10:
             await ctx.send(embeds=embeds[10:])
