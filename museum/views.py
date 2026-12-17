@@ -4721,7 +4721,7 @@ class MuseumShopView(discord.ui.View):
     buy_btn.callback = self._on_buy
     self.add_item(buy_btn)
 
-    if cfg.get("toggleable") and cfg.get("category") != "Automation":
+    if cfg.get("toggleable") and cfg.get("category") != "Automation" and owned:
       enabled = bool(
           self.player.get("item_toggles", {}).get(self.selected_id, self.cog._item_toggle_default(self.selected_id))
       )
@@ -4739,7 +4739,7 @@ class MuseumShopView(discord.ui.View):
       toggle_btn.callback = self._on_toggle
       self.add_item(toggle_btn)
 
-    if cfg.get("consumable"):
+    if cfg.get("consumable") and cons_cnt > 0:
       use_btn = discord.ui.Button(
           label=f"Use Item ({cons_cnt})",
           style=discord.ButtonStyle.danger,
@@ -4750,8 +4750,8 @@ class MuseumShopView(discord.ui.View):
       use_btn.callback = self._on_use
       self.add_item(use_btn)
 
-    # Keep every Automation pass switch visible together, not hidden behind
-    # the selected-item dropdown.
+    # Keep owned Automation switches together; unowned passes stay discoverable
+    # in the item selector with their price and description.
     automation_items = [
         (item_id, item_cfg)
         for item_id, item_cfg in SHOP_ITEMS.items()
