@@ -4827,7 +4827,7 @@ class MuseumIndexView(discord.ui.View):
     self.sort_order = "az"
     self.search_query = ""
     self.page = 0
-    self.per_page = 4 if self.phone_mode else 8
+    self.per_page = 2 if self.phone_mode else 8
     self.cursor = 0
     self.show_detail = False
     self._url_cache: dict[tuple, str | None] = {}
