@@ -79,6 +79,14 @@ class ArcadeSessionView(discord.ui.View):
         self.message = None
         self.finished = False
         self._resolving = False
+        self.selected_option_index = None
+        self.pinned_indices = []
+        self.fracture_selected_index = None
+        self.fracture_connected = set()
+        self.fracture_isolated_index = None
+        self.fracture_angles = list(self.session.current.metadata.get('initial_angles', [])) if self.session.current is not None else []
+        self.fracture_history = []
+        self.fracture_simulation_passed = False
         self._build_controls()
 
     def _build_controls(self):
@@ -86,7 +94,54 @@ class ArcadeSessionView(discord.ui.View):
         encounter = self.session.current
         if encounter is None:
             return
-        if self.session.difficulty == "impossible":
+
+        if self.record_key in {"memory", "expedition"}:
+            placeholder = (
+                "Select Event Record" if self.record_key == "memory"
+                else "Select Crystal Link"
+            )
+            selector = discord.ui.Select(
+                placeholder=ui_text(self.language, placeholder),
+                min_values=1,
+                max_values=1,
+                options=[
+                    discord.SelectOption(
+                        label=ui_text(self.language, option)[:100],
+                        value=str(index),
+                    )
+                    for index, option in enumerate(encounter.options)
+                ],
+                row=0,
+            )
+            selector.callback = self._select_answer
+            self.add_item(selector)
+
+            if self.record_key == "memory":
+                self._add_button("Timeline", self._show_timeline, row=1)
+                self._add_button("Inspect", self._inspect_selected, row=1)
+                self._add_button(
+                    "Pin Fact", self._pin_fact, row=1,
+                    disabled=self.selected_option_index is None,
+                )
+                if len(self.pinned_indices) == 2:
+                    self._add_button("Compare", self._compare_facts, row=1)
+                if self.selected_option_index is not None:
+                    self._add_button("Submit", self._submit_selected, row=1)
+            else:
+                self._add_button("Inspect Crystal", self._inspect_selected, row=1)
+                self._add_button("Rotate", self._rotate_crystal, row=1,
+                                 disabled=self.fracture_selected_index is None)
+                self._add_button("Connect", self._connect_crystal, row=1,
+                                 disabled=self.fracture_selected_index is None)
+                self._add_button("Isolate", self._isolate_crystal, row=1,
+                                 disabled=self.fracture_selected_index is None)
+                self._add_button("Undo", self._undo_fracture, row=1,
+                                 disabled=not self.fracture_history)
+                self._add_button("Simulate", self._simulate_fracture, row=2)
+                if self.fracture_simulation_passed:
+                    self._add_button("Execute", self._execute_fracture, row=2,
+                                     style=discord.ButtonStyle.success)
+        elif self.session.difficulty == "impossible":
             answer = discord.ui.Button(
                 label=ui_text(self.language, "Enter Answer"),
                 style=discord.ButtonStyle.primary,
@@ -111,28 +166,25 @@ class ArcadeSessionView(discord.ui.View):
             selector.callback = self._select_answer
             self.add_item(selector)
 
-        hint = discord.ui.Button(
-            label=ui_text(self.language, "Hint"),
-            style=discord.ButtonStyle.secondary,
-            row=1,
-        )
-        hint.callback = self._show_hint
-        rules = discord.ui.Button(
-            label=ui_text(self.language, "Rules"),
-            style=discord.ButtonStyle.secondary,
-            row=1,
-        )
-        rules.callback = self._show_rules
-        back = discord.ui.Button(
-            label=ui_text(self.language, "Back to Hub"),
-            style=discord.ButtonStyle.secondary,
-            row=1,
-        )
-        back.callback = self._back_to_hub
-        self.add_item(hint)
-        self.add_item(rules)
-        self.add_item(back)
+        if self.record_key not in {"memory", "expedition"}:
+            self._add_button("Hint", self._show_hint, row=1)
+            self._add_button("Rules", self._show_rules, row=1)
+            self._add_button("Back to Hub", self._back_to_hub, row=1)
+        else:
+            self._add_button("Hint", self._show_hint, row=3)
+            self._add_button("Rules", self._show_rules, row=3)
+            self._add_button("Back to Hub", self._back_to_hub, row=3)
         localize_view(self, self.language)
+
+    def _add_button(self, label, callback, *, row, disabled=False, style=discord.ButtonStyle.secondary):
+        button = discord.ui.Button(
+            label=ui_text(self.language, label),
+            style=style,
+            row=row,
+            disabled=disabled,
+        )
+        button.callback = callback
+        self.add_item(button)
 
     async def _authorized(self, interaction):
         if not await self.cog._interaction_allowed(interaction):
