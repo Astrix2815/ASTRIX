@@ -144,6 +144,7 @@ class TimezoneSelectView(discord.ui.View):
     async def _clear(self, interaction: discord.Interaction):
         await self.on_save(interaction, None)
 
+    @single_flight_view_callback
     async def _open_search(self, interaction: discord.Interaction):
         await interaction.response.send_modal(
             TimezoneSearchModal(self.user_id, self.on_save, self.language)
@@ -177,6 +178,7 @@ class TimezoneSearchModal(discord.ui.Modal, title="Find a timezone"):
         self.on_save = on_save
         localize_modal(self, self.language)
 
+    @single_flight_view_callback
     async def on_submit(self, interaction: discord.Interaction):
         if str(interaction.user.id) != self.user_id:
             return await interaction.response.send_message(
