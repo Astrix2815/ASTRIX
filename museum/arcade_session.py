@@ -455,7 +455,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         "the Caesar shift. Submit the exact archive phrase."
         + (" IMPOSSIBLE: include at least 79 words explaining the recovered key, "
            "the intermediate transformation, and why the decoded phrase is valid. Add an exact line: "
-           "DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... ."
+           "DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (one exact line, no trailing punctuation)."
            if tier_rank == 5 else "")
     )
     encounter = Encounter(
