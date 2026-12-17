@@ -638,13 +638,15 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
             disabled=not self.search_query,
         )
         previous = discord.ui.Button(
-            label="Prev", emoji="◀", style=discord.ButtonStyle.secondary,
+            label=None, emoji="◀", style=discord.ButtonStyle.secondary,
  disabled=self.page <= 0,
         )
+        previous._astrix_icon_only = True
         next_button = discord.ui.Button(
-            label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
+            label=None, emoji="▶", style=discord.ButtonStyle.secondary,
             row=2, disabled=self.page >= pages - 1,
         )
+        next_button._astrix_icon_only = True
 
         async def open_search(interaction: discord.Interaction):
             if await self.interaction_check(interaction):
