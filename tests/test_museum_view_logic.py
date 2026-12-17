@@ -255,6 +255,9 @@ class MuseumViewFilteringTests(unittest.TestCase):
     class FakeCog:
       artifact_pool = {}
 
+      def _has_active_item(self, player, item_id):
+        return bool(player.get("item_toggles", {}).get(item_id, False))
+
     player = {
         "museum_lv": 4,
         "coins": 9000,
@@ -296,6 +299,27 @@ class MuseumViewFilteringTests(unittest.TestCase):
         {option.value for option in more_menu.options},
         {"refresh"},
     )
+    managed_player = {
+        **player,
+        "phone_mode": True,
+        "owned_items": ["auto_curate", "auto_upgrade"],
+        "item_toggles": {"auto_curate": True, "auto_upgrade": False},
+    }
+    managed_phone = MuseumView(
+        FakeCog(), 123, managed_player, display_name="Tester"
+    )
+    managed_menu = next(
+        item for item in managed_phone.children
+        if hasattr(item, "options") and item.row == 4
+    )
+    self.assertEqual(
+        {option.value for option in managed_menu.options},
+        {"toggle_auto_curate", "toggle_auto_upgrade", "curate", "refresh"},
+    )
+    self.assertEqual(
+        len([item for item in managed_phone.children if item.row == 2]),
+        4,
+    )
 
     embed = build_upgrade_confirmation_embed("en", "museum", 4, 5, 4000, 9000)
     self.assertEqual(embed.title, "Confirm Museum Upgrade")
@@ -304,6 +328,8 @@ class MuseumViewFilteringTests(unittest.TestCase):
         "Upgrade Cost", "Balance After", "Upgrade Benefit",
     ])
     self.assertIn("7 Curios", embed.fields[2].value)
+    self.assertFalse(embed.fields[0].inline)
+    self.assertFalse(embed.fields[1].inline)
     self.assertIn("No Coins are spent", embed.footer.text)
 
     excavation_embed = build_upgrade_confirmation_embed(
