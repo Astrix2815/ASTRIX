@@ -1456,7 +1456,7 @@ class ActivityGameView(discord.ui.View):
             if modal_submit:
                 try:
                     await interaction.followup.send(
-                        ui_text(self.language, "This turn is already being processed."),
+                        ui_text(self.language, "This action is already being processed."),
                         ephemeral=True,
                     )
                 except discord.HTTPException:
@@ -1858,7 +1858,7 @@ class RaidBattleView(discord.ui.View):
         if self._resolving:
             if not modal_submit and not interaction_is_done(interaction):
                 await interaction.response.send_message(
-                    ui_text(self.language, "This turn is already being processed."),
+                    ui_text(self.language, "This action is already being processed."),
                     ephemeral=True,
                 )
             return
