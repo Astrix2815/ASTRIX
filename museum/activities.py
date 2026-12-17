@@ -2931,15 +2931,19 @@ class AstralActivities(commands.Cog):
                 await self._sync_progression_role(member, player=player)
 
     async def _record_activity_event(self, uid, event, key, **values):
+        """Best-effort telemetry must never block a playable Activity transition."""
         game = self._game()
         if game is None:
             return 0
-        async with game._user_lock(uid):
-            data = await asyncio.to_thread(game._load_saves)
-            player = game._get_player(str(uid), data)
-            duration = record_activity_event(player, event, key, **values)
-            await game._save_data(data)
-        return duration
+        try:
+            async with game._user_lock(uid):
+                data = await asyncio.to_thread(game._load_saves)
+                player = game._get_player(str(uid), data)
+                duration = record_activity_event(player, event, key, **values)
+                await game._save_data(data)
+            return duration
+        except Exception:
+            return 0
 
     async def record_activity_start(self, uid, key, difficulty, phone_mode, reward_eligible):
         return await self._record_activity_event(
@@ -2992,10 +2996,13 @@ class AstralActivities(commands.Cog):
                 week = {"week": _week(), "points": 0}
                 player["astral_activity_week"] = week
             week["points"] = int(week.get("points", 0)) + awarded
-            record_activity_event(
-                player, "completed", key, success=correct,
-                score=awarded, reward=awarded,
-            )
+            try:
+                record_activity_event(
+                    player, "completed", key, success=correct,
+                    score=awarded, reward=awarded,
+                )
+            except Exception:
+                pass
             await game._save_data(data)
         await self._sync_roles_for_user(uid)
         result_template = (
