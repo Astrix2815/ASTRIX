@@ -113,10 +113,10 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
 
     def test_pull_transactions_are_single_flight_guarded(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
-        museum = source.split("class MuseumView", 1)[1].split(
-            "class _InventorySearchModal", 1
+        pull_view = source.split("class PullBannerView", 1)[1].split(
+            "class _MuseumSearchModal", 1
         )[0]
-        pull_handler = museum.split("async def _do_pull_count", 1)[0]
+        pull_handler = pull_view.split("async def _do_pull_count", 1)[0]
         self.assertIn(
             "@single_flight_view_callback",
             pull_handler[-180:],
