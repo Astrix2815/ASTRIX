@@ -145,5 +145,85 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(summary["score_samples"], [15, 15])
 
 
+    def test_difficulty_metrics_follow_the_started_tier_and_track_win_rate_and_time(self):
+        player = {}
+        record_activity_event(
+            player, "started", "cipher", difficulty="hard",
+            phone_mode=True, reward_eligible=True, now=100,
+        )
+        record_activity_event(
+            player, "completed", "cipher", difficulty="easy",
+            success=True, score=30, reward=30, now=130,
+        )
+
+        stats = player["astral_activity_telemetry"]["games"]["cipher"]
+        hard = stats["difficulty_stats"]["hard"]
+        self.assertEqual(hard["starts"], 1)
+        self.assertEqual(hard["completed"], 1)
+        self.assertEqual(hard["successes"], 1)
+        self.assertEqual(hard["scored_completed"], 1)
+        self.assertEqual(hard["score_total"], 30)
+        self.assertEqual(hard["reward_total"], 30)
+        self.assertEqual(hard["duration_ms_total"], 30000)
+        self.assertEqual(stats["difficulty_stats"]["easy"]["completed"], 0)
+
+    def test_practice_completions_count_toward_win_rate_but_not_rewards(self):
+        player = {}
+        record_activity_event(
+            player, "completed", "memory", difficulty="impossible",
+            success=True, score=0, reward=0, now=200,
+        )
+        tier = player["astral_activity_telemetry"]["games"]["memory"]["difficulty_stats"]["impossible"]
+        self.assertEqual(tier["completed"], 1)
+        self.assertEqual(tier["successes"], 1)
+        self.assertEqual(tier["practice_completed"], 1)
+        self.assertEqual(tier["scored_completed"], 0)
+        self.assertEqual(tier["score_total"], 0)
+        self.assertEqual(tier["reward_total"], 0)
+
+    def test_timeout_and_abandonment_metrics_are_attributed_to_each_tier(self):
+        player = {}
+        record_activity_event(player, "started", "raid", difficulty="medium", now=10)
+        record_activity_event(player, "timeout", "raid", now=25)
+        record_activity_event(player, "started", "raid", difficulty="impossible", now=30)
+        record_activity_event(player, "abandoned", "raid", now=50)
+
+        tiers = player["astral_activity_telemetry"]["games"]["raid"]["difficulty_stats"]
+        self.assertEqual(tiers["medium"]["timeouts"], 1)
+        self.assertEqual(tiers["medium"]["abandoned"], 1)
+        self.assertEqual(tiers["medium"]["abandoned_duration_ms_total"], 15000)
+        self.assertEqual(tiers["impossible"]["abandoned"], 1)
+        self.assertEqual(tiers["impossible"]["abandoned_duration_ms_total"], 20000)
+
+    def test_summary_merges_difficulty_metrics_and_migrates_legacy_stats(self):
+        players = []
+        for success, started_at, finished_at in ((False, 1, 6), (True, 10, 20)):
+            player = {}
+            record_activity_event(
+                player, "started", "expedition", difficulty="easy", now=started_at,
+            )
+            record_activity_event(
+                player, "completed", "expedition", success=success, now=finished_at,
+            )
+            players.append(player)
+        players.append({
+            "astral_activity_telemetry": {
+                "version": 1,
+                "games": {"expedition": {"starts": 3, "completed": 2}},
+                "events": [],
+            },
+        })
+
+        summary = telemetry_summary(players)["expedition"]
+        easy = summary["difficulty_stats"]["easy"]
+        self.assertEqual(easy["starts"], 2)
+        self.assertEqual(easy["completed"], 2)
+        self.assertEqual(easy["successes"], 1)
+        self.assertEqual(easy["duration_ms_total"], 15000)
+        self.assertEqual(summary["starts"], 5)
+        self.assertEqual(summary["completed"], 4)
+        self.assertEqual(summary["difficulty_stats"]["hard"]["completed"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
