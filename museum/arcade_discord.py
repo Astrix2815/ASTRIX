@@ -594,7 +594,11 @@ class ArcadeSessionView(discord.ui.View):
             self.raid_action = action
             await defer_interaction(interaction, update_source=True)
             self._build_controls()
-            await self._refresh(interaction, f"TACTICAL ORDER: {action.upper()}")
+            await self._refresh(
+                interaction,
+                f"{ui_text(self.language, 'Tactical Order')}: "
+                f"{ui_text(self.language, action.title()).upper()}",
+            )
         return callback
 
     async def _raid_confirm_turn(self, interaction):
@@ -640,7 +644,11 @@ class ArcadeSessionView(discord.ui.View):
             return
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, f"WARDEN PHASE · TURN {self.raid_turn + 1}")
+        await self._refresh(
+            interaction,
+            f"{ui_text(self.language, 'Warden Phase')} · "
+            f"{ui_text(self.language, 'Turn')} {self.raid_turn + 1}",
+        )
 
     def _snapshot_fracture(self):
         self.fracture_history.append({
@@ -883,7 +891,10 @@ class ArcadeSessionView(discord.ui.View):
         return await self.cog._activity_file_async(
             self.record_key,
             self._difficulty_title().upper(),
-            state_label or ("PRACTICE" if not self.reward_eligible else "ENCOUNTER"),
+            state_label or (
+                ui_text(self.language, "Practice")
+                if not self.reward_eligible else ui_text(self.language, "Encounter")
+            ),
             self._game_title(),
             ui_text(self.language, "Private challenge · Only you can see this"),
             prompt,
@@ -955,10 +966,10 @@ class ArcadeSessionView(discord.ui.View):
             if result.get("correct") or self.record_key == "raid":
                 self._reset_encounter_state()
             self._build_controls()
-            label = (
-                "CORRECT · NEXT ENCOUNTER"
-                if result.get("correct")
-                else "INCORRECT · RETRY AVAILABLE"
+            label = ui_text(
+                self.language,
+                "CORRECT · NEXT ENCOUNTER" if result.get("correct")
+                else "INCORRECT · RETRY AVAILABLE",
             )
             embed = self._embed(label)
             visual = await self._visual(label)
