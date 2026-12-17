@@ -163,5 +163,27 @@ class UiPolicyTests(unittest.TestCase):
         asyncio.run(run())
 
 
+    def test_defer_survives_broken_acknowledgement_checker(self):
+        import asyncio
+
+        class Response:
+            def __init__(self):
+                self.calls = []
+
+            def is_done(self):
+                raise RuntimeError("mock response checker failed")
+
+            async def defer(self, **kwargs):
+                self.calls.append(kwargs)
+
+        async def run():
+            response = Response()
+            interaction = SimpleNamespace(response=response)
+            self.assertTrue(await defer_interaction(interaction, thinking=True))
+            self.assertEqual(response.calls, [{"ephemeral": False, "thinking": True}])
+
+        asyncio.run(run())
+
+
 if __name__ == "__main__":
     unittest.main()
