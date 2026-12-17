@@ -102,14 +102,17 @@ def single_flight_view_callback(callback):
     async def guarded(view, interaction, *args, **kwargs):
         if not claim_view_interaction(view):
             response = getattr(interaction, "response", None)
-            is_done = getattr(response, "is_done", None)
             try:
-                if not callable(is_done) or not is_done():
-                    await response.send_message(
-                        "This action is already being processed. Please wait.",
-                        ephemeral=True,
-                    )
+                if response is not None and not interaction_is_done(interaction):
+                    sender = getattr(response, "send_message", None)
+                    if callable(sender):
+                        await sender(
+                            "This action is already being processed. Please wait.",
+                            ephemeral=True,
+                        )
             except Exception:
+                # A duplicate acknowledgement must never trigger the action
+                # again or mask the original in-flight operation.
                 pass
             return None
         try:
@@ -135,16 +138,20 @@ async def defer_interaction(interaction, *, ephemeral: bool = False,
                             thinking: bool | None = None,
                             update_source: bool = False) -> bool:
     """Acknowledge once while preserving Discord's default component semantics."""
-    response = interaction.response
-    is_done = getattr(response, "is_done", None)
-    if callable(is_done) and is_done():
+    response = getattr(interaction, "response", None)
+    if response is None:
+        raise AttributeError("interaction has no response object")
+    if interaction_is_done(interaction):
         return False
+    defer = getattr(response, "defer", None)
+    if not callable(defer):
+        raise AttributeError("interaction response does not support defer()")
     if update_source:
-        await response.defer(thinking=False)
+        await defer(thinking=False)
     elif thinking is None and not ephemeral:
-        await response.defer()
+        await defer()
     elif thinking is None:
-        await response.defer(ephemeral=True)
+        await defer(ephemeral=True)
     else:
-        await response.defer(ephemeral=ephemeral, thinking=thinking)
+        await defer(ephemeral=ephemeral, thinking=thinking)
     return True
