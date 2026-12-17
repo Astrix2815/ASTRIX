@@ -36,9 +36,10 @@ def _interaction_language(owner) -> str:
 
 async def _send_interaction_error(interaction, owner, *, surface: str) -> None:
     language = _interaction_language(owner)
-    message = ui_text(
-        language,
-        "Something went wrong while processing this action. Please try again or reopen the ASTRIX menu.",
+    message = (
+        ui_text(language, "Something went wrong.")
+        + " "
+        + ui_text(language, "Please try again.")
     )
     try:
         if interaction_is_done(interaction):
