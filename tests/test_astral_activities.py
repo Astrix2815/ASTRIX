@@ -457,6 +457,33 @@ class PuzzleValidationAndBalanceTests(unittest.IsolatedAsyncioTestCase):
         finally:
             activities.random.setstate(state)
 
+    def test_vigenere_impossible_tier_increases_key_and_plaintext_load(self):
+        original_choice = activities.random.choice
+        state = activities.random.getstate()
+        try:
+            observations = {}
+            for tier in ("hard", "impossible"):
+                def force_vigenere(values):
+                    if isinstance(values, tuple) and "vigenere" in values:
+                        return "vigenere"
+                    return original_choice(values)
+
+                with patch.object(activities.random, "choice", side_effect=force_vigenere):
+                    prompt, answer, options, _ = activities._generate_cipher_challenge_raw("en", tier)
+                match = re.search(
+                    r"Decrypt ([A-Z]+) using the repeating key ([A-Z]+)",
+                    prompt,
+                )
+                self.assertIsNotNone(match)
+                ciphertext, key = match.groups()
+                observations[tier] = (len(ciphertext), len(key))
+                self.assertIn(answer, options)
+            self.assertGreaterEqual(observations["impossible"][0], 9)
+            self.assertGreaterEqual(observations["impossible"][1], 4)
+            self.assertLessEqual(observations["hard"][1], 4)
+        finally:
+            activities.random.setstate(state)
+
     def test_memory_grid_uses_numeric_cell_distractors(self):
         original_choice = activities.random.choice
 
