@@ -223,30 +223,30 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     edge_count = sum(len(targets) for targets in graph.values())
     min_words = 80 if rank == 5 else (24 + rank * 10 if rank >= 2 else 12 + rank * 6)
     prompt = (
-        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\\n"
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\n"
         f"{event_count} archive events · {edge_count} verified causal records · "
-        f"{len(statements)} disputed claims (exactly one is false)\\n"
-        f"EVENT INDEX: {', '.join(events)}\\n"
-        + "\\n".join(edge_lines)
-        + "\\n\\nDISPUTED CLAIMS:\\n"
-        + "\\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
-        + "\\n\\nTASK: Identify the single claim that reverses the proven causal direction. "
+        f"{len(statements)} disputed claims (exactly one is false)\n"
+        f"EVENT INDEX: {', '.join(events)}\n"
+        + "\n".join(edge_lines)
+        + "\n\nDISPUTED CLAIMS:\n"
+        + "\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
+        + "\n\nTASK: Identify the single claim that reverses the proven causal direction. "
         "Do not reconstruct a total timeline: the evidence defines a branching graph, "
         "and unrelated events may not have a fixed order. "
         "Your first line must state the false claim exactly as: E-XX occurred before E-YY. "
         "Explain which verified records form a continuous path that proves the opposite "
         "direction, and why the disputed claim is therefore impossible."
         + f" Write a {min_words}–140-word explanation; focus on the causal proof, not a retelling."
-        + ("\\nPROOF FORMAT (required):\\n"
-           "1) First line: E-XX occurred before E-YY\\n"
+        + ("\nPROOF FORMAT (required):\n"
+           "1) First line: E-XX occurred before E-YY\n"
            "2) Explanation: 80–140 words. Name every intermediate event on your proof path "
-           "and explain how each adjacent link follows from the archive.\\n"
-           "3) Final line: PATH: E-XX > E-XX > ... > E-XX\\n"
+           "and explain how each adjacent link follows from the archive.\n"
+           "3) Final line: PATH: E-XX > E-XX > ... > E-XX\n"
            "The PATH starts at the event that is actually earlier and ends at the event "
            "that is actually later. Include only the continuous proof path; do not add "
            "unrelated events. Each ID must appear once. The explanation and PATH must agree."
            if rank == 5 else "")
-        + "\\nNo multiple-choice selection is required; submit a written proof."
+        + "\nNo multiple-choice selection is required; submit a written proof."
     )
     encounter = Encounter(
         encounter_id=f"PAR-{index + 1:02d}",
