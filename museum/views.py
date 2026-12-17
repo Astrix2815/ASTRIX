@@ -49,7 +49,7 @@ from museum.ui_assets import render_panel_image
 from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
 from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 from museum.phone_mode import is_phone_mode, get_saved_phone_mode
-from museum.ui_policy import disable_view, defer_interaction, interaction_is_done, plan_action_rows, single_flight_view_callback, claim_view_interaction, release_view_interaction
+from museum.ui_policy import disable_view, defer_interaction, interaction_is_done, plan_action_rows, single_flight_view_callback, single_flight_callback, claim_view_interaction, release_view_interaction
 
 # Shared bounded render caches: keep Museum artwork warm across command invocations.
 @lru_cache(maxsize=16)
@@ -6344,7 +6344,7 @@ class TeamView(AstrixView):
       emb, fls = await self.build_payload_async(player=self.player)
       await self._apply_message_update(interaction, emb, fls)
 
-    slot_select.callback = _on_slot_select
+    slot_select.callback = single_flight_callback(self, _on_slot_select)
     self.add_item(slot_select)
 
     char_choices = self._get_character_choices()
@@ -6418,7 +6418,7 @@ class TeamView(AstrixView):
       emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
 
-    char_select.callback = _on_char_select
+    char_select.callback = single_flight_callback(self, _on_char_select)
     self.add_item(char_select)
 
     unlocked_arms = self._get_unlocked_by_sections(
@@ -6500,7 +6500,7 @@ class TeamView(AstrixView):
       emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
 
-    arm_select.callback = _on_arm_select
+    arm_select.callback = single_flight_callback(self, _on_arm_select)
     self.add_item(arm_select)
 
     guide_btn = discord.ui.Button(
@@ -6600,8 +6600,8 @@ class TeamView(AstrixView):
       await self._apply_message_update(interaction, emb, fls)
 
     guide_btn.callback = _on_guide
-    clear_btn.callback = _on_clear
-    refresh_btn.callback = _on_refresh
+    clear_btn.callback = single_flight_callback(self, _on_clear)
+    refresh_btn.callback = single_flight_callback(self, _on_refresh)
     search_armament_btn.callback = _on_search_armament
     search_character_btn.callback = _on_search_character
     self.add_item(guide_btn)
