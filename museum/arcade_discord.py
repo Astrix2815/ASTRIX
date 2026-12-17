@@ -1051,7 +1051,8 @@ class ArcadeSessionView(discord.ui.View):
             [
                 f"{summary['correct_answers']}/{summary['encounters_total']} CORRECT",
                 f"{summary['attempts']} ATTEMPTS",
-                "NO AP" if not self.reward_eligible else f"{score} AP",
+                f"{summary['performance_score']:,} SCORE",
+                "NO AP" if not self.reward_eligible else f"{ap_reward} AP",
             ],
             self.phone_mode,
             self.language,
