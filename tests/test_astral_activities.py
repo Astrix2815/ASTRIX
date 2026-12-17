@@ -439,8 +439,8 @@ class PuzzleValidationAndBalanceTests(unittest.IsolatedAsyncioTestCase):
                     self.assertIn(answer, options)
                     self.assertEqual(options.count(answer), 1)
                     self.assertEqual(len(options), 5)
-                    self.assertNotRegex(prompt, r"\\{(?:ciphertext|key|answer)\\}")
-                    self.assertNotRegex(explanation, r"\\{(?:ciphertext|key|answer)\\}")
+                    self.assertNotRegex(prompt, r"\{(?:ciphertext|key|answer)\}")
+                    self.assertNotRegex(explanation, r"\{(?:ciphertext|key|answer)\}")
                     if locale == "en":
                         match = re.search(
                             r"Decrypt ([A-Z]+) using the repeating key ([A-Z]+)",
