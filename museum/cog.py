@@ -2088,7 +2088,7 @@ class MuseumGame(commands.Cog):
       command_lines = self._command_cooldown_lines(ctx)
       if command_lines:
         lines.extend(["", "⚙️ **Command Rate Limits**", *command_lines])
-      if player.get("phone_mode"):
+      if is_phone_mode(player):
         text_view = PhoneTextPager(
             requester_id=ctx.author.id,
             title=f"ASTRIX — {ctx.author.display_name}'s Cooldowns",
@@ -3563,7 +3563,7 @@ class MuseumGame(commands.Cog):
         confirm_view = MuseumUpgradeConfirmView(
             self, ctx.author.id, player.get("language", "en"),
             expected_level=level,
-            phone_mode=bool(player.get("phone_mode")),
+            phone_mode=is_phone_mode(player),
         )
         return await send_upgrade_confirmation(embed, confirm_view)
 
