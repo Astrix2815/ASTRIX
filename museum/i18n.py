@@ -37806,6 +37806,7 @@ _UPGRADE_UI_LABELS = {
     "UPGRADE OPTIONS": "TÙY CHỌN NÂNG CẤP",
     "MAX LEVEL": "CẤP TỐI ĐA",
     "Curate": "Trưng bày",
+    "More Actions": "Thao tác khác",
   },
   "ja": {
     "Confirm Excavation Upgrade": "発掘アップグレードを確認",
@@ -37823,6 +37824,7 @@ _UPGRADE_UI_LABELS = {
     "UPGRADE OPTIONS": "アップグレード項目",
     "MAX LEVEL": "最大レベル",
     "Curate": "展示",
+    "More Actions": "その他の操作",
   },
   "zh-CN": {
     "Confirm Excavation Upgrade": "确认升级挖掘",
@@ -37840,6 +37842,7 @@ _UPGRADE_UI_LABELS = {
     "UPGRADE OPTIONS": "升级选项",
     "MAX LEVEL": "已达最高等级",
     "Curate": "布展",
+    "More Actions": "更多操作",
   },
   "hi": {
     "Confirm Excavation Upgrade": "खुदाई अपग्रेड की पुष्टि करें",
@@ -37857,6 +37860,7 @@ _UPGRADE_UI_LABELS = {
     "UPGRADE OPTIONS": "अपग्रेड विकल्प",
     "MAX LEVEL": "अधिकतम स्तर",
     "Curate": "प्रदर्शित करें",
+    "More Actions": "अन्य कार्रवाइयाँ",
   },
   "ko": {
     "Confirm Excavation Upgrade": "발굴 업그레이드 확인",
@@ -37874,6 +37878,7 @@ _UPGRADE_UI_LABELS = {
     "UPGRADE OPTIONS": "업그레이드 옵션",
     "MAX LEVEL": "최대 레벨",
     "Curate": "전시",
+    "More Actions": "기타 작업",
   },
 }
 for _locale, _copy in _UPGRADE_UI_LABELS.items():
