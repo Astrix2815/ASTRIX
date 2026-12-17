@@ -289,8 +289,9 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertEqual({item.row for item in phone_upgrades}, {3})
     self.assertTrue(all(item.style == __import__("discord").ButtonStyle.secondary for item in phone_upgrades))
     phone_row_four = [item for item in phone_gallery.children if item.row == 4]
-    self.assertEqual(len(phone_row_four), 3)
-    more_menu = next(item for item in phone_row_four if hasattr(item, "options"))
+    self.assertEqual(len(phone_row_four), 1)
+    more_menu = phone_row_four[0]
+    self.assertTrue(hasattr(more_menu, "options"))
     self.assertEqual(
         {option.value for option in more_menu.options},
         {"refresh"},
