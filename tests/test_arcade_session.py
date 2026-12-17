@@ -239,6 +239,22 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertIn("80–140-word proof", cipher.prompt)
         self.assertIn("DECRYPTION: KEY=...; SHIFT=...", cipher.prompt)
 
+    def test_generated_impossible_proof_instructions_are_localized_for_all_languages(self):
+        paradox = generate_paradox_encounter("localized-proof-limits", 0, "impossible")
+        fracture = generate_fracture_encounter("localized-proof-limits", 0, "impossible")
+        cipher = generate_cipher_encounter("localized-proof-limits", 0, "impossible")
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                translated_paradox = build_text(locale, paradox.prompt)
+                translated_fracture = build_text(locale, fracture.prompt)
+                translated_cipher = build_text(locale, cipher.prompt)
+                self.assertNotIn("words", translated_paradox.lower())
+                self.assertNotIn("words", translated_fracture.lower())
+                self.assertNotIn("words", translated_cipher.lower())
+                self.assertNotIn("First line must", translated_cipher)
+                self.assertNotIn("Write a ", translated_fracture)
+                self.assertNotIn("Then write a ", translated_cipher)
+
     def test_impossible_paradox_rejects_proofs_over_the_word_limit(self):
         encounter = generate_paradox_encounter("proof-word-cap", 0, "impossible")
         events = encounter.metadata["required_intermediate_events"]
