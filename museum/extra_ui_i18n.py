@@ -377,29 +377,29 @@ EXTRA_UI_PHRASES["ko"].update({
 # Exact templates for the expanded Impossible-tier proof prompts.
 _ARCADE_IMPOSSIBLE_SUFFIXES = {
     "vi": {
-        "paradox": " CẤP BẤT KHẢ THI: hãy nộp chứng minh chặt chẽ tối thiểu 79 từ, nêu đầy đủ đường suy luận bắc cầu và giải thích vì sao thứ tự ngược là bất khả thi.",
-        "fracture": " CẤP BẤT KHẢ THI: viết ít nhất 64 từ chứng minh, nêu chính xác tải và giới hạn, đồng thời giải thích vì sao mọi liên kết còn lại đều thỏa điều kiện.",
-        "cipher": " CẤP BẤT KHẢ THI: viết ít nhất 79 từ giải thích khóa đã tìm, phép biến đổi trung gian và lý do cụm từ giải mã là chính xác.",
+        "paradox": " CẤP BẤT KHẢ THI: hãy nộp chứng minh chặt chẽ tối thiểu 79 từ, nêu đầy đủ đường suy luận bắc cầu và giải thích vì sao thứ tự ngược là bất khả thi. Thêm một dòng chứng nhận riêng theo đúng mẫu: PATH: E-XX > E-XX > ... và liệt kê toàn bộ sự kiện theo thứ tự nhân quả. Dòng chứng nhận phải chính xác.",
+        "fracture": " CẤP BẤT KHẢ THI: viết ít nhất 64 từ chứng minh, nêu chính xác tải và giới hạn, đồng thời giải thích vì sao mọi liên kết còn lại đều thỏa điều kiện. Thêm hai dòng chứng nhận chính xác: AUDIT: A=load; B=load; ... cho tất cả liên kết và OVERLOAD: X.",
+        "cipher": " CẤP BẤT KHẢ THI: viết ít nhất 79 từ giải thích khóa đã tìm, phép biến đổi trung gian và lý do cụm từ giải mã là chính xác. Thêm một dòng chính xác: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (không có dấu câu ở cuối dòng).",
     },
     "ja": {
-        "paradox": " 不可能難易度：79語以上の厳密な証明を提出し、推移的な推論経路全体と逆順が不可能な理由を説明してください。",
-        "fracture": " 不可能難易度：64語以上で証明し、正確な負荷と上限、他の全リンクが制約を満たす理由を説明してください。",
-        "cipher": " 不可能難易度：79語以上で、復元した鍵、中間変換、復号文が正しい理由を説明してください。",
+        "paradox": " 不可能難易度：79語以上の厳密な証明を提出し、推移的な推論経路全体と逆順が不可能な理由を説明してください。別の行に指定形式の正確な証明行を追加してください：PATH: E-XX > E-XX > ...。すべてのイベントを因果順に並べ、証明行を完全一致させてください。",
+        "fracture": " 不可能難易度：64語以上で証明し、正確な負荷と上限、他の全リンクが制約を満たす理由を説明してください。全リンクを列挙した AUDIT: A=load; B=load; ... と OVERLOAD: X の2行を正確に追加してください。",
+        "cipher": " 不可能難易度：79語以上で、復元した鍵、中間変換、復号文が正しい理由を説明してください。DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... の正確な1行を追加し、末尾に句読点を付けないでください。",
     },
     "zh-CN": {
-        "paradox": " 不可能难度：提交至少79词的严谨证明，列出完整的传递推理路径，并解释为何反向顺序不可能成立。",
-        "fracture": " 不可能难度：提交至少64词的证明，指出准确负载与上限，并解释其他所有链路为何都满足容量约束。",
-        "cipher": " 不可能难度：用至少79词解释恢复的密钥、中间变换，以及解码短语成立的原因。",
+        "paradox": " 不可能难度：提交至少79词的严谨证明，列出完整的传递推理路径，并解释为何反向顺序不可能成立。另起一行添加格式完全准确的证明行：PATH: E-XX > E-XX > ...，并按因果顺序列出全部事件。",
+        "fracture": " 不可能难度：提交至少64词的证明，指出准确负载与上限，并解释其他所有链路为何都满足容量约束。另起两行准确填写 AUDIT: A=load; B=load; ...（列出所有链路）以及 OVERLOAD: X。",
+        "cipher": " 不可能难度：用至少79词解释恢复的密钥、中间变换，以及解码短语成立的原因。另起一行准确填写 DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=...，行尾不要添加标点。",
     },
     "hi": {
-        "paradox": " असंभव स्तर: कम-से-कम 79 शब्दों का कठोर प्रमाण दें, पूरी ट्रांज़िटिव तर्क-श्रृंखला बताएँ और उल्टा क्रम असंभव क्यों है यह समझाएँ।",
-        "fracture": " असंभव स्तर: कम-से-कम 64 शब्दों में प्रमाण दें, सटीक लोड और सीमा बताएँ तथा समझाएँ कि बाकी सभी लिंक बाधा का पालन क्यों करते हैं।",
-        "cipher": " असंभव स्तर: कम-से-कम 79 शब्दों में मिली हुई कुंजी, मध्यवर्ती रूपांतरण और डिकोड किया गया वाक्य सही क्यों है, समझाएँ।",
+        "paradox": " असंभव स्तर: कम-से-कम 79 शब्दों का कठोर प्रमाण दें, पूरी ट्रांज़िटिव तर्क-श्रृंखला बताएँ और उल्टा क्रम असंभव क्यों है यह समझाएँ। अलग पंक्ति में सटीक प्रमाण-पंक्ति लिखें: PATH: E-XX > E-XX > ... और सभी घटनाओं को कारणात्मक क्रम में रखें।",
+        "fracture": " असंभव स्तर: कम-से-कम 64 शब्दों में प्रमाण दें, सटीक लोड और सीमा बताएँ तथा समझाएँ कि बाकी सभी लिंक बाधा का पालन क्यों करते हैं। दो सटीक पंक्तियाँ दें: सभी लिंक के लिए AUDIT: A=load; B=load; ... और OVERLOAD: X।",
+        "cipher": " असंभव स्तर: कम-से-कम 79 शब्दों में मिली हुई कुंजी, मध्यवर्ती रूपांतरण और डिकोड किया गया वाक्य सही क्यों है, समझाएँ। एक सटीक पंक्ति दें: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (अंत में विराम चिह्न न लगाएँ)।",
     },
     "ko": {
-        "paradox": " 불가능 난이도: 최소 79단어의 엄밀한 증명을 제출하고 전체 추이적 추론 경로와 역순이 불가능한 이유를 설명하세요.",
-        "fracture": " 불가능 난이도: 최소 64단어로 증명하고 정확한 부하와 한계, 나머지 모든 링크가 제약을 만족하는 이유를 설명하세요.",
-        "cipher": " 불가능 난이도: 최소 79단어로 복구한 키, 중간 변환, 해독 문구가 유효한 이유를 설명하세요.",
+        "paradox": " 불가능 난이도: 최소 79단어의 엄밀한 증명을 제출하고 전체 추이적 추론 경로와 역순이 불가능한 이유를 설명하세요. 별도 줄에 정확한 증명 행을 작성하세요: PATH: E-XX > E-XX > ... 모든 사건을 인과 순서로 나열해야 합니다.",
+        "fracture": " 불가능 난이도: 최소 64단어로 증명하고 정확한 부하와 한계, 나머지 모든 링크가 제약을 만족하는 이유를 설명하세요. 모든 링크의 AUDIT: A=load; B=load; ... 및 OVERLOAD: X 두 줄을 정확히 작성하세요.",
+        "cipher": " 불가능 난이도: 최소 79단어로 복구한 키, 중간 변환, 해독 문구가 유효한 이유를 설명하세요. DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... 형식의 한 줄을 정확히 작성하고 끝에 문장부호를 붙이지 마세요.",
     },
 }
 _ARCADE_PROMPT_BASES = {
@@ -408,9 +408,9 @@ _ARCADE_PROMPT_BASES = {
     "cipher": "CIPHER WORKBENCH / LAYERED SIGNAL\nCiphertext: {ciphertext}\nKey length: {length} letters.\nKey clue: {clue}.\nSecond layer: Caesar shift by {shift}.\nRecover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.",
 }
 _ARCADE_IMPOSSIBLE_SOURCE_SUFFIXES = {
-    "paradox": " IMPOSSIBLE: submit a rigorous proof of at least 79 words, name the full transitive path, and justify why the reverse order is impossible.",
-    "fracture": " IMPOSSIBLE: provide at least 64 words of proof, cite the exact load and limit, and explain why every other link satisfies the capacity constraint.",
-    "cipher": " IMPOSSIBLE: include at least 79 words explaining the recovered key, the intermediate transformation, and why the decoded phrase is valid.",
+    "paradox": " IMPOSSIBLE: submit a rigorous proof of at least 79 words, add a separate exact certificate line: PATH: E-XX > E-XX > ... with every event in causal order, then justify why the reverse order is impossible.",
+    "fracture": " IMPOSSIBLE: provide at least 64 words of proof, cite the exact load and limit, and explain why every other link satisfies the capacity constraint. Add exact lines: AUDIT: A=load; B=load; ... for every link, and OVERLOAD: X.",
+    "cipher": " IMPOSSIBLE: include at least 79 words explaining the recovered key, the intermediate transformation, and why the decoded phrase is valid. Add an exact line: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (one exact line, no trailing punctuation).",
 }
 for (const_locale, suffixes) in _ARCADE_IMPOSSIBLE_SUFFIXES.items():
     for game, suffix in suffixes.items():
