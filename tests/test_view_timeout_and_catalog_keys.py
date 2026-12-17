@@ -66,6 +66,14 @@ class ActivitiesSessionReliabilityTests(unittest.TestCase):
     self.assertIn("await interaction.edit_original_response(", raid)
 
 
+class DailyQuestInteractionReliabilityTests(unittest.TestCase):
+  def test_claim_all_rejects_overlapping_callbacks(self):
+    source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+    claim = source.split("async def _claim_all(self, interaction):", 1)[0]
+    self.assertIn("@single_flight_view_callback", claim[-180:])
+    self.assertIn("single_flight_view_callback", source)
+
+
 class CharacterDescriptionKeyTests(unittest.TestCase):
   def test_character_description_dictionary_has_no_duplicate_literal_keys(self):
     source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
