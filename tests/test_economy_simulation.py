@@ -144,5 +144,27 @@ class WorstCasePoolReportTests(unittest.TestCase):
           trials=1,
       )
 
+
+class LivePoolBalanceReportTests(unittest.TestCase):
+  def test_wrapper_uses_production_fragment_requirements_and_pull_config(self):
+    pool = {
+        "A Character": {"section": "Characters", "game": "HSR", "rarity": "Mythic"},
+        "Archive Curio": {"section": "Curios", "game": "ASTRIX", "id": "CUR-001", "rarity": "Common"},
+        "Legacy Relic": {"section": "Relics", "game": "HSR", "rarity": "Mythic"},
+    }
+    report = simulation.build_live_supply_crate_balance_report(
+        pool,
+        trials=3,
+        seed=7,
+    )
+    self.assertIn("coins:Mythic", report)
+    self.assertIn("shards:Mythic", report)
+    self.assertIn("coins:Common", report)
+    self.assertIn("shards:Common", report)
+    self.assertEqual(report["coins:Common"]["eligible_count"], 1)
+    self.assertEqual(report["coins:Common"]["fragments_required"], 3)
+    self.assertEqual(report["coins:Common"]["target"], "Archive Curio")
+    self.assertNotIn("Legacy Relic", [row["target"] for row in report.values()])
+
 if __name__ == "__main__":
   unittest.main()
