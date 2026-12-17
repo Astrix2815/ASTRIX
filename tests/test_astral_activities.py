@@ -56,9 +56,9 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                     self.assertLessEqual(len(view.children), 5)
                 self.assertEqual(intro.children[0].row, 0)
                 self.assertEqual(intro.children[1].row, 1 if phone_mode else 0)
-                self.assertEqual(difficulty.children[-1].row, 2 if phone_mode else 1)
+                self.assertEqual(difficulty.children[-1].row, 1)
                 self.assertEqual(result.children[-1].row, 1 if phone_mode else 0)
-                self.assertEqual(hub.children[1].row, 2 if phone_mode else 1)
+                self.assertEqual(hub.children[1].row, 1)
 
     def test_activity_recovery_and_private_dm_copy_is_localized(self):
         phrases = (
@@ -75,15 +75,69 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                 with self.subTest(locale=locale, phrase=phrase):
                     self.assertNotEqual(ui_text(locale, phrase), phrase)
 
+    def test_all_arcade_game_titles_are_localized_in_all_supported_languages(self):
+        titles = (
+            "Astral Paradox", "Astral Cipher",
+            "Geode: Fracture Protocol", "Astral Raid",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for title in titles:
+                with self.subTest(locale=locale, title=title):
+                    self.assertNotEqual(activities._activity_text(locale, title), title)
+
+    def test_arcade_mission_briefings_are_localized_in_all_supported_languages(self):
+        briefings = (
+            "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record.",
+            "Recover the repeating key, reverse the Vigenere layer, undo the Caesar shift, and verify the checksum.",
+            "Audit crystal loads, isolate the overloaded link, connect every stable link, and align the misdirected node.",
+            "Read each Warden telegraph: defend against CHARGE, interrupt CHANNEL, and strike during GUARD.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in briefings:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+
     def test_activity_selector_labels_are_localized_in_all_phone_languages(self):
         phrases = (
             "Choose an activity", "More options", "Choose your answer",
             "Choose your target", "Display Profile",
+            "Choose a tactical action first.",
+            "Choose one of four games, then select one of six difficulty tiers.",
+            "Compare two pinned facts before submitting.",
+            "CAUSAL COMPARISON VERIFIED",
+            "Neither pinned record resolves the contradiction. Unpin one and inspect another record.",
+            "Target the Warden only during GUARD.",
+            "Performance Score", "Hint Penalty",
+            "Hints reduce performance score; AP rewards are unchanged.",
+            "Encounter", "Encounters", "Correct answers", "Hints used",
+            "Selected record", "Pinned facts", "Selected node", "Isolated",
+            "Checksum", "Accepted", "Warden", "Intent", "Order", "Unselected",
+            "Passed", "EVIDENCE SELECTED", "CRYSTAL NODE SELECTED",
+            "SIGNAL TRANSFORMED", "CHECKSUM VERIFIED", "WARDEN CORE TARGETED",
+            "STRUCTURAL EDITING", "LINK CONNECTED", "LINK ISOLATED",
+            "LAST ACTION UNDONE", "KEY ACCEPTED", "KEY REJECTED",
+            "RESONANCE STABILIZED", "SIMULATION PASSED", "STABILIZATION FAILED",
+            "FAILURE RECOVERY", "TACTICAL VICTORY", "TACTICAL FAILURE",
+            "FACT UNPINNED", "FACT PINNED", "CORRECT · NEXT ENCOUNTER",
+            "INCORRECT · RETRY AVAILABLE", "Tactical Order", "Warden Phase",
+            "SESSION RESULTS",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             for phrase in phrases:
                 with self.subTest(locale=locale, phrase=phrase):
                     self.assertNotEqual(ui_text(locale, phrase), phrase)
+
+
+class ArcadeDifficultySelectorTests(unittest.TestCase):
+    def test_arcade_difficulty_selector_has_only_six_canonical_tiers(self):
+        view = activities.ActivityDifficultyView(
+            None, 42, "en", "cipher", reward_eligible=True, phone_mode=True,
+        )
+        selector = next(item for item in view.children if type(item).__name__ == "Select")
+        self.assertEqual(
+            [option.value for option in selector.options],
+            ["initiate", "adept", "expert", "master", "nightmare", "impossible"],
+        )
 
 
 class AnswerModalLifecycleTests(unittest.IsolatedAsyncioTestCase):
@@ -1131,7 +1185,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         self.assertIn('@commands.hybrid_group(', source)
-        self.assertIn('name="activities", aliases=["activity", "mini"]', source)
+        self.assertIn('name="activities", aliases=["arcade", "activity", "mini"]', source)
         self.assertIn("view.message = await ctx.send(embed=embed, view=view", source)
         self.assertNotIn("ctx.author.send(embed=embed, view=view", source)
         self.assertNotIn("private Astral Arcade panel in direct messages", source)
@@ -1178,7 +1232,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             "expedition", "raid", "results", "statistics",
         )
         for phone_mode in (False, True):
-            expected = (720, 960) if phone_mode else (1200, 770)
+            expected = (460, 960) if phone_mode else (1200, 770)
             for screen in screens:
                 with self.subTest(phone_mode=phone_mode, screen=screen):
                     image = render_activity_banner(

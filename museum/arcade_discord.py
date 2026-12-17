@@ -1,0 +1,1164 @@
+"""Discord-native view adapter for multi-encounter ASTRAL ARCADE sessions."""
+from __future__ import annotations
+
+import asyncio
+import secrets
+
+import discord
+
+from museum.build_i18n import build_text
+from museum.arcade_session import ArcadeSession, decrypt_cipher_signal, resolve_raid_turn
+from museum.i18n import localize_view, ui_text
+from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
+
+
+GAME_RULES = {
+    "memory": "Inspect the verified timeline constraints and identify the one contradictory archive record.",
+    "expedition": "Compare each crystal link's load with the reactor limit. Isolate only a connection that violates the stated constraint.",
+    "cipher": "Analyze the encrypted signal, identify its transformation and submit the validated plaintext.",
+    "raid": "Read the tactical situation carefully and choose the action that best satisfies the encounter objective.",
+}
+
+
+class ArcadeAnswerModal(discord.ui.Modal):
+    def __init__(self, view: "ArcadeSessionView"):
+        super().__init__(
+            title=ui_text(view.language, "Submit Answer")[:45],
+            custom_id=f"arcade-answer:{view.run_id}:{view.session.current_index}",
+            timeout=300,
+        )
+        self.session_view = view
+        self.run_id = view.run_id
+        self.encounter_index = view.session.current_index
+        self.answer = discord.ui.TextInput(
+            placeholder=ui_text(view.language, "Type your exact answer here")[:100],
+            required=True,
+            min_length=1,
+            max_length=200,
+            style=discord.TextStyle.short,
+        )
+        self.add_item(discord.ui.Label(
+            text=ui_text(view.language, "Your answer")[:45],
+            component=self.answer,
+        ))
+
+    async def on_submit(self, interaction: discord.Interaction):
+        await self.session_view.submit_answer(
+            interaction,
+            str(self.answer.value),
+            modal_submit=True,
+            run_id=self.run_id,
+            expected_index=self.encounter_index,
+        )
+
+
+class CipherKeyModal(discord.ui.Modal):
+    def __init__(self, view: "ArcadeSessionView"):
+        super().__init__(
+            title=ui_text(view.language, "Cipher Key Lab")[:45],
+            custom_id=f"arcade-key:{view.run_id}:{view.session.current_index}",
+            timeout=300,
+        )
+        self.session_view = view
+        self.run_id = view.run_id
+        self.encounter_index = view.session.current_index
+        self.key = discord.ui.TextInput(
+            placeholder=ui_text(view.language, "Enter the recovered key")[:100],
+            required=True,
+            min_length=2,
+            max_length=16,
+        )
+        self.add_item(discord.ui.Label(
+            text=ui_text(view.language, "Candidate key")[:45],
+            component=self.key,
+        ))
+
+    async def on_submit(self, interaction: discord.Interaction):
+        view = self.session_view
+        if not await view._authorized(interaction):
+            return
+        if self.run_id != view.run_id or self.encounter_index != view.session.current_index:
+            return await interaction.response.send_message(
+                ui_text(view.language, "This Key Lab has expired. Reopen it from the current encounter."),
+                ephemeral=True,
+            )
+        candidate = "".join(char for char in str(self.key.value).upper() if char.isalpha())
+        view.cipher_candidate_key = candidate
+        expected = view.session.current.metadata["key"]
+        if candidate == expected and view.phone_mode:
+            metadata = view.session.current.metadata
+            view.cipher_transformed_text = decrypt_cipher_signal(
+                metadata["ciphertext"], candidate, metadata["caesar_shift"],
+            )
+            view.cipher_transform_ready = True
+        await defer_interaction(interaction, update_source=True)
+        view._build_controls()
+        await view._refresh(
+            interaction,
+            "KEY ACCEPTED" if candidate == expected else "KEY REJECTED",
+        )
+
+
+class ArcadeSessionView(discord.ui.View):
+    """One Discord message, one owner, many validated encounters."""
+
+    def __init__(
+        self,
+        cog,
+        owner_id: int,
+        language: str,
+        record_key: str,
+        session: ArcadeSession,
+        reward: int,
+        reward_eligible: bool = True,
+        phone_mode: bool = False,
+    ):
+        super().__init__(timeout=3600)
+        self.cog = cog
+        self.owner_id = int(owner_id)
+        self.language = language
+        self.record_key = str(record_key)
+        self.session = session
+        self.reward = int(reward)
+        self.reward_eligible = bool(reward_eligible)
+        self.phone_mode = bool(phone_mode)
+        self.run_id = secrets.token_hex(8)
+        self.message = None
+        self.finished = False
+        self._resolving = False
+        self._reset_encounter_state()
+        self._build_controls()
+
+    def _reset_encounter_state(self):
+        encounter = self.session.current
+        self.selected_option_index = None
+        self.pinned_indices = []
+        self.paradox_compared = False
+        self.fracture_selected_index = None
+        self.fracture_connected = set()
+        self.fracture_isolated_index = None
+        self.fracture_angles = list(encounter.metadata.get("initial_angles", [])) if encounter else []
+        self.fracture_history = []
+        self.fracture_simulation_passed = False
+        self.fracture_stabilized = False
+        self.cipher_candidate_key = ""
+        self.cipher_transform_ready = False
+        self.cipher_validated = False
+        self.cipher_transformed_text = ""
+        self.raid_turn = 0
+        self.raid_boss_hp = int(encounter.metadata.get("boss_hp", 0)) if encounter else 0
+        self.raid_player_hp = int(encounter.metadata.get("player_hp", 0)) if encounter else 0
+        self.raid_energy = int(encounter.metadata.get("energy", 0)) if encounter else 0
+        self.raid_action = None
+        self.raid_targeted = False
+        self.raid_coordinate_bonus = False
+        self.raid_log = []
+
+    def _build_controls(self):
+        self.clear_items()
+        encounter = self.session.current
+        if encounter is None:
+            return
+
+        if self.record_key in {"memory", "expedition"}:
+            if self.record_key == "memory" and self.session.difficulty == "impossible":
+                answer = discord.ui.Button(label=ui_text(self.language, "Enter Answer"),
+                                           style=discord.ButtonStyle.primary, row=0)
+                answer.callback = self._open_answer_modal
+                self.add_item(answer)
+                self._add_button("Timeline", self._show_timeline, row=1)
+            else:
+                placeholder = "Select Event Record" if self.record_key == "memory" else "Select Crystal Link"
+                selector = discord.ui.Select(
+                    placeholder=ui_text(self.language, placeholder),
+                    min_values=1, max_values=1,
+                    options=[
+                        discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
+                        for index, option in enumerate(encounter.options)
+                    ],
+                    row=0,
+                )
+                selector.callback = self._select_answer
+                self.add_item(selector)
+                if self.record_key == "memory":
+                    self._add_button("Timeline", self._show_timeline, row=1)
+                    self._add_button("Inspect", self._inspect_selected, row=1)
+                    self._add_button("Pin Fact", self._pin_fact, row=1, disabled=self.selected_option_index is None)
+                    if len(self.pinned_indices) == 2:
+                        self._add_button("Compare", self._compare_facts, row=1)
+                    if self.selected_option_index is not None and not self.phone_mode and self.paradox_compared:
+                        self._add_button("Submit", self._submit_selected, row=1)
+                else:
+                    if not self.phone_mode:
+                        self._add_button("Inspect Crystal", self._inspect_selected, row=1)
+                        self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
+                    self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
+                    self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
+                    self._add_button("Isolate", self._isolate_crystal, row=1, disabled=self.fracture_selected_index is None)
+                    if self.phone_mode:
+                        self._add_button("Simulate", self._simulate_fracture, row=2)
+                    else:
+                        self._add_button("Stabilize", self._stabilize_crystal, row=2)
+                        self._add_button("Simulate", self._simulate_fracture, row=2)
+                        if self.fracture_simulation_passed:
+                            self._add_button("Execute", self._execute_fracture, row=2, style=discord.ButtonStyle.success)
+        elif self.record_key == "cipher":
+            self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
+            if not self.phone_mode:
+                self._add_button("Frequency", self._cipher_frequency, row=0)
+                self._add_button("Pattern", self._cipher_pattern, row=0)
+                self._add_button("Transform", self._cipher_transform, row=0)
+                self._add_button("Compare", self._cipher_compare, row=0)
+            self._add_button("Validate", self._cipher_validate, row=1 if not self.phone_mode else 0,
+                             disabled=not self.cipher_transform_ready)
+            self._add_button("Submit", self._open_answer_modal, row=1 if not self.phone_mode else 0,
+                             disabled=not self.cipher_validated, style=discord.ButtonStyle.success)
+        elif self.record_key == "raid":
+            intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
+            if not self.phone_mode:
+                if self.raid_turn == 0:
+                    self._add_button("Scout", self._raid_scout, row=0)
+                if intent == "GUARD":
+                    self._add_button("Target", self._raid_target, row=0)
+                self._add_button("Attack", self._raid_action_callback("attack"), row=1)
+                self._add_button("Defend", self._raid_action_callback("defend"), row=1)
+                self._add_button("Skill", self._raid_action_callback("skill"), row=1)
+                if intent == "CHANNEL":
+                    self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
+                self._add_button(
+                    "Coordinate",
+                    self._raid_coordinate,
+                    row=2,
+                    disabled=self.raid_coordinate_bonus,
+                )
+                self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
+                                 disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
+            else:
+                # Phone mode exposes only the correct context action for the
+                # telegraphed intent; no redundant/invalid attack controls.
+                primary = {
+                    "CHARGE": ("Defend", "defend"),
+                    "GUARD": ("Attack", "attack"),
+                    "CHANNEL": ("Interrupt", "interrupt"),
+                }[intent]
+                self._add_button(
+                    primary[0],
+                    self._raid_action_callback(primary[1]),
+                    row=0,
+                )
+                if intent == "GUARD":
+                    self._add_button("Target", self._raid_target, row=0)
+                self._add_button(
+                    "Coordinate",
+                    self._raid_coordinate,
+                    row=0,
+                    disabled=self.raid_coordinate_bonus,
+                )
+                self._add_button(
+                    "Confirm Turn",
+                    self._raid_confirm_turn,
+                    row=1,
+                    disabled=self.raid_action is None,
+                    style=discord.ButtonStyle.primary,
+                )
+        utility_row = (
+            3 if self.record_key == "expedition"
+            or (self.record_key == "raid" and not self.phone_mode)
+            else 2
+        )
+        used_hints = set(self.session.hint_usage.get(self.session.current_index, []))
+        if not {"observation", "reasoning", "guidance"}.issubset(used_hints):
+            self._add_button("Hint", self._show_hint, row=utility_row)
+        self._add_button("Rules", self._show_rules, row=utility_row)
+        self._add_button("Back to Hub", self._back_to_hub, row=utility_row)
+        localize_view(self, self.language)
+
+    def _add_button(self, label, callback, *, row, disabled=False, style=discord.ButtonStyle.secondary):
+        button = discord.ui.Button(
+            label=ui_text(self.language, label),
+            style=style,
+            row=row,
+            disabled=disabled,
+        )
+        button.callback = callback
+        self.add_item(button)
+
+    async def _authorized(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return False
+        if interaction.user.id != self.owner_id:
+            if not interaction.response.is_done():
+                await interaction.response.send_message(
+                    ui_text(self.language, "This challenge belongs to another player."),
+                    ephemeral=True,
+                )
+            return False
+        return True
+
+    async def _select_answer(self, interaction: discord.Interaction):
+        if not await self._authorized(interaction):
+            return
+        values = (interaction.data or {}).get("values") or []
+        if not values:
+            return
+        try:
+            index = int(values[0])
+            choice = self.session.current.options[index]
+        except (ValueError, IndexError, AttributeError):
+            return await interaction.response.send_message(
+                ui_text(self.language, "Invalid selection. Please choose again."),
+                ephemeral=True,
+            )
+        if self.record_key == "memory":
+            self.selected_option_index = index
+            await defer_interaction(interaction, update_source=True)
+            self._build_controls()
+            await self._refresh(interaction, "EVIDENCE SELECTED")
+        elif self.record_key == "expedition":
+            self.fracture_selected_index = index
+            self.selected_option_index = index
+            await defer_interaction(interaction, update_source=True)
+            self._build_controls()
+            await self._refresh(interaction, "CRYSTAL NODE SELECTED")
+        else:
+            await self.submit_answer(interaction, choice)
+
+    async def _refresh(self, interaction, state_label=None):
+        embed = self._embed(state_label)
+        visual = await self._visual(state_label)
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+        await interaction.edit_original_response(
+            embed=embed,
+            view=self,
+            attachments=[visual] if visual is not None else [],
+        )
+
+    async def _show_timeline(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        encounter = self.session.current
+        if encounter is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This encounter has ended."), ephemeral=True,
+            )
+        body = encounter.prompt.split("\n\n", 1)[0]
+        await interaction.response.send_message(
+            build_text(self.language, body),
+            ephemeral=True,
+        )
+
+    async def _inspect_selected(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        encounter = self.session.current
+        if encounter is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This encounter has ended."), ephemeral=True,
+            )
+        if self.record_key == "memory":
+            index = self.selected_option_index
+            if index is None:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "Select an event record first."),
+                    ephemeral=True,
+                )
+            detail = encounter.options[index]
+            message = f"**ARCHIVE RECORD {index + 1}**\n{detail}"
+        elif self.record_key == "expedition":
+            index = self.fracture_selected_index
+            if index is None:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "Select a crystal link first."),
+                    ephemeral=True,
+                )
+            metadata = encounter.metadata
+            load = metadata["loads"][index]
+            capacity = metadata["capacity"]
+            angle = self.fracture_angles[index]
+            status = "ISOLATED" if self.fracture_isolated_index == index else (
+                "CONNECTED" if index in self.fracture_connected else "UNCONNECTED"
+            )
+            message = (
+                f"**LINK {index + 1} DIAGNOSTIC**\n"
+                f"Load: {load} / {capacity}\n"
+                f"Orientation: {angle}° / {metadata['target_angle']}°\n"
+                f"Connection: {status}"
+            )
+        else:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Inspect is not available here."),
+                ephemeral=True,
+            )
+        await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
+
+    async def _pin_fact(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        index = self.selected_option_index
+        if index is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select an event record first."),
+                ephemeral=True,
+            )
+        if index in self.pinned_indices:
+            self.pinned_indices.remove(index)
+            state = "FACT UNPINNED"
+        else:
+            if len(self.pinned_indices) >= 2:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "Only two facts can be pinned for comparison."),
+                    ephemeral=True,
+                )
+            self.pinned_indices.append(index)
+            state = "FACT PINNED"
+        self.paradox_compared = False
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, state)
+
+    async def _compare_facts(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if len(self.pinned_indices) != 2:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Pin two facts before comparing them."),
+                ephemeral=True,
+            )
+        options = self.session.current.options
+        first, second = (options[index] for index in self.pinned_indices)
+        if self.phone_mode:
+            if self.session.current.answer in {first, second}:
+                await self.submit_answer(interaction, self.session.current.answer)
+                return
+            message = "Neither pinned record resolves the contradiction. Unpin one and inspect another record."
+            await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
+            return
+
+        self.paradox_compared = self.session.current.answer in {first, second}
+        if not self.paradox_compared:
+            await interaction.response.send_message(
+                build_text(
+                    self.language,
+                    "Neither pinned record resolves the contradiction. Unpin one and inspect another record.",
+                ),
+                ephemeral=True,
+            )
+            return
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "CAUSAL COMPARISON VERIFIED")
+        await interaction.followup.send(
+            f"**CAUSAL COMPARISON**\nA. {first}\nB. {second}",
+            ephemeral=True,
+        )
+
+    async def _submit_selected(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        index = self.selected_option_index
+        if self.record_key == "memory" and not self.phone_mode and not self.paradox_compared:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Compare two pinned facts before submitting."),
+                ephemeral=True,
+            )
+        if index is None or self.session.current is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select an event record before submitting."),
+                ephemeral=True,
+            )
+        await self.submit_answer(interaction, self.session.current.options[index])
+
+    async def _open_cipher_key_lab(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        await interaction.response.send_modal(CipherKeyModal(self))
+
+    async def _cipher_frequency(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        from collections import Counter
+        ciphertext = self.session.current.metadata["ciphertext"].replace(" ", "")
+        counts = Counter(char for char in ciphertext if char.isalpha())
+        report = " · ".join(f"{letter}: {count}" for letter, count in counts.most_common(8))
+        await interaction.response.send_message(f"**SIGNAL FREQUENCY**\n{report}", ephemeral=True)
+
+    async def _cipher_pattern(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        text = "".join(char for char in self.session.current.metadata["ciphertext"] if char.isalpha())
+        seen = {}
+        pattern = []
+        for char in text:
+            if char not in seen:
+                seen[char] = len(seen) + 1
+            pattern.append(str(seen[char]))
+        grouped = " ".join(" ".join(pattern[pos:pos + 5]) for pos in range(0, len(pattern), 5))
+        await interaction.response.send_message(f"**REPEATING-LETTER MAP**\n{grouped}", ephemeral=True)
+
+    async def _cipher_transform(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        metadata = self.session.current.metadata
+        candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())
+        if candidate != metadata["key"]:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Recover and enter the correct key in Key Lab first."),
+                ephemeral=True,
+            )
+        self.cipher_transformed_text = decrypt_cipher_signal(
+            metadata["ciphertext"], candidate, metadata["caesar_shift"],
+        )
+        self.cipher_transform_ready = True
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "SIGNAL TRANSFORMED")
+        await interaction.followup.send(
+            f"**TRANSFORM OUTPUT**\n{self.cipher_transformed_text}\nUse Validate to check the recovered phrase.",
+            ephemeral=True,
+        )
+
+    async def _cipher_compare(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if not self.cipher_transform_ready:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Transform the signal before comparing layers."),
+                ephemeral=True,
+            )
+        expected = self.session.current.metadata["plaintext"]
+        actual = self.cipher_transformed_text
+        await interaction.response.send_message(
+            f"**LAYER COMPARISON**\nRecovered: {actual}\n"
+            f"Word pattern: {len(actual.split())} tokens · {sum(map(len, actual.split()))} letters\n"
+            f"Checksum: {'MATCH' if actual == expected else 'MISMATCH'}",
+            ephemeral=True,
+        )
+
+    async def _cipher_validate(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if not self.cipher_transform_ready:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Transform the signal before validation."),
+                ephemeral=True,
+            )
+        self.cipher_validated = self.cipher_transformed_text == self.session.current.metadata["plaintext"]
+        if not self.cipher_validated:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Checksum mismatch. Revisit the key and layer order."),
+                ephemeral=True,
+            )
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "CHECKSUM VERIFIED")
+
+    async def _raid_scout(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        intent = self.session.current.metadata["intents"][min(self.raid_turn, 2)]
+        await interaction.response.send_message(
+            f"**WARDEN TELEGRAPH · TURN {self.raid_turn + 1}**\n"
+            f"Next intent: **{intent}**\n"
+            "CHARGE → Defend · CHANNEL → Interrupt or Skill · GUARD → Attack",
+            ephemeral=True,
+        )
+
+    async def _raid_coordinate(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.raid_coordinate_bonus:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Coordination is already prepared for this turn."),
+                ephemeral=True,
+            )
+        self.raid_coordinate_bonus = True
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "COORDINATION READY")
+
+    async def _raid_target(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.session.current is None or self.session.current.metadata["intents"][min(self.raid_turn, 2)] != "GUARD":
+            return await interaction.response.send_message(
+                ui_text(self.language, "Target the Warden only during GUARD."),
+                ephemeral=True,
+            )
+        self.raid_targeted = True
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "WARDEN CORE TARGETED")
+
+    def _raid_action_callback(self, action):
+        async def callback(interaction):
+            if not await self._authorized(interaction):
+                return
+            self.raid_action = action
+            await defer_interaction(interaction, update_source=True)
+            self._build_controls()
+            await self._refresh(
+                interaction,
+                f"{ui_text(self.language, 'Tactical Order')}: "
+                f"{ui_text(self.language, action.title()).upper()}",
+            )
+        return callback
+
+    async def _raid_confirm_turn(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.raid_action is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Choose a tactical action first."), ephemeral=True,
+            )
+        encounter = self.session.current
+        action = self.raid_action
+        try:
+            state = resolve_raid_turn(
+                encounter,
+                {
+                    "boss_hp": self.raid_boss_hp,
+                    "player_hp": self.raid_player_hp,
+                    "energy": self.raid_energy,
+                    "turn": self.raid_turn,
+                    "coordinate_bonus": self.raid_coordinate_bonus,
+                    "log": self.raid_log,
+                },
+                action,
+                targeted=self.raid_targeted,
+            )
+        except ValueError as exc:
+            return await interaction.response.send_message(
+                ui_text(self.language, str(exc)), ephemeral=True,
+            )
+        self.raid_boss_hp = state["boss_hp"]
+        self.raid_player_hp = state["player_hp"]
+        self.raid_energy = state["energy"]
+        self.raid_turn = state["turn"]
+        self.raid_coordinate_bonus = state["coordinate_bonus"]
+        self.raid_log = state["log"]
+        self.session.action_count += 1
+        self.raid_action = None
+        self.raid_targeted = False
+        won = state["victory"]
+        lost = state["defeat"]
+        if won or lost:
+            await self.submit_answer(interaction, "TACTICAL VICTORY" if won else "TACTICAL FAILURE")
+            return
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(
+            interaction,
+            f"{ui_text(self.language, 'Warden Phase')} · "
+            f"{ui_text(self.language, 'Phase')} {self.raid_turn + 1}",
+        )
+
+    def _snapshot_fracture(self):
+        self.fracture_history.append({
+            "connected": set(self.fracture_connected),
+            "isolated": self.fracture_isolated_index,
+            "angles": list(self.fracture_angles),
+            "passed": self.fracture_simulation_passed,
+            "stabilized": self.fracture_stabilized,
+        })
+
+    async def _rotate_crystal(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        index = self.fracture_selected_index
+        if index is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select a crystal node first."), ephemeral=True,
+            )
+        self._snapshot_fracture()
+        self.fracture_angles[index] = (self.fracture_angles[index] + 30) % 360
+        self.fracture_simulation_passed = False
+        self.fracture_stabilized = False
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "STRUCTURAL EDITING")
+
+    async def _connect_crystal(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        index = self.fracture_selected_index
+        if index is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select a crystal node first."), ephemeral=True,
+            )
+        self._snapshot_fracture()
+        self.fracture_connected.add(index)
+        self.fracture_simulation_passed = False
+        self.fracture_stabilized = False
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "LINK CONNECTED")
+
+    async def _isolate_crystal(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        index = self.fracture_selected_index
+        if index is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select a crystal node first."), ephemeral=True,
+            )
+        self._snapshot_fracture()
+        self.fracture_isolated_index = index
+        self.fracture_connected.discard(index)
+        self.fracture_simulation_passed = False
+        self.fracture_stabilized = False
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "LINK ISOLATED")
+
+    async def _undo_fracture(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if not self.fracture_history:
+            return await interaction.response.send_message(
+                ui_text(self.language, "There is no structural action to undo."),
+                ephemeral=True,
+            )
+        snapshot = self.fracture_history.pop()
+        self.fracture_connected = set(snapshot["connected"])
+        self.fracture_isolated_index = snapshot["isolated"]
+        self.fracture_angles = list(snapshot["angles"])
+        self.fracture_simulation_passed = bool(snapshot["passed"])
+        self.fracture_stabilized = bool(snapshot["stabilized"])
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "LAST ACTION UNDONE")
+
+    async def _stabilize_crystal(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        metadata = self.session.current.metadata
+        overloaded = metadata["overloaded_index"]
+        rotate_index = metadata["rotate_index"]
+        required_connections = set(range(len(metadata["loads"]))) - {overloaded}
+        self._snapshot_fracture()
+        self.fracture_stabilized = (
+            self.fracture_isolated_index == overloaded
+            and self.fracture_connected == required_connections
+            and self.fracture_angles[rotate_index] == metadata["target_angle"]
+        )
+        self.fracture_simulation_passed = False
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(
+            interaction,
+            "RESONANCE STABILIZED" if self.fracture_stabilized else "STABILIZATION FAILED",
+        )
+
+    async def _simulate_fracture(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        encounter = self.session.current
+        metadata = encounter.metadata
+        overloaded = metadata["overloaded_index"]
+        rotate_index = metadata["rotate_index"]
+        required_connections = set(range(len(metadata["loads"]))) - {overloaded}
+        configuration_valid = (
+            self.fracture_isolated_index == overloaded
+            and self.fracture_connected == required_connections
+            and self.fracture_angles[rotate_index] == metadata["target_angle"]
+        )
+        if self.phone_mode:
+            self.fracture_stabilized = configuration_valid
+            self.fracture_simulation_passed = configuration_valid
+            if configuration_valid:
+                await self.submit_answer(interaction, encounter.answer)
+                return
+        else:
+            self.fracture_simulation_passed = configuration_valid and self.fracture_stabilized
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(
+            interaction,
+            "SIMULATION PASSED" if self.fracture_simulation_passed else "FAILURE RECOVERY",
+        )
+
+    async def _execute_fracture(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if not self.fracture_simulation_passed or self.session.current is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Execute unlocks only after a successful simulation."),
+                ephemeral=True,
+            )
+        await self.submit_answer(interaction, self.session.current.answer)
+
+
+    async def _open_answer_modal(self, interaction: discord.Interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.finished or self.session.current is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
+        if self.record_key == "cipher" and not self.cipher_validated:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Validate the decoded phrase before submitting it."),
+                ephemeral=True,
+            )
+        await interaction.response.send_modal(ArcadeAnswerModal(self))
+
+    def _game_title(self):
+        from museum.activities import _activity_label
+        return _activity_label(self.language, self.record_key)
+
+    def _difficulty_title(self):
+        from museum.activities import _activity_text
+        return _activity_text(self.language, self.session.difficulty.title())
+
+    def _state_detail(self, encounter):
+        if encounter is None:
+            return ""
+        tr = lambda key: ui_text(self.language, key)
+        if self.record_key == "memory":
+            selected = (
+                build_text(self.language, encounter.options[self.selected_option_index])
+                if self.selected_option_index is not None else tr("None")
+            )
+            return f"{tr('Selected record')}: {selected} · {tr('Pinned facts')}: {len(self.pinned_indices)}/2"
+        if self.record_key == "expedition":
+            selected = (
+                f"{tr('Link')} {self.fracture_selected_index + 1}"
+                if self.fracture_selected_index is not None else tr("None")
+            )
+            return (
+                f"{tr('Selected node')}: {selected} · "
+                f"{tr('Connected')}: {len(self.fracture_connected)}/{max(0, len(encounter.metadata['loads']) - 1)} · "
+                f"{tr('Isolated')}: {tr('Yes') if self.fracture_isolated_index is not None else tr('No')} · "
+                f"{tr('Simulation')}: {tr('Passed') if self.fracture_simulation_passed else tr('Pending')}"
+            )
+        if self.record_key == "cipher":
+            return (
+                f"{tr('Key Lab')}: {tr('Accepted') if self.cipher_candidate_key == encounter.metadata['key'] else tr('Pending')} · "
+                f"{tr('Transform')}: {tr('Ready') if self.cipher_transform_ready else tr('Pending')} · "
+                f"{tr('Checksum')}: {tr('Verified') if self.cipher_validated else tr('Pending')}"
+            )
+        if self.record_key == "raid":
+            intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
+            order = tr(self.raid_action.title()) if self.raid_action else tr("Unselected")
+            return (
+                f"{tr('Warden')}: {max(0, self.raid_boss_hp)} · {tr('Party')}: {max(0, self.raid_player_hp)} · "
+                f"{tr('Energy')}: {self.raid_energy} · {tr('Phase')}: {min(self.raid_turn + 1, 3)}/3 · "
+                f"{tr('Intent')}: {intent} · {tr('Order')}: {order} · "
+                f"{tr('Coordinate')}: {tr('Ready') if self.raid_coordinate_bonus else tr('Off')}"
+            )
+        return ""
+
+    def _embed(self, state_label: str | None = None):
+        encounter = self.session.current
+        current, total = self.session.progress
+        if encounter is None:
+            prompt = ui_text(self.language, "All encounters completed.")
+            title = ui_text(self.language, "MISSION COMPLETE")
+        else:
+            prompt = build_text(self.language, encounter.prompt)
+            title = f"✦ {self._game_title().upper()} ✦"
+        summary = self.session.summary()
+        state_detail = self._state_detail(encounter)
+        status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
+        embed = discord.Embed(
+            title=title,
+            description=(
+                f"**{self._difficulty_title().upper()}** · "
+                f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**\n\n"
+                f"{prompt}\n\n"
+                f"{state_detail}\n\n"
+                f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
+                f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']} · "
+                f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}"
+            ),
+            color=discord.Color.from_rgb(155, 123, 255),
+        )
+        embed.set_footer(text=ui_text(self.language, status))
+        return embed
+
+    async def _visual(self, state_label: str | None = None):
+        encounter = self.session.current
+        current, total = self.session.progress
+        prompt = build_text(self.language, encounter.prompt) if encounter is not None else ui_text(self.language, "Mission complete")
+        detail = (
+            f"{ui_text(self.language, 'Encounter')} {min(current + 1, total)}/{total} · "
+            f"{ui_text(self.language, 'Attempts')} {self.session.attempts} · "
+            f"{ui_text(self.language, 'Correct answers')} {self.session.correct_answers} · "
+            f"{ui_text(self.language, 'Hints used')} {sum(len(items) for items in self.session.hint_usage.values())}"
+        )
+        state_detail = self._state_detail(encounter)
+        if state_detail:
+            detail += f"\n{state_detail}"
+        return await self.cog._activity_file_async(
+            self.record_key,
+            self._difficulty_title().upper(),
+            state_label or (
+                ui_text(self.language, "Practice")
+                if not self.reward_eligible else ui_text(self.language, "Encounter")
+            ),
+            self._game_title(),
+            ui_text(self.language, "Private challenge · Only you can see this"),
+            prompt,
+            detail,
+            [
+                f"{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters')}",
+                f"{self.session.attempts} {ui_text(self.language, 'Attempts')}",
+                ui_text(self.language, "Practice") if not self.reward_eligible else f"{self.reward} AP",
+            ],
+            self.phone_mode,
+            self.language,
+        )
+
+    async def start(self, interaction: discord.Interaction):
+        embed = self._embed()
+        visual = await self._visual()
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+        await interaction.edit_original_response(
+            embed=embed,
+            view=self,
+            attachments=[visual] if visual is not None else [],
+        )
+        try:
+            self.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException, AttributeError):
+            pass
+
+    async def submit_answer(
+        self,
+        interaction: discord.Interaction,
+        answer: str,
+        *,
+        modal_submit: bool = False,
+        run_id: str | None = None,
+        expected_index: int | None = None,
+    ):
+        if self._resolving:
+            if not interaction.response.is_done():
+                await interaction.response.send_message(
+                    ui_text(self.language, "This action is already being processed."),
+                    ephemeral=True,
+                )
+            return
+        if (
+            (run_id is not None and run_id != self.run_id)
+            or (expected_index is not None and expected_index != self.session.current_index)
+            or self.finished
+            or self.session.current is None
+        ):
+            if not interaction.response.is_done():
+                await interaction.response.send_message(
+                    ui_text(self.language, "This challenge has already ended."),
+                    ephemeral=True,
+                )
+            return
+        if not await self._authorized(interaction):
+            return
+
+        self._resolving = True
+        try:
+            await defer_interaction(interaction, update_source=True)
+            result = self.session.submit(answer)
+            if not result.get("accepted"):
+                return
+            if result.get("finished"):
+                await self._finish(interaction)
+                return
+            if result.get("correct") or self.record_key == "raid":
+                self._reset_encounter_state()
+            self._build_controls()
+            label = ui_text(
+                self.language,
+                "CORRECT · NEXT ENCOUNTER" if result.get("correct")
+                else "INCORRECT · RETRY AVAILABLE",
+            )
+            embed = self._embed(label)
+            visual = await self._visual(label)
+            if visual is not None:
+                embed.set_image(url="attachment://astral_arcade.png")
+            await interaction.edit_original_response(
+                embed=embed,
+                view=self,
+                attachments=[visual] if visual is not None else [],
+            )
+        finally:
+            self._resolving = self.finished
+
+    async def _finish(self, interaction):
+        self.finished = True
+        self.stop()
+        for item in self.children:
+            item.disabled = True
+        summary = self.session.summary()
+        perfect = summary["correct_answers"] == summary["encounters_total"]
+        ap_reward = (
+            round(self.reward * summary["correct_answers"] / summary["encounters_total"])
+            if self.reward_eligible else 0
+        )
+        if self.reward_eligible:
+            result_text = await self.cog.record_result(
+                interaction.user.id,
+                self.record_key,
+                ap_reward,
+                perfect,
+                guild_id=getattr(interaction, "guild_id", None),
+            )
+        else:
+            if hasattr(self.cog, "record_practice_result"):
+                await self.cog.record_practice_result(
+                    interaction.user.id, self.record_key, perfect,
+                )
+            result_text = ui_text(
+                self.language,
+                "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.",
+            )
+
+        detail = (
+            f"**{ui_text(self.language, 'Encounters completed')}:** "
+            f"{summary['encounters_completed']}/{summary['encounters_total']}\n"
+            f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}\n"
+            f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']}\n"
+            f"**{ui_text(self.language, 'Wrong answers')}:** {summary['wrong_answers']}\n"
+            f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']}\n"
+            f"**{ui_text(self.language, 'Hint Penalty')}:** -{summary['hint_penalty']}\n"
+            f"**{ui_text(self.language, 'Performance Score')}:** {summary['performance_score']:,}\n"
+            f"**{ui_text(self.language, 'Accuracy')}:** {summary['accuracy']:.0%}\n"
+            f"{ui_text(self.language, 'Hints reduce performance score; AP rewards are unchanged.')}\n\n"
+            f"{result_text}"
+        )
+        embed = discord.Embed(
+            title=ui_text(self.language, "✦ MISSION COMPLETE"),
+            description=detail,
+            color=discord.Color.from_rgb(52, 211, 153) if perfect else discord.Color.from_rgb(155, 123, 255),
+        )
+        embed.set_footer(text=ui_text(self.language, "SESSION RESULTS"))
+        from museum.activities import ActivityResultView
+        result_view = ActivityResultView(
+            self.cog,
+            self.owner_id,
+            self.language,
+            self.record_key,
+            self.session.difficulty,
+            self.phone_mode,
+        )
+        visual = await self.cog._activity_file_async(
+            "results",
+            self.session.difficulty.upper(),
+            "RESULT",
+            ui_text(self.language, "Mission Complete"),
+            ui_text(self.language, "Private challenge · Only you can see this"),
+            detail,
+            result_text,
+            [
+                f"{summary['correct_answers']}/{summary['encounters_total']}",
+                f"{summary['attempts']} {ui_text(self.language, 'Attempts').upper()}",
+                f"{summary['performance_score']:,} {ui_text(self.language, 'Score').upper()}",
+                ui_text(self.language, "Practice").upper()
+                if not self.reward_eligible else f"{ap_reward} AP",
+            ],
+            self.phone_mode,
+            self.language,
+        )
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+        await interaction.edit_original_response(
+            embed=embed,
+            view=result_view,
+            attachments=[visual] if visual is not None else [],
+        )
+        try:
+            result_view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException, AttributeError):
+            pass
+
+    async def _show_hint(self, interaction: discord.Interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.finished or self.session.current is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
+        current = self.session.current_index
+        used = self.session.hint_usage.get(current, [])
+        tier = next(
+            (value for value in ("observation", "reasoning", "guidance") if value not in used),
+            None,
+        )
+        if tier is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "All hints for this encounter have been used."),
+                ephemeral=True,
+            )
+        result = self.session.use_hint(tier)
+        if not result.get("accepted"):
+            return await interaction.response.send_message(
+                ui_text(self.language, "This hint is not available."),
+                ephemeral=True,
+            )
+        await interaction.response.send_message(
+            f"**{tier.title()}**\n{build_text(self.language, result['text'])}",
+            ephemeral=True,
+        )
+        if len(self.session.hint_usage.get(current, [])) >= 3:
+            self._build_controls()
+            source_message = getattr(interaction, "message", None)
+            if source_message is not None:
+                try:
+                    await source_message.edit(view=self)
+                except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                    pass
+
+    async def _show_rules(self, interaction: discord.Interaction):
+        if not await self._authorized(interaction):
+            return
+        await interaction.response.send_message(
+            build_text(self.language, GAME_RULES.get(self.record_key, "Solve the current encounter.")),
+            ephemeral=True,
+        )
+
+    async def _back_to_hub(self, interaction: discord.Interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.finished or self._resolving:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge is already being processed."),
+                ephemeral=True,
+            )
+        self.finished = True
+        self.stop()
+        await defer_interaction(interaction, update_source=True)
+        if hasattr(self.cog, "record_activity_abandon"):
+            await self.cog.record_activity_abandon(self.owner_id, self.record_key)
+        await self.cog.open_hub(interaction)
+
+    async def on_error(self, interaction, error, item):
+        message = ui_text(
+            self.language,
+            "This activity hit an error. Your reward eligibility is unchanged; return to the hub and try again.",
+        )
+        try:
+            if interaction_is_done(interaction):
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+        except discord.HTTPException:
+            pass
+
+    async def on_timeout(self):
+        if not self.finished and hasattr(self.cog, "record_activity_timeout"):
+            try:
+                await self.cog.record_activity_timeout(self.owner_id, self.record_key)
+            except Exception:
+                pass
+        self.finished = True
+        self.stop()
+        disable_view(self)
+        message = getattr(self, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass

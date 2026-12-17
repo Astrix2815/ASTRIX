@@ -120,59 +120,57 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="bg-surface-low border border-success rounded-md p-5 flex items-center justify-between">
           <div>
             <span class="font-mono text-mono-xs text-success uppercase">Mission Complete • Astral Paradox (Expert)</span>
-            <h1 class="font-display text-display-lg text-on-surface mt-1">FINAL SCORE: 1,640 AP</h1>
+            <h1 class="font-display text-display-lg text-on-surface mt-1">PERFORMANCE SCORE: 4,875</h1>
           </div>
           <div class="px-5 py-3 rounded-md bg-primary-dim border-2 border-primary text-center">
-            <div class="font-mono text-mono-xs text-on-muted">RANK</div>
-            <div class="font-display text-display-lg text-primary">S</div>
+            <div class="font-mono text-mono-xs text-on-muted">AP REWARD</div>
+            <div class="font-display text-display-lg text-primary">+30 AP</div>
           </div>
         </div>
 
         <!-- DETAILED STATS -->
-        <div class="grid grid-cols-5 gap-3 font-mono tabular-nums">
+        <div class="grid grid-cols-6 gap-3 font-mono tabular-nums">
           <div class="bg-surface-low border border-outline rounded p-3.5"><div class="text-mono-xs text-on-muted">ENCOUNTERS</div><div class="text-mono-md text-success">5 / 5 Cleared</div></div>
           <div class="bg-surface-low border border-outline rounded p-3.5"><div class="text-mono-xs text-on-muted">ATTEMPTS</div><div class="text-mono-md text-on-surface">6 Total</div></div>
           <div class="bg-surface-low border border-outline rounded p-3.5"><div class="text-mono-xs text-on-muted">HINTS USED</div><div class="text-mono-md text-warning">1 (Obs)</div></div>
-          <div class="bg-surface-low border border-outline rounded p-3.5"><div class="text-mono-xs text-on-muted">TIME</div><div class="text-mono-md text-secondary">06m 42s</div></div>
-          <div class="bg-surface-low border border-outline rounded p-3.5"><div class="text-mono-xs text-on-muted">ACCURACY</div><div class="text-mono-md text-primary">91.6%</div></div>
+          <div class="bg-surface-low border border-outline rounded p-3.5"><div class="text-mono-xs text-on-muted">WRONG ANSWERS</div><div class="text-mono-md text-warning">1</div></div>
+          <div class="bg-surface-low border border-outline rounded p-3.5"><div class="text-mono-xs text-on-muted">HINT PENALTY</div><div class="text-mono-md text-warning">−25</div></div>
+          <div class="bg-surface-low border border-outline rounded p-3.5"><div class="text-mono-xs text-on-muted">ACCURACY</div><div class="text-mono-md text-primary">83.3%</div></div>
         </div>
 
-        <!-- ENCOUNTER BREAKDOWN + AUTO REWARDS -->
+        <!-- PERFORMANCE SCORE + AUTOMATIC AP REWARD -->
         <div class="grid grid-cols-12 gap-4">
-          <div class="col-span-8 bg-surface-low border border-outline rounded-md p-4 flex flex-col gap-2">
-            <div class="font-mono text-mono-xs text-secondary uppercase">Encounter-by-Encounter Breakdown</div>
-            <div class="grid grid-cols-5 gap-2 font-mono text-mono-xs tabular-nums">
-              <div class="bg-surface-elevated rounded p-2.5 border border-success"><div class="text-success">Stage 1</div><div class="text-on-surface">+340 AP</div></div>
-              <div class="bg-surface-elevated rounded p-2.5 border border-success"><div class="text-success">Stage 2</div><div class="text-on-surface">+320 AP</div></div>
-              <div class="bg-surface-elevated rounded p-2.5 border border-warning"><div class="text-warning">Stage 3</div><div class="text-on-surface">+290 AP</div></div>
-              <div class="bg-surface-elevated rounded p-2.5 border border-success"><div class="text-success">Stage 4</div><div class="text-on-surface">+340 AP</div></div>
-              <div class="bg-surface-elevated rounded p-2.5 border border-success"><div class="text-success">Stage 5</div><div class="text-on-surface">+350 AP</div></div>
+          <div class="col-span-8 bg-surface-low border border-outline rounded-md p-4 flex flex-col gap-3">
+            <div class="font-mono text-mono-xs text-secondary uppercase">Performance Score Breakdown</div>
+            <div class="grid grid-cols-4 gap-2 font-mono text-mono-xs tabular-nums">
+              <div class="bg-surface-elevated rounded p-3 border border-outline"><div class="text-on-muted">BASE</div><div class="text-on-surface">5,000</div></div>
+              <div class="bg-surface-elevated rounded p-3 border border-warning"><div class="text-warning">WRONG ANSWER</div><div class="text-on-surface">−100</div></div>
+              <div class="bg-surface-elevated rounded p-3 border border-warning"><div class="text-warning">OBSERVATION HINT</div><div class="text-on-surface">−25</div></div>
+              <div class="bg-surface-elevated rounded p-3 border border-success"><div class="text-success">FINAL SCORE</div><div class="text-on-surface">4,875</div></div>
             </div>
           </div>
           <div class="col-span-4 bg-surface-low border border-outline rounded-md p-4 flex flex-col justify-between">
             <div>
-              <div class="font-mono text-mono-xs text-primary uppercase">Auto-Granted Rewards</div>
-              <div class="font-body text-body-md text-on-surface mt-1">+1,640 AP • 1× Archive Relic</div>
+              <div class="font-mono text-mono-xs text-primary uppercase">AP Reward · Auto Credited</div>
+              <div class="font-display text-headline-lg text-on-surface mt-2">+30 AP</div>
             </div>
-            <div class="font-mono text-mono-xs text-secondary">Achievement: Chronos Sleuth (4/5)</div>
+            <div class="font-mono text-mono-xs text-secondary">Hint penalties affect performance score only, never AP rewards.</div>
           </div>
         </div>
       </div>
 
-      <!-- LAYER C: NO CLAIM REWARD BUTTON -->
+      <!-- Only actions implemented by the Discord result view -->
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="px-4 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Review Encounters</button>
-        <button type="button" class="px-4 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Play Again</button>
-        <button type="button" class="px-4 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Arcade Hub</button>
-        <button type="button" class="px-4 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">My Records</button>
+        <button type="button" class="px-4 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Practice Again</button>
+        <button type="button" class="px-4 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Back to Hub</button>
       </div>
     </section>
 
     <aside class="bg-surface-low border border-outline rounded-md p-4 grid grid-cols-4 gap-4 text-body-sm">
-      <div><div class="font-mono text-mono-xs text-primary uppercase mb-1">Banner</div><p class="text-on-muted">Final Score, Rank, Stats, Encounter Breakdown, Auto-Granted Rewards &amp; Achievements.</p></div>
-      <div><div class="font-mono text-mono-xs text-secondary uppercase mb-1">Components</div><p class="text-on-muted">Review Encounters, Play Again, Arcade Hub, My Records.</p></div>
+      <div><div class="font-mono text-mono-xs text-primary uppercase mb-1">Banner</div><p class="text-on-muted">Performance Score, Hint Penalty, Accuracy, Attempts, and automatically credited AP.</p></div>
+      <div><div class="font-mono text-mono-xs text-secondary uppercase mb-1">Components</div><p class="text-on-muted">Practice Again and Back to Hub only. These are the only live result actions.</p></div>
       <div><div class="font-mono text-mono-xs text-primary uppercase mb-1">Rule Check</div><p class="text-on-muted">No Claim Reward button because rewards are automatically credited.</p></div>
-      <div><div class="font-mono text-mono-xs text-success uppercase mb-1">Transition</div><p class="text-on-muted">Play Again → Screen 02; Arcade Hub → Screen 01.</p></div>
+      <div><div class="font-mono text-mono-xs text-success uppercase mb-1">Transition</div><p class="text-on-muted">Practice Again → Practice run; Back to Hub → Arcade Hub.</p></div>
     </aside>
   </div>
 

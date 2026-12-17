@@ -120,7 +120,7 @@ class ActivitiesTelemetryTests(unittest.TestCase):
             phone_mode=False, reward_eligible=False, now=1,
         )
         counts = player["astral_activity_telemetry"]["games"]["memory"]["difficulty_counts"]
-        self.assertEqual(counts, {"easy": 3, "medium": 0, "hard": 0, "impossible": 1})
+        self.assertEqual(counts, {"easy": 3, "medium": 0, "hard": 0, "impossible": 1, "initiate": 0, "adept": 0, "expert": 0, "master": 0, "nightmare": 0})
 
     def test_summary_aggregates_across_players(self):
         players = []
@@ -309,6 +309,27 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(summary["starts"], 5)
         self.assertEqual(summary["completed"], 4)
         self.assertEqual(summary["difficulty_stats"]["hard"]["completed"], 0)
+
+
+    def test_new_six_tier_difficulty_metrics_are_recorded_without_collapsing(self):
+        player = {}
+        for index, tier in enumerate(("initiate", "adept", "expert", "master", "nightmare", "impossible")):
+            start = 100 + index * 20
+            record_activity_event(
+                player, "started", "memory",
+                difficulty=tier, reward_eligible=True, now=start,
+            )
+            record_activity_event(
+                player, "completed", "memory", difficulty=tier,
+                success=True, score=10 + index, reward=10 + index, now=start + 5,
+            )
+        stats = player["astral_activity_telemetry"]["games"]["memory"]
+        for index, tier in enumerate(("initiate", "adept", "expert", "master", "nightmare", "impossible")):
+            with self.subTest(tier=tier):
+                self.assertEqual(stats["difficulty_stats"][tier]["starts"], 1)
+                self.assertEqual(stats["difficulty_stats"][tier]["completed"], 1)
+                self.assertEqual(stats["difficulty_stats"][tier]["successes"], 1)
+                self.assertEqual(stats["difficulty_stats"][tier]["score_total"], 10 + index)
 
 
 if __name__ == "__main__":

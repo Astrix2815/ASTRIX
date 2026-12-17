@@ -42,16 +42,16 @@ from museum.player_progression import (
 
 DAILY_CAP = 100
 REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
-DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 1.00}
+DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 1.00, "initiate": 0.50, "adept": 0.75, "expert": 1.00, "master": 1.00, "nightmare": 1.00}
 
 
 def _difficulty_reward(key, difficulty):
     """Difficulty scales AP within each game's existing hard-tier ceiling."""
     cap = int(REWARDS[key])
-    tier = str(difficulty or "medium").lower()
-    if tier == "easy":
+    tier = str(difficulty or "adept").lower()
+    if tier in {"easy", "initiate"}:
         return cap // 2
-    if tier in {"hard", "impossible"}:
+    if tier in {"hard", "expert", "master", "nightmare", "impossible"}:
         return cap
     return (cap * 3 + 3) // 4
 
@@ -62,7 +62,7 @@ def _difficulty_options(answer, options, difficulty, language="en"):
     valid = list(dict.fromkeys(str(item) for item in options))
     if answer not in valid:
         valid.insert(0, answer)
-    wanted = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
+    wanted = {"easy": 3, "initiate": 3, "medium": 4, "adept": 4, "hard": 5, "expert": 4, "master": 4, "nightmare": 4, "impossible": 4}.get(str(difficulty).lower(), 4)
     # Four-sector games have a natural four-choice ceiling. Their hard tier
     # comes from more complex evidence, never from a "fake" fifth answer.
     count = min(wanted, len(valid))
@@ -70,9 +70,9 @@ def _difficulty_options(answer, options, difficulty, language="en"):
     random.shuffle(result)
     return result
 LABELS = {
-    "memory": "Constellation Memory",
+    "memory": "Astral Paradox",
     "cipher": "Astral Cipher",
-    "expedition": "Geode Expedition",
+    "expedition": "Geode: Fracture Protocol",
     "raid": "Astral Raid",
 }
 
@@ -202,14 +202,59 @@ def _cosmetic_gallery_embeds(player, language):
 def _activity_label(language, key):
     if key == "raid":
         return _RAID_COPY.get(normalize_language(language), _RAID_COPY["en"])["label"]
-    return ui_text(language, LABELS[key])
+    return _activity_text(language, LABELS[key])
 
 
 
 _ACTIVITY_EXTRA_COPY = {
+    "Open ASTRAL ARCADE and play multi-encounter challenges": {
+        "vi": "Mở ASTRAL ARCADE và tham gia các thử thách nhiều màn.",
+        "ja": "ASTRAL ARCADEを開き、複数エンカウントのチャレンジをプレイします。",
+        "zh-CN": "打开 ASTRAL ARCADE，挑战多轮关卡。",
+        "hi": "ASTRAL ARCADE खोलें और कई चरणों वाली चुनौतियाँ खेलें।",
+        "ko": "ASTRAL ARCADE를 열고 여러 조우로 구성된 도전에 참여하세요.",
+    },
+    "Astral Paradox": {
+        "vi": "Nghịch Lý Tinh Tú", "ja": "星間パラドックス",
+        "zh-CN": "星际悖论", "hi": "एस्ट्रल पैराडॉक्स", "ko": "아스트랄 패러독스",
+    },
+    "Astral Cipher": {
+        "vi": "Mật Mã Tinh Tú", "ja": "星界暗号",
+        "zh-CN": "星际密码", "hi": "एस्ट्रल सिफर", "ko": "아스트랄 암호",
+    },
+    "Astral Raid": {
+        "vi": "Đột Kích Tinh Tú", "ja": "星界レイド",
+        "zh-CN": "星际突袭", "hi": "एस्ट्रल रेड", "ko": "아스트랄 레이드",
+    },
+    "Geode: Fracture Protocol": {
+        "vi": "Geode: Giao Thức Rạn Nứt", "ja": "ジオード：破砕プロトコル",
+        "zh-CN": "晶石：裂变协议", "hi": "जियोड: फ्रैक्चर प्रोटोकॉल", "ko": "지오드: 프랙처 프로토콜",
+    },
+    "Initiate": {
+        "vi": "Nhập Môn", "ja": "入門", "zh-CN": "入门", "hi": "प्रारंभिक", "ko": "입문",
+    },
+    "Adept": {
+        "vi": "Thuần Thục", "ja": "熟練", "zh-CN": "熟练", "hi": "कुशल", "ko": "숙련",
+    },
+    "Expert": {
+        "vi": "Chuyên Gia", "ja": "エキスパート", "zh-CN": "专家", "hi": "विशेषज्ञ", "ko": "전문가",
+    },
+    "Master": {
+        "vi": "Bậc Thầy", "ja": "マスター", "zh-CN": "大师", "hi": "मास्टर", "ko": "마스터",
+    },
+    "Nightmare": {
+        "vi": "Ác Mộng", "ja": "悪夢", "zh-CN": "噩梦", "hi": "दुःस्वप्न", "ko": "악몽",
+    },
     "Impossible": {
         "vi": "Bất khả thi", "ja": "不可能", "zh-CN": "不可能",
         "hi": "असंभव", "ko": "불가능",
+    },
+    "Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP.": {
+        "vi": "Nhập Môn: 50% AP. Thuần Thục: 75% AP. Chuyên Gia, Bậc Thầy, Ác Mộng và Bất Khả Thi: 100% AP. Giới hạn hằng ngày vẫn là 100 AP.",
+        "ja": "入門：AP 50%。熟練：AP 75%。エキスパート、マスター、悪夢、不可能：AP 100%。1日の上限は100 APです。",
+        "zh-CN": "入门：50% AP。熟练：75% AP。专家、大师、噩梦和不可能：100% AP。每日上限仍为100 AP。",
+        "hi": "प्रारंभिक: 50% AP। कुशल: 75% AP। विशेषज्ञ, मास्टर, दुःस्वप्न और असंभव: 100% AP। दैनिक सीमा 100 AP ही रहेगी।",
+        "ko": "입문: AP 50%. 숙련: AP 75%. 전문가, 마스터, 악몽, 불가능: AP 100%. 일일 한도는 100 AP로 유지됩니다.",
     },
     "Enter Answer": {
         "vi": "Nhập đáp án", "ja": "答えを入力", "zh-CN": "输入答案",
@@ -234,21 +279,21 @@ _ACTIVITY_EXTRA_COPY = {
     },
 }
 
-_ACTIVITY_EXTRA_COPY["Choose one of four games, then select Easy, Medium, Hard or Impossible"] = {
-    "vi": "Chọn một trong bốn trò chơi, sau đó chọn Dễ, Trung bình, Khó hoặc Bất khả thi.",
-    "ja": "4つのゲームから選び、簡単・普通・難しい・不可能の難易度を選択してください。",
-    "zh-CN": "从四款游戏中选择一款，再选择简单、中等、困难或不可能难度。",
-    "hi": "चार गेम में से एक चुनें, फिर आसान, मध्यम, कठिन या असंभव कठिनाई चुनें।",
-    "ko": "4개 게임 중 하나를 선택한 뒤 쉬움, 보통, 어려움 또는 불가능 난이도를 선택하세요。",
+_ACTIVITY_EXTRA_COPY["Choose one of four games, then select one of six difficulty levels"] = {
+    "vi": "Chọn một trong bốn trò chơi, sau đó chọn một trong sáu cấp độ khó.",
+    "ja": "4つのゲームから選び、6段階の難易度から選択してください。",
+    "zh-CN": "从四款游戏中选择一款，再从六个难度等级中选择。",
+    "hi": "चार गेम में से एक चुनें, फिर छह कठिनाई स्तरों में से चुनें।",
+    "ko": "4개 게임 중 하나를 선택한 뒤 6개 난이도 중 하나를 선택하세요.",
 }
 
 
-_ACTIVITY_EXTRA_COPY["Easy: 50% AP. Medium: 75% AP. Hard and Impossible: 100% AP. The daily maximum remains 100 AP."] = {
-    "vi": "Dễ: 50% AP. Trung bình: 75% AP. Khó và Bất khả thi: 100% AP. Giới hạn tối đa mỗi ngày vẫn là 100 AP.",
-    "ja": "簡単：APの50%。普通：75%。難しい・不可能：100%。1日の上限は引き続き100 APです。",
-    "zh-CN": "简单：50% AP。中等：75% AP。困难和不可能：100% AP。每日上限仍为 100 AP。",
-    "hi": "आसान: 50% AP। मध्यम: 75% AP। कठिन और असंभव: 100% AP। दैनिक अधिकतम अभी भी 100 AP है।",
-    "ko": "쉬움: AP 50%. 보통: 75%. 어려움 및 불가능: 100%. 일일 최대치는 계속 100 AP입니다.",
+_ACTIVITY_EXTRA_COPY["Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP."] = {
+    "vi": "Nhập Môn: 50% AP. Thuần Thục: 75% AP. Chuyên Gia, Bậc Thầy, Ác Mộng và Bất Khả Thi: 100% AP. Giới hạn mỗi ngày vẫn là 100 AP.",
+    "ja": "入門：APの50%。熟練：75%。エキスパート、マスター、悪夢、不可能：100%。1日の上限は100 APです。",
+    "zh-CN": "入门：50% AP。熟练：75%。专家、大师、噩梦和不可能：100% AP。每日上限仍为 100 AP。",
+    "hi": "प्रारंभिक: 50% AP। कुशल: 75% AP। विशेषज्ञ, मास्टर, दुःस्वप्न और असंभव: 100% AP। दैनिक सीमा 100 AP ही है।",
+    "ko": "입문: AP 50%. 숙련: 75%. 전문가, 마스터, 악몽, 불가능: 100%. 일일 최대치는 100 AP입니다.",
 }
 
 
@@ -500,7 +545,7 @@ def _generate_cipher_challenge_raw(language, difficulty=None):
         words = (
             ("NEBULA", "STELLAR", "PULSAR", "QUASAR", "ORBITAL", "GALAXY")
             if tier == "III"
-            else ("SUPERNOVA", "CONSTELLATION", "INTERSTELLAR", "MAGNETAR", "NEBULAE")
+            else ("SUPERNOVA", "CONSTELLATION", "INTERSTELLAR", "ASTROPHYSICS", "COSMOLOGICAL", "GALACTICCORE")
         )
         word = random.choice(words)
         key_length = random.randint(3, 4) if tier == "III" else random.randint(4, 6)
@@ -1310,7 +1355,7 @@ class ActivitiesHub(discord.ui.View):
         self._layout_toggle_processing = False
         game_options = [discord.SelectOption(label=_activity_label(language, key)[:100], value=key, emoji=emoji)
                         for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️"))]
-        game_select = discord.ui.Select(placeholder=ui_text(language, "Choose an activity"),
+        game_select = discord.ui.Select(placeholder=ui_text(language, "Choose a game"),
                                         min_values=1, max_values=1, options=game_options, row=0)
         game_select.callback = self._select_game
         self.add_item(game_select)
@@ -1320,7 +1365,7 @@ class ActivitiesHub(discord.ui.View):
                             ("exchange", "Resource Exchange", "💱"), ("cosmetics", "Cosmetics", "✨"),
                             ("season", "Season Rewards", "🏅"), ("history", "History", "📜"))]
         menu_select = discord.ui.Select(placeholder=ui_text(language, "More options"),
-                                        min_values=1, max_values=1, options=menu_options, row=2 if self.phone_mode else 1)
+                                        min_values=1, max_values=1, options=menu_options, row=1)
         menu_select.callback = self._select_menu
         self.add_item(menu_select)
         localize_view(self, language)
@@ -1590,7 +1635,7 @@ class ActivityIntroView(discord.ui.View):
         await _disable_activity_view_on_timeout(self)
 
 class ActivityDifficultyView(discord.ui.View):
-    """Private Easy / Medium / Hard selector shown before each run."""
+    """Private six-tier difficulty selector shown before each run."""
 
     def __init__(self, cog, owner_id, language, key, reward_eligible=True, phone_mode=False):
         super().__init__(timeout=3600)
@@ -1600,23 +1645,27 @@ class ActivityDifficultyView(discord.ui.View):
         self.message = None
         self.transitioning = False
         options = []
-        for difficulty, label, emoji in (("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"), ("hard", "Hard", "🟠"), ("impossible", "Impossible", "🔴")):
+        for difficulty, label, emoji in (
+            ("initiate", "Initiate", "🟢"), ("adept", "Adept", "🔵"),
+            ("expert", "Expert", "🟣"), ("master", "Master", "🟠"),
+            ("nightmare", "Nightmare", "🔴"), ("impossible", "Impossible", "⚫"),
+        ):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
-            options.append(discord.SelectOption(label=f"{_activity_text(language, label) if label == 'Impossible' else ui_text(language, label)} · {amount} AP"[:100],
+            options.append(discord.SelectOption(label=f"{_activity_text(language, label)} · {amount} AP"[:100],
                                                 value=difficulty, emoji=emoji))
         selector = discord.ui.Select(placeholder=ui_text(language, "Choose Difficulty"),
                                      min_values=1, max_values=1, options=options, row=0)
         selector.callback = self._select_difficulty
         self.add_item(selector)
         back = discord.ui.Button(label=ui_text(language, "Back to Hub"),
-                                 style=discord.ButtonStyle.secondary, row=2 if self.phone_mode else 1)
+                                 style=discord.ButtonStyle.secondary, row=1)
         back.callback = self._back
         self.add_item(back)
         localize_view(self, language)
 
     async def _select_difficulty(self, interaction):
         selected = interaction.data.get("values", [None])[0]
-        if selected in {"easy", "medium", "hard", "impossible"}:
+        if selected in {"initiate", "adept", "expert", "master", "nightmare", "impossible"}:
             await self._choose(selected)(interaction)
 
     def _choose(self, difficulty):
@@ -2339,7 +2388,7 @@ class RaidBattleView(discord.ui.View):
 # Shared validation boundary for all four Activities. The generators remain
 # intentionally lightweight; every generated payload must pass this contract
 # before it can reach a Discord view or scoring callback.
-_ACTIVITY_DIFFICULTIES = frozenset({"easy", "medium", "hard", "impossible"})
+_ACTIVITY_DIFFICULTIES = frozenset({"easy", "medium", "hard", "impossible", "initiate", "adept", "expert", "master", "nightmare"})
 
 
 def _repeat_cycle_to_phase(cycle, phase):
@@ -3148,7 +3197,7 @@ class AstralActivities(commands.Cog):
         return snapshot
 
     def _activity_file(self, game, difficulty, mode, title, subtitle, prompt, detail, metrics, phone_mode, language):
-        """Render synchronously for the unchanged solo Raid UI."""
+        """Render the current PC/Phone Arcade screen as a Discord image attachment."""
         try:
             from museum.stitch_renderers import render_activity_banner
             image = render_activity_banner(
@@ -3165,7 +3214,7 @@ class AstralActivities(commands.Cog):
             return None
 
     async def _activity_file_async(self, game, difficulty, mode, title, subtitle, prompt, detail, metrics, phone_mode, language):
-        """Render non-Raid banners outside the event loop."""
+        """Render Arcade banners outside the event loop."""
         return await asyncio.to_thread(
             self._activity_file, game, difficulty, mode, title, subtitle,
             prompt, detail, metrics, phone_mode, language,
@@ -3202,7 +3251,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Personal challenge · Only the player who opened this panel can use its controls."),
-            _activity_text(language, "Choose one of four games, then select Easy, Medium, Hard or Impossible.") + "\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer."),
+            _activity_text(language, "Choose one of four games, then select one of six difficulty tiers.") + "\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer."),
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
@@ -3230,10 +3279,10 @@ class AstralActivities(commands.Cog):
         eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
         briefings = {
-            "memory": ui_text(language, "Memorize the constellation sequence, then identify the matching pattern."),
-            "cipher": ui_text(language, "Decode the encrypted archive signal using the clues shown on the screen."),
-            "expedition": ui_text(language, "Read the scanner data, compare sector readings and choose the safe or matching route."),
-            "raid": ui_text(language, "Study each tactical encounter and strike the exposed sector across three turns."),
+            "memory": ui_text(language, "Reconstruct the event order from verified temporal constraints, then identify the single contradictory record."),
+            "cipher": ui_text(language, "Recover the repeating key, reverse the Vigenere layer, undo the Caesar shift, and verify the checksum."),
+            "expedition": ui_text(language, "Audit crystal loads, isolate the overloaded link, connect every stable link, and align the misdirected node."),
+            "raid": ui_text(language, "Read each Warden telegraph: defend against CHARGE, interrupt CHANNEL, and strike during GUARD."),
         }
         detail = ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.")
         status = ui_text(language, "SCORE RUN") if eligible else ui_text(language, "PRACTICE MODE · NO REWARDS")
@@ -3275,7 +3324,7 @@ class AstralActivities(commands.Cog):
         reward_eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
         tier_lines = []
-        for tier in ("easy", "medium", "hard", "impossible"):
+        for tier in ("initiate", "adept", "expert", "master", "nightmare", "impossible"):
             amount = _difficulty_reward(key, tier) if reward_eligible else 0
             percent = int(DIFFICULTY_MULTIPLIERS[tier] * 100)
             tier_lines.append(f"**{_activity_text(language, tier.title()) if tier == 'impossible' else ui_text(language, tier.title())}** · {percent}% · **{amount} AP**")
@@ -3293,7 +3342,7 @@ class AstralActivities(commands.Cog):
             "difficulty", "SELECT", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
             detail,
-            _activity_text(language, "Easy: 50% AP. Medium: 75% AP. Hard and Impossible: 100% AP. The daily maximum remains 100 AP."),
+            _activity_text(language, "Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP."),
             [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
         )
         if visual is not None:
@@ -3309,8 +3358,8 @@ class AstralActivities(commands.Cog):
         except (discord.NotFound, discord.HTTPException, AttributeError):
             pass
 
-    async def open_game(self, interaction, key, difficulty="medium", force_practice=False):
-        # Defense in depth: every entry point must enforce the category allowlist.
+    async def open_game(self, interaction, key, difficulty="adept", force_practice=False):
+        """Start a validated multi-encounter Arcade session."""
         if not await self._interaction_allowed(interaction):
             return
         game = self._game()
@@ -3319,107 +3368,67 @@ class AstralActivities(commands.Cog):
                 "The Museum systems are still loading. Please try again.", ephemeral=True
             )
         await _defer_component(
-            interaction, update_source=(key != "raid" and _interaction_message_is_ephemeral(interaction)),
+            interaction, update_source=_interaction_message_is_ephemeral(interaction),
         )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = is_phone_mode(player)
-        difficulty = str(difficulty or "medium").lower()
-        if difficulty not in {"easy", "medium", "hard", "impossible"}:
-            difficulty = "medium"
-        reward = _difficulty_reward(key, difficulty)
+        difficulty = str(difficulty or "adept").lower()
+        aliases = {"easy": "initiate", "medium": "adept", "hard": "expert"}
+        difficulty = aliases.get(difficulty, difficulty)
+        if difficulty not in {"initiate", "adept", "expert", "master", "nightmare", "impossible"}:
+            difficulty = "adept"
+
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
-        # A completed daily reward, a full daily cap or an explicit Practice Again
-        # action switches this run to practice mode and can never award AP.
         reward_eligible = _reward_eligible(record, key) and not force_practice
-        await self.record_activity_start(
-            interaction.user.id, key, difficulty, phone_mode, reward_eligible,
-        )
-        if key == "memory":
-            reveal, question, answer, options, explanation = _make_memory_challenge(language, difficulty)
-            options = _difficulty_options(answer, options, difficulty, language)
-            embed = discord.Embed(
-                title=_activity_title(language, key),
-                description=_activity_banner(language, key, not reward_eligible) + f"\n\n{reveal}",
-                color=_ACTIVITY_COLORS[key],
+        reward = _difficulty_reward(key, difficulty)
+        game_id = {"memory": "paradox", "expedition": "fracture"}.get(key, key)
+
+        try:
+            from museum.arcade_session import build_session
+            from museum.arcade_discord import ArcadeSessionView
+
+            session_seed = secrets.token_hex(8)
+            session = build_session(
+                game_id,
+                difficulty,
+                session_seed,
+                language=language,
             )
-            embed.set_footer(text=_activity_footer(language, not reward_eligible))
-            visual = await self._activity_file_async(
-                key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
-                _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
-                reveal, ui_text(language, "Memorize the sequence, then press Ready when you are prepared."),
-                [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {reward} AP"], phone_mode, language,
+            await self.record_activity_start(
+                interaction.user.id, key, difficulty, phone_mode, reward_eligible,
             )
-            if visual is not None:
-                embed.set_image(url="attachment://astral_arcade.png")
-            view = MemoryReadyView(
-                self, interaction.user.id, language,
-                question, answer, options, explanation,
-                reward_eligible=reward_eligible, difficulty=difficulty, reward=reward,
-                phone_mode=phone_mode,
-            )
-            await interaction.edit_original_response(
-                embed=embed, view=view, attachments=[visual] if visual is not None else [],
-            )
-            try:
-                view.message = await interaction.original_response()
-            except (discord.NotFound, discord.HTTPException):
-                pass
-            return
-        elif key == "cipher":
-            prompt, answer, options, explanation = _make_cipher_challenge(language, difficulty)
-            options = _difficulty_options(answer, options, difficulty, language)
-        elif key == "expedition":
-            prompt, answer, options, explanation = _make_expedition_challenge(language, difficulty)
-            options = _difficulty_options(answer, options, difficulty, language)
-        elif key == "raid":
-            encounters = []
-            for _ in range(3):
-                prompt, answer, options, explanation = _make_raid_challenge(language, difficulty)
-                options = _difficulty_options(answer, options, difficulty, language)
-                encounters.append((prompt, answer, options, explanation))
-            view = RaidBattleView(
-                self, interaction.user.id, language, encounters, reward=reward,
-                reward_eligible=reward_eligible, difficulty=difficulty,
+            view = ArcadeSessionView(
+                self,
+                interaction.user.id,
+                language,
+                key,
+                session,
+                reward=reward,
+                reward_eligible=reward_eligible,
                 phone_mode=phone_mode,
             )
             await view.start(interaction)
-            return
-        else:
-            return await interaction.edit_original_response(
-                content=ui_text(language, "This activity is not available."),
-                embed=None, view=None, attachments=[],
+        except Exception as exc:
+            try:
+                await self.record_activity_error(interaction.user.id, key)
+            except Exception:
+                pass
+            print(
+                f"[ASTRIX] Arcade session start failed ({key}/{difficulty}): "
+                f"{type(exc).__name__}: {exc}",
+                flush=True,
             )
-        embed = discord.Embed(
-            title=_activity_title(language, key),
-            description=(
-                _activity_banner(language, key, not reward_eligible)
-                + "\n\n"
-                + (prompt if key == "raid" else ui_text(language, prompt))
-            ),
-            color=_ACTIVITY_COLORS[key],
-        )
-        embed.set_footer(text=_activity_footer(language, not reward_eligible))
-        visual = await self._activity_file_async(
-            key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
-            _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
-            prompt, ui_text(language, "Private challenge · Only you can see this"),
-            [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {reward} AP"], phone_mode, language,
-        )
-        if visual is not None:
-            embed.set_image(url="attachment://astral_arcade.png")
-        view = ActivityGameView(
-            self, interaction.user.id, language, key, answer, options,
-            reward, explanation, reward_eligible=reward_eligible,
-            difficulty=difficulty, phone_mode=phone_mode,
-        )
-        await interaction.edit_original_response(
-            embed=embed, view=view, attachments=[visual] if visual is not None else [],
-        )
-        try:
-            view.message = await interaction.original_response()
-        except (discord.NotFound, discord.HTTPException):
-            pass
+            message = ui_text(
+                language,
+                "This Arcade session could not be initialized. Your reward eligibility is unchanged; return to the hub and try again.",
+            )
+            try:
+                await interaction.edit_original_response(
+                    content=message, embed=None, view=None, attachments=[],
+                )
+            except (discord.NotFound, discord.HTTPException):
+                pass
 
     async def _sync_roles_for_user(self, uid):
         game = self._game()
@@ -3522,8 +3531,8 @@ class AstralActivities(commands.Cog):
         )
 
     @commands.hybrid_group(
-        name="activities", aliases=["activity", "mini"],
-        description="Play skill-based Astral Activities", invoke_without_command=True,
+        name="activities", aliases=["arcade", "activity", "mini"],
+        description="Open ASTRAL ARCADE and play multi-encounter challenges", invoke_without_command=True,
     )
     async def activities(self, ctx):
         # Slash invocations must be acknowledged before any player-save lookup.

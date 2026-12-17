@@ -1,0 +1,723 @@
+"""Tests for the Discord-independent ASTRAL ARCADE session engine."""
+import unittest
+from types import SimpleNamespace
+
+import discord
+
+from museum.arcade_session import (
+    DIFFICULTY_ENCOUNTERS,
+    ArcadeSession,
+    build_session,
+    encounter_count,
+    generate_fracture_encounter,
+    generate_paradox_encounter,
+    generate_cipher_encounter,
+    generate_raid_encounter,
+    decrypt_cipher_signal,
+    resolve_raid_turn,
+    normalize_difficulty,
+)
+from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
+
+
+class ArcadeDifficultyTests(unittest.TestCase):
+    def test_six_tiers_have_progressively_larger_sessions(self):
+        self.assertEqual(
+            [encounter_count(tier) for tier in DIFFICULTY_ENCOUNTERS],
+            [3, 4, 5, 6, 7, 8],
+        )
+
+    def test_legacy_difficulty_values_remain_compatible(self):
+        self.assertEqual(normalize_difficulty("easy"), "initiate")
+        self.assertEqual(normalize_difficulty("medium"), "adept")
+        self.assertEqual(normalize_difficulty("hard"), "expert")
+        self.assertEqual(normalize_difficulty("impossible"), "impossible")
+        self.assertEqual(normalize_difficulty("unknown"), "adept")
+
+
+class ArcadePuzzleValidationTests(unittest.TestCase):
+    def test_paradox_has_exactly_one_contradictory_record(self):
+        for seed in range(250):
+            encounter = generate_paradox_encounter(seed, seed % 8)
+            encounter.validate()
+            self.assertEqual(len(encounter.options), 4)
+            self.assertEqual(
+                sum(option == encounter.answer for option in encounter.options),
+                1,
+            )
+            true_pairs = encounter.metadata["verified_pairs"]
+            candidate_pairs = encounter.metadata["candidate_true_pairs"]
+            order = [true_pairs[0][0], *(right for _, right in true_pairs)]
+            positions = {event: position for position, event in enumerate(order)}
+            self.assertTrue(all(positions[left] < positions[right] for left, right in candidate_pairs))
+            self.assertEqual(
+                encounter.answer,
+                f"{candidate_pairs[0][1]} occurred before {candidate_pairs[0][0]}",
+            )
+            self.assertEqual(len(encounter.metadata["events"]), 5)
+            self.assertEqual(len(true_pairs), 4)
+
+    def test_fracture_has_exactly_one_overloaded_link(self):
+        for seed in range(250):
+            encounter = generate_fracture_encounter(seed, seed % 8)
+            encounter.validate()
+            capacity = encounter.metadata["capacity"]
+            loads = encounter.metadata["loads"]
+            self.assertEqual(sum(value > capacity for value in loads), 1)
+            self.assertEqual(len(encounter.options), 5)
+            self.assertEqual(len(loads), 5)
+            self.assertEqual(
+                sum(option == encounter.answer for option in encounter.options),
+                1,
+            )
+
+    def test_paradox_and_fracture_complexity_scale_with_all_six_tiers(self):
+        for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
+            paradox = generate_paradox_encounter("tier-scale", rank, tier)
+            fracture = generate_fracture_encounter("tier-scale", rank, tier)
+            self.assertEqual(len(paradox.metadata["events"]), 4 + rank)
+            self.assertEqual(len(paradox.metadata["verified_pairs"]), 3 + rank)
+            self.assertEqual(len(fracture.metadata["loads"]), 4 + rank)
+            self.assertEqual(len(fracture.options), 4 + rank)
+            self.assertEqual(sum(load > fracture.metadata["capacity"] for load in fracture.metadata["loads"]), 1)
+
+    def test_cipher_is_deterministic_and_has_a_layered_reversible_signal(self):
+        for tier in DIFFICULTY_ENCOUNTERS:
+            for seed in range(50):
+                encounter = generate_cipher_encounter(seed, seed % 8, tier)
+                encounter.validate()
+                self.assertEqual(encounter.mechanic, "layered_vigenere_caesar")
+                self.assertEqual(len(encounter.metadata["key"]), encounter.metadata["key_length"])
+                rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
+                self.assertGreaterEqual(len(encounter.metadata["key"]), 3 + rank)
+                self.assertGreaterEqual(sum(char.isalpha() for char in encounter.answer), 10 + rank)
+                self.assertEqual(
+                    decrypt_cipher_signal(
+                        encounter.metadata["ciphertext"],
+                        encounter.metadata["key"],
+                        encounter.metadata["caesar_shift"],
+                    ),
+                    encounter.answer,
+                )
+                self.assertIn(encounter.answer, encounter.options)
+                self.assertEqual(
+                    generate_cipher_encounter(seed, seed % 8, tier),
+                    encounter,
+                )
+
+    def test_raid_has_a_solvable_three_intent_cycle(self):
+        for tier in DIFFICULTY_ENCOUNTERS:
+            for seed in range(100):
+                encounter = generate_raid_encounter(seed, seed % 8, tier)
+                encounter.validate()
+                self.assertEqual(set(encounter.metadata["intents"]), {"CHARGE", "GUARD", "CHANNEL"})
+                self.assertGreater(encounter.metadata["boss_hp"], 38 + 34)
+                self.assertLessEqual(encounter.metadata["boss_hp"], 74 + 5 * 2 + 2)
+                self.assertEqual(encounter.metadata["turns"], 3)
+
+    def test_every_raid_phase_has_a_valid_three_turn_winning_strategy(self):
+        for tier in DIFFICULTY_ENCOUNTERS:
+            for seed in range(100):
+                encounter = generate_raid_encounter(seed, seed % 8, tier)
+                state = {
+                    "boss_hp": encounter.metadata["boss_hp"],
+                    "player_hp": encounter.metadata["player_hp"],
+                    "energy": encounter.metadata["energy"],
+                    "turn": 0,
+                    "coordinate_bonus": False,
+                    "log": [],
+                }
+                for intent in encounter.metadata["intents"]:
+                    action = {
+                        "CHARGE": "defend",
+                        "GUARD": "attack",
+                        "CHANNEL": "skill",
+                    }[intent]
+                    state = resolve_raid_turn(
+                        encounter, state, action, targeted=(action == "attack"),
+                    )
+                self.assertTrue(state["victory"], (tier, seed, encounter.metadata, state))
+
+    def test_phone_raid_has_a_winning_route_at_every_tier(self):
+        for tier in DIFFICULTY_ENCOUNTERS:
+            for seed in range(100):
+                encounter = generate_raid_encounter(seed, seed % 8, tier)
+                state = {
+                    "boss_hp": encounter.metadata["boss_hp"],
+                    "player_hp": encounter.metadata["player_hp"],
+                    "energy": encounter.metadata["energy"],
+                    "turn": 0,
+                    "coordinate_bonus": True,
+                    "log": [],
+                }
+                for intent in encounter.metadata["intents"]:
+                    action = {
+                        "CHARGE": "defend",
+                        "CHANNEL": "interrupt",
+                        "GUARD": "attack",
+                    }[intent]
+                    state = resolve_raid_turn(
+                        encounter,
+                        state,
+                        action,
+                        targeted=(action == "attack"),
+                    )
+                self.assertTrue(state["victory"], (tier, seed, encounter.metadata, state))
+
+    def test_raid_missed_telegraph_damage_scales_by_tier(self):
+        for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
+            encounter = generate_raid_encounter("raid-punishment", rank, tier)
+            turn = encounter.metadata["intents"].index("CHARGE")
+            state = {
+                "boss_hp": 200,
+                "player_hp": 100,
+                "energy": 2,
+                "turn": turn,
+                "coordinate_bonus": False,
+                "log": [],
+            }
+            result = resolve_raid_turn(encounter, state, "attack", targeted=True)
+            self.assertEqual(result["player_hp"], 100 - (25 + rank * 4))
+
+    def test_raid_coordinate_bonus_applies_once_to_the_next_strike(self):
+        encounter = generate_raid_encounter("coordinate-bonus", 0, "expert")
+        guard_turn = encounter.metadata["intents"].index("GUARD")
+        state = {
+            "boss_hp": 100,
+            "player_hp": 100,
+            "energy": 2,
+            "turn": guard_turn,
+            "coordinate_bonus": True,
+            "log": [],
+        }
+        result = resolve_raid_turn(encounter, state, "attack", targeted=True)
+        self.assertEqual(result["boss_hp"], 100 - 34 - 8)
+        self.assertFalse(result["coordinate_bonus"])
+
+    def test_raid_resolver_rejects_invalid_or_unsafe_actions(self):
+        encounter = generate_raid_encounter("raid-invalid", 0, "adept")
+        state = {
+            "boss_hp": encounter.metadata["boss_hp"],
+            "player_hp": encounter.metadata["player_hp"],
+            "energy": 0,
+            "turn": 0,
+            "coordinate_bonus": False,
+            "log": [],
+        }
+        with self.assertRaises(ValueError):
+            resolve_raid_turn(encounter, state, "attack", targeted=False)
+        with self.assertRaises(ValueError):
+            resolve_raid_turn(encounter, state, "skill", targeted=True)
+
+    def test_seeded_generation_is_reproducible(self):
+        self.assertEqual(
+            generate_paradox_encounter("stable", 2),
+            generate_paradox_encounter("stable", 2),
+        )
+        self.assertEqual(
+            generate_fracture_encounter("stable", 2),
+            generate_fracture_encounter("stable", 2),
+        )
+
+
+class ArcadeSessionStateTests(unittest.TestCase):
+    def test_session_requires_the_correct_encounter_count(self):
+        encounters = tuple(generate_paradox_encounter("count", i) for i in range(3))
+        ArcadeSession("paradox", "initiate", "count", encounters)
+        with self.assertRaises(ValueError):
+            ArcadeSession("paradox", "adept", "count", encounters)
+
+    def test_wrong_answer_does_not_advance_and_correct_answer_does(self):
+        session = build_session("paradox", "initiate", "progress")
+        first = session.current
+        wrong = next(option for option in first.options if option != first.answer)
+        result = session.submit(wrong)
+        self.assertFalse(result["correct"])
+        self.assertEqual(session.current_index, 0)
+        self.assertEqual(session.wrong_answers, 1)
+
+        result = session.submit(first.answer)
+        self.assertTrue(result["correct"])
+        self.assertEqual(session.current_index, 1)
+        self.assertFalse(session.finished)
+
+    def test_hint_tiers_reduce_performance_score_but_not_the_ap_reward_basis(self):
+        session = build_session("paradox", "initiate", "hint-score-penalty")
+        base = session.summary()
+        self.assertEqual(base["performance_score"], base["encounters_total"] * 1000)
+
+        for tier, penalty in (("observation", 25), ("reasoning", 50), ("guidance", 100)):
+            result = session.use_hint(tier)
+            self.assertTrue(result["accepted"])
+            self.assertEqual(
+                session.summary()["performance_score"],
+                base["performance_score"] - sum((25, 50, 100)[:("observation", "reasoning", "guidance").index(tier) + 1]),
+            )
+        self.assertEqual(session.summary()["hint_penalty"], 175)
+        # AP is computed from completed correct encounters in ArcadeSessionView,
+        # not from performance_score or hint_penalty.
+        self.assertEqual(session.summary()["correct_answers"], 0)
+        self.assertEqual(session.summary()["performance_score"], base["performance_score"] - 175)
+
+    def test_hint_tiers_are_once_per_encounter_not_once_per_session(self):
+        session = build_session("fracture", "initiate", "hints")
+        first = session.use_hint("observation")
+        self.assertTrue(first["accepted"])
+        self.assertEqual(session.use_hint("observation")["reason"], "hint_already_used")
+        session.submit(session.current.answer)
+        second = session.use_hint("observation")
+        self.assertTrue(second["accepted"])
+        self.assertEqual(session.summary()["hints_used"], 2)
+
+    def test_final_correct_answer_finishes_session_and_locks_further_input(self):
+        session = build_session("paradox", "initiate", "finish")
+        for _ in range(3):
+            self.assertIsNotNone(session.current)
+            session.submit(session.current.answer)
+        self.assertTrue(session.finished)
+        self.assertIsNone(session.current)
+        self.assertEqual(
+            session.submit("anything")["reason"],
+            "session_finished",
+        )
+
+    def test_cipher_and_raid_sessions_use_their_dedicated_engines(self):
+        for game in ("cipher", "raid"):
+            session = build_session(game, "master", f"{game}-seed")
+            self.assertEqual(len(session.encounters), 6)
+            self.assertTrue(all(item.game == game for item in session.encounters))
+            self.assertTrue(all(item.answer in item.options for item in session.encounters))
+            expected = "layered_vigenere_caesar" if game == "cipher" else "three_turn_boss_phase"
+            self.assertTrue(all(item.mechanic == expected for item in session.encounters))
+
+
+class ArcadeDiscordViewTests(unittest.TestCase):
+    class FakeCog:
+        async def _interaction_allowed(self, interaction):
+            return True
+
+    class FakeResponse:
+        def __init__(self):
+            self.sent = []
+            self.done = False
+
+        def is_done(self):
+            return self.done
+
+        async def send_message(self, content, **kwargs):
+            self.sent.append((content, kwargs))
+            self.done = True
+
+    def _interaction(self, user_id):
+        return SimpleNamespace(user=SimpleNamespace(id=user_id), response=self.FakeResponse())
+
+    async def test_arcade_view_rejects_non_owner_interactions(self):
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory",
+            build_session("paradox", "initiate", "owner-check"),
+            reward=10, phone_mode=True,
+        )
+        interaction = self._interaction(999)
+        self.assertFalse(await view._authorized(interaction))
+        self.assertEqual(len(interaction.response.sent), 1)
+        self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
+
+    async def test_stale_answer_modal_cannot_submit_into_a_new_run(self):
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "cipher",
+            build_session("cipher", "initiate", "stale-modal"),
+            reward=10, phone_mode=True,
+        )
+        modal = ArcadeAnswerModal(view)
+        view.run_id = "replacement-run"
+        interaction = self._interaction(123)
+        modal.answer._value = "NOVA"
+        await modal.on_submit(interaction)
+        self.assertEqual(view.session.current_index, 0)
+        self.assertEqual(len(interaction.response.sent), 1)
+
+    async def test_duplicate_arcade_submission_is_rejected_before_scoring(self):
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory",
+            build_session("paradox", "initiate", "duplicate-submit"),
+            reward=10, phone_mode=True,
+        )
+        view._resolving = True
+        interaction = self._interaction(123)
+        await view.submit_answer(interaction, view.session.current.answer)
+        self.assertEqual(view.session.current_index, 0)
+        self.assertEqual(view.session.attempts, 0)
+        self.assertEqual(len(interaction.response.sent), 1)
+
+    def test_normal_session_uses_real_select_and_contextual_buttons(self):
+        session = build_session("paradox", "expert", "discord-view")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=False,
+        )
+        selects = [item for item in view.children if isinstance(item, discord.ui.Select)]
+        buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
+        self.assertEqual(len(selects), 1)
+        self.assertEqual(len(selects[0].options), 4)
+        self.assertEqual({item.label for item in buttons}, {"Timeline", "Inspect", "Pin Fact", "Hint", "Rules", "Back to Hub"})
+        row_counts = {}
+        for item in view.children:
+            row_counts[item.row] = row_counts.get(item.row, 0) + 1
+        self.assertLessEqual(max(row_counts.values()), 5)
+        self.assertLessEqual(len(view.children), 40)
+
+    def test_hint_control_hides_after_all_tiers_and_returns_for_next_encounter(self):
+        for phone_mode in (False, True):
+            session = build_session("paradox", "initiate", f"hint-visibility-{phone_mode}")
+            view = ArcadeSessionView(
+                self.FakeCog(), 123, "en", "memory", session, reward=30,
+                reward_eligible=True, phone_mode=phone_mode,
+            )
+            session.hint_usage[session.current_index] = [
+                "observation", "reasoning", "guidance",
+            ]
+            view._build_controls()
+            labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+            self.assertNotIn("Hint", labels)
+
+            result = session.submit(session.current.answer)
+            self.assertTrue(result["correct"])
+            view._reset_encounter_state()
+            view._build_controls()
+            labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+            self.assertIn("Hint", labels)
+
+    def test_pc_paradox_requires_a_verified_comparison_before_submit(self):
+        session = build_session("paradox", "expert", "paradox-pc-gate")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=False,
+        )
+        answer_index = session.current.options.index(session.current.answer)
+        view.selected_option_index = answer_index
+        view._build_controls()
+        self.assertNotIn(
+            "Submit",
+            {item.label for item in view.children if isinstance(item, discord.ui.Button)},
+        )
+
+        view.pinned_indices = [answer_index, (answer_index + 1) % len(session.current.options)]
+        view.paradox_compared = True
+        view._build_controls()
+        self.assertIn(
+            "Submit",
+            {item.label for item in view.children if isinstance(item, discord.ui.Button)},
+        )
+
+    def test_cipher_view_exposes_a_workbench_not_a_multiple_choice_answer(self):
+        session = build_session("cipher", "master", "cipher-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "cipher", session, reward=30,
+            reward_eligible=True, phone_mode=False,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Key Lab", "Frequency", "Pattern", "Transform", "Compare", "Validate", "Submit"} <= labels)
+        self.assertFalse(any(isinstance(item, discord.ui.Select) for item in view.children))
+        self.assertTrue(any(item.label == "Submit" and item.disabled for item in view.children))
+        modal = __import__("museum.arcade_discord", fromlist=["CipherKeyModal"]).CipherKeyModal(view)
+        self.assertTrue(any(isinstance(item, discord.ui.Label) for item in modal.children))
+
+    def test_raid_view_exposes_tactical_turn_controls(self):
+        session = build_session("raid", "nightmare", "raid-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "raid", session, reward=20,
+            reward_eligible=True, phone_mode=False,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        intent = session.current.metadata["intents"][0]
+        self.assertTrue({"Scout", "Attack", "Defend", "Skill", "Coordinate", "Confirm Turn"} <= labels)
+        self.assertEqual("Target" in labels, intent == "GUARD")
+        self.assertEqual("Interrupt" in labels, intent == "CHANNEL")
+        self.assertTrue(next(item for item in view.children if item.label == "Confirm Turn").disabled)
+        row_counts = {}
+        for item in view.children:
+            row_counts[item.row] = row_counts.get(item.row, 0) + 1
+        self.assertLessEqual(max(row_counts.values()), 5)
+        self.assertLessEqual(len(view.children), 40)
+
+    def test_pc_raid_target_is_only_available_during_guard(self):
+        session = build_session("raid", "expert", "raid-pc-target-context")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "raid", session, reward=20,
+            reward_eligible=True, phone_mode=False,
+        )
+        for turn, intent in enumerate(session.current.metadata["intents"]):
+            view.raid_turn = turn
+            view._build_controls()
+            labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+            self.assertEqual("Target" in labels, intent == "GUARD")
+            self.assertEqual("Interrupt" in labels, intent == "CHANNEL")
+            self.assertEqual("Scout" in labels, turn == 0)
+
+    def test_phone_paradox_places_utility_controls_immediately_after_actions(self):
+        session = build_session("paradox", "expert", "paradox-phone-rows")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=True,
+        )
+        rows = {item.label: item.row for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertEqual({rows[name] for name in ("Hint", "Rules", "Back to Hub")}, {2})
+
+    def test_phone_cipher_uses_the_compact_modal_flow(self):
+        session = build_session("cipher", "expert", "cipher-phone-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "cipher", session, reward=30,
+            reward_eligible=True, phone_mode=True,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Key Lab", "Validate", "Submit"} <= labels)
+        self.assertFalse({"Frequency", "Pattern", "Transform", "Compare"} & labels)
+
+    def test_phone_raid_uses_only_the_action_matching_each_intent(self):
+        session = build_session("raid", "expert", "raid-phone-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "raid", session, reward=20,
+            reward_eligible=True, phone_mode=True,
+        )
+        expected = {"CHARGE": "Defend", "GUARD": "Attack", "CHANNEL": "Interrupt"}
+        for turn, intent in enumerate(session.current.metadata["intents"]):
+            view.raid_turn = turn
+            view._build_controls()
+            buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
+            labels = {item.label for item in buttons}
+            self.assertIn(expected[intent], labels)
+            self.assertIn("Coordinate", labels)
+            self.assertIn("Confirm Turn", labels)
+            self.assertEqual(
+                {item.label for item in buttons if item.label in {"Attack", "Defend", "Interrupt"}},
+                {expected[intent]},
+            )
+            self.assertEqual("Target" in labels, intent == "GUARD")
+            self.assertFalse({"Scout", "Skill"} & labels)
+
+    def test_phone_paradox_uses_compare_as_the_final_action(self):
+        session = build_session("paradox", "expert", "paradox-phone-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=True,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Timeline", "Inspect", "Pin Fact", "Hint", "Rules", "Back to Hub"} <= labels)
+        self.assertNotIn("Submit", labels)
+
+    def test_pc_fracture_keeps_the_full_engineering_sequence(self):
+        session = build_session("fracture", "expert", "fracture-pc-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "expedition", session, reward=20,
+            reward_eligible=True, phone_mode=False,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Inspect Crystal", "Rotate", "Connect", "Isolate", "Undo", "Stabilize", "Simulate"} <= labels)
+        self.assertNotIn("Execute", labels)
+
+    def test_fracture_view_has_stabilize_gate(self):
+        session = build_session("fracture", "expert", "fracture-ui")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "expedition", session, reward=20,
+            reward_eligible=True, phone_mode=True,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertIn("Simulate", labels)
+        selector = next(item for item in view.children if isinstance(item, discord.ui.Select))
+        self.assertEqual(len(selector.options), 6)
+        self.assertNotIn("Stabilize", labels)
+        self.assertNotIn("Inspect Crystal", labels)
+        self.assertNotIn("Undo", labels)
+        self.assertNotIn("Execute", labels)
+
+    def test_impossible_mode_uses_modal_instead_of_multiple_choice(self):
+        session = build_session("fracture", "impossible", "discord-modal")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "expedition", session, reward=20,
+            reward_eligible=True, phone_mode=True,
+        )
+        self.assertTrue(any(isinstance(item, discord.ui.Select) for item in view.children))
+        self.assertFalse(any(
+            isinstance(item, discord.ui.Button) and item.label == "Enter Answer"
+            for item in view.children
+        ))
+        buttons = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertIn("Simulate", buttons)
+        self.assertNotIn("Execute", buttons)
+        modal = ArcadeAnswerModal(view)
+        self.assertTrue(any(isinstance(item, discord.ui.Label) for item in modal.children))
+        row_counts = {}
+        for item in view.children:
+            row_counts[item.row] = row_counts.get(item.row, 0) + 1
+        self.assertLessEqual(max(row_counts.values()), 5)
+        self.assertLessEqual(len(view.children), 40)
+
+
+
+class HintVisibilityCallbackTests(unittest.IsolatedAsyncioTestCase):
+    async def test_final_hint_removes_hint_button_from_source_message(self):
+        session = build_session("paradox", "initiate", "hint-final-callback")
+        view = ArcadeSessionView(
+            ArcadeDiscordViewTests.FakeCog(), 123, "en", "memory", session,
+            reward=30, reward_eligible=True, phone_mode=True,
+        )
+        session.hint_usage[session.current_index] = ["observation", "reasoning"]
+
+        class FakeMessage:
+            def __init__(self):
+                self.edited_view = None
+
+            async def edit(self, *, view):
+                self.edited_view = view
+
+        message = FakeMessage()
+        interaction = ArcadeDiscordViewTests()._interaction(123)
+        interaction.message = message
+        await view._show_hint(interaction)
+
+        self.assertEqual(len(interaction.response.sent), 1)
+        self.assertIs(message.edited_view, view)
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertNotIn("Hint", labels)
+
+
+class ParadoxSubmitGuardTests(unittest.IsolatedAsyncioTestCase):
+    class FakeCog:
+        async def _interaction_allowed(self, interaction):
+            return True
+
+    class FakeResponse:
+        def __init__(self):
+            self.sent = []
+
+        def is_done(self):
+            return False
+
+        async def send_message(self, content, **kwargs):
+            self.sent.append((content, kwargs))
+
+    async def test_direct_pc_submit_is_rejected_without_comparison(self):
+        session = build_session("paradox", "expert", "paradox-submit-guard")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=False,
+        )
+        view.selected_option_index = session.current.options.index(session.current.answer)
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=123),
+            response=self.FakeResponse(),
+        )
+        await view._submit_selected(interaction)
+        self.assertEqual(session.attempts, 0)
+        self.assertEqual(len(interaction.response.sent), 1)
+        self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
+
+
+
+
+
+class ParadoxComparisonCallbackTests(unittest.IsolatedAsyncioTestCase):
+    class FakeCog:
+        async def _interaction_allowed(self, interaction):
+            return True
+
+        async def _activity_file_async(self, *args, **kwargs):
+            return None
+
+    class FakeResponse:
+        def __init__(self):
+            self.done = False
+
+        def is_done(self):
+            return self.done
+
+        async def defer(self, **kwargs):
+            self.done = True
+
+        async def send_message(self, *args, **kwargs):
+            self.done = True
+
+    class FakeFollowup:
+        def __init__(self):
+            self.sent = []
+
+        async def send(self, content, **kwargs):
+            self.sent.append((content, kwargs))
+
+    async def test_correct_pc_comparison_unlocks_submit(self):
+        session = build_session("paradox", "expert", "paradox-compare-callback")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=False,
+        )
+        answer_index = session.current.options.index(session.current.answer)
+        view.selected_option_index = answer_index
+        view.pinned_indices = [answer_index, (answer_index + 1) % len(session.current.options)]
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=123),
+            response=self.FakeResponse(),
+            followup=self.FakeFollowup(),
+        )
+
+        async def edit_original_response(**kwargs):
+            interaction.edited = kwargs
+
+        interaction.edit_original_response = edit_original_response
+        await view._compare_facts(interaction)
+
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue(view.paradox_compared)
+        self.assertIn("Submit", labels)
+        self.assertEqual(len(interaction.followup.sent), 1)
+        self.assertTrue(interaction.followup.sent[0][1]["ephemeral"])
+
+
+
+
+
+class ArcadeResultRewardSeparationTests(unittest.IsolatedAsyncioTestCase):
+    class FakeCog:
+        def __init__(self):
+            self.recorded = None
+
+        async def record_result(self, *args, **kwargs):
+            self.recorded = (args, kwargs)
+            return "AP reward recorded."
+
+        async def _activity_file_async(self, *args, **kwargs):
+            return None
+
+    async def test_hint_penalty_changes_performance_score_not_ap_reward(self):
+        session = build_session("paradox", "initiate", "hint-does-not-reduce-ap")
+        cog = self.FakeCog()
+        view = ArcadeSessionView(
+            cog, 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=True,
+        )
+        session.use_hint("observation")
+        for encounter in session.encounters:
+            session.submit(encounter.answer)
+
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=123),
+            guild_id=456,
+        )
+
+        async def edit_original_response(**kwargs):
+            interaction.edited = kwargs
+
+        interaction.edit_original_response = edit_original_response
+        await view._finish(interaction)
+
+        self.assertEqual(cog.recorded[0][2], 30)
+        description = interaction.edited["embed"].description
+        self.assertIn("Performance Score", description)
+        self.assertIn("Hint Penalty", description)
+        self.assertIn("AP rewards are unchanged", description)
+        self.assertEqual(session.summary()["hint_penalty"], 25)
+
+
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2259,7 +2259,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                            phone_mode: bool = False, _locale: str | None = None):
     """Render the Discord-native adaptation of the matching ASTRIX Stitch screen.
 
-    The paired desktop/phone HTML files under ASTRIX_STITCH_UI/activities are
+    The paired desktop/phone HTML files under ASTRIX_STITCH_UI/arcade are
     the source specifications. Discord uses native buttons/selects for actions
     and this renderer for the corresponding visual screen.
     """
@@ -2269,16 +2269,16 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     is_intro = raw_key.startswith("intro_")
     game_key = raw_key.removeprefix("intro_")
     game_titles = {
-        "memory": "Constellation Memory",
+        "memory": "Astral Paradox",
         "cipher": "Astral Cipher",
-        "expedition": "Geode Expedition",
+        "expedition": "Geode: Fracture Protocol",
         "raid": "Astral Raid",
     }
     game_descriptions = {
-        "memory": "MEMORY · 8 MODES",
-        "cipher": "CIPHER · 4 PUZZLES",
-        "expedition": "EXPEDITION · 4 SCANS",
-        "raid": "RAID · 4 ENCOUNTERS",
+        "memory": "PARADOX · TEMPORAL LOGIC",
+        "cipher": "CIPHER · MULTI-LAYER ANALYSIS",
+        "expedition": "FRACTURE · CRYSTAL ENGINEERING",
+        "raid": "RAID · MULTI-PHASE COMBAT",
     }
     accents = {
         "memory": ui.PRIMARY, "cipher": ui.SECONDARY,
@@ -2287,7 +2287,9 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         "results": ui.SUCCESS, "statistics": ui.SECONDARY,
     }
     accent = accents.get(game_key, ui.PRIMARY)
-    width, height = (720, 960) if phone_mode else (1200, 770)
+    # Match the Stitch artboards: ~436px phone content (460px canvas)
+    # and a wide 1200x770 desktop banner.
+    width, height = (460, 960) if phone_mode else (1200, 770)
     metric_values = [str(x) for x in (metrics or []) if str(x).strip()]
     chip_labels = [str(mode).upper()]
     if difficulty and str(difficulty).upper() not in {"ALL", "SELECT", "BRIEFING"}:
@@ -2328,10 +2330,10 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "SCANNER ACTIVE · FOUR SECTORS": "MÁY QUÉT ĐANG HOẠT ĐỘNG · 4 KHU VỰC",
             "ARCHIVE ENCRYPTION ACTIVE": "MÃ HÓA LƯU TRỮ ĐANG HOẠT ĐỘNG",
             "MEMORY SEQUENCE ACTIVE": "CHUỖI GHI NHỚ ĐANG HOẠT ĐỘNG",
-            "MEMORY · 8 MODES": "GHI NHỚ · 8 CHẾ ĐỘ",
-            "CIPHER · 4 PUZZLES": "MẬT MÃ · 4 CÂU ĐỐ",
-            "EXPEDITION · 4 SCANS": "THÁM HIỂM · 4 LẦN QUÉT",
-            "RAID · 4 ENCOUNTERS": "ĐỘT KÍCH · 4 GIAO TRANH",
+            "PARADOX · TEMPORAL LOGIC": "NGHỊCH LÝ · LOGIC THỜI GIAN",
+            "CIPHER · MULTI-LAYER ANALYSIS": "MẬT MÃ · GIẢI MÃ NHIỀU LỚP",
+            "FRACTURE · CRYSTAL ENGINEERING": "FRACTURE · KỸ THUẬT TINH THỂ",
+            "RAID · MULTI-PHASE COMBAT": "ĐỘT KÍCH · CHIẾN ĐẤU NHIỀU PHA",
         },
         "ja": {
             "ACTIVITIES HUB": "アクティビティハブ",
@@ -2363,10 +2365,10 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "SCANNER ACTIVE · FOUR SECTORS": "スキャナー稼働中 · 4セクター",
             "ARCHIVE ENCRYPTION ACTIVE": "アーカイブ暗号化中",
             "MEMORY SEQUENCE ACTIVE": "記憶シーケンス稼働中",
-            "MEMORY · 8 MODES": "記憶 · 8モード",
-            "CIPHER · 4 PUZZLES": "暗号 · 4パズル",
-            "EXPEDITION · 4 SCANS": "遠征 · 4スキャン",
-            "RAID · 4 ENCOUNTERS": "レイド · 4戦闘",
+            "PARADOX · TEMPORAL LOGIC": "パラドックス · 時間論理",
+            "CIPHER · MULTI-LAYER ANALYSIS": "暗号 · 多層解析",
+            "FRACTURE · CRYSTAL ENGINEERING": "フラクチャー · 結晶工学",
+            "RAID · MULTI-PHASE COMBAT": "レイド · 複数フェーズ戦闘",
         },
         "zh-CN": {
             "ACTIVITIES HUB": "活动大厅",
@@ -2398,10 +2400,10 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "SCANNER ACTIVE · FOUR SECTORS": "扫描器运行中 · 四个区域",
             "ARCHIVE ENCRYPTION ACTIVE": "档案加密已启动",
             "MEMORY SEQUENCE ACTIVE": "记忆序列已启动",
-            "MEMORY · 8 MODES": "记忆 · 8种模式",
-            "CIPHER · 4 PUZZLES": "密码 · 4种谜题",
-            "EXPEDITION · 4 SCANS": "远征 · 4次扫描",
-            "RAID · 4 ENCOUNTERS": "突袭 · 4场遭遇",
+            "PARADOX · TEMPORAL LOGIC": "悖论 · 时间逻辑",
+            "CIPHER · MULTI-LAYER ANALYSIS": "密码 · 多层分析",
+            "FRACTURE · CRYSTAL ENGINEERING": "裂隙协议 · 晶体工程",
+            "RAID · MULTI-PHASE COMBAT": "突袭 · 多阶段战斗",
         },
         "hi": {
             "ACTIVITIES HUB": "गतिविधि केंद्र",
@@ -2433,10 +2435,10 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "SCANNER ACTIVE · FOUR SECTORS": "स्कैनर सक्रिय · चार क्षेत्र",
             "ARCHIVE ENCRYPTION ACTIVE": "आर्काइव एन्क्रिप्शन सक्रिय",
             "MEMORY SEQUENCE ACTIVE": "मेमोरी क्रम सक्रिय",
-            "MEMORY · 8 MODES": "मेमोरी · 8 मोड",
-            "CIPHER · 4 PUZZLES": "सिफर · 4 पहेलियाँ",
-            "EXPEDITION · 4 SCANS": "अभियान · 4 स्कैन",
-            "RAID · 4 ENCOUNTERS": "रेड · 4 मुकाबले",
+            "PARADOX · TEMPORAL LOGIC": "पैराडॉक्स · समय तर्क",
+            "CIPHER · MULTI-LAYER ANALYSIS": "सिफर · बहु-स्तरीय विश्लेषण",
+            "FRACTURE · CRYSTAL ENGINEERING": "फ्रैक्चर · क्रिस्टल इंजीनियरिंग",
+            "RAID · MULTI-PHASE COMBAT": "रेड · बहु-चरणीय युद्ध",
         },
         "ko": {
             "ACTIVITIES HUB": "활동 허브",
@@ -2468,70 +2470,35 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "SCANNER ACTIVE · FOUR SECTORS": "스캐너 작동 중 · 4개 구역",
             "ARCHIVE ENCRYPTION ACTIVE": "아카이브 암호화 작동 중",
             "MEMORY SEQUENCE ACTIVE": "기억 시퀀스 작동 중",
-            "MEMORY · 8 MODES": "기억 · 8개 모드",
-            "CIPHER · 4 PUZZLES": "암호 · 4개 퍼즐",
-            "EXPEDITION · 4 SCANS": "탐험 · 4회 스캔",
-            "RAID · 4 ENCOUNTERS": "레이드 · 4회 전투",
+            "PARADOX · TEMPORAL LOGIC": "패러독스 · 시간 논리",
+            "CIPHER · MULTI-LAYER ANALYSIS": "암호 · 다층 분석",
+            "FRACTURE · CRYSTAL ENGINEERING": "프랙처 · 수정 공학",
+            "RAID · MULTI-PHASE COMBAT": "레이드 · 다중 페이즈 전투",
         },
     }
     def copy(value):
         return activity_copy.get(locale, {}).get(value, ui_text(locale, value))
     difficulty_labels = {
-        "en": ("EASY", "MEDIUM", "HARD", "IMPOSSIBLE"),
-        "vi": ("DỄ", "TRUNG BÌNH", "KHÓ", "BẤT KHẢ THI"),
-        "ja": ("簡単", "普通", "難しい", "不可能"),
-        "zh-CN": ("简单", "中等", "困难", "不可能"),
-        "hi": ("आसान", "मध्यम", "कठिन", "असंभव"),
-        "ko": ("쉬움", "보통", "어려움", "불가능"),
-    }.get(locale, ("EASY", "MEDIUM", "HARD", "IMPOSSIBLE"))
+        "en": ("INITIATE", "ADEPT", "EXPERT", "MASTER", "NIGHTMARE", "IMPOSSIBLE"),
+        "vi": ("NHẬP MÔN", "THUẦN THỤC", "CHUYÊN GIA", "BẬC THẦY", "ÁC MỘNG", "BẤT KHẢ THI"),
+        "ja": ("入門", "熟練", "エキスパート", "マスター", "悪夢", "不可能"),
+        "zh-CN": ("入门", "熟练", "专家", "大师", "噩梦", "不可能"),
+        "hi": ("प्रारंभिक", "कुशल", "विशेषज्ञ", "मास्टर", "दुःस्वप्न", "असंभव"),
+        "ko": ("입문", "숙련", "전문가", "마스터", "악몽", "불가능"),
+    }.get(locale, ("INITIATE", "ADEPT", "EXPERT", "MASTER", "NIGHTMARE", "IMPOSSIBLE"))
     difficulty_descriptions = {
-        "en": (
-            "Short patterns · fewer decoys",
-            "Longer patterns · denser clues",
-            "Close decoys · advanced recall",
-            "No choices · exact typed answers",
-        ),
-        "vi": (
-            "Mẫu ngắn · ít đáp án nhiễu",
-            "Mẫu dài hơn · nhiều manh mối",
-            "Đáp án nhiễu sát nhau · ghi nhớ nâng cao",
-            "Không có lựa chọn · tự nhập đáp án chính xác",
-        ),
-        "ja": (
-            "短いパターン · 少ない選択肢",
-            "長いパターン · 手掛かり増加",
-            "紛らわしい選択肢 · 高度な記憶",
-            "選択肢なし · 正確な答えを入力",
-        ),
-        "zh-CN": (
-            "较短模式 · 较少干扰项",
-            "更长模式 · 更多线索",
-            "相近干扰项 · 高阶记忆",
-            "没有选项 · 必须准确输入答案",
-        ),
-        "hi": (
-            "छोटे पैटर्न · कम भ्रामक विकल्प",
-            "लंबे पैटर्न · अधिक संकेत",
-            "करीबी भ्रामक विकल्प · उन्नत स्मरण",
-            "कोई विकल्प नहीं · सटीक उत्तर टाइप करें",
-        ),
-        "ko": (
-            "짧은 패턴 · 적은 오답",
-            "더 긴 패턴 · 더 많은 단서",
-            "비슷한 오답 · 고급 기억력",
-            "선택지 없음 · 정답 직접 입력",
-        ),
-    }.get(locale, (
-        "Short patterns · fewer decoys",
-        "Longer patterns · denser clues",
-        "Close decoys · advanced recall",
-        "No choices · exact typed answers",
-    ))
+        "en": ("3 encounters · core mechanics", "4 encounters · layered clues", "5 encounters · interacting rules", "6 encounters · multi-step inference", "7 encounters · deep constraint chains", "8 encounters · full-system mastery"),
+        "vi": ("3 màn · cơ chế nền tảng", "4 màn · manh mối nhiều lớp", "5 màn · quy tắc tương tác", "6 màn · suy luận nhiều bước", "7 màn · chuỗi ràng buộc sâu", "8 màn · làm chủ toàn hệ thống"),
+        "ja": ("3戦 · 基本メカニクス", "4戦 · 多層の手掛かり", "5戦 · 相互作用するルール", "6戦 · 多段階推論", "7戦 · 深い制約の連鎖", "8戦 · システム全体の熟達"),
+        "zh-CN": ("3个遭遇 · 基础机制", "4个遭遇 · 多层线索", "5个遭遇 · 规则交互", "6个遭遇 · 多步骤推理", "7个遭遇 · 深层约束链", "8个遭遇 · 全系统精通"),
+        "hi": ("3 मुकाबले · मूल यांत्रिकी", "4 मुकाबले · परतदार संकेत", "5 मुकाबले · परस्पर नियम", "6 मुकाबले · बहु-चरणीय तर्क", "7 मुकाबले · गहरी बाधा श्रृंखलाएँ", "8 मुकाबले · पूर्ण प्रणाली में महारत"),
+        "ko": ("3개 조우 · 기본 메커니즘", "4개 조우 · 다층 단서", "5개 조우 · 상호작용 규칙", "6개 조우 · 다단계 추론", "7개 조우 · 복잡한 제약 연쇄", "8개 조우 · 전체 시스템 숙달"),
+    }.get(locale, ("3 encounters · core mechanics", "4 encounters · layered clues", "5 encounters · interacting rules", "6 encounters · multi-step inference", "7 encounters · deep constraint chains", "8 encounters · full-system mastery"))
     heading = title or game_titles.get(game_key, game_key.replace("_", " ").title())
     eyebrow = "ASTRAL ARCADE"
     if game_key == "hub":
         heading = title or "Astral Arcade"
-        eyebrow = copy("ACTIVITIES HUB")
+        eyebrow = "ASTRAL ARCADE"
     elif game_key == "difficulty":
         eyebrow = copy("SELECT DIFFICULTY")
     elif game_key == "statistics":
@@ -2541,7 +2508,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     elif is_intro:
         eyebrow = copy("GAME BRIEFING")
     elif game_key in game_titles:
-        eyebrow = game_key.replace("_", " ").upper()
+        eyebrow = copy(game_descriptions[game_key])
     image = _base(
         width, height, eyebrow, heading,
         subtitle or "Private challenge · Only you can see this",
@@ -2585,39 +2552,31 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         metric_card((margin+card_w+summary_gap, top, width-margin, top+summary_h),
                     copy("DAILY ATTEMPTS"), metric_values[1], ui.SECONDARY)
         labels = [
-            ("memory", "✦", "CONSTELLATION MEMORY"),
+            ("memory", "◷", "ASTRAL PARADOX"),
             ("cipher", "⌘", "ASTRAL CIPHER"),
-            ("expedition", "◇", "GEODE EXPEDITION"),
+            ("expedition", "◇", "GEODE: FRACTURE PROTOCOL"),
             ("raid", "⚔", "ASTRAL RAID"),
         ]
         start_y = top + summary_h + gap
         if phone_mode:
-            # Phone is a separate 2×2 dashboard, not a vertically stacked PC
-            # menu. The select menus below the banner handle all navigation.
-            card_gap = 12
-            card_w = (inner_w-card_gap)//2
-            card_h = (height-start_y-34-card_gap)//2
+            # Phone uses four stacked, compact game cards as specified by Stitch.
+            card_gap = 10
+            card_h = (height - start_y - 34 - card_gap * 3) // 4
             for idx, (key, symbol, label) in enumerate(labels):
-                col, row = idx % 2, idx // 2
-                x = margin + col*(card_w+card_gap)
-                y = start_y + row*(card_h+card_gap)
+                y = start_y + idx * (card_h + card_gap)
                 color = accents[key]
-                box = (x, y, x+card_w, y+card_h)
+                box = (margin, y, width - margin, y + card_h)
                 _panel(draw, box, label, accent=color, fill=ui.SURFACE_CARD)
-                cx = x + card_w//2
-                cy = y + 94
-                draw.ellipse((cx-42, cy-42, cx+42, cy+42),
+                cx, cy = box[0] + 48, y + card_h // 2
+                draw.ellipse((cx-31, cy-31, cx+31, cy+31),
                              fill=(*color, 28), outline=(*color, 185), width=2)
-                _text_center(draw, cx, cy-25, symbol, 46, color, True)
-                mechanic = _wrap_preserving_lines(
-                    draw, copy(game_descriptions[key]), _font(15, True),
-                    card_w-34, 2,
-                )
-                _draw_lines(draw, x+17, y+154, mechanic, 15,
-                            ui.ON_MUTED, True, leading=21)
-                _text_center(draw, cx, box[3]-29,
-                             f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP",
-                             12, color, True, True)
+                _text_center(draw, cx, cy-20, symbol, 34, color, True)
+                tx = box[0] + 94
+                lines = _wrap_preserving_lines(draw, copy(game_descriptions[key]), _font(13, True), box[2] - tx - 16, 2)
+                _draw_lines(draw, tx, y + 38, lines, 13, ui.ON_MUTED, True, leading=16)
+                _text(draw, (tx, y + 76),
+                      f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP",
+                      11, color, True, True)
         else:
             card_gap = 16
             card_w = (inner_w-card_gap)//2
@@ -2649,44 +2608,46 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     if game_key == "difficulty":
         max_ap = 0
         for value in metric_values:
-            match = re.search(r"(\d+)\s*AP", value, re.I)
+            match = re.search(r"(\\d+)\\s*AP", value, re.I)
             if match:
                 max_ap = int(match.group(1))
                 break
         tiers = [
             (difficulty_labels[0], 50, max_ap // 2, ui.SUCCESS, difficulty_descriptions[0]),
             (difficulty_labels[1], 75, (max_ap * 3 + 3) // 4, ui.SECONDARY, difficulty_descriptions[1]),
-            (difficulty_labels[2], 100, max_ap, ui.LEGENDARY, difficulty_descriptions[2]),
-            (difficulty_labels[3], 100, max_ap, ui.PRIMARY, difficulty_descriptions[3]),
+            (difficulty_labels[2], 100, max_ap, ui.RARE, difficulty_descriptions[2]),
+            (difficulty_labels[3], 100, max_ap, ui.LEGENDARY, difficulty_descriptions[3]),
+            (difficulty_labels[4], 100, max_ap, ui.EPIC, difficulty_descriptions[4]),
+            (difficulty_labels[5], 100, max_ap, ui.PRIMARY, difficulty_descriptions[5]),
         ]
         if phone_mode:
-            # Four compact cards fit the saved Phone Mode canvas without
-            # pushing the final tier or its action label below the image.
-            card_h = 155
-            for idx,(name,pct,ap,color,desc) in enumerate(tiers):
-                y=top+idx*(card_h+gap)
-                box=(margin,y,width-margin,y+card_h)
-                _panel(draw,box,name,accent=color,fill=ui.SURFACE_CARD)
-                _text(draw,(box[0]+22,box[1]+50),f"{pct}%",31,color,True,True)
-                _text_right(draw,box[2]-20,box[1]+53,f"{ap} AP",25,ui.ON_SURFACE,True,True)
-                lines=_wrap_preserving_lines(draw,desc,_font(14),box[2]-box[0]-44,2)
-                _draw_lines(draw,box[0]+22,box[1]+91,lines,14,ui.ON_MUTED,leading=18)
-                _text(draw,(box[0]+22,box[3]-23),
-                      ui_text(locale,copy("SELECT THIS DIFFICULTY")),10,color,True,True)
+            card_h = 108
+            for idx, (name, pct, ap, color, desc) in enumerate(tiers):
+                y = top + idx * (card_h + gap)
+                box = (margin, y, width - margin, y + card_h)
+                _panel(draw, box, name, accent=color, fill=ui.SURFACE_CARD)
+                _text(draw, (box[0] + 18, box[1] + 37), f"{pct}%", 25, color, True, True)
+                _text_right(draw, box[2] - 18, box[1] + 39, f"{ap} AP", 20, ui.ON_SURFACE, True, True)
+                lines = _wrap_preserving_lines(draw, desc, _font(12), box[2] - box[0] - 36, 1)
+                _draw_lines(draw, box[0] + 18, box[1] + 66, lines, 12, ui.ON_MUTED, leading=15)
+                _text_right(draw, box[2] - 18, box[3] - 19,
+                            ui_text(locale, copy("SELECT THIS DIFFICULTY")), 9, color, True, True)
         else:
-            card_gap=14
-            card_w=(inner_w-card_gap*3)//4
-            card_h=height-top-38
-            for idx,(name,pct,ap,color,desc) in enumerate(tiers):
-                x=margin+idx*(card_w+card_gap)
-                box=(x,top,x+card_w,top+card_h)
-                _panel(draw,box,name,accent=color,fill=ui.SURFACE_CARD)
-                _text_center(draw,x+card_w//2,box[1]+100,f"{pct}%",42,color,True,True)
-                _text_center(draw,x+card_w//2,box[1]+164,f"{ap} AP",27,ui.ON_SURFACE,True,True)
-                lines=_wrap_preserving_lines(draw,desc,_font(16),card_w-36,4)
-                _draw_lines(draw,x+18,box[1]+225,lines,16,ui.ON_MUTED,leading=24)
-                _text_center(draw,x+card_w//2,box[3]-42,
-                             ui_text(locale,copy("SELECT THIS DIFFICULTY")),12,color,True,True)
+            card_gap = 14
+            card_w = (inner_w - card_gap * 2) // 3
+            card_h = (height - top - 38 - card_gap) // 2
+            for idx, (name, pct, ap, color, desc) in enumerate(tiers):
+                col, row = idx % 3, idx // 3
+                x = margin + col * (card_w + card_gap)
+                y = top + row * (card_h + card_gap)
+                box = (x, y, x + card_w, y + card_h)
+                _panel(draw, box, name, accent=color, fill=ui.SURFACE_CARD)
+                _text_center(draw, x + card_w // 2, box[1] + 66, f"{pct}%", 34, color, True, True)
+                _text_center(draw, x + card_w // 2, box[1] + 112, f"{ap} AP", 23, ui.ON_SURFACE, True, True)
+                lines = _wrap_preserving_lines(draw, desc, _font(14), card_w - 36, 3)
+                _draw_lines(draw, x + 18, box[1] + 152, lines, 14, ui.ON_MUTED, leading=19)
+                _text_center(draw, x + card_w // 2, box[3] - 26,
+                             ui_text(locale, copy("SELECT THIS DIFFICULTY")), 10, color, True, True)
         return image.convert("RGB")
 
     if is_intro:
@@ -2746,9 +2707,9 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         prompt_box=(margin,top,margin+left_w,height-34)
         detail_box=(margin+left_w+gap,top,width-margin,height-34)
     game_headings={
-        "memory":(copy("CONSTELLATION SEQUENCE"),copy("RECALL / MATCHING LOGIC")),
+        "memory":(copy("TEMPORAL ORDER AUDIT"),copy("CAUSAL CONSTRAINTS")),
         "cipher":(copy("ENCRYPTED TRANSMISSION"),copy("DECRYPTION INTELLIGENCE")),
-        "expedition":(copy("GEODE SCANNER READOUT"),copy("SECTOR ANALYSIS")),
+        "expedition":(copy("CRYSTAL LATTICE"),copy("ENERGY ROUTING ANALYSIS")),
         "raid":(copy("TACTICAL ENCOUNTER"),copy("WARDEN INTELLIGENCE")),
     }
     left_label,right_label=game_headings.get(game_key,("MISSION / CHALLENGE","INTELLIGENCE"))
@@ -2757,14 +2718,14 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
           18 if phone_mode else 17,18)
     if game_key=="raid":
         _text_right(draw,prompt_box[2]-18,top+14,
-                         copy("THREE-TURN TACTICAL RUN"),12,accent,True,True)
+                         copy("TACTICAL PHASE ACTIVE"),12,accent,True,True)
     elif game_key=="expedition":
         _text_right(draw,prompt_box[2]-18,top+14,
-                         copy("SCANNER ACTIVE · FOUR SECTORS"),12,accent,True,True)
+                         copy("CRYSTAL LATTICE ACTIVE"),12,accent,True,True)
     elif game_key=="cipher":
         _text_right(draw,prompt_box[2]-18,top+14,
                          copy("ARCHIVE ENCRYPTION ACTIVE"),12,accent,True,True)
     elif game_key=="memory":
         _text_right(draw,prompt_box[2]-18,top+14,
-                         copy("MEMORY SEQUENCE ACTIVE"),12,accent,True,True)
+                         copy("TIMELINE ANALYSIS ACTIVE"),12,accent,True,True)
     return image.convert("RGB")

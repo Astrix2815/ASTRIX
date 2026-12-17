@@ -178,13 +178,63 @@ motion:
 
 Concise, tactical, observatory-archive tone. Never use fake buttons inside banner artwork. Every interactive control must be a real Discord component (Button, String Select, or Modal) with a clear purpose, availability condition, and state transition.
 
-## Components
+## Discord-native interaction contract
 
-Component implementations live as individual HTML sticker sheet files in
-`components/`. Each file contains the canonical, styled HTML components with
-`<!-- COMPONENT: name -->` comment markers. Read each file before use.
+The HTML artboards in this folder are visual specifications. They are not web
+pages embedded in Discord, and their illustrated controls are not live. The
+runtime must never draw button, select, or modal controls into the banner image.
 
-- **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
-- **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
-- **Modal** → `@components/modal.html` — `modal-standard`, `modal-alert`, `modal-drawer`
-- **Select** → `@components/select.html` — `select-native`, `select-custom`
+- The banner is an information/artwork layer only: title, mission context,
+  encounter data, state, progress and concise telemetry.
+- Real actions are rendered separately as Discord-native buttons, string
+  selects and modals. Each visible control must invoke a real callback and
+  change or inspect game state.
+- Never repeat a control as decorative text in the banner. Never show an action
+  that is unavailable in the current game state.
+- Prefer contextual controls over large generic button grids. Disabled
+  controls are reserved for genuine progression gates; irrelevant actions
+  should be omitted.
+- Discord Action Rows may contain at most five buttons, or one select menu.
+  Keep every row within that limit and stay below Discord's 40-component
+  message limit.
+- PC and Phone Mode use the same game rules and server-side validation.
+  Phone Mode reduces the visible action set and uses modals/selects for input;
+  it must not remove a viable solution path.
+
+### Runtime action mapping
+
+| Game | Action | Required state transition |
+|---|---|---|
+| Astral Paradox | Timeline | Reveal the temporal record without submitting |
+| Astral Paradox | Inspect | Reveal the selected record |
+| Astral Paradox | Pin Fact | Toggle one of two evidence slots |
+| Astral Paradox | Compare | Validate the pinned pair; PC then unlocks Submit, Phone submits a verified pair |
+| Fracture Protocol | Rotate / Connect / Isolate | Edit the selected crystal network and invalidate the prior simulation |
+| Fracture Protocol | Undo | Restore the previous network snapshot |
+| Fracture Protocol | Stabilize / Simulate / Execute | Verify configuration, run the simulation, then submit; Phone uses a compact simulation-to-submit path |
+| Astral Cipher | Key Lab | Accept a candidate repeating key through a modal |
+| Astral Cipher | Frequency / Pattern / Transform / Compare | Analyze or reverse the layered signal |
+| Astral Cipher | Validate / Submit | Verify the checksum before exact-answer submission |
+| Astral Raid | Scout / Target | Inspect the telegraph or mark the exposed core |
+| Astral Raid | Attack / Defend / Skill / Interrupt | Select the tactical response to the current Warden intent |
+| Astral Raid | Coordinate | Prepare a one-use bonus for the next strike |
+| Astral Raid | Confirm Turn | Resolve exactly one turn and advance the encounter |
+
+## Results and scoring contract
+
+- Performance Score is a non-economic run score: 1,000 base points per encounter,
+  minus 100 per wrong submission and tiered hint penalties.
+- Hint penalties: Observation −25, Reasoning −50, Guidance −100.
+- AP reward is calculated separately from completed encounters and reward
+  eligibility. Hints never reduce AP, and rewards are credited automatically.
+- The Results screen must show Performance Score, Hint Penalty, Accuracy,
+  Attempts, and AP Reward as separate values. Do not imply per-encounter AP,
+  time tracking, ranks, achievements, or item drops unless those systems are
+  actually implemented.
+- The live result view currently exposes only Practice Again and Back to Hub.
+  Do not add decorative or nonfunctional Review/My Records buttons to the
+  Results artboard.
+
+The renderer is the Discord-native adaptation of these artboards. Keep its
+PC canvas at 1200×770 and Phone canvas at 460×960, with readable text and
+state information beside or below the artwork.
