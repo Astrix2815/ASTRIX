@@ -59,7 +59,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertEqual(player["astral_activity_points"], 9999)
         self.assertEqual(player.get("astral_shards", 0), 0)
 
-    def test_shared_weekly_resource_budget_caps_total_spend_at_200_ap(self):
+    def test_shared_weekly_resource_budget_caps_total_spend_at_800_ap(self):
         player = {"astral_activity_spendable_ap": 1200}
         first = arcade.exchange_ap(player, "coins", 100, "2026-W50")
         self.assertTrue(first["ok"])
