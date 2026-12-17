@@ -453,6 +453,8 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             encounter = generate_paradox_encounter(seed, seed % 8)
             encounter.validate()
             self.assertEqual(len(encounter.options), 4)
+            self.assertIn("\\nEVENT INDEX:", encounter.prompt)
+            self.assertEqual(encounter.prompt.count("E-"), encounter.prompt.count("E-"))
             graph = encounter.metadata["graph"]
             false_claims = []
             for statement in encounter.options:
