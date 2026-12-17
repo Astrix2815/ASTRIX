@@ -2508,7 +2508,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     elif is_intro:
         eyebrow = copy("GAME BRIEFING")
     elif game_key in game_titles:
-        eyebrow = game_key.replace("_", " ").upper()
+        eyebrow = copy(game_descriptions[game_key])
     image = _base(
         width, height, eyebrow, heading,
         subtitle or "Private challenge · Only you can see this",
