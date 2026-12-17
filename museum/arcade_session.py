@@ -753,7 +753,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 break
         if encounter is None:
             raise RuntimeError(
-                f"Question variants exhausted for {game}; refusing to repeat a saved question."
+                f"Could not find an unseen {game} question after 256 generation attempts; "
+                "refusing to repeat a saved question."
             )
         encounters.append(encounter)
     return ArcadeSession(
