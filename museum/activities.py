@@ -887,6 +887,16 @@ _RAID_WEAKPOINT_RANK_COPY = {
     ),
 }
 
+_RAID_PHASE_SHIFT_EXPLANATION = {
+    "en": "The final shield order places {sector} in slot {slot}; phase {phase} resolves to that slot after all transformations.",
+    "vi": "Thứ tự khiên cuối cùng đặt {sector} ở vị trí {slot}; pha {phase} tương ứng vị trí đó sau toàn bộ biến đổi.",
+    "ja": "最終シールド順では{sector}区域が{slot}番目にある。すべての変換後、フェーズ{phase}はその位置に対応する。",
+    "zh-CN": "最终护盾顺序中，{sector}位于第{slot}位；完成全部变换后，第{phase}阶段对应此位置。",
+    "hi": "अंतिम ढाल क्रम में {sector} स्थान {slot} पर है; सभी बदलावों के बाद चरण {phase} इसी स्थान से मेल खाता है।",
+    "ko": "최종 보호막 순서에서 {sector} 구역은 {slot}번째에 있다. 모든 변환 후 {phase}단계는 해당 위치에 해당한다.",
+}
+
+
 _RAID_PHASE_SHIFT_COPY = {
     "en": "The Warden's initial shield order is {cycle}. Apply these changes IN ORDER: {operations}. After all changes, which sector is unshielded at phase {phase}? The order repeats every four phases.",
     "vi": "Thứ tự khiên ban đầu của Hộ Vệ là {cycle}. Áp dụng các thay đổi THEO ĐÚNG THỨ TỰ: {operations}. Sau tất cả thay đổi, khu vực nào mất khiên ở pha {phase}? Chu kỳ lặp lại sau mỗi bốn pha.",
@@ -1003,9 +1013,10 @@ def _generate_raid_challenge_raw(language, difficulty="medium"):
             "phase": phase,
         }
         prompt = template.format(**values)
-        explanation = (
-            f"{answer} is at the vulnerable position after applying all {operation_count} "
-            f"shield-order transformations; phase {phase} maps to slot {(phase - 1) % 4 + 1}."
+        explanation = _RAID_PHASE_SHIFT_EXPLANATION.get(
+            locale, _RAID_PHASE_SHIFT_EXPLANATION["en"],
+        ).format(
+            sector=answer, slot=(phase - 1) % 4 + 1, phase=phase,
         )
         options = list(sectors)
         random.shuffle(options)
