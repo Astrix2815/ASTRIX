@@ -1928,7 +1928,7 @@ class MuseumProgressionView(discord.ui.View):
     if str(interaction.user.id) == self.uid:
       return True
     await interaction.response.send_message(
-        ui_text(self.language, "This upgrade panel belongs to another player."),
+        ui_text(self.language, "Your upgrade panel belongs to another player."),
         ephemeral=True,
     )
     return False
