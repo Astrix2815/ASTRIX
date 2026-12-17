@@ -113,7 +113,9 @@ class ArcadeSessionView(discord.ui.View):
         reward_eligible: bool = True,
         phone_mode: bool = False,
     ):
-        super().__init__(timeout=3600)
+        # Keep long-running score runs usable; each button click receives a fresh
+        # Discord interaction token, so this is the in-process view lifetime only.
+        super().__init__(timeout=21600)
         self.cog = cog
         self.owner_id = int(owner_id)
         self.language = language
