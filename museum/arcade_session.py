@@ -799,9 +799,9 @@ class ArcadeSession:
         if matched_core:
             # Keep line breaks intact: Impossible certificates must occupy
             # standalone lines and are checked as exact proof objects.
-            core_pattern = r"^\\s*" + r"\\s+".join(
+            core_pattern = r"^\s*" + r"\s+".join(
                 re.escape(token) for token in matched_core.split()
-            ) + r"(?=$|[\\s.,;:])"
+            ) + r"(?=$|[\s.,;:])"
             raw_match = re.match(core_pattern, raw_candidate, flags=re.IGNORECASE)
             explanation = (
                 raw_candidate[raw_match.end():].lstrip(" .,:;!?-")
