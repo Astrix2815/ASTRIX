@@ -442,6 +442,9 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertEqual(sum(value > capacity for value in loads), 1)
             self.assertEqual(len(encounter.options), 6)
             self.assertEqual(len(loads), 6)
+            self.assertIn(capacity, loads, "exactly-at-limit link must be a safe boundary trap")
+            self.assertIn(capacity - 1, loads, "one-below-limit link must remain safe")
+            self.assertEqual(encounter.metadata["variant"], "strict_capacity_boundary")
             self.assertEqual(
                 sum(option == encounter.answer for option in encounter.options),
                 1,
@@ -457,6 +460,21 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertEqual(len(fracture.metadata["loads"]), 4 + rank * 2)
             self.assertEqual(len(fracture.options), 4 + rank * 2)
             self.assertEqual(sum(load > fracture.metadata["capacity"] for load in fracture.metadata["loads"]), 1)
+
+    def test_cipher_varies_shift_direction_without_breaking_reversibility(self):
+        signs = set()
+        for seed in range(100):
+            encounter = generate_cipher_encounter(seed, seed % 8, "impossible")
+            signs.add(encounter.metadata["caesar_shift"] > 0)
+            self.assertEqual(
+                decrypt_cipher_signal(
+                    encounter.metadata["ciphertext"],
+                    encounter.metadata["key"],
+                    encounter.metadata["caesar_shift"],
+                ),
+                encounter.metadata["plaintext"],
+            )
+        self.assertEqual(signs, {True, False})
 
     def test_cipher_is_deterministic_and_has_a_layered_reversible_signal(self):
         for tier in DIFFICULTY_ENCOUNTERS:
