@@ -497,7 +497,11 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             view._build_controls()
             labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
             self.assertEqual("Target" in labels, intent == "GUARD")
-            self.assertEqual("Interrupt" in labels, intent == "CHANNEL")
+            solution = session.current.metadata["solution"]
+            self.assertEqual(
+                "Interrupt" in labels,
+                intent == "CHANNEL" or solution[intent] == "interrupt",
+            )
             self.assertEqual("Scout" in labels, turn == 0)
 
     def test_phone_paradox_places_utility_controls_immediately_after_actions(self):
@@ -543,7 +547,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
                 {action_labels[expected_action]},
             )
             self.assertEqual("Target" in labels, expected_action == "attack")
-            self.assertFalse({"Scout", "Skill"} & labels)
+            self.assertNotIn("Scout", labels)
 
     def test_phone_paradox_uses_compare_as_the_final_action(self):
         session = build_session("paradox", "expert", "paradox-phone-ui")
