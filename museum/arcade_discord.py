@@ -146,7 +146,15 @@ class ArcadeSessionView(discord.ui.View):
     async def _select_answer(self, interaction: discord.Interaction):
         values = (interaction.data or {}).get("values") or []
         if values:
-            await self.submit_answer(interaction, values[0])
+            try:
+                index = int(values[0])
+                choice = self.session.current.options[index]
+            except (ValueError, IndexError, AttributeError):
+                return await interaction.response.send_message(
+                    ui_text(self.language, "Invalid selection. Please choose again."),
+                    ephemeral=True,
+                )
+            await self.submit_answer(interaction, choice)
 
     async def _open_answer_modal(self, interaction: discord.Interaction):
         if not await self._authorized(interaction):
