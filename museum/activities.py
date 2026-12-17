@@ -343,7 +343,18 @@ def _memory_options(answer, mode, symbols, count=5):
         variants = list(dict.fromkeys(variants))
         random.shuffle(variants)
         choices.update(variants[:count - 1])
-    elif mode in {"position", "shift", "grid", "match"}:
+    elif mode == "grid":
+        try:
+            target = int(answer)
+        except (TypeError, ValueError):
+            target = 1
+        pool = [str(value) for value in range(1, max(2, len(symbols) + 1)) if value != target]
+        # Grid distractors must be other cell numbers, never unrelated glyphs.
+        if target > len(pool) + 1:
+            pool = [str(value) for value in range(1, target + 1) if value != target]
+        random.shuffle(pool)
+        choices.update(pool[:count - 1])
+    elif mode in {"position", "shift", "match"}:
         pool = list(dict.fromkeys(str(item) for item in symbols if str(item) != answer))
         random.shuffle(pool)
         choices.update(pool[:count - 1])
@@ -2229,7 +2240,7 @@ def _validate_activity_payload(game, payload, difficulty):
         raise ValueError(f"{game}: invalid generator tuple")
     if game == "memory":
         reveal, question, answer, options, explanation = payload
-        prompt = f"{reveal}\\n{question}"
+        prompt = f"{reveal}\n{question}"
     else:
         prompt, answer, options, explanation = payload
     if not all(str(value or "").strip() for value in (prompt, answer, explanation)):
