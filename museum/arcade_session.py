@@ -294,7 +294,9 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     intents = list(_RAID_INTENTS)
     rng.shuffle(intents)
-    boss_hp = 52 + rank * 3 + rng.randint(0, 4)
+    # Every intent must be answered: any two offensive windows deal at most
+    # 72 damage, while the three correct responses deal at least 90.
+    boss_hp = 74 + rank * 2 + rng.randint(0, 2)
     player_hp = 100 - rank * 3
     energy = 2 + (1 if rank >= 3 else 0)
     encounter = Encounter(
@@ -351,7 +353,8 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
     line = f"Turn {turn + 1}: {action.upper()} against {intent}."
     if intent == "CHARGE":
         if action == "defend":
-            current["log"].append(line + " Guard absorbed the charge.")
+            current["boss_hp"] -= 18
+            current["log"].append(line + " Guard absorbed the charge and countered for 18.")
         else:
             current["player_hp"] -= 25
             current["log"].append(line + " Party integrity -25.")
