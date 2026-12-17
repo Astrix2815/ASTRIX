@@ -503,6 +503,65 @@ ASTRAL_CHARACTER_PROFILES = {
     },
 }
 
+# Version 7.3 Genshin build profiles. These recommendations are sourced from
+# current character guides; ASTRIX weapon-fit scores remain separate from game DPS rankings.
+ASTRAL_CHARACTER_PROFILES.update({
+    "anastasya": {
+        "game": "GI", "weapon_class": "Bow",
+        "role": "Stellar-Conduct Main DPS / Off-field Support",
+        "focus": ("cryo", "stellar_conduct", "team_amp", "off_field", "crit"),
+        "stat_priority": ("Energy Recharge to rotation requirement", "Critical", "ATK", "Stellar-Conduct Output"),
+        "signature": "Silverdawn",
+        "alternatives": ("Aqua Simulacra", "Thundering Pulse", "Jade Vista", "Favonius Warbow"),
+        "signature_note": "Version 7.3 guide sources identify Silverdawn as her signature bow; this is a game recommendation, not an ASTRIX damage simulation.",
+        "bond": "Crown of the Pale Star",
+        "equipment_sets": (
+            "4pc Epochal Advent — on-field general build",
+            "4pc Disenchantment in Deep Shadow — Stellar-Conduct DPS",
+            "4pc Heart of the Furnace — off-field support alternative",
+        ),
+        "main_stats": {"Sands": "ATK%", "Goblet": "ATK%", "Circlet": "CRIT Rate / CRIT DMG"},
+        "substat_priority": ("Energy Recharge to rotation requirement", "CRIT Rate / CRIT DMG", "ATK%", "Elemental Mastery"),
+        "recommended_team": ("Anastasya", "Danica", "Yae Miko", "Odette"),
+        "alternative_teams": (
+            ("Anastasya", "Danica", "Alyosha", "Odette"),
+            ("Anastasya", "Fischl", "Layla", "Sucrose"),
+        ),
+        "situational_recommendations": (
+            "Hold Skill / Honor for on-field DPS; Tap Skill / Love for off-field support.",
+            "Use ATK% / ATK% / CRIT for the on-field baseline; adjust Energy Recharge to the team rotation.",
+        ),
+    },
+    "danica": {
+        "game": "GI", "weapon_class": "Claymore",
+        "role": "Stellar-Conduct Support / Shielder",
+        "focus": ("electro", "stellar_conduct", "team_amp", "shield", "debuff", "off_field"),
+        "stat_priority": ("Energy Recharge", "ATK%", "ATK", "Team Buff Uptime"),
+        "signature": "Torrents of Spring",
+        "alternatives": ("Favonius Greatsword", "Wolf's Gravestone", "A Thousand Blazing Suns", "Blade of Atonement"),
+        "signature_note": "Version 7.3 support guides identify Torrents of Spring as her signature claymore; prioritize burst uptime and ATK for shield and party buff.",
+        "bond": "Winter Palace Royal Guard",
+        "equipment_sets": (
+            "4pc Heart of the Furnace — team Stellar reaction support if no teammate already carries it",
+            "4pc Tenacity of the Millelith — alternative team buff",
+            "4pc Noblesse Oblige — alternative team buff",
+            "4pc Disenchantment in Deep Shadow — on-field Cleaner option",
+        ),
+        "main_stats": {"Sands": "ATK% or ER%", "Goblet": "ATK%", "Circlet": "ATK% (support) / CRIT (on-field)"},
+        "substat_priority": ("Energy Recharge to rotation requirement", "ATK%", "Flat ATK", "CRIT Rate if using Favonius"),
+        "recommended_team": ("Anastasya", "Danica", "Mitya", "Odette"),
+        "alternative_teams": (
+            ("Anastasya", "Danica", "Yae Miko", "Odette"),
+            ("Anastasya", "Danica", "Alyosha", "Odette"),
+        ),
+        "situational_recommendations": (
+            "Royal Guard support is the default role: maintain Storm Anchor, shield the team, and refresh Burst ATK buff.",
+            "Use ATK% / ATK% / ATK% for support; switch Sands to ER% when Burst cannot be maintained.",
+            "Do not stack multiple copies of Heart of the Furnace's non-stacking team-wide bonus.",
+        ),
+    },
+})
+
 PROFILE_NAME_ALIASES = {
     "aha": "Aha",
     "miyabi": "Miyabi",
@@ -708,6 +767,7 @@ GI_WEAPON_CLASS_INDEX.update({
     "Jahoda": "Bow", "Nefer": "Catalyst", "Varesa": "Catalyst",
     "Venti": "Bow", "Wanderer": "Catalyst", "Xiangling": "Polearm",
     "Xiao": "Polearm", "Yumemizuki Mizuki": "Catalyst",
+    "Anastasya": "Bow", "Danica": "Claymore",
     "Traveler Anemo": "Sword", "Traveler Cryo": "Sword",
     "Traveler Dendro": "Sword", "Traveler Electro": "Sword",
     "Traveler Geo": "Sword", "Traveler Hydro": "Sword",
