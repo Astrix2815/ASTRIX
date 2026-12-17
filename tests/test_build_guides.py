@@ -251,6 +251,17 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                     game_name,
                 )
 
+    def test_museum_build_command_uses_shared_artwork_resolver(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "cog.py").read_text(encoding="utf-8")
+        build_command = source.split("async def build_cmd", 1)[1].split(
+            '@commands.hybrid_command(', 1
+        )[0]
+        self.assertIn("from museum.build_view import _resolve_build_artwork", build_command)
+        self.assertNotIn("_find_uploaded_build_art", build_command)
+
     def test_build_art_rejects_corrupt_packaged_portrait(self):
         with tempfile.TemporaryDirectory() as root:
             portrait_dir = os.path.join(root, "images", "hsr", "character")
