@@ -154,6 +154,15 @@ async def _localized_interaction_send(interaction, language, content=None, **kwa
     kwargs["embeds"] = [localize_embed(item, locale) for item in kwargs["embeds"]]
   if kwargs.get("view") is not None:
     localize_view(kwargs["view"], locale)
+  # Some callbacks acknowledge first (defer/modal workflows) and only
+  # discover that they need to send feedback afterwards. A second initial
+  # response raises InteractionResponded and hides the useful error message.
+  if interaction_is_done(interaction):
+    followup = getattr(interaction, "followup", None)
+    sender = getattr(followup, "send", None)
+    if not callable(sender):
+      raise AttributeError("acknowledged interaction has no follow-up sender")
+    return await sender(content, **kwargs)
   return await interaction.response.send_message(content, **kwargs)
 
 
