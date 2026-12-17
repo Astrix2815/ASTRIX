@@ -1251,7 +1251,7 @@ class ActivityDifficultyView(discord.ui.View):
     """Private Easy / Medium / Hard selector shown before each run."""
 
     def __init__(self, cog, owner_id, language, key, reward_eligible=True, phone_mode=False):
-        super().__init__(timeout=900)
+        super().__init__(timeout=3600)
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.reward_eligible = bool(reward_eligible)
         self.phone_mode = bool(phone_mode)
@@ -1333,7 +1333,7 @@ class ActivityAnswerModal(discord.ui.Modal):
     """Exact-answer entry for Impossible mode; no answer choices are exposed."""
 
     def __init__(self, parent):
-        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=300)
+        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=900)
         self.parent = parent
         self.answer_input = discord.ui.TextInput(
             placeholder=_activity_text(parent.language, "Type your answer here"),
@@ -1556,7 +1556,7 @@ class ActivityResultView(discord.ui.View):
     """Post-run actions: repeat only as Practice or return to the private Hub."""
 
     def __init__(self, cog, owner_id, language, key, difficulty, phone_mode=False):
-        super().__init__(timeout=900)
+        super().__init__(timeout=3600)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.difficulty = key, difficulty
         self.phone_mode = bool(phone_mode)
@@ -1634,7 +1634,7 @@ class RaidAnswerModal(discord.ui.Modal):
     """Exact tactical target entry for Impossible Raid encounters."""
 
     def __init__(self, parent):
-        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=300)
+        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=900)
         self.parent = parent
         self.answer_input = discord.ui.TextInput(
             placeholder=_activity_text(parent.language, "Type your answer here"),
