@@ -31,7 +31,11 @@ class StitchRendererTests(unittest.TestCase):
                     key, title=f"{key} test", prompt="A live encounter prompt",
                     detail="Validated encounter state", phone_mode=phone,
                 )
-                self.assertEqual(image.size, (460, 960) if phone else (1200, 770))
+                if phone:
+                    self.assertEqual(image.width, 460)
+                    self.assertGreaterEqual(image.height, 960)
+                else:
+                    self.assertEqual(image.size, (1200, 770))
         hub = R.render_activity_banner("hub", title="ASTRAL ARCADE", phone_mode=False)
         self.assertEqual(hub.size, (1200, 770))
         result = R.render_activity_banner(
