@@ -348,7 +348,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     shift = rng.randint(2 + tier_rank, 9 + tier_rank)
     plaintext = phrase.upper()
     if tier_rank >= 3:
-        plaintext += f"-{rng.randint(0, 9999):04d}"
+        plaintext += f"-{rng.randint(0, 99999):05d}"
     intermediate = _caesar_encrypt(plaintext, shift)
     ciphertext = _vigenere_encrypt(intermediate, key)
     key_clues = {
@@ -485,7 +485,7 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
             if len(_letters_only(item)) >= minimum_letters
         ]
         keys = [item for item in _CIPHER_KEYS if len(item) >= 3 + rank]
-        suffix_variants = 10000 if rank >= 3 else 1
+        suffix_variants = 100000 if rank >= 3 else 1
         shift_variants = (9 + rank) - (2 + rank) + 1
         return max(1, len(phrases)) * suffix_variants * max(1, len(keys)) * shift_variants
     if game == "raid":
