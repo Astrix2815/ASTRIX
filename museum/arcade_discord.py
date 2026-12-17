@@ -479,6 +479,27 @@ class ArcadeSessionView(discord.ui.View):
             prompt = build_text(self.language, encounter.prompt)
             title = f"✦ {self._game_title().upper()} ✦"
         summary = self.session.summary()
+        state_detail = ""
+        if encounter is not None and self.record_key == "memory":
+            selected = (
+                encounter.options[self.selected_option_index]
+                if self.selected_option_index is not None else "None"
+            )
+            state_detail = (
+                f"Selected record: {selected} · "
+                f"Pinned facts: {len(self.pinned_indices)}/2"
+            )
+        elif encounter is not None and self.record_key == "expedition":
+            selected = (
+                f"Link {self.fracture_selected_index + 1}"
+                if self.fracture_selected_index is not None else "None"
+            )
+            state_detail = (
+                f"Selected node: {selected} · "
+                f"Connected: {len(self.fracture_connected)}/3 · "
+                f"Isolated: {self.fracture_isolated_index is not None} · "
+                f"Simulation: {'PASSED' if self.fracture_simulation_passed else 'PENDING'}"
+            )
         status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
         embed = discord.Embed(
             title=title,
@@ -486,6 +507,7 @@ class ArcadeSessionView(discord.ui.View):
                 f"**{self.session.difficulty.upper()}** · "
                 f"**{min(current + 1, total)}/{total}** ENCOUNTERS\n\n"
                 f"{prompt}\n\n"
+                f"{state_detail}\n\n"
                 f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
                 f"**{ui_text(self.language, 'Hints')}:** {summary['hints_used']} · "
                 f"**{ui_text(self.language, 'Correct')}:** {summary['correct_answers']}"
