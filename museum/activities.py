@@ -207,6 +207,29 @@ def _activity_label(language, key):
 
 
 _ACTIVITY_EXTRA_COPY = {
+    "Astral Paradox": {
+        "vi": "Nghịch Lý Tinh Tú", "ja": "星間パラドックス",
+        "zh-CN": "星际悖论", "hi": "एस्ट्रल पैराडॉक्स", "ko": "아스트랄 패러독스",
+    },
+    "Geode: Fracture Protocol": {
+        "vi": "Geode: Giao Thức Rạn Nứt", "ja": "ジオード：破砕プロトコル",
+        "zh-CN": "晶石：裂变协议", "hi": "जियोड: फ्रैक्चर प्रोटोकॉल", "ko": "지오드: 프랙처 프로토콜",
+    },
+    "Initiate": {
+        "vi": "Nhập Môn", "ja": "入門", "zh-CN": "入门", "hi": "प्रारंभिक", "ko": "입문",
+    },
+    "Adept": {
+        "vi": "Thuần Thục", "ja": "熟練", "zh-CN": "熟练", "hi": "कुशल", "ko": "숙련",
+    },
+    "Expert": {
+        "vi": "Chuyên Gia", "ja": "エキスパート", "zh-CN": "专家", "hi": "विशेषज्ञ", "ko": "전문가",
+    },
+    "Master": {
+        "vi": "Bậc Thầy", "ja": "マスター", "zh-CN": "大师", "hi": "मास्टर", "ko": "마스터",
+    },
+    "Nightmare": {
+        "vi": "Ác Mộng", "ja": "悪夢", "zh-CN": "噩梦", "hi": "दुःस्वप्न", "ko": "악몽",
+    },
     "Impossible": {
         "vi": "Bất khả thi", "ja": "不可能", "zh-CN": "不可能",
         "hi": "असंभव", "ko": "불가능",
@@ -235,20 +258,20 @@ _ACTIVITY_EXTRA_COPY = {
 }
 
 _ACTIVITY_EXTRA_COPY["Choose one of four games, then select one of six difficulty levels"] = {
-    "vi": "Chọn một trong bốn trò chơi, sau đó chọn Dễ, Trung bình, Khó hoặc Bất khả thi.",
-    "ja": "4つのゲームから選び、簡単・普通・難しい・不可能の難易度を選択してください。",
-    "zh-CN": "从四款游戏中选择一款，再选择简单、中等、困难或不可能难度。",
-    "hi": "चार गेम में से एक चुनें, फिर आसान, मध्यम, कठिन या असंभव कठिनाई चुनें।",
-    "ko": "4개 게임 중 하나를 선택한 뒤 쉬움, 보통, 어려움 또는 불가능 난이도를 선택하세요。",
+    "vi": "Chọn một trong bốn trò chơi, sau đó chọn một trong sáu cấp độ khó.",
+    "ja": "4つのゲームから選び、6段階の難易度から選択してください。",
+    "zh-CN": "从四款游戏中选择一款，再从六个难度等级中选择。",
+    "hi": "चार गेम में से एक चुनें, फिर छह कठिनाई स्तरों में से चुनें।",
+    "ko": "4개 게임 중 하나를 선택한 뒤 6개 난이도 중 하나를 선택하세요.",
 }
 
 
 _ACTIVITY_EXTRA_COPY["Initiate: 50% AP. Adept: 75% AP. Expert, Master, Nightmare and Impossible: 100% AP. The daily maximum remains 100 AP."] = {
-    "vi": "Dễ: 50% AP. Trung bình: 75% AP. Khó và Bất khả thi: 100% AP. Giới hạn tối đa mỗi ngày vẫn là 100 AP.",
-    "ja": "簡単：APの50%。普通：75%。難しい・不可能：100%。1日の上限は引き続き100 APです。",
-    "zh-CN": "简单：50% AP。中等：75% AP。困难和不可能：100% AP。每日上限仍为 100 AP。",
-    "hi": "आसान: 50% AP। मध्यम: 75% AP। कठिन और असंभव: 100% AP। दैनिक अधिकतम अभी भी 100 AP है।",
-    "ko": "쉬움: AP 50%. 보통: 75%. 어려움 및 불가능: 100%. 일일 최대치는 계속 100 AP입니다.",
+    "vi": "Nhập Môn: 50% AP. Thuần Thục: 75% AP. Chuyên Gia, Bậc Thầy, Ác Mộng và Bất Khả Thi: 100% AP. Giới hạn mỗi ngày vẫn là 100 AP.",
+    "ja": "入門：APの50%。熟練：75%。エキスパート、マスター、悪夢、不可能：100%。1日の上限は100 APです。",
+    "zh-CN": "入门：50% AP。熟练：75%。专家、大师、噩梦和不可能：100% AP。每日上限仍为 100 AP。",
+    "hi": "प्रारंभिक: 50% AP। कुशल: 75% AP। विशेषज्ञ, मास्टर, दुःस्वप्न और असंभव: 100% AP। दैनिक सीमा 100 AP ही है।",
+    "ko": "입문: AP 50%. 숙련: 75%. 전문가, 마스터, 악몽, 불가능: 100%. 일일 최대치는 100 AP입니다.",
 }
 
 
