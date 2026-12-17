@@ -81,7 +81,18 @@ class AstrixView(discord.ui.View):
 
 
 class AstrixLayoutView(discord.ui.LayoutView):
-    """LayoutView counterpart with the same private error feedback."""
+    """LayoutView counterpart with shared error and timeout handling."""
+
+    async def on_timeout(self) -> None:
+        from museum.ui_policy import disable_view
+
+        disable_view(self)
+        message = getattr(self, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                _LOG.debug("Could not update expired ASTRIX layout %s", type(self).__name__)
 
     async def on_error(self, interaction, error, item) -> None:
         _LOG.exception(
