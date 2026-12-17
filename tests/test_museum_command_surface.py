@@ -41,8 +41,11 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("async def submit_report", reports_launch)
 
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
-        automation = views.split("async def toggle_automation", 1)[0]
-        self.assertIn("@single_flight_view_callback", automation[-180:])
+        automation = views.split("async def toggle_automation", 1)[1].split(
+            "search_btn.callback = search", 1
+        )[0]
+        self.assertIn("claim_view_interaction(self)", automation)
+        self.assertIn("release_view_interaction(self)", automation)
 
 
     def test_index_search_modal_edits_the_full_embed_list(self):
