@@ -260,7 +260,11 @@ class ArcadeSessionView(discord.ui.View):
                     disabled=self.raid_action is None,
                     style=discord.ButtonStyle.primary,
                 )
-        utility_row = 3 if self.record_key in {"memory", "expedition", "raid"} else 2
+        utility_row = (
+            3 if self.record_key == "expedition"
+            or (self.record_key == "raid" and not self.phone_mode)
+            else 2
+        )
         self._add_button("Hint", self._show_hint, row=utility_row)
         self._add_button("Rules", self._show_rules, row=utility_row)
         self._add_button("Back to Hub", self._back_to_hub, row=utility_row)
