@@ -37908,7 +37908,7 @@ for _locale, _translation in {
 
 
 # Action-first labels for the new upgrade-center controls.
-const UPGRADE_ACTION_LABELS = {
+UPGRADE_ACTION_LABELS = {
   "vi": {
     "Upgrade Museum": "Nâng cấp Bảo tàng",
     "Upgrade Excavation": "Nâng cấp Khai quật",
