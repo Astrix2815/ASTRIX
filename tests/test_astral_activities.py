@@ -450,12 +450,12 @@ class ConstellationMemoryTests(unittest.TestCase):
 
     def test_difficulty_rewards_and_choice_pressure_stay_within_daily_cap(self):
         self.assertEqual(
-            [activities._difficulty_reward("memory", tier) for tier in ("easy", "medium", "hard")],
-            [15, 23, 30],
+            [activities._difficulty_reward("memory", tier) for tier in ("easy", "medium", "hard", "impossible")],
+            [15, 23, 30, 30],
         )
         self.assertEqual(
-            [activities._difficulty_reward("expedition", tier) for tier in ("easy", "medium", "hard")],
-            [10, 15, 20],
+            [activities._difficulty_reward("expedition", tier) for tier in ("easy", "medium", "hard", "impossible")],
+            [10, 15, 20, 20],
         )
         for tier, count in (("easy", 3), ("medium", 4), ("hard", 5)):
             candidates = ["correct", "wrong-1", "wrong-2", "wrong-3", "wrong-4"]
@@ -472,7 +472,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertEqual(hard_total, activities.DAILY_CAP)
 
     def test_selected_difficulty_keeps_all_four_games_answerable(self):
-        for difficulty in ("easy", "medium", "hard"):
+        for difficulty in ("easy", "medium", "hard", "impossible"):
             for _ in range(40):
                 with self.subTest(difficulty=difficulty):
                     memory = activities._make_memory_challenge("en", difficulty)
@@ -583,14 +583,14 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("is_phone_mode(player)", source)
         self.assertIn("render_activity_banner", source)
 
-    def test_prefix_activities_posts_the_panel_in_the_invoking_channel(self):
+    def test_prefix_activities_keeps_command_and_delivers_private_dm_panel(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         self.assertIn('@commands.hybrid_group(', source)
         self.assertIn('name="activities", aliases=["activity", "mini"]', source)
-        self.assertIn("await ctx.send(embed=embed, view=view", source)
-        self.assertNotIn("await ctx.author.send(embed=embed, view=view", source)
-        self.assertNotIn("Astral Arcade sent to your DMs.", source)
+        self.assertIn("view.message = await ctx.author.send(embed=embed, view=view", source)
+        self.assertIn("I've sent your private Astral Arcade panel in direct messages.", source)
+        self.assertIn("except discord.Forbidden:", source)
         self.assertIn('if getattr(ctx, "interaction", None) is not None:', source)
         self.assertIn("interaction.user.id != self.owner_id", source)
 
