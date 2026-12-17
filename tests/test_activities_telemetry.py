@@ -1,0 +1,98 @@
+import unittest
+
+from museum.activities_telemetry import (
+    EVENT_LIMIT,
+    record_activity_event,
+    telemetry_summary,
+)
+
+
+class ActivitiesTelemetryTests(unittest.TestCase):
+    def test_completed_run_records_duration_score_reward_and_phone_mode(self):
+        player = {}
+        record_activity_event(
+            player, "started", "memory", difficulty="hard",
+            phone_mode=True, reward_eligible=True, now=100.0,
+        )
+        duration = record_activity_event(
+            player, "completed", "memory", success=True,
+            score=27, reward=27, now=112.5,
+        )
+        stats = player["astral_activity_telemetry"]["games"]["memory"]
+        self.assertEqual(duration, 12500)
+        self.assertEqual(stats["starts"], 1)
+        self.assertEqual(stats["completed"], 1)
+        self.assertEqual(stats["successes"], 1)
+        self.assertEqual(stats["score_total"], 27)
+        self.assertEqual(stats["reward_total"], 27)
+        self.assertEqual(stats["duration_ms_total"], 12500)
+        self.assertEqual(stats["phone_starts"], 1)
+        self.assertEqual(stats["phone_completed"], 1)
+        self.assertNotIn("memory", player["astral_activity_sessions"])
+
+    def test_abandonment_is_only_counted_for_an_active_session(self):
+        player = {}
+        self.assertEqual(record_activity_event(player, "abandoned", "cipher", now=10), 0)
+        record_activity_event(
+            player, "started", "cipher", difficulty="medium",
+            phone_mode=False, reward_eligible=True, now=20,
+        )
+        duration = record_activity_event(player, "abandoned", "cipher", now=24)
+        stats = player["astral_activity_telemetry"]["games"]["cipher"]
+        self.assertEqual(duration, 4000)
+        self.assertEqual(stats["abandoned"], 1)
+        self.assertEqual(stats["pc_starts"], 1)
+        self.assertNotIn("cipher", player["astral_activity_sessions"])
+
+    def test_replay_and_practice_completion_do_not_create_rewards(self):
+        player = {}
+        record_activity_event(player, "replay", "raid", difficulty="easy", now=1)
+        record_activity_event(
+            player, "started", "raid", difficulty="easy",
+            phone_mode=False, reward_eligible=False, now=2,
+        )
+        record_activity_event(
+            player, "completed", "raid", success=False,
+            score=0, reward=0, now=8,
+        )
+        stats = player["astral_activity_telemetry"]["games"]["raid"]
+        self.assertEqual(stats["replays"], 1)
+        self.assertEqual(stats["completed"], 1)
+        self.assertEqual(stats["reward_total"], 0)
+        self.assertEqual(stats["score_total"], 0)
+
+    def test_event_history_is_bounded_and_contains_no_answer_payload(self):
+        player = {}
+        for index in range(EVENT_LIMIT + 20):
+            record_activity_event(
+                player, "started", "expedition", difficulty="hard",
+                phone_mode=bool(index % 2), now=float(index),
+            )
+        events = player["astral_activity_telemetry"]["events"]
+        self.assertEqual(len(events), EVENT_LIMIT)
+        self.assertTrue(all("answer" not in event for event in events))
+        self.assertTrue(all("message" not in event for event in events))
+
+    def test_summary_aggregates_across_players(self):
+        players = []
+        for phone_mode in (True, False):
+            player = {}
+            record_activity_event(
+                player, "started", "memory", difficulty="medium",
+                phone_mode=phone_mode, reward_eligible=True, now=100,
+            )
+            record_activity_event(
+                player, "completed", "memory", success=True,
+                score=15, reward=15, now=105,
+            )
+            players.append(player)
+        summary = telemetry_summary(players)["memory"]
+        self.assertEqual(summary["starts"], 2)
+        self.assertEqual(summary["completed"], 2)
+        self.assertEqual(summary["phone_starts"], 1)
+        self.assertEqual(summary["pc_starts"], 1)
+        self.assertEqual(summary["score_total"], 30)
+
+
+if __name__ == "__main__":
+    unittest.main()
