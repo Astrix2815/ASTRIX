@@ -2835,7 +2835,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Choose a challenge"),
-            ui_text(language, "4 GAMES · 3 DIFFICULTIES"),
+            ui_text(language, "4 GAMES · 4 DIFFICULTIES"),
             ui_text(language, "One scored attempt per game daily · unlimited practice"),
             [f"{int(record.get('points', 0))}/{DAILY_CAP} AP",
              f"{len(available)}/4 RUNS LEFT"],
@@ -2902,7 +2902,7 @@ class AstralActivities(commands.Cog):
                     f"{LABELS[key]}: {REWARDS[key]} AP max"
                     for key in LABELS
                 )
-                + "\nDifficulty: Easy 50% · Medium 75% · Hard 100%"
+                + "\nDifficulty: Easy 50% · Medium 75% · Hard / Impossible 100%"
             ),
             inline=False,
         )
@@ -3068,7 +3068,7 @@ class AstralActivities(commands.Cog):
         if key not in LABELS:
             return await ctx.send("Invalid game. Use memory, cipher, expedition, or raid.")
         if tier not in DIFFICULTY_MULTIPLIERS:
-            return await ctx.send("Invalid difficulty. Use easy, medium, or hard.")
+            return await ctx.send("Invalid difficulty. Use easy, medium, hard or impossible.")
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge("en", tier)
             prompt = f"{reveal}\n\n**Question:** {question}"
