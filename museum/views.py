@@ -3629,9 +3629,8 @@ class GeodeSectionView(discord.ui.LayoutView):
     one = discord.ui.Button(label="Crack 1", emoji="💥", style=discord.ButtonStyle.primary,
         disabled=int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 1)
     five = discord.ui.Button(label="Crack 5", emoji="💠", style=discord.ButtonStyle.primary,
-        disabled=int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 1)
+        disabled=int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 5)
     one.callback = lambda interaction: self._crack(interaction, 1)
-    five.disabled = int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 5
     five.callback = lambda interaction: self._crack(interaction, 5)
     self.add_item(discord.ui.ActionRow(one, five))
     self.add_item(discord.ui.TextDisplay(
