@@ -505,8 +505,7 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         self.assertIn('p.pop("accessible_mode", None)', player_init)
         self.assertIn('p.setdefault("phone_mode", False)', player_init)
         self.assertIn('if not p.get("phone_mode_choice_v1"):', player_init)
-        self.assertIn('p["phone_mode"] = False', player_init)
-        self.assertIn('p["phone_mode_choice_v1"] = True', player_init)
+        self.assertIn("set_phone_mode(p, False)", player_init)
         self.assertNotIn(
             'p.setdefault("phone_mode", bool(p.pop("accessible_mode", False)))',
             player_init,
