@@ -3183,9 +3183,11 @@ class MuseumGame(commands.Cog):
       selected = (mode or "").strip().lower()
       if selected in {"on", "enable", "phone", "mobile"}:
         player["phone_mode"] = True
+        player["phone_mode_choice_v1"] = True
         await self._save_data(data)
       elif selected in {"off", "disable", "visual"}:
         player["phone_mode"] = False
+        player["phone_mode_choice_v1"] = True
         await self._save_data(data)
         # Complete the mode switch in the same response so players do not
         # need to run a second command just to reach the standard visual hub.
@@ -4701,8 +4703,8 @@ class MuseumGame(commands.Cog):
     # Weapon opens directly on Equipment; the remaining tabs stay available.
     # Weapon dossiers use their own Build/Weapon artwork only. Per-game
     # Build Data commands are registered separately in bot.py.
-    from museum.build_view import _find_uploaded_build_art
-    art_path = _find_uploaded_build_art({
+    from museum.build_view import _resolve_build_artwork
+    art_path = _resolve_build_artwork({
         "name": data.get("name", character), "game": data.get("game")
     })
     player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
