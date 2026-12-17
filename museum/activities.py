@@ -179,7 +179,7 @@ def _cosmetic_gallery_embeds(player, language):
     embeds = []
     for item_id, item in COSMETIC_CATALOG.items():
         owned = _cosmetic_owned(player, item_id, item)
-        equipped = (
+        equipped = owned and (
             player.get(f"astral_arcade_seasonal_equipped_{item.get('kind')}") == item_id if item.get("seasonal")
             else player.get("astral_arcade_equipped_frame") == item_id if item.get("kind") == "frame"
             else player.get("astral_arcade_primary_badge") == item_id if item.get("kind") == "badge"
@@ -3697,7 +3697,7 @@ class AstralActivities(commands.Cog):
                     f"{LABELS[key]}: {REWARDS[key]} AP max"
                     for key in LABELS
                 )
-                + "\nDifficulty: Easy 50% · Medium 75% · Hard / Impossible 100%"
+                + "\nDifficulty: Initiate 50% · Adept 75% · Expert 100% · Master 125% · Nightmare 150% · Impossible 200%"
             ),
             inline=False,
         )
