@@ -156,6 +156,17 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
         self.assertTrue(cipher.metadata["requires_explanation"])
         self.assertEqual(len(cipher.answer.split("-")[-1]), 5)
 
+        raid = generate_raid_encounter("proof-depth", 0, "impossible")
+        action_names = {0: "attack", 1: "defend", 2: "skill", 3: "interrupt"}
+        multiplier = raid.metadata["protocol_multiplier"]
+        offset = raid.metadata["protocol_offset"]
+        decoded = {
+            intent: action_names[(multiplier * (value - offset)) % 4]
+            for intent, value in raid.metadata["encoded_protocol"].items()
+        }
+        self.assertEqual(decoded, raid.metadata["solution"])
+        self.assertIsNotNone(raid.metadata["incident_code"])
+
 
 class ArcadeDifficultyTests(unittest.TestCase):
     def test_six_tiers_have_progressively_larger_sessions(self):
