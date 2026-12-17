@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime, timezone
 import discord
+from museum.ui_policy import defer_interaction
 from discord.ext import commands
 from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
 
@@ -481,7 +482,7 @@ class ReportModal(discord.ui.Modal):
         category = str(self.category.value or "").strip().casefold().replace(" ","_")
         category = {"bug_report":"bug","safety":"player_safety","harassment":"player_safety",
                     "server_issue":"server","idea":"suggestion"}.get(category,category)
-        await interaction.response.defer(ephemeral=True,thinking=True)
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         try:
             result = await asyncio.to_thread(
                 self.store.submit,interaction.guild.id,interaction.user.id,interaction.channel_id,
