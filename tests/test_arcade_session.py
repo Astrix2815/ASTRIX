@@ -411,6 +411,15 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
             self.assertEqual("Target" in labels, intent == "GUARD")
 
+    def test_phone_paradox_places_utility_controls_immediately_after_actions(self):
+        session = build_session("paradox", "expert", "paradox-phone-rows")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session, reward=30,
+            reward_eligible=True, phone_mode=True,
+        )
+        rows = {item.label: item.row for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertEqual({rows[name] for name in ("Hint", "Rules", "Back to Hub")}, {2})
+
     def test_phone_cipher_uses_the_compact_modal_flow(self):
         session = build_session("cipher", "expert", "cipher-phone-ui")
         view = ArcadeSessionView(
