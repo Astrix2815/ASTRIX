@@ -90,5 +90,5 @@ async def defer_interaction(interaction, *, ephemeral: bool = False,
     if update_source:
         await response.defer(thinking=False)
     else:
-        await response.defer(ephemeral=ephemeral, thinking=not ephemeral)
+        await response.defer(ephemeral=ephemeral, thinking=True)
     return True
