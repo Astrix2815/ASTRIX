@@ -295,7 +295,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     word_templates = _WORD_LIMIT_TEMPLATES.get(locale)
     if word_templates:
         source = re.sub(
-            r"Then explain the full chain in ([0-9]+)–140 words, naming every intermediate event\\.",
+            r"Then explain the full chain in ([0-9]+)–140 words, naming every intermediate event\.",
             lambda match: word_templates["paradox"].format(minimum=match.group(1)),
             source,
         )
