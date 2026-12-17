@@ -200,16 +200,248 @@ class ArcadeSessionView(discord.ui.View):
 
     async def _select_answer(self, interaction: discord.Interaction):
         values = (interaction.data or {}).get("values") or []
-        if values:
-            try:
-                index = int(values[0])
-                choice = self.session.current.options[index]
-            except (ValueError, IndexError, AttributeError):
+        if not values:
+            return
+        try:
+            index = int(values[0])
+            choice = self.session.current.options[index]
+        except (ValueError, IndexError, AttributeError):
+            return await interaction.response.send_message(
+                ui_text(self.language, "Invalid selection. Please choose again."),
+                ephemeral=True,
+            )
+        if self.record_key == "memory":
+            self.selected_option_index = index
+            await defer_interaction(interaction, update_source=True)
+            self._build_controls()
+            await self._refresh(interaction, "EVIDENCE SELECTED")
+        elif self.record_key == "expedition":
+            self.fracture_selected_index = index
+            self.selected_option_index = index
+            await defer_interaction(interaction, update_source=True)
+            self._build_controls()
+            await self._refresh(interaction, "CRYSTAL NODE SELECTED")
+        else:
+            await self.submit_answer(interaction, choice)
+
+    async def _refresh(self, interaction, state_label=None):
+        embed = self._embed(state_label)
+        visual = await self._visual(state_label)
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+        await interaction.edit_original_response(
+            embed=embed,
+            view=self,
+            attachments=[visual] if visual is not None else [],
+        )
+
+    async def _show_timeline(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        encounter = self.session.current
+        if encounter is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This encounter has ended."), ephemeral=True,
+            )
+        body = encounter.prompt.split("\\n\\n", 1)[0]
+        await interaction.response.send_message(
+            build_text(self.language, body),
+            ephemeral=True,
+        )
+
+    async def _inspect_selected(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        encounter = self.session.current
+        if encounter is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This encounter has ended."), ephemeral=True,
+            )
+        if self.record_key == "memory":
+            index = self.selected_option_index
+            if index is None:
                 return await interaction.response.send_message(
-                    ui_text(self.language, "Invalid selection. Please choose again."),
+                    ui_text(self.language, "Select an event record first."),
                     ephemeral=True,
                 )
-            await self.submit_answer(interaction, choice)
+            detail = encounter.options[index]
+            message = f"**ARCHIVE RECORD {index + 1}**\\n{detail}"
+        elif self.record_key == "expedition":
+            index = self.fracture_selected_index
+            if index is None:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "Select a crystal link first."),
+                    ephemeral=True,
+                )
+            metadata = encounter.metadata
+            load = metadata["loads"][index]
+            capacity = metadata["capacity"]
+            angle = self.fracture_angles[index]
+            status = "ISOLATED" if self.fracture_isolated_index == index else (
+                "CONNECTED" if index in self.fracture_connected else "UNCONNECTED"
+            )
+            message = (
+                f"**LINK {index + 1} DIAGNOSTIC**\\n"
+                f"Load: {load} / {capacity}\\n"
+                f"Orientation: {angle}° / {metadata['target_angle']}°\\n"
+                f"Connection: {status}"
+            )
+        else:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Inspect is not available here."),
+                ephemeral=True,
+            )
+        await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
+
+    async def _pin_fact(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        index = self.selected_option_index
+        if index is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select an event record first."),
+                ephemeral=True,
+            )
+        if index in self.pinned_indices:
+            self.pinned_indices.remove(index)
+            state = "FACT UNPINNED"
+        else:
+            if len(self.pinned_indices) >= 2:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "Only two facts can be pinned for comparison."),
+                    ephemeral=True,
+                )
+            self.pinned_indices.append(index)
+            state = "FACT PINNED"
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, state)
+
+    async def _compare_facts(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if len(self.pinned_indices) != 2:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Pin two facts before comparing them."),
+                ephemeral=True,
+            )
+        options = self.session.current.options
+        first, second = (options[index] for index in self.pinned_indices)
+        message = f"**CAUSAL COMPARISON**\\nA. {first}\\nB. {second}"
+        await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
+
+    async def _submit_selected(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        index = self.selected_option_index
+        if index is None or self.session.current is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select an event record before submitting."),
+                ephemeral=True,
+            )
+        await self.submit_answer(interaction, self.session.current.options[index])
+
+    def _snapshot_fracture(self):
+        self.fracture_history.append({
+            "connected": set(self.fracture_connected),
+            "isolated": self.fracture_isolated_index,
+            "angles": list(self.fracture_angles),
+            "passed": self.fracture_simulation_passed,
+        })
+
+    async def _rotate_crystal(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        index = self.fracture_selected_index
+        if index is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select a crystal node first."), ephemeral=True,
+            )
+        self._snapshot_fracture()
+        self.fracture_angles[index] = (self.fracture_angles[index] + 30) % 360
+        self.fracture_simulation_passed = False
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "STRUCTURAL EDITING")
+
+    async def _connect_crystal(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        index = self.fracture_selected_index
+        if index is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select a crystal node first."), ephemeral=True,
+            )
+        self._snapshot_fracture()
+        self.fracture_connected.add(index)
+        self.fracture_simulation_passed = False
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "LINK CONNECTED")
+
+    async def _isolate_crystal(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        index = self.fracture_selected_index
+        if index is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select a crystal node first."), ephemeral=True,
+            )
+        self._snapshot_fracture()
+        self.fracture_isolated_index = index
+        self.fracture_connected.discard(index)
+        self.fracture_simulation_passed = False
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "LINK ISOLATED")
+
+    async def _undo_fracture(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if not self.fracture_history:
+            return await interaction.response.send_message(
+                ui_text(self.language, "There is no structural action to undo."),
+                ephemeral=True,
+            )
+        snapshot = self.fracture_history.pop()
+        self.fracture_connected = set(snapshot["connected"])
+        self.fracture_isolated_index = snapshot["isolated"]
+        self.fracture_angles = list(snapshot["angles"])
+        self.fracture_simulation_passed = bool(snapshot["passed"])
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(interaction, "LAST ACTION UNDONE")
+
+    async def _simulate_fracture(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        encounter = self.session.current
+        metadata = encounter.metadata
+        overloaded = metadata["overloaded_index"]
+        rotate_index = metadata["rotate_index"]
+        required_connections = set(range(len(metadata["loads"]))) - {overloaded}
+        self.fracture_simulation_passed = (
+            self.fracture_isolated_index == overloaded
+            and self.fracture_connected == required_connections
+            and self.fracture_angles[rotate_index] == metadata["target_angle"]
+        )
+        await defer_interaction(interaction, update_source=True)
+        self._build_controls()
+        await self._refresh(
+            interaction,
+            "SIMULATION PASSED" if self.fracture_simulation_passed else "FAILURE RECOVERY",
+        )
+
+    async def _execute_fracture(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if not self.fracture_simulation_passed or self.session.current is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Execute unlocks only after a successful simulation."),
+                ephemeral=True,
+            )
+        await self.submit_answer(interaction, self.session.current.answer)
+
 
     async def _open_answer_modal(self, interaction: discord.Interaction):
         if not await self._authorized(interaction):
