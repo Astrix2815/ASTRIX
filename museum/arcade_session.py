@@ -84,12 +84,13 @@ def generate_paradox_encounter(seed: int | str, index: int = 0) -> Encounter:
     rng.shuffle(order)
     true_pairs = [(order[pos], order[pos + 1]) for pos in range(3)]
     false_pair = (order[1], order[0])
+    false_statement = f"{false_pair[0]} occurred before {false_pair[1]}"
     statements = [
         f"{left} occurred before {right}"
         for left, right in true_pairs
-    ] + [f"{false_pair[0]} occurred before {false_pair[1]}"]
+    ] + [false_statement]
     rng.shuffle(statements)
-    answer = statements[-1]
+    answer = false_statement
     options = tuple(statements)
     constraints = "\n".join(
         f"• {left} precedes {right}" for left, right in true_pairs
