@@ -62,6 +62,16 @@ class StitchRendererTests(unittest.TestCase):
                 if "questionfragment" in entry[2] or "detailfragment" in entry[2]
             ))
 
+            # Ciphertext and generated IDs can be a single unbroken token.
+            token = "X" * 900
+            from PIL import ImageDraw
+            probe = Image.new("RGBA", (460, 80), (0, 0, 0, 0))
+            wrapped_token = R._wrap_preserving_lines(
+                ImageDraw.Draw(probe), token, R._font(15, True), 360, 10000
+            )
+            self.assertEqual("".join(wrapped_token), token)
+            self.assertTrue(all("…" not in line for line in wrapped_token))
+
             intro = R.render_activity_banner(
                 "intro_memory", title="Long briefing", prompt=prompt,
                 detail=detail, phone_mode=True,
