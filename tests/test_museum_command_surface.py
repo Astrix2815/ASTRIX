@@ -261,6 +261,29 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         for domain in ("starrailpedia.com", "genshin-build.com", "wavekit.net", "zenless-builds.com", "gachakits.com/zzz", "enfieldbuild.com", "endfieldtools.dev"):
             self.assertIn(domain, guide_sources)
 
+    def test_weapon_armament_archive_is_cross_game_and_not_build_channel_gated(self):
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        command = cog.split(
+            '  @commands.hybrid_command(\n      name="weapon"', 1
+        )[1].split('\n\n  @commands.hybrid_command(', 1)[0]
+        self.assertIn('aliases=["armament", "lightcone", "wengine"]', command)
+        self.assertNotIn("get_build_game_for_channel", command)
+        self.assertNotIn("This Build Archive is only available in its assigned game channel", command)
+        self.assertIn("get_recommendations, character", command)
+        self.assertIn("if not character.strip()", command)
+        self.assertLess(
+            command.index("if not character.strip()"),
+            command.index("ctx.interaction.response.defer"),
+        )
+
+        # Source-linked Build Data lookups remain restricted to their own
+        # assigned game channels; only the ASTRIX Armament Archive is global.
+        bot = (ROOT / "bot.py").read_text(encoding="utf-8")
+        lookup = bot.split("async def _send_character_lookup", 1)[1].split(
+            "@bot.hybrid_command", 1
+        )[0]
+        self.assertIn("is_build_game_channel", lookup)
+
     def test_all_386_game_name_forms_have_multiple_source_links(self):
         self.assertEqual(sum(len(names) for names in GUIDE_ROSTERS.values()), 386)
         records = get_all_build_records()
