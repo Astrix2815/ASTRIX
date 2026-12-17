@@ -73,5 +73,28 @@ class ProgressionOwnerGateTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("designated ASTRIX game categories", ctx.sent[0])
 
 
+
+class ActivityResponsiveLayoutTests(unittest.TestCase):
+    def test_intro_actions_are_side_by_side_on_pc_and_stacked_on_phone(self):
+        pc = activities.ActivityIntroView(None, 123, "en", "memory")
+        phone = activities.ActivityIntroView(None, 123, "en", "memory", phone_mode=True)
+        pc_rows = {item.label: item.row for item in pc.children}
+        phone_rows = {item.label: item.row for item in phone.children}
+        self.assertEqual(pc_rows["Choose Difficulty"], 0)
+        self.assertEqual(pc_rows["Back to Hub"], 0)
+        self.assertEqual(phone_rows["Choose Difficulty"], 0)
+        self.assertEqual(phone_rows["Back to Hub"], 1)
+
+    def test_result_actions_are_side_by_side_on_pc_and_stacked_on_phone(self):
+        pc = activities.ActivityResultView(None, 123, "en", "memory", "easy")
+        phone = activities.ActivityResultView(None, 123, "en", "memory", "easy", phone_mode=True)
+        pc_rows = {item.label: item.row for item in pc.children}
+        phone_rows = {item.label: item.row for item in phone.children}
+        self.assertEqual(pc_rows["Practice Again"], 0)
+        self.assertEqual(pc_rows["Back to Hub"], 0)
+        self.assertEqual(phone_rows["Practice Again"], 0)
+        self.assertEqual(phone_rows["Back to Hub"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
