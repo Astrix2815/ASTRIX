@@ -952,7 +952,7 @@ class ArcadeSessionView(discord.ui.View):
         self._resolving = True
         try:
             await defer_interaction(interaction, update_source=True)
-            result = self.session.submit(answer)
+            result = self.session.submit(answer, require_explanation=modal_submit)
             if not result.get("accepted"):
                 return
             if result.get("finished"):
