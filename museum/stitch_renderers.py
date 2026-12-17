@@ -2557,32 +2557,23 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         ]
         start_y = top + summary_h + gap
         if phone_mode:
-            # Phone is a separate 2×2 dashboard, not a vertically stacked PC
-            # menu. The select menus below the banner handle all navigation.
-            card_gap = 12
-            card_w = (inner_w-card_gap)//2
-            card_h = (height-start_y-34-card_gap)//2
+            # Phone uses four stacked, compact game cards as specified by Stitch.
+            card_gap = 10
+            card_h = (height - start_y - 34 - card_gap * 3) // 4
             for idx, (key, symbol, label) in enumerate(labels):
-                col, row = idx % 2, idx // 2
-                x = margin + col*(card_w+card_gap)
-                y = start_y + row*(card_h+card_gap)
+                y = start_y + idx * (card_h + card_gap)
                 color = accents[key]
-                box = (x, y, x+card_w, y+card_h)
+                box = (margin, y, width - margin, y + card_h)
                 _panel(draw, box, label, accent=color, fill=ui.SURFACE_CARD)
-                cx = x + card_w//2
-                cy = y + 94
-                draw.ellipse((cx-42, cy-42, cx+42, cy+42),
+                cx, cy = box[0] + 48, y + card_h // 2
+                draw.ellipse((cx-31, cy-31, cx+31, cy+31),
                              fill=(*color, 28), outline=(*color, 185), width=2)
-                _text_center(draw, cx, cy-25, symbol, 46, color, True)
-                mechanic = _wrap_preserving_lines(
-                    draw, copy(game_descriptions[key]), _font(15, True),
-                    card_w-34, 2,
-                )
-                _draw_lines(draw, x+17, y+154, mechanic, 15,
-                            ui.ON_MUTED, True, leading=21)
-                _text_center(draw, cx, box[3]-29,
-                             f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP",
-                             12, color, True, True)
+                _text_center(draw, cx, cy-20, symbol, 34, color, True)
+                tx = box[0] + 94
+                _text(draw, (tx, y + 42), copy(game_descriptions[key]), 13, ui.ON_MUTED, True)
+                _text(draw, (tx, y + 76),
+                      f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP",
+                      11, color, True, True)
         else:
             card_gap = 16
             card_w = (inner_w-card_gap)//2
