@@ -57,7 +57,7 @@ window.tailwind.config = {
     <div class="bg-surface-low border border-outline rounded-2xl border-l-4 border-l-primary p-7 flex flex-col gap-6">
       <header class="flex items-center justify-between pb-5 border-b border-outline-subtle">
         <div>
-          <span class="font-mono text-xs uppercase tracking-widest text-secondary">Constellation Memory • Select Tier</span>
+          <span class="font-mono text-xs uppercase tracking-widest text-secondary">Astral Activities • Select Tier</span>
           <h1 class="font-display text-2xl font-bold text-on-surface mt-0.5">Choose Difficulty</h1>
         </div>
         <button type="button" class="h-10 px-4 rounded-xl bg-surface-elevated border border-outline font-mono text-xs font-semibold text-on-muted hover:text-on-surface flex items-center gap-1.5">
@@ -66,8 +66,8 @@ window.tailwind.config = {
         </button>
       </header>
 
-      <!-- Three Horizontal Difficulty Cards -->
-      <main class="grid grid-cols-3 gap-5 items-stretch">
+      <!-- Four horizontal difficulty cards: Easy through Impossible -->
+      <main class="grid grid-cols-4 gap-4 items-stretch">
         <!-- EASY -->
         <article class="bg-surface-elevated border border-outline rounded-2xl p-6 flex flex-col justify-between gap-5">
           <div class="flex flex-col gap-3">
@@ -98,8 +98,8 @@ window.tailwind.config = {
             <h2 class="font-display text-lg font-bold text-on-surface">Harmonic Drift</h2>
             <p class="text-xs text-on-muted text-balance">Standard challenge introducing decoy interference nodes.</p>
             <ul class="flex flex-col gap-2 pt-3 border-t border-outline-subtle font-mono text-xs text-on-surface">
-              <li>• 4×4 Star Grid (5 Nodes)</li>
-              <li>• 4.5s Memory Timer</li>
+              <li>• 5×5 Grid · 10–12 Symbols</li>
+              <li>• 4 Answer Choices · Denser Clues</li>
               <li>• 1 Decoy Node Interference</li>
             </ul>
           </div>
@@ -118,13 +118,33 @@ window.tailwind.config = {
             <h2 class="font-display text-lg font-bold text-on-surface">Astral Singularity</h2>
             <p class="text-xs text-on-muted text-balance">Expert challenge requiring exact sequential recall.</p>
             <ul class="flex flex-col gap-2 pt-3 border-t border-outline-subtle font-mono text-xs text-on-surface">
-              <li>• 4×4 Star Grid (6 Nodes)</li>
-              <li>• 3.0s Memory Timer</li>
+              <li>• 7×7 Grid · 14–17 Symbols</li>
+              <li>• Close Decoys · Advanced Recall</li>
               <li>• Exact Order Required</li>
             </ul>
           </div>
           <button type="button" class="w-full h-11 rounded-xl bg-primary text-surface font-mono text-xs font-bold">
             Start Hard
+          </button>
+        </article>
+
+        <!-- IMPOSSIBLE -->
+        <article class="bg-surface-elevated border-2 border-primary/80 rounded-2xl p-6 flex flex-col justify-between gap-5">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg bg-primary/15 border border-primary/50 font-mono text-xs font-bold text-primary">IMPOSSIBLE</span>
+              <span class="font-mono text-sm font-bold text-primary tabular-nums">30 AP (100%)</span>
+            </div>
+            <h2 class="font-display text-lg font-bold text-on-surface">Astral Singularity Protocol</h2>
+            <p class="text-xs text-on-muted text-balance">No multiple-choice hints. Enter the exact answer yourself.</p>
+            <ul class="flex flex-col gap-2 pt-3 border-t border-outline-subtle font-mono text-xs text-on-surface">
+              <li>• 9×9 Grid · 20–26 Symbols</li>
+              <li>• Longest Recall Patterns</li>
+              <li>• Raid Requires a Perfect 3/3 Clear</li>
+            </ul>
+          </div>
+          <button type="button" class="w-full h-11 rounded-xl bg-primary text-surface font-mono text-xs font-bold">
+            Start Impossible
           </button>
         </article>
       </main>
