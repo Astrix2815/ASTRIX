@@ -554,6 +554,7 @@ class ArcadeSessionView(discord.ui.View):
         self.raid_turn = state["turn"]
         self.raid_coordinate_bonus = state["coordinate_bonus"]
         self.raid_log = state["log"]
+        self.session.action_count += 1
         self.raid_action = None
         self.raid_targeted = False
         won = state["victory"]
