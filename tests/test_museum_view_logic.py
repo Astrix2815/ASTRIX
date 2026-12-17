@@ -334,13 +334,13 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertIn("9,000 → 5,000 Coins", museum.description)
     self.assertIn("No Coins are spent until you confirm.", museum.footer.text)
 
-    excavation = views.build_upgrade_confirmation_embed(
+    excavation = build_upgrade_confirmation_embed(
         "en", "excavation", 2, 6000
     )
     self.assertIn("1,600 Coins", excavation.description)
     self.assertIn("6,000 → 4,400 Coins", excavation.description)
 
-    bulk = views.build_upgrade_confirmation_embed(
+    bulk = build_upgrade_confirmation_embed(
         "en", "museum", 2, 20000, target_level=5
     )
     self.assertIn("9,000 Coins", bulk.description)
