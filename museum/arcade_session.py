@@ -730,9 +730,15 @@ class ArcadeSession:
         explanation_valid = len(explanation.split()) >= minimum_words
         required_events = self.current.metadata.get("required_intermediate_events", ())
         if required_events:
-            explanation_valid = explanation_valid and any(
-                normalize_answer(event) in explanation for event in required_events
+            # Impossible Paradox asks for the complete transitive chain, not
+            # a single conveniently named intermediate event. Lower tiers
+            # retain the lighter evidence threshold.
+            evidence_check = (
+                all(normalize_answer(event) in explanation for event in required_events)
+                if int(self.current.metadata.get("tier_rank", 0)) >= 5
+                else any(normalize_answer(event) in explanation for event in required_events)
             )
+            explanation_valid = explanation_valid and evidence_check
         required_evidence = self.current.metadata.get("required_evidence", ())
         if required_evidence:
             explanation_valid = explanation_valid and all(
