@@ -537,12 +537,12 @@ class ArcadeSessionView(discord.ui.View):
                 self.raid_log.append("Charge landed. Party integrity -25.")
         elif intent == "CHANNEL":
             if action == "interrupt":
-                self.raid_boss_hp -= 28
-                self.raid_log.append("Channel interrupted. Warden integrity -28.")
+                self.raid_boss_hp -= 28 + (8 if self.raid_coordinate_bonus else 0)
+                self.raid_log.append("Channel interrupted. Warden integrity reduced.")
             elif action == "skill":
                 self.raid_energy -= 1
-                self.raid_boss_hp -= 38
-                self.raid_log.append("Skill ruptured the channel. Warden integrity -38.")
+                self.raid_boss_hp -= 38 + (8 if self.raid_coordinate_bonus else 0)
+                self.raid_log.append("Skill ruptured the channel. Warden integrity reduced.")
             else:
                 self.raid_player_hp -= 30
                 self.raid_log.append("Channel resolved. Party integrity -30.")
@@ -552,8 +552,8 @@ class ArcadeSessionView(discord.ui.View):
                 self.raid_log.append("Core exposed. Warden integrity reduced.")
             elif action == "skill":
                 self.raid_energy -= 1
-                self.raid_boss_hp -= 18
-                self.raid_log.append("Skill pierced the guard. Warden integrity -18.")
+                self.raid_boss_hp -= 18 + (8 if self.raid_coordinate_bonus else 0)
+                self.raid_log.append("Skill pierced the guard. Warden integrity reduced.")
             else:
                 self.raid_log.append("Warden recovered. No damage dealt.")
         self.raid_coordinate_bonus = action == "coordinate"
