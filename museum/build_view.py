@@ -75,6 +75,29 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
     return matches[0][2]
 
 
+def _resolve_build_artwork(profile: dict) -> str | None:
+    """Prefer dedicated Build art, then fall back to the character's own portrait.
+
+    Build banners must never be left with an empty artwork slot when the normal
+    Index artwork exists. The catalog resolver is game-scoped, so this fallback
+    cannot borrow a portrait from another game or a legacy Build upload.
+    """
+    dedicated = _find_uploaded_build_art(profile)
+    if dedicated:
+        return dedicated
+    try:
+        from museum.catalog import find_local_artwork
+        name = str((profile or {}).get("name") or "").strip()
+        game = str((profile or {}).get("game") or "").strip().upper()
+        if not name or not game:
+            return None
+        return find_local_artwork(
+            name, {"game": game, "section": "Characters"}
+        )
+    except Exception:
+        return None
+
+
 def _clean(value, fallback="Not indexed yet"):
     text = str(value or "").strip()
     return text if text else fallback
@@ -503,7 +526,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                     )
                 # Build dossier artwork is a separate asset class. Never borrow
                 # character portraits or image-archive URLs for this research page.
-                art_path = _find_uploaded_build_art({
+                art_path = _resolve_build_artwork({
                     "name": profile.get("name", data.get("name", "")),
                     "game": profile.get("game", data.get("game")),
                 })
