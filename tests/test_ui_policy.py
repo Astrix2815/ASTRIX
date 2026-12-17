@@ -105,6 +105,33 @@ class UiPolicyTests(unittest.TestCase):
 
         asyncio.run(run())
 
+    def test_single_flight_releases_claim_after_callback_exception(self):
+        import asyncio
+
+        class View:
+            @single_flight_view_callback
+            async def mutate(self, interaction):
+                raise RuntimeError("storage failure")
+
+        async def run():
+            view = View()
+            with self.assertRaisesRegex(RuntimeError, "storage failure"):
+                await view.mutate(SimpleNamespace(response=object()))
+            self.assertFalse(getattr(view, "_astrix_interaction_processing", False))
+
+            # A failed operation must not leave the view permanently locked.
+            calls = {"count": 0}
+
+            async def retry(self, interaction):
+                calls["count"] += 1
+                return "retry-ok"
+
+            view.mutate = single_flight_view_callback(retry).__get__(view, View)
+            self.assertEqual(await view.mutate(SimpleNamespace(response=object())), "retry-ok")
+            self.assertEqual(calls["count"], 1)
+
+        asyncio.run(run())
+
     def test_disable_view_disables_all_interactive_children(self):
         view = SimpleNamespace(children=[
             SimpleNamespace(disabled=False),
