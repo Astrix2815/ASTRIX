@@ -8,7 +8,7 @@ import discord
 
 from museum.community_timezone import validate_timezone
 from museum.i18n import normalize_language, ui_text, localize_view, localize_modal
-from museum.ui_policy import disable_view
+from museum.ui_policy import disable_view, single_flight_view_callback
 
 
 # 24 commonly used IANA zones across the world's major regions.
@@ -132,6 +132,7 @@ class TimezoneSelectView(discord.ui.View):
         self.save_button.disabled = False
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
+    @single_flight_view_callback
     async def _save(self, interaction: discord.Interaction):
         if not self.selected_timezone:
             return await interaction.response.send_message(
@@ -139,6 +140,7 @@ class TimezoneSelectView(discord.ui.View):
             )
         await self.on_save(interaction, self.selected_timezone)
 
+    @single_flight_view_callback
     async def _clear(self, interaction: discord.Interaction):
         await self.on_save(interaction, None)
 
