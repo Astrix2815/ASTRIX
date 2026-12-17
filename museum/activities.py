@@ -218,6 +218,10 @@ _ACTIVITY_EXTRA_COPY = {
         "vi": "Nghịch Lý Tinh Tú", "ja": "星間パラドックス",
         "zh-CN": "星际悖论", "hi": "एस्ट्रल पैराडॉक्स", "ko": "아스트랄 패러독스",
     },
+    "Astral Cipher": {
+        "vi": "Mật Mã Tinh Tú", "ja": "星界暗号",
+        "zh-CN": "星际密码", "hi": "एस्ट्रल सिफर", "ko": "아스트랄 암호",
+    },
     "Geode: Fracture Protocol": {
         "vi": "Geode: Giao Thức Rạn Nứt", "ja": "ジオード：破砕プロトコル",
         "zh-CN": "晶石：裂变协议", "hi": "जियोड: फ्रैक्चर प्रोटोकॉल", "ko": "지오드: 프랙처 프로토콜",
