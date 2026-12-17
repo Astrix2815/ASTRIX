@@ -10,6 +10,26 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 class MuseumCommandSurfaceTests(unittest.TestCase):
 
+    def test_stateful_auxiliary_views_guard_duplicate_submissions(self):
+        community = (ROOT / "museum" / "community.py").read_text(encoding="utf-8")
+        feedback = community.split("class AnswerFeedbackView", 1)[1].split(
+            "GAME_ROLES", 1
+        )[0]
+        self.assertIn("@single_flight_view_callback", feedback)
+        self.assertIn("async def _vote", feedback)
+
+        reports = (ROOT / "museum" / "community_reports.py").read_text(encoding="utf-8")
+        report_modal = reports.split("class ReportModal", 1)[1].split(
+            "class ReportLaunchView", 1
+        )[0]
+        self.assertIn("@single_flight_view_callback", report_modal)
+        self.assertIn("async def on_submit", report_modal)
+
+        timezone = (ROOT / "museum" / "timezone_view.py").read_text(encoding="utf-8")
+        self.assertIn("@single_flight_view_callback\n    async def _save", timezone)
+        self.assertIn("@single_flight_view_callback\n    async def _clear", timezone)
+
+
     def test_index_search_modal_edits_the_full_embed_list(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         modal = source.split("class _IndexNameSearchModal", 1)[1].split(
