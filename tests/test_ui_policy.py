@@ -230,6 +230,13 @@ class AccessibleButtonNameTests(unittest.TestCase):
                 button = SimpleNamespace(label=None, emoji=emoji, custom_id=None)
                 self.assertEqual(accessible_button_label(button), expected)
 
+    def test_arrow_only_visible_labels_become_semantic_names(self):
+        cases = [("◀", "Previous"), ("▶", "Next"), ("←", "Back"), ("→", "Next"), ("✕", "Clear")]
+        for label, expected in cases:
+            with self.subTest(label=label):
+                button = SimpleNamespace(label=label, emoji=None, custom_id=None)
+                self.assertEqual(accessible_button_label(button), expected)
+
     def test_semantic_custom_id_takes_precedence_over_unknown_emoji(self):
         button = SimpleNamespace(label=None, emoji="🌀", custom_id="astrix_previous_page")
         self.assertEqual(accessible_button_label(button), "Previous")
