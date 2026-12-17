@@ -627,6 +627,20 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("must not attempt to edit a message with a Modal as its View", timeout)
         self.assertNotIn("_localized_message_edit(", timeout)
 
+    def test_search_modal_timeouts_never_pass_a_modal_as_a_message_view(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        modal_names = (
+            "_MuseumSearchModal", "_InventorySearchModal",
+            "_IndexNameSearchModal", "_TeamCharacterSearchModal",
+            "_UnlockNameSearchModal",
+        )
+        for index, name in enumerate(modal_names):
+            start = source.index(f"class {name}")
+            later = [source.find(f"class {other}", start + 1) for other in modal_names[index + 1:]]
+            ends = [position for position in later if position >= 0]
+            block = source[start:min(ends)] if ends else source[start:]
+            self.assertNotIn("_localized_message_edit(message, _view_locale(self), view=self)", block)
+
     def test_build_search_modal_reports_missing_or_expired_picker_message(self):
         source = (ROOT / "museum" / "build_view.py").read_text(encoding="utf-8")
         modal = source.split("class _BuildSearchModal", 1)[1].split(
