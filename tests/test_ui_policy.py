@@ -80,6 +80,7 @@ class UiPolicyTests(unittest.TestCase):
 
         async def run():
             view = View()
+            view.language = "vi"
             first = SimpleNamespace(response=Response())
             second = SimpleNamespace(response=Response())
             task = asyncio.create_task(view.mutate(first))
@@ -87,6 +88,10 @@ class UiPolicyTests(unittest.TestCase):
             self.assertIsNone(await view.mutate(second))
             self.assertEqual(view.calls, 1)
             self.assertEqual(len(second.response.messages), 1)
+            self.assertEqual(
+                second.response.messages[0][0],
+                "Thao tác này đang được xử lý. Vui lòng chờ.",
+            )
             view.finish.set()
             self.assertEqual(await task, "committed")
             self.assertFalse(getattr(view, "_astrix_interaction_processing", False))
