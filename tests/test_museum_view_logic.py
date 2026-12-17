@@ -5,6 +5,22 @@ from museum.views import (
     InventoryView, MuseumUpgradeConfirmView, MuseumView,
     build_upgrade_confirmation_embed,
 )
+from museum.i18n import ui_text
+
+
+
+
+class MuseumUpgradeLocalizationTests(unittest.TestCase):
+  def test_upgrade_action_menu_is_localized_for_every_supported_ui_language(self):
+    for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+      with self.subTest(locale=locale):
+        self.assertNotEqual(ui_text(locale, "More Actions"), "More Actions")
+        self.assertNotEqual(ui_text(locale, "Auto-Curate: ON"), "Auto-Curate: ON")
+        self.assertNotEqual(
+            ui_text(locale, "Auto-Upgrade Engine: OFF"),
+            "Auto-Upgrade Engine: OFF",
+        )
+        self.assertNotEqual(ui_text(locale, "Reset filters"), "Reset filters")
 
 
 class MuseumViewFilteringTests(unittest.TestCase):
