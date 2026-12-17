@@ -275,8 +275,8 @@ class MuseumViewFilteringTests(unittest.TestCase):
 
     pc = MuseumProgressionView(FakeCog(), 123, player)
     pc_buttons = {item.label: item for item in pc.children if isinstance(item, discord.ui.Button)}
-    self.assertIn("Museum · 4,000 Coins", pc_buttons)
-    self.assertIn("Excavation · 800 Coins", pc_buttons)
+    self.assertIn("Upgrade Museum · 4,000 Coins", pc_buttons)
+    self.assertIn("Upgrade Excavation · 800 Coins", pc_buttons)
     self.assertEqual(pc_buttons["Museum · 4,000 Coins"].row, 0)
     self.assertEqual(pc_buttons["Excavation · 800 Coins"].row, 0)
     self.assertEqual(pc_buttons["Refresh"].row, 1)
@@ -295,8 +295,8 @@ class MuseumViewFilteringTests(unittest.TestCase):
         for item in phone.children
         if isinstance(item, __import__("discord").ui.Button)
     }
-    self.assertIn("Museum Upgrade", phone_buttons)
-    self.assertIn("Excavation Upgrade", phone_buttons)
+    self.assertIn("Upgrade Museum", phone_buttons)
+    self.assertIn("Upgrade Excavation", phone_buttons)
     self.assertEqual(phone_buttons["Museum Upgrade"].row, 0)
     self.assertEqual(phone_buttons["Excavation Upgrade"].row, 1)
     self.assertEqual(phone_buttons["Refresh"].row, 2)
