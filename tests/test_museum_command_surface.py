@@ -257,11 +257,15 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         guarded = (
             ("MuseumUpgradeConfirmView", "confirm_upgrade", "MuseumView"),
+            ("MuseumShopView", "_on_select", "GeodeView"),
             ("MuseumShopView", "_on_buy", "MuseumView"),
             ("MuseumShopView", "_toggle_item", "MuseumView"),
             ("MuseumShopView", "_on_use", "MuseumView"),
+            ("GeodeView", "_on_stone_select", "GeodeSectionView"),
+            ("GeodeView", "_on_count_select", "GeodeSectionView"),
             ("GeodeView", "_on_buy", "GeodeSectionView"),
             ("GeodeView", "_on_crack", "GeodeSectionView"),
+            ("GeodeSectionView", "_select_stone", "_TeamSlotSectionModal"),
             ("GeodeSectionView", "_buy", "_TeamSlotSectionModal"),
             ("GeodeSectionView", "_crack", "_TeamSlotSectionModal"),
         )
