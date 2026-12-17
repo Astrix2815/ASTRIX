@@ -2055,7 +2055,10 @@ def _validate_activity_payload(game, payload, difficulty):
     if sum(_normalize_activity_answer(item) == answer_key for item in clean_options) != 1:
         raise ValueError(f"{game}: answer must occur exactly once")
     # A fixed upper bound protects Discord Select limits and malformed data.
-    clean_options = clean_options[:25]
+    if len(clean_options) > 25:
+        clean_options = clean_options[:25]
+        if not any(_normalize_activity_answer(item) == answer_key for item in clean_options):
+            clean_options[-1] = answer_text
     if game == "memory":
         return str(reveal), str(question), answer_text, clean_options, str(explanation)
     return str(prompt), answer_text, clean_options, str(explanation)
