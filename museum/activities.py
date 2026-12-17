@@ -226,6 +226,15 @@ _ACTIVITY_EXTRA_COPY["Choose one of four games, then select Easy, Medium, Hard o
 }
 
 
+_ACTIVITY_EXTRA_COPY["Easy: 50% AP. Medium: 75% AP. Hard and Impossible: 100% AP. The daily maximum remains 100 AP."] = {
+    "vi": "Dễ: 50% AP. Trung bình: 75% AP. Khó và Bất khả thi: 100% AP. Giới hạn tối đa mỗi ngày vẫn là 100 AP.",
+    "ja": "簡単：APの50%。普通：75%。難しい・不可能：100%。1日の上限は引き続き100 APです。",
+    "zh-CN": "简单：50% AP。中等：75% AP。困难和不可能：100% AP。每日上限仍为 100 AP。",
+    "hi": "आसान: 50% AP। मध्यम: 75% AP। कठिन और असंभव: 100% AP। दैनिक अधिकतम अभी भी 100 AP है।",
+    "ko": "쉬움: AP 50%. 보통: 75%. 어려움 및 불가능: 100%. 일일 최대치는 계속 100 AP입니다.",
+}
+
+
 def _activity_text(language, phrase):
     locale = normalize_language(language)
     return _ACTIVITY_EXTRA_COPY.get(phrase, {}).get(locale, phrase)
@@ -2480,7 +2489,7 @@ class AstralActivities(commands.Cog):
             "difficulty", "SELECT", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
             detail,
-            ui_text(language, "Easy: 50% AP. Medium: 75% AP. Hard and Impossible: 100% AP. The daily maximum remains 100 AP."),
+            _activity_text(language, "Easy: 50% AP. Medium: 75% AP. Hard and Impossible: 100% AP. The daily maximum remains 100 AP."),
             [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
         )
         if visual is not None:
