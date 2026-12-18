@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "games": {
+    "AE": {
+      "version": "1.7",
+      "characters": [
+        "Akekuri", "Alesh", "Antal", "Arcane", "Arclight", "Ardelia",
+        "Argent Flow", "Avywenna", "Camille", "Catcher", "Chen Qianyu",
+        "Da Pan", "Ember", "Endministrator", "Estella", "Fluorite",
+        "Gilberta", "Kay", "Laevatain", "Last Rite", "Lifeng", "Liino",
+        "Mi Fu", "Mimino", "Perlica", "Pogranichnik", "Purrchena",
+        "Rossi", "Si", "Snowshine", "Tangtang", "Typhoeus", "Wulfgard",
+        "Xaihi", "Yvonne", "Zhuang Fangyi"
+      ],
+      "armaments": ["Star of Tomorrow"],
+      "roster_source": "https://www.enfieldbuild.com/characters",
+      "patch_source": "https://endfield.gryphline.com/en-us/news/0740"
+    }
+  }
+}

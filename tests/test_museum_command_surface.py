@@ -99,9 +99,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )[0]
         self.assertIn("def apply_search(self, query: str)", index)
         self.assertIn("for tab_key, _, _ in self.CATEGORY_TABS", index)
-        self.assertIn("all(", index)
-        self.assertIn("token in haystack_tokens", index)
-        self.assertIn("query_tokens", index)
+        self.assertIn("rank_catalog_entries(self.search_query, base_items)", index)
+        self.assertIn("def rank_catalog_entries", (ROOT / "museum" / "catalog_search.py").read_text(encoding="utf-8"))
         self.assertIn("view.apply_search(self.query_input.component.value)", source)
 
     def test_slash_command_and_option_descriptions_respect_discord_limits(self):
