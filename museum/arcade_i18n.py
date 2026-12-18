@@ -679,6 +679,67 @@ _ANSWER_MODE_COPY = {
     },
 }
 
+
+_ADDITIONAL_LOCALE_PROMPT_COPY = {
+    "es": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / INVESTIGACIÓN DEL GRAFO CAUSAL",
+        "DISPUTED CLAIMS:": "AFIRMACIONES EN DISPUTA:",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / RUTAS CON DOBLE LÍMITE",
+        "ACTIVE LINK TELEMETRY": "TELEMETRÍA DE ENLACES ACTIVOS",
+        "Effective = LOAD + phase bonus only when phases match.": "Carga efectiva = CARGA + bonificación de fase solo si las fases coinciden.",
+        "Effective load = LOAD.": "Carga efectiva = CARGA.",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "Seguro si la carga efectiva ≤ límite del reactor Y capacidad local; la igualdad es segura.",
+        "Isolate the sole overload, connect every safe link, and align the node.": "Aísla el único enlace sobrecargado, conecta los enlaces seguros y alinea el nodo.",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "MESA DE CIFRADO / SEÑAL MULTICAPA",
+        "Ciphertext:": "Texto cifrado:",
+        "Key clue:": "Pista de la clave:",
+        "Second layer:": "Segunda capa:",
+        "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / INCIDENTE TÁCTICO",
+        "Environmental anomaly:": "Anomalía ambiental:",
+        "Telegraphed sequence:": "Secuencia anunciada:",
+        "Doctrine:": "Doctrina:",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Asocia cada intención con la respuesta ajustada; planifica los tres turnos y conserva energía.",
+    },
+    "fr": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / ENQUÊTE SUR LE GRAPHE CAUSAL",
+        "DISPUTED CLAIMS:": "AFFIRMATIONS À VÉRIFIER :",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / ROUTAGE À DOUBLE LIMITE",
+        "ACTIVE LINK TELEMETRY": "TÉLÉMÉTRIE DES LIAISONS ACTIVES",
+        "Effective = LOAD + phase bonus only when phases match.": "Charge effective = CHARGE + bonus de phase uniquement si les phases correspondent.",
+        "Effective load = LOAD.": "Charge effective = CHARGE.",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "Sûr si la charge effective ≤ limite du réacteur ET capacité locale ; l’égalité est sûre.",
+        "Isolate the sole overload, connect every safe link, and align the node.": "Isolez la seule liaison en surcharge, connectez les liaisons sûres et alignez le nœud.",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "ATELIER DE CHIFFREMENT / SIGNAL MULTICOUCHE",
+        "Ciphertext:": "Texte chiffré :",
+        "Key clue:": "Indice de clé :",
+        "Second layer:": "Deuxième couche :",
+        "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / INCIDENT TACTIQUE",
+        "Environmental anomaly:": "Anomalie environnementale :",
+        "Telegraphed sequence:": "Séquence annoncée :",
+        "Doctrine:": "Doctrine :",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Associez chaque intention à la réponse ajustée ; planifiez les trois tours et économisez l’énergie.",
+    },
+    "de": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / UNTERSUCHUNG DES KAUSALGRAPHEN",
+        "DISPUTED CLAIMS:": "STRITTIGE AUSSAGEN:",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / ROUTING MIT DOPPELTEM GRENZWERT",
+        "ACTIVE LINK TELEMETRY": "TELEMETRIE AKTIVER VERBINDUNGEN",
+        "Effective = LOAD + phase bonus only when phases match.": "Effektive Last = LAST + Phasenbonus nur bei übereinstimmender Phase.",
+        "Effective load = LOAD.": "Effektive Last = LAST.",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "Sicher, wenn effektive Last ≤ Reaktorgrenze UND lokale Busgrenze; Gleichheit ist sicher.",
+        "Isolate the sole overload, connect every safe link, and align the node.": "Isoliere die einzige überlastete Verbindung, verbinde alle sicheren Verbindungen und richte den Knoten aus.",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "CIPHER-WERKBANK / MEHRSCHICHTIGES SIGNAL",
+        "Ciphertext:": "Chiffretext:",
+        "Key clue:": "Schlüsselhinweis:",
+        "Second layer:": "Zweite Ebene:",
+        "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / TAKTISCHER ZWISCHENFALL",
+        "Environmental anomaly:": "Umweltanomalie:",
+        "Telegraphed sequence:": "Angekündigte Sequenz:",
+        "Doctrine:": "Doktrin:",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Ordne jeder Absicht die angepasste Reaktion zu, plane alle drei Runden und spare Energie.",
+    },
+}
+
 def localize_arcade_prompt(language: str, value: object) -> str:
     """Translate generated prompt prose while preserving exact puzzle tokens."""
     locale = str(language or "en")
@@ -687,6 +748,57 @@ def localize_arcade_prompt(language: str, value: object) -> str:
         return source
     for original, translated in _ANSWER_MODE_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
+    for original, translated in _ADDITIONAL_LOCALE_PROMPT_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    dynamic_locale_templates = {
+        "es": {
+            "relay": "VENTANA DE RETRANSMISIÓN: ≤ {value} ciclos; suma los retrasos de cada tramo. Solo cuentan las rutas dentro del límite.",
+            "phase": "FASE: {phase}; los enlaces coincidentes reciben +{bonus} de carga.",
+            "override": "CAMBIO DE RESPUESTA: intercambia las respuestas de {left} y {right}.",
+            "counts": "{events} eventos · {records} registros · 4 afirmaciones (1 falsa)",
+            "active": "Enlaces activos: {links} · Límite del reactor: {limit}",
+        },
+        "fr": {
+            "relay": "FENÊTRE DE RELAIS : ≤ {value} cycles ; additionnez les délais des segments. Seuls les chemins dans la limite sont valides.",
+            "phase": "PHASE : {phase} ; les liaisons de même phase gagnent +{bonus} de charge.",
+            "override": "ÉCHANGE DE RÉPONSE : échangez les réponses de {left} et {right}.",
+            "counts": "{events} événements · {records} relevés · 4 affirmations (1 fausse)",
+            "active": "Liaisons actives : {links} · Limite du réacteur : {limit}",
+        },
+        "de": {
+            "relay": "RELAISFENSTER: ≤ {value} Zyklen; addiere die Verzögerungen aller Kanten. Nur Pfade innerhalb des Grenzwerts zählen.",
+            "phase": "PHASE: {phase}; Verbindungen derselben Phase erhalten +{bonus} Last.",
+            "override": "REAKTIONSWECHSEL: Tausche die Reaktionen für {left} und {right}.",
+            "counts": "{events} Ereignisse · {records} Datensätze · 4 Aussagen (1 falsch)",
+            "active": "Aktive Verbindungen: {links} · Reaktorgrenze: {limit}",
+        },
+    }.get(locale)
+    if dynamic_locale_templates:
+        source = re.sub(
+            r"(?m)^(\d+) events · (\d+) records · 4 claims \(1 false\)$",
+            lambda m: dynamic_locale_templates["counts"].format(events=m.group(1), records=m.group(2)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^Active links: (\d+) · Reactor limit: (\d+)$",
+            lambda m: dynamic_locale_templates["active"].format(links=m.group(1), limit=m.group(2)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^RELAY WINDOW: ≤ (\d+) cycles; sum edge delays along a path\. Only paths within the window count\.$",
+            lambda m: dynamic_locale_templates["relay"].format(value=m.group(1)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^PHASE: ([A-C]); matching links gain \+(\d+)\.$",
+            lambda m: dynamic_locale_templates["phase"].format(phase=m.group(1), bonus=m.group(2)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^RESPONSE OVERRIDE: exchange the responses for (CHARGE|GUARD|CHANNEL) and (CHARGE|GUARD|CHANNEL)\.$",
+            lambda m: dynamic_locale_templates["override"].format(left=m.group(1), right=m.group(2)),
+            source,
+        )
     cipher_first_line = _CIPHER_FIRST_LINE_COPY.get(locale)
     if cipher_first_line:
         source = source.replace("First line must contain only the exact decoded archive phrase.", cipher_first_line)
