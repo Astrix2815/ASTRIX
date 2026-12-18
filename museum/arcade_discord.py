@@ -516,6 +516,8 @@ class ArcadeSessionView(discord.ui.View):
                 ephemeral=True,
             )
         if self.record_key == "memory":
+            if self.selected_option_index != index:
+                self.paradox_compared = False
             self.selected_option_index = index
             await defer_interaction(interaction, update_source=True)
             self._build_controls()
@@ -677,7 +679,7 @@ class ArcadeSessionView(discord.ui.View):
         index = self.selected_option_index
         if self.record_key == "memory" and not self.paradox_compared:
             return await interaction.response.send_message(
-                ui_text(self.language, "Compare two pinned facts before submitting."),
+                ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
             )
         if index is None or self.session.current is None:
@@ -1189,6 +1191,11 @@ class ArcadeSessionView(discord.ui.View):
             return
         if not await self._authorized(interaction):
             return
+        if self.record_key == "memory" and not self.paradox_compared:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Compare two pinned claims before submitting."),
+                ephemeral=True,
+            )
         if self.record_key == "expedition" and not self.fracture_simulation_passed:
             return await interaction.response.send_message(
                 ui_text(self.language, "Run a successful crystal simulation before submitting the written diagnosis."),
