@@ -267,6 +267,52 @@ class ArcadeResumeIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(telemetry["resumes"], 1)
 
 
+
+    async def test_resume_claim_is_released_on_view_timeout_and_can_be_reclaimed(self):
+        player = {"language": "en", "phone_mode": False}
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: None))
+        game = self._Game({"42": player})
+        cog._game = lambda: game
+
+        original = ArcadeSessionView(
+            cog, 42, "en", "raid",
+            build_session("raid", "expert", "timeout-release-raid"),
+            reward=35, reward_eligible=True,
+        )
+        original.run_id = "timeout-release-run"
+        checkpoint = original.to_checkpoint()
+        checkpoint["updated_at"] = time.time()
+        checkpoint["resume_process_id"] = activities.ARCADE_RESUME_PROCESS_ID
+        player["astral_arcade_active_session"] = checkpoint
+
+        timed_out_view = ArcadeSessionView.from_checkpoint(cog, checkpoint)
+        await timed_out_view.on_timeout()
+
+        released = player["astral_arcade_active_session"]
+        self.assertNotIn("resume_process_id", released)
+        self.assertEqual(released["run_id"], "timeout-release-run")
+        self.assertTrue(released["reward_eligible"])
+
+        restored_views = []
+
+        async def fake_start(view, _interaction):
+            restored_views.append(view)
+
+        interaction = self._Interaction()
+        with patch.object(ArcadeSessionView, "start", new=fake_start):
+            await cog.resume_session(interaction)
+
+        self.assertEqual(len(restored_views), 1)
+        self.assertEqual(restored_views[0].run_id, "timeout-release-run")
+        self.assertEqual(
+            player["astral_arcade_active_session"]["resume_process_id"],
+            activities.ARCADE_RESUME_PROCESS_ID,
+        )
+        self.assertTrue(player["astral_arcade_active_session"]["reward_eligible"])
+        telemetry = player["astral_activity_telemetry"]["games"]["raid"]
+        self.assertEqual(telemetry["resumes"], 1)
+
+
 class ActivityNavigationLayoutTests(unittest.TestCase):
     def test_activity_views_use_selectors_instead_of_button_grids(self):
         cog = SimpleNamespace()
