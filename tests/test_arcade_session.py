@@ -296,10 +296,10 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 )
                 self.assertTrue(result["correct"])
 
-    def test_impossible_fracture_requires_both_numeric_evidence_values(self):
+    def test_impossible_fracture_requires_all_dual_limit_evidence_and_audit(self):
         encounter = generate_fracture_encounter("complete-fracture-proof", 0, "impossible")
         letter = chr(65 + encounter.metadata["overloaded_index"])
-        load, limit = encounter.metadata["required_evidence"]
+        load, global_limit, bus_cap = encounter.metadata["required_evidence"]
         encounters = (
             encounter,
             *(generate_fracture_encounter("complete-fracture-proof", index, "impossible")
@@ -307,23 +307,36 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )
         session = ArcadeSession("fracture", "impossible", "complete-fracture-proof", encounters)
         filler = " ".join(["analysis"] * 70)
-        self.assertFalse(session.submit(
-            f"LINK {letter} IS OVERLOADED because load {load} exceeds the reactor's allowed capacity {filler}",
-            require_explanation=True,
-        )["correct"])
-        audit = "AUDIT: " + "; ".join(
-            f"{label}={value}" for label, value in sorted(encounter.metadata["proof_loads"].items())
+        incomplete_explanation = (
+            f"LINK {letter} IS OVERLOADED because load {load} violates a limit "
+            f"of {global_limit}. {filler}"
         )
-        certificate = f"{audit}\nOVERLOAD: {letter}"
         self.assertFalse(session.submit(
-            f"LINK {letter} IS OVERLOADED.\nAUDIT: {letter}={load}\nOVERLOAD: {letter} {filler}",
-            require_explanation=True,
-        )["correct"])
-        self.assertTrue(session.submit(
-            f"LINK {letter} IS OVERLOADED because load {load} exceeds capacity {limit}.\n{certificate}\n{filler}",
-            require_explanation=True,
+            incomplete_explanation, require_explanation=True,
         )["correct"])
 
+        audit = "AUDIT: " + "; ".join(
+            f"{label}={value}/{encounter.metadata['proof_limits'][label]}"
+            for label, value in sorted(encounter.metadata["proof_loads"].items())
+        )
+        certificate = f"{audit}\nOVERLOAD: {letter}"
+        missing_audit_pair = (
+            f"AUDIT: {letter}={load}/{bus_cap}\nOVERLOAD: {letter}"
+        )
+        self.assertFalse(session.submit(
+            f"LINK {letter} IS OVERLOADED.\n{missing_audit_pair}\n{filler}",
+            require_explanation=True,
+        )["correct"])
+        explanation = (
+            f"LINK {letter} IS OVERLOADED because the load {load} exceeds its "
+            f"local bus cap {bus_cap} while the global reactor limit is {global_limit}. "
+            f"The effective threshold is {min(int(global_limit), int(bus_cap))}. "
+            f"{filler}"
+        )
+        self.assertTrue(session.submit(
+            f"{explanation}\n{certificate}",
+            require_explanation=True,
+        )["correct"])
     def test_impossible_cipher_requires_key_and_shift_in_written_proof(self):
         encounter = generate_cipher_encounter("complete-cipher-proof", 0, "impossible")
         key, shift = encounter.metadata["required_evidence"]
@@ -352,11 +365,13 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             require_explanation=True,
         )["correct"])
 
-    def test_higher_tier_fracture_requires_load_and_limit_evidence(self):
+    def test_higher_tier_fracture_requires_load_global_limit_and_bus_cap_evidence(self):
         encounter = generate_fracture_encounter("fracture-evidence", 0, "expert")
-        letter = chr(65 + encounter.metadata["overloaded_index"])
-        load = encounter.metadata["loads"][encounter.metadata["overloaded_index"]]
-        limit = encounter.metadata["capacity"]
+        index = int(encounter.metadata["overloaded_index"])
+        letter = chr(65 + index)
+        load = int(encounter.metadata["loads"][index])
+        global_limit = int(encounter.metadata["capacity"])
+        bus_cap = int(encounter.metadata["bus_caps"][index])
         encounters = (
             encounter,
             *(generate_fracture_encounter("fracture-evidence", index, "expert")
@@ -365,13 +380,12 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("fracture", "expert", "fracture-evidence", encounters)
         filler = " ".join(["therefore"] * 30)
         result = session.submit(
-            f"LINK {letter} IS OVERLOADED because load {load} exceeds limit {limit} {filler}",
+            f"LINK {letter} IS OVERLOADED because load {load}, global reactor limit "
+            f"{global_limit}, and local bus cap {bus_cap} establish the governing "
+            f"threshold {min(global_limit, bus_cap)}. {filler}",
             require_explanation=True,
         )
         self.assertTrue(result["correct"])
-
-
-
     def test_dynamic_event_counts_and_precedence_relations_are_localized(self):
         sample = "14 events · 13 verified links\n• E-69 precedes E-22"
         expected = {
