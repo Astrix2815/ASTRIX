@@ -95,7 +95,7 @@ class CipherKeyModal(discord.ui.Modal):
             view.cipher_transform_ready = True
         await defer_interaction(interaction, update_source=True)
         view._build_controls()
-        await view._refresh(
+        await view._refresh_message(
             interaction,
             "KEY ACCEPTED" if candidate == expected else "KEY REJECTED",
         )
@@ -529,17 +529,17 @@ class ArcadeSessionView(discord.ui.View):
             self.selected_option_index = index
             await defer_interaction(interaction, update_source=True)
             self._build_controls()
-            await self._refresh(interaction, "EVIDENCE SELECTED")
+            await self._refresh_message(interaction, "EVIDENCE SELECTED")
         elif self.record_key == "expedition":
             self.fracture_selected_index = index
             self.selected_option_index = index
             await defer_interaction(interaction, update_source=True)
             self._build_controls()
-            await self._refresh(interaction, "CRYSTAL NODE SELECTED")
+            await self._refresh_message(interaction, "CRYSTAL NODE SELECTED")
         else:
             await self.submit_answer(interaction, choice)
 
-    async def _refresh(self, interaction, state_label=None):
+    async def _refresh_message(self, interaction, state_label=None):
         if not await self._persist_checkpoint():
             await self._pause_after_checkpoint_failure(interaction)
             return
@@ -640,7 +640,7 @@ class ArcadeSessionView(discord.ui.View):
         self.paradox_compared = False
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, state)
+        await self._refresh_message(interaction, state)
 
     async def _compare_facts(self, interaction):
         if not await self._authorized(interaction):
@@ -675,7 +675,7 @@ class ArcadeSessionView(discord.ui.View):
             return
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, "CAUSAL COMPARISON VERIFIED")
+        await self._refresh_message(interaction, "CAUSAL COMPARISON VERIFIED")
         await interaction.followup.send(
             f"**CAUSAL COMPARISON**\nA. {first}\nB. {second}",
             ephemeral=True,
@@ -764,7 +764,7 @@ class ArcadeSessionView(discord.ui.View):
         self.cipher_transform_ready = True
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, "SIGNAL TRANSFORMED")
+        await self._refresh_message(interaction, "SIGNAL TRANSFORMED")
         await interaction.followup.send(
             self._cipher_output_message(),
             ephemeral=True,
@@ -799,7 +799,7 @@ class ArcadeSessionView(discord.ui.View):
             )
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, "CHECKSUM VERIFIED")
+        await self._refresh_message(interaction, "CHECKSUM VERIFIED")
 
     async def _raid_scout(self, interaction):
         if not await self._authorized(interaction):
@@ -825,7 +825,7 @@ class ArcadeSessionView(discord.ui.View):
         self.raid_coordinate_bonus = True
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, "COORDINATION READY")
+        await self._refresh_message(interaction, "COORDINATION READY")
 
     async def _raid_target(self, interaction):
         if not await self._authorized(interaction):
@@ -838,7 +838,7 @@ class ArcadeSessionView(discord.ui.View):
         self.raid_targeted = True
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, "WARDEN CORE TARGETED")
+        await self._refresh_message(interaction, "WARDEN CORE TARGETED")
 
     def _raid_action_callback(self, action):
         async def callback(interaction):
@@ -847,7 +847,7 @@ class ArcadeSessionView(discord.ui.View):
             self.raid_action = action
             await defer_interaction(interaction, update_source=True)
             self._build_controls()
-            await self._refresh(
+            await self._refresh_message(
                 interaction,
                 f"{ui_text(self.language, 'Tactical Order')}: "
                 f"{ui_text(self.language, action.title()).upper()}",
@@ -897,7 +897,7 @@ class ArcadeSessionView(discord.ui.View):
             return
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(
+        await self._refresh_message(
             interaction,
             f"{ui_text(self.language, 'Warden Phase')} · "
             f"{ui_text(self.language, 'Phase')} {self.raid_turn + 1}",
@@ -926,7 +926,7 @@ class ArcadeSessionView(discord.ui.View):
         self.fracture_stabilized = False
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, "STRUCTURAL EDITING")
+        await self._refresh_message(interaction, "STRUCTURAL EDITING")
 
     async def _connect_crystal(self, interaction):
         if not await self._authorized(interaction):
@@ -942,7 +942,7 @@ class ArcadeSessionView(discord.ui.View):
         self.fracture_stabilized = False
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, "LINK CONNECTED")
+        await self._refresh_message(interaction, "LINK CONNECTED")
 
     async def _isolate_crystal(self, interaction):
         if not await self._authorized(interaction):
@@ -959,7 +959,7 @@ class ArcadeSessionView(discord.ui.View):
         self.fracture_stabilized = False
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, "LINK ISOLATED")
+        await self._refresh_message(interaction, "LINK ISOLATED")
 
     async def _undo_fracture(self, interaction):
         if not await self._authorized(interaction):
@@ -977,7 +977,7 @@ class ArcadeSessionView(discord.ui.View):
         self.fracture_stabilized = bool(snapshot["stabilized"])
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(interaction, "LAST ACTION UNDONE")
+        await self._refresh_message(interaction, "LAST ACTION UNDONE")
 
     async def _stabilize_crystal(self, interaction):
         if not await self._authorized(interaction):
@@ -995,7 +995,7 @@ class ArcadeSessionView(discord.ui.View):
         self.fracture_simulation_passed = False
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(
+        await self._refresh_message(
             interaction,
             "RESONANCE STABILIZED" if self.fracture_stabilized else "STABILIZATION FAILED",
         )
@@ -1020,7 +1020,7 @@ class ArcadeSessionView(discord.ui.View):
             self.fracture_simulation_passed = configuration_valid and self.fracture_stabilized
         await defer_interaction(interaction, update_source=True)
         self._build_controls()
-        await self._refresh(
+        await self._refresh_message(
             interaction,
             "SIMULATION PASSED" if self.fracture_simulation_passed else "FAILURE RECOVERY",
         )
