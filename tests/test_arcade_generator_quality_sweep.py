@@ -197,18 +197,18 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             self.assertGreaterEqual(len(key), 3 + rank)
             self.assertGreaterEqual(sum(char.isalpha() for char in plaintext), 10 + rank)
             self.assertEqual(
-                decrypt_cipher_signal(metadata["ciphertext"], key, shift),
+                decrypt_cipher_signal(metadata["ciphertext"], key, shift, metadata.get("key_offset", 0)),
                 plaintext,
             )
 
             if rank == 5:
                 certificate = (
-                    f"DECRYPTION: KEY={key}; SHIFT={shift}; "
+                    f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={int(metadata.get('key_offset', 0)) + 1}; "
                     f"INTERMEDIATE={metadata['intermediate']}; PLAINTEXT={plaintext}"
                 )
                 proof = (
                     plaintext + "\n"
-                    + ("The repeating key reverses the first layer before the signed shift is undone. " * 12)
+                    + (f"The repeating key begins at position {int(metadata.get('key_offset', 0)) + 1} and reverses the first layer before the signed shift is undone. " * 12)
                     + "\n" + certificate
                 )
                 self.assertTrue(validate_impossible_proof(encounter, proof))

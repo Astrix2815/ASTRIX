@@ -80,13 +80,14 @@ def _valid_submission(encounter):
     elif encounter.game == "cipher":
         key, shift = metadata["key"], metadata["caesar_shift"]
         body = (
-            f"The recovered key {key} reverses the Vigenere layer, then Caesar shift {shift} "
-            f"produces intermediate text {metadata['intermediate']} and plaintext {metadata['plaintext']}."
+            f"The recovered key {key} starts at alignment position {int(metadata.get('key_offset', 0)) + 1}, "
+            f"reverses the Vigenere layer, then Caesar shift {shift} produces intermediate text "
+            f"{metadata['intermediate']} and plaintext {metadata['plaintext']}."
         )
         body += " " + " ".join(["derivation"] * max(0, minimum - len(body.split()) + 2))
         if tier_rank >= 5:
             certificate = (
-                f"DECRYPTION: KEY={key}; SHIFT={shift}; "
+                f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={int(metadata.get('key_offset', 0)) + 1}; "
                 f"INTERMEDIATE={metadata['intermediate']}; PLAINTEXT={metadata['plaintext']}"
             )
     else:
@@ -604,7 +605,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )["correct"])
     def test_impossible_cipher_requires_key_and_shift_in_written_proof(self):
         encounter = generate_cipher_encounter("complete-cipher-proof", 0, "impossible")
-        key, shift = encounter.metadata["required_evidence"]
+        key, shift, alignment_position = encounter.metadata["required_evidence"]
         encounters = (
             encounter,
             *(generate_cipher_encounter("complete-cipher-proof", index, "impossible")
@@ -618,16 +619,21 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )["correct"])
         intermediate = encounter.metadata["intermediate"]
         certificate = (
-            f"DECRYPTION: KEY={key}; SHIFT={shift}; "
+            f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={int(encounter.metadata['key_offset']) + 1}; "
             f"INTERMEDIATE={intermediate}; PLAINTEXT={encounter.metadata['plaintext']}"
         )
         self.assertFalse(session.submit(
             f"{encounter.answer}\nThe recovered key {key} and Caesar shift {shift} reverse the two layers. {filler}\n"
-            f"DECRYPTION: KEY={key}; SHIFT={shift}; INTERMEDIATE=FAKE; PLAINTEXT={encounter.metadata['plaintext']}",
+            f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={int(encounter.metadata['key_offset']) + 1}; INTERMEDIATE=FAKE; PLAINTEXT={encounter.metadata['plaintext']}",
+            require_explanation=True,
+        )["correct"])
+        self.assertFalse(session.submit(
+            f"{encounter.answer}\nThe recovered key {key} and Caesar shift {shift} reverse the two layers. {filler}\n{certificate}",
             require_explanation=True,
         )["correct"])
         self.assertTrue(session.submit(
-            f"{encounter.answer}\nThe recovered key {key} and Caesar shift {shift} reverse each layer independently. {filler}\n{certificate}",
+            f"{encounter.answer}\nThe recovered key {key} starts at alignment position {int(encounter.metadata['key_offset']) + 1}; "
+            f"Caesar shift {shift} reverses the final layer. {filler}\n{certificate}",
             require_explanation=True,
         )["correct"])
 
@@ -752,7 +758,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         cipher = generate_cipher_encounter("answer-format", 0, "impossible")
         self.assertIn("exact decoded archive phrase", cipher.prompt)
         self.assertIn("80–140-word proof", cipher.prompt)
-        self.assertIn("DECRYPTION: KEY=...; SHIFT=...", cipher.prompt)
+        self.assertIn("DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...", cipher.prompt)
 
     def test_generated_impossible_proof_instructions_are_localized_for_all_languages(self):
         paradox = generate_paradox_encounter("localized-proof-limits", 0, "impossible")
@@ -1087,6 +1093,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     encounter.metadata["ciphertext"],
                     encounter.metadata["key"],
                     encounter.metadata["caesar_shift"],
+                    encounter.metadata.get("key_offset", 0),
                 ),
                 encounter.metadata["plaintext"],
             )
@@ -1107,6 +1114,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                         encounter.metadata["ciphertext"],
                         encounter.metadata["key"],
                         encounter.metadata["caesar_shift"],
+                        encounter.metadata.get("key_offset", 0),
                     ),
                     encounter.answer,
                 )
@@ -1115,6 +1123,42 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     generate_cipher_encounter(seed, seed % 8, tier),
                     encounter,
                 )
+
+    def test_cipher_alignment_modifier_scales_and_localizes_in_all_six_languages(self):
+        locales = {
+            "vi": ("Khóa bắt đầu tại vị trí", "Hãy nêu vị trí bắt đầu của khóa trong phần chứng minh."),
+            "ja": ("鍵の開始位置：", "証明では鍵の開始位置も明記してください。"),
+            "zh-CN": ("密钥起始位置：", "请在证明中说明密钥的起始位置。"),
+            "hi": ("कुंजी का आरंभिक स्थान:", "प्रमाण में कुंजी का आरंभिक स्थान भी बताएँ।"),
+            "ko": ("키 시작 위치:", "증명에 키의 시작 위치도 명시하세요."),
+        }
+        for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
+            encounter = generate_cipher_encounter("alignment-locale-sweep", rank, tier)
+            offset = int(encounter.metadata["key_offset"])
+            self.assertEqual(offset, 0 if rank < 2 else offset % len(encounter.metadata["key"]))
+            self.assertEqual(
+                decrypt_cipher_signal(
+                    encounter.metadata["ciphertext"], encounter.metadata["key"],
+                    encounter.metadata["caesar_shift"], offset,
+                ),
+                encounter.answer,
+            )
+            if rank >= 2:
+                self.assertIn(f"position {offset + 1}", encounter.prompt)
+                for locale, (translated_label, translated_proof_rule) in locales.items():
+                    localized = localize_arcade_prompt(locale, encounter.prompt)
+                    self.assertIn(translated_label, localized)
+                    if rank >= 3:
+                        self.assertIn(translated_proof_rule, localized)
+                        self.assertNotIn("State the key alignment position", localized)
+                    self.assertIn(str(offset + 1), localized)
+                    self.assertNotIn("Key alignment", localized)
+                    self.assertNotIn("wrap through the key", localized)
+        impossible = generate_cipher_encounter("alignment-certificate-locale", 0, "impossible")
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            localized = localize_arcade_prompt(locale, impossible.prompt)
+            self.assertIn("KEY_OFFSET=...", localized)
+            self.assertNotIn("On a separate line", localized)
 
     def test_raid_question_seeds_cover_multiple_doctrine_families(self):
         doctrines = {
