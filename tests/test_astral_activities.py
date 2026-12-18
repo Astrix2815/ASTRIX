@@ -1217,12 +1217,14 @@ class ConstellationMemoryTests(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         # Hub: 2h; briefing/difficulty/result/raid: 1h; active game: 30m;
-        # memory-ready and exact-answer modals: 15m.
+        # memory-ready, cosmetic shop and exact-answer modals: 15m.
         self.assertIn("super().__init__(timeout=7200)", source)
         self.assertEqual(source.count("super().__init__(timeout=3600)"), 4)
         self.assertIn("super().__init__(timeout=1800)", source)
-        self.assertEqual(source.count("super().__init__(timeout=900)"), 1)
-        self.assertEqual(source.count("timeout=900"), 3)
+        self.assertEqual(source.count("super().__init__(timeout=900)"), 2)
+        shop_view = source.split("class CosmeticShopView", 1)[1].split("class ActivitiesHub", 1)[0]
+        self.assertIn("super().__init__(timeout=900)", shop_view)
+        self.assertEqual(source.count("timeout=900"), 4)
 
     def test_activities_acknowledge_before_slow_player_storage_lookups(self):
         from pathlib import Path
