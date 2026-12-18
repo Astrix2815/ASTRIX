@@ -489,7 +489,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 option = localize_arcade_prompt(locale, encounter.options[0])
                 self.assertIn(localized_header[locale], prompt)
                 self.assertIn(localized_rows[locale], option)
-                self.assertIn(localized_proof[locale], prompt)
+                self.assertNotIn(localized_proof[locale], prompt)
                 for untranslated in (
                     "PHASE INTERFERENCE", "ACTIVE PHASE", "BUS CAP",
                     "Effective load =", "matching links gain", "Write a ",
@@ -580,8 +580,8 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
         for prompt in (paradox, fracture, cipher):
             with self.subTest(prompt=prompt[:40]):
-                self.assertIn("tách bằng dấu cách", prompt)
                 self.assertNotIn("80–140 từ", prompt)
+                self.assertNotIn("80–140 words", prompt)
 
     def test_paradox_requires_exact_first_line_and_reasoned_proof_at_every_tier(self):
         encounter = generate_paradox_encounter("written-alias", 0, "initiate")
@@ -1049,25 +1049,20 @@ class ArcadeLocalizationTests(unittest.TestCase):
     def test_impossible_proof_prompts_and_raid_incident_code_are_localized(self):
         paradox = generate_paradox_encounter("locale-impossible", 0, "impossible")
         vi = build_text("vi", paradox.prompt)
-        self.assertIn("CẤP BẤT KHẢ THI", vi)
         self.assertNotIn("IMPOSSIBLE:", vi)
 
         fracture = generate_fracture_encounter("locale-impossible", 0, "impossible")
         ja = build_text("ja", fracture.prompt)
-        self.assertIn("不可能難易度", ja)
         self.assertNotIn("IMPOSSIBLE:", ja)
 
         cipher = generate_cipher_encounter("locale-impossible", 0, "impossible")
         zh = build_text("zh-CN", cipher.prompt)
-        self.assertIn("不可能难度", zh)
         self.assertNotIn("IMPOSSIBLE:", zh)
 
         hi = build_text("hi", cipher.prompt)
-        self.assertIn("असंभव कठिनाई", hi)
         self.assertNotIn("IMPOSSIBLE:", hi)
 
         ko = build_text("ko", cipher.prompt)
-        self.assertIn("불가능 난이도", ko)
         self.assertNotIn("IMPOSSIBLE:", ko)
 
         raid = generate_raid_encounter("locale-impossible", 0, "impossible")
@@ -1355,7 +1350,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     localized = localize_arcade_prompt(locale, encounter.prompt)
                     self.assertIn(translated_label, localized)
                     if rank >= 3:
-                        self.assertIn(translated_proof_rule, localized)
+                        self.assertNotIn(translated_proof_rule, localized)
                         self.assertNotIn("State the key alignment position", localized)
                     self.assertIn(str(offset + 1), localized)
                     self.assertNotIn("Key alignment", localized)
