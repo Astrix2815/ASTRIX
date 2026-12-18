@@ -45,6 +45,38 @@ class StitchRendererTests(unittest.TestCase):
         self.assertEqual(result.size, (1200, 770))
 
 
+    def test_fracture_telemetry_table_is_rendered_on_pc_and_phone(self):
+        from museum import stitch_renderers as R
+        from museum.arcade_session import generate_fracture_encounter
+
+        encounter = generate_fracture_encounter("renderer-fracture-12-link", 0, "nightmare")
+        self.assertEqual(len(encounter.options), 12)
+        self.assertTrue(all(row in encounter.prompt for row in encounter.options))
+
+        original_log = R._TEXT_LOG
+        try:
+            for phone in (False, True):
+                with self.subTest(phone_mode=phone):
+                    R._TEXT_LOG = []
+                    banner = R.render_activity_banner(
+                        "expedition",
+                        title="NIGHTMARE",
+                        mode="LIVE CHALLENGE",
+                        prompt=encounter.prompt,
+                        detail="Selected node: None · Connected: 0/11 · Isolated: No",
+                        phone_mode=phone,
+                        _locale="en",
+                    )
+                    self.assertEqual(banner.width, 460 if phone else 1200)
+                    self.assertGreaterEqual(banner.height, 960 if phone else 770)
+                    rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
+                    for token in ("ACTIVE LINK TELEMETRY", "LINK A", "LINK L", "LOAD", "BUS CAP"):
+                        self.assertIn(token, rendered)
+                    self.assertNotIn("…", rendered)
+        finally:
+            R._TEXT_LOG = original_log
+
+
     def test_arcade_phone_long_prompts_expand_instead_of_truncating(self):
         from museum import stitch_renderers as R
         prompt = " ".join(f"questionfragment{i}" for i in range(180))
