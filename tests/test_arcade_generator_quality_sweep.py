@@ -145,7 +145,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
             self.assertEqual(metadata["boundary_limits"], [capacity, capacity])
             self.assertEqual(metadata["tier_rank"], rank)
-            self.assertEqual(metadata["proof_contract_version"], 3)
+            self.assertEqual(metadata["proof_contract_version"], 4)
 
             if metadata["variant"] == "dual_capacity_bus":
                 self.assertGreater(int(loads[expected_label]), int(bus_caps[expected_label]))
