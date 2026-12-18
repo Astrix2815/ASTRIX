@@ -212,7 +212,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             self.assertGreaterEqual(len(key), 3 + rank)
             self.assertGreaterEqual(sum(char.isalpha() for char in plaintext), 10 + rank)
             self.assertEqual(
-                decrypt_cipher_signal(metadata["ciphertext"], key, shift, metadata.get("key_offset", 0)),
+                decrypt_cipher_signal(metadata["ciphertext"], key, shift, metadata.get("key_offset", 0), metadata.get("rail_fence_rails", 0)),
                 plaintext,
             )
 
