@@ -506,8 +506,11 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertIn("PATH: E-XX > E-XX > ... > E-XX", paradox.prompt)
         fracture = generate_fracture_encounter("answer-format", 0, "impossible")
         self.assertIn("LINK X IS OVERLOADED", fracture.prompt)
-        self.assertIn("64–140-word proof", fracture.prompt)
-        self.assertIn("AUDIT: A=load; B=load", fracture.prompt)
+        self.assertIn(
+            "80–140-word proof citing the exact load, global reactor limit and local bus cap",
+            fracture.prompt,
+        )
+        self.assertIn("AUDIT: A=load/buscap; B=load/buscap", fracture.prompt)
         cipher = generate_cipher_encounter("answer-format", 0, "impossible")
         self.assertIn("exact decoded archive phrase", cipher.prompt)
         self.assertIn("80–140-word proof", cipher.prompt)
