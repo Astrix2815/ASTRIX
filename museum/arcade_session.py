@@ -1758,19 +1758,34 @@ def build_session(game: str, difficulty: str, seed: int | str,
     if generator is None:
         raise ValueError(f"Unknown Arcade game: {game}")
     encounters = []
-    # Keep both Expert+ Fracture rule families represented when possible.
-    fracture_profiles_seen: set[str] = set()
-    require_fracture_profile_mix = game == "fracture" and tuple(DIFFICULTY_ENCOUNTERS).index(tier) >= 2
+    # Ensure advanced sessions exercise both sides of their optional rule
+    # family, rather than allowing random chance to repeat one reasoning style.
+    tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
+    profile_requirements = {
+        "paradox": (tier_rank >= 1, lambda item: (
+            "source_reliability_filter" if "source_reliability_filter" in item.metadata.get("rule_mix", [])
+            else "verified_records_only"
+        )),
+        "fracture": (tier_rank >= 2, lambda item: str(item.metadata.get("variant") or "")),
+        "cipher": (tier_rank >= 1, lambda item: (
+            "rail_fence" if int(item.metadata.get("rail_fence_rails", 0)) > 0
+            else "classic_layers"
+        )),
+        "raid": (tier_rank >= 2, lambda item: str(item.metadata.get("energy_rule") or "standard")),
+    }
+    require_profile_mix, profile_for = profile_requirements[game]
+    profiles_seen: set[str] = set()
     for index in range(count):
         encounter = None
         for attempt in range(256):
             candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
             candidate = generator(candidate_seed, index, tier)
-            candidate_profile = str(candidate.metadata.get("variant") or "")
+            candidate_profile = profile_for(candidate) if require_profile_mix else ""
             if (
-                require_fracture_profile_mix
-                and len(fracture_profiles_seen) < 2
-                and candidate_profile in fracture_profiles_seen
+                require_profile_mix
+                and count >= 2
+                and len(profiles_seen) < 2
+                and candidate_profile in profiles_seen
             ):
                 continue
             fingerprint = question_fingerprint(candidate)
@@ -1779,8 +1794,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
             if not (candidate_fingerprints & seen) and not (candidate_fingerprints & session_seen):
                 encounter = candidate
                 session_seen.update(candidate_fingerprints)
-                if require_fracture_profile_mix and candidate_profile:
-                    fracture_profiles_seen.add(candidate_profile)
+                if require_profile_mix and candidate_profile:
+                    profiles_seen.add(candidate_profile)
                 break
         if encounter is None:
             raise RuntimeError(
