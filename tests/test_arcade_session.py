@@ -840,38 +840,44 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertTrue(restored.fracture_simulation_passed)
         self.assertTrue(restored.fracture_stabilized)
 
-    def test_impossible_prompts_explain_answer_proof_and_certificate_format(self):
+    def test_impossible_prompts_default_to_answer_only(self):
         paradox = generate_paradox_encounter("answer-format", 0, "impossible")
-        self.assertIn("First line: E-XX occurred before E-YY", paradox.prompt)
-        self.assertIn("50–70 words", paradox.prompt)
-        self.assertIn("PATH: E-XX > ... > E-XX", paradox.prompt)
+        self.assertIn("Enter only: E-XX occurred before E-YY", paradox.prompt)
+        self.assertNotIn("Explain in", paradox.prompt)
+        self.assertNotIn("REQUIRED PATH", paradox.prompt)
         fracture = generate_fracture_encounter("answer-format", 0, "impossible")
-        self.assertIn("LINK X IS OVERLOADED", fracture.prompt)
-        self.assertIn(
-            "58–70 words",
-            fracture.prompt,
-        )
-        self.assertIn("AUDIT: A=load/bus; B=load/bus", fracture.prompt)
+        self.assertIn("Answer with the overloaded link only", fracture.prompt)
+        self.assertNotIn("AUDIT:", fracture.prompt)
+        self.assertNotIn("words", fracture.prompt.lower())
         cipher = generate_cipher_encounter("answer-format", 0, "impossible")
-        self.assertIn("submit the exact phrase", cipher.prompt)
-        self.assertIn("50–70 words", cipher.prompt)
-        self.assertIn("DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...", cipher.prompt)
+        self.assertIn("enter the exact decoded phrase only", cipher.prompt)
+        self.assertNotIn("DECRYPTION:", cipher.prompt)
+        self.assertNotIn("words", cipher.prompt.lower())
 
-    def test_generated_impossible_proof_instructions_are_localized_for_all_languages(self):
-        paradox = generate_paradox_encounter("localized-proof-limits", 0, "impossible")
-        fracture = generate_fracture_encounter("localized-proof-limits", 0, "impossible")
-        cipher = generate_cipher_encounter("localized-proof-limits", 0, "impossible")
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+    def test_answer_only_submissions_work_for_every_generated_engine_and_tier(self):
+        generators = (
+            ("paradox", generate_paradox_encounter),
+            ("fracture", generate_fracture_encounter),
+            ("cipher", generate_cipher_encounter),
+        )
+        for game, generator in generators:
+            for tier in DIFFICULTY_ENCOUNTERS:
+                with self.subTest(game=game, tier=tier):
+                    encounter = generator(f"answer-only-{game}-{tier}", 0, tier)
+                    session = ArcadeSession(game, tier, f"answer-only-{game}-{tier}", [encounter])
+                    result = session.submit(encounter.answer)
+                    self.assertTrue(result["correct"], result)
+
+    def test_answer_only_instruction_and_question_guide_cover_all_nine_locales(self):
+        source = "Enter the answer only."
+        expected = {"en": source}
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
             with self.subTest(locale=locale):
-                translated_paradox = build_text(locale, paradox.prompt)
-                translated_fracture = build_text(locale, fracture.prompt)
-                translated_cipher = build_text(locale, cipher.prompt)
-                self.assertNotIn("words", translated_paradox.lower())
-                self.assertNotIn("words", translated_fracture.lower())
-                self.assertNotIn("words", translated_cipher.lower())
-                self.assertNotIn("First line must", translated_cipher)
-                self.assertNotIn("Write a ", translated_fracture)
-                self.assertNotIn("Then write a ", translated_cipher)
+                translated = build_text(locale, source)
+                self.assertNotEqual(translated, source)
+                guide = question_type_guide(locale)
+                self.assertNotIn("QUESTION TYPES", guide)
+                self.assertNotIn("Open-ended", guide)
 
     def test_impossible_paradox_accepts_any_valid_alternative_graph_path(self):
         import random
