@@ -605,6 +605,8 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "relay_delays": relay_delays,
             "relay_window": relay_window,
             "rule_modifier": "bounded_relay_window" if relay_window is not None else None,
+            "rule_mix_version": 1,
+            "rule_mix": ["branching_causal_graph"] + (["weighted_relay_window"] if relay_window is not None else []),
         },
     )
     encounter.validate()
@@ -795,6 +797,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "boundary_limits": [reactor_limit, reactor_limit],
             "overloaded_governing_limit": overloaded_governing_limit,
             "variant": variant,
+            "rule_mix_version": 1,
+            "rule_mix": [variant, *(["phase_interference"] if phase_surcharge else [])],
             "proof_contract_version": ARCADE_FRACTURE_PROOF_CONTRACT_VERSION,
         },
     )
@@ -984,6 +988,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
             "required_first_line": plaintext if tier_rank >= 3 else None,
             "variant": "signed_caesar_after_vigenere",
+            "rule_mix_version": 1,
+            "rule_mix": ["vigenere", "caesar", *(["key_alignment"] if tier_rank >= 2 else []), *(["numeric_suffix"] if tier_rank >= 3 else [])],
             "requires_explanation": tier_rank >= 3,
             "minimum_explanation_words": 50 if tier_rank == 5 else 4 + tier_rank * 10,
             "max_explanation_words": 70 if tier_rank >= 3 else None,
@@ -1177,6 +1183,8 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "base_solution": base_solution,
             "response_override": response_override,
             "rule_modifier": "response_exchange" if response_override else None,
+            "rule_mix_version": 1,
+            "rule_mix": [*(["response_exchange"] if response_override else ["base_doctrine"]), *(["encoded_doctrine"] if encoded_protocol else ["direct_doctrine"])],
             "boss_hp": boss_hp,
             "player_hp": player_hp,
             "energy": energy,
@@ -1631,17 +1639,29 @@ def build_session(game: str, difficulty: str, seed: int | str,
     if generator is None:
         raise ValueError(f"Unknown Arcade game: {game}")
     encounters = []
+    # Keep both Expert+ Fracture rule families represented when possible.
+    fracture_profiles_seen: set[str] = set()
+    require_fracture_profile_mix = game == "fracture" and tuple(DIFFICULTY_ENCOUNTERS).index(tier) >= 2
     for index in range(count):
         encounter = None
         for attempt in range(256):
             candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
             candidate = generator(candidate_seed, index, tier)
+            candidate_profile = str(candidate.metadata.get("variant") or "")
+            if (
+                require_fracture_profile_mix
+                and len(fracture_profiles_seen) < 2
+                and candidate_profile in fracture_profiles_seen
+            ):
+                continue
             fingerprint = question_fingerprint(candidate)
             legacy_fingerprint = legacy_question_fingerprint(candidate)
             candidate_fingerprints = {fingerprint, legacy_fingerprint}
             if not (candidate_fingerprints & seen) and not (candidate_fingerprints & session_seen):
                 encounter = candidate
                 session_seen.update(candidate_fingerprints)
+                if require_fracture_profile_mix and candidate_profile:
+                    fracture_profiles_seen.add(candidate_profile)
                 break
         if encounter is None:
             raise RuntimeError(
