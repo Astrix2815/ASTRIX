@@ -4866,7 +4866,20 @@ class AstralActivities(commands.Cog):
             self, ctx.author.id, language,
             player=player, phone_mode=is_phone_mode(player),
         )
-        message = await ctx.send(embed=view.build_embed(), view=view)
+        if getattr(ctx, "interaction", None) is not None:
+            message = await ctx.send(embed=view.build_embed(), view=view, ephemeral=True)
+        else:
+            try:
+                message = await ctx.author.send(embed=view.build_embed(), view=view)
+                await ctx.send(ui_text(
+                    language,
+                    "The private cosmetic shop was sent to your DMs.",
+                ), delete_after=10)
+            except discord.Forbidden:
+                return await ctx.send(ui_text(
+                    language,
+                    "Open the cosmetic shop with the slash command so your balance and collection stay private.",
+                ))
         view.message = message
 
     @activities.command(name="cosmetic_buy", description="Purchase an Astral Arcade cosmetic")
