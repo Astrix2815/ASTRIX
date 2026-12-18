@@ -204,7 +204,32 @@ GAME_BY_SLUG = {
     "antal": "AE",
     "catcher": "AE",
     "dapan": "AE",
+    "arcane": "AE",
+    "argentflow": "AE",
+    "camille": "AE",
+    "kay": "AE",
+    "liino": "AE",
+    "mifu": "AE",
+    "mimino": "AE",
+    "purrchena": "AE",
+    "rossi": "AE",
+    "si": "AE",
+    "tangtang": "AE",
+    "typhoeus": "AE",
+    "zhuangfangyi": "AE",
 }
+
+# Arknights: Endfield Version 1.7 playable operator roster (36 operators).
+# Names are canonical index labels; optional combat/art metadata can be enriched later.
+ENDFIELD_OPERATOR_ROSTER_V17 = (
+    "Akekuri", "Alesh", "Antal", "Arcane", "Arclight", "Ardelia",
+    "Argent Flow", "Avywenna", "Camille", "Catcher", "Chen Qianyu",
+    "Da Pan", "Ember", "Endministrator", "Estella", "Fluorite",
+    "Gilberta", "Kay", "Laevatain", "Last Rite", "Lifeng", "Liino",
+    "Mi Fu", "Mimino", "Perlica", "Pogranichnik", "Purrchena",
+    "Rossi", "Si", "Snowshine", "Tangtang", "Typhoeus", "Wulfgard",
+    "Xaihi", "Yvonne", "Zhuang Fangyi",
+)
 
 POPULARITY_TIERS = {
     "Mythic": {
@@ -3432,6 +3457,67 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
             for o in owners_init:
               if o not in weapons_seen[w_key]["owners"]:
                 weapons_seen[w_key]["owners"].append(o)
+
+  # Endfield's Version 1.7 data catalog has a complete 36-operator roster
+  # and source-backed descriptions for 86 weapons. Add those records to the
+  # shared Index even when a weapon has no curated owner/artwork mapping.
+  existing_ae_characters = {
+      str(entry.get("name") or "").casefold()
+      for entry in index_entries
+      if str(entry.get("game") or "").upper() == "AE"
+      and normalize_section(str(entry.get("section") or "")) == "Characters"
+  }
+  for operator_name in ENDFIELD_OPERATOR_ROSTER_V17:
+    if operator_name.casefold() in existing_ae_characters:
+      continue
+    index_entries.append({
+        "name": operator_name,
+        "game": "AE",
+        "section": "Characters",
+        "rarity": "Unrated",
+        "subtitle": "Arknights: Endfield · Version 1.7",
+        "lore": "",
+        "source_version": "1.7",
+    })
+
+  for record in WEAPON_CATALOG_DESCRIPTIONS.get("AE", {}).values():
+    if not isinstance(record, dict):
+      continue
+    weapon_name = str(record.get("name") or "").strip()
+    if not weapon_name:
+      continue
+    weapon_key = ("AE", weapon_name)
+    if weapon_key not in weapons_seen:
+      weapons_seen[weapon_key] = {
+          "name": weapon_name,
+          "game": "AE",
+          "section": _weapon_section_for_game("AE"),
+          "rarity": "Unrated",
+          "owners": [],
+          "source_description": str(record.get("description") or "").strip(),
+          "local_image": find_local_image(
+              img_map, "AE", weapon_name, folder_hint="lightcone"
+          ),
+          "source_version": "1.7",
+      }
+    elif record.get("description") and not weapons_seen[weapon_key].get("source_description"):
+      weapons_seen[weapon_key]["source_description"] = str(record.get("description") or "").strip()
+
+  # Star of Tomorrow was added in the official Version 1.7 notes. Its name is
+  # indexed now; item lore and other optional metadata can be filled later.
+  if ("AE", "Star of Tomorrow") not in weapons_seen:
+    weapons_seen[("AE", "Star of Tomorrow")] = {
+        "name": "Star of Tomorrow",
+        "game": "AE",
+        "section": _weapon_section_for_game("AE"),
+        "rarity": "Unrated",
+        "owners": [],
+        "source_description": "",
+        "local_image": find_local_image(
+            img_map, "AE", "Star of Tomorrow", folder_hint="lightcone"
+        ),
+        "source_version": "1.7",
+    }
 
   for (_, wname), info in weapons_seen.items():
     info["subtitle"] = (
