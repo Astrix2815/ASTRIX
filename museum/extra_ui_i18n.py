@@ -85,6 +85,12 @@ EXTRA_UI_PHRASES = {
         "Resource Exchange AP Remaining": "AP còn lại cho đổi tài nguyên",
         "Cosmetic purchases do not consume the weekly resource AP cap.": "Mua vật phẩm trang trí không sử dụng hạn mức AP đổi tài nguyên hằng tuần.",
 
+        "You already own this cosmetic.": "Bạn đã sở hữu vật phẩm trang trí này.",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "Không đủ AP có thể tiêu: cần {cost}, hiện có {balance}. AP tích lũy trọn đời chỉ dùng cho bảng xếp hạng.",
+        "You do not own that cosmetic yet.": "Bạn chưa sở hữu vật phẩm trang trí này.",
+        "Equipped {item}. Open a profile to preview your cosmetic identity.": "Đã trang bị {item}. Mở hồ sơ để xem diện mạo trang trí.",
+        "Unknown cosmetic item. Check a arcade cosmetics.": "Vật phẩm trang trí không hợp lệ. Hãy kiểm tra lại cửa hàng Arcade.",
+
     },
     "ja": {
         "Resume Session": "セッションを再開",
@@ -165,6 +171,12 @@ EXTRA_UI_PHRASES = {
 
         "Resource Exchange AP Remaining": "資源交換用AP残量",
         "Cosmetic purchases do not consume the weekly resource AP cap.": "コスメティックの購入では週間資源交換AP上限を消費しません。",
+
+        "You already own this cosmetic.": "このコスメはすでに所有しています。",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "使用可能なAPが不足しています。必要: {cost}、所持: {balance}。累計APはランキング専用です。",
+        "You do not own that cosmetic yet.": "このコスメはまだ所有していません。",
+        "Equipped {item}. Open a profile to preview your cosmetic identity.": "{item}を装備しました。プロフィールで外観を確認できます。",
+        "Unknown cosmetic item. Check a arcade cosmetics.": "コスメアイテムが不明です。Arcadeのコスメ一覧を確認してください。",
 
     },
     "zh-CN": {
@@ -247,6 +259,12 @@ EXTRA_UI_PHRASES = {
         "Resource Exchange AP Remaining": "剩余资源兑换 AP",
         "Cosmetic purchases do not consume the weekly resource AP cap.": "购买外观不会占用每周资源兑换 AP 上限。",
 
+        "You already own this cosmetic.": "你已经拥有此装饰品。",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "可用 AP 不足：需要 {cost}，当前有 {balance}。累计 AP 仅用于排行榜。",
+        "You do not own that cosmetic yet.": "你尚未拥有此装饰品。",
+        "Equipped {item}. Open a profile to preview your cosmetic identity.": "已装备 {item}。打开个人资料即可预览外观。",
+        "Unknown cosmetic item. Check a arcade cosmetics.": "未知外观物品，请检查 Arcade 外观商店。",
+
     },
     "hi": {
         "Resume Session": "सत्र फिर से शुरू करें",
@@ -328,6 +346,12 @@ EXTRA_UI_PHRASES = {
         "Resource Exchange AP Remaining": "संसाधन विनिमय के लिए शेष AP",
         "Cosmetic purchases do not consume the weekly resource AP cap.": "कॉस्मेटिक खरीदने से साप्ताहिक संसाधन-विनिमय AP सीमा खर्च नहीं होती।",
 
+        "You already own this cosmetic.": "आपके पास यह कॉस्मेटिक पहले से है।",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "खर्च योग्य AP पर्याप्त नहीं है: {cost} चाहिए, आपके पास {balance} हैं। कुल AP केवल लीडरबोर्ड के लिए है।",
+        "You do not own that cosmetic yet.": "यह कॉस्मेटिक अभी आपके स्वामित्व में नहीं है।",
+        "Equipped {item}. Open a profile to preview your cosmetic identity.": "{item} सुसज्जित कर दिया गया है। अपना कॉस्मेटिक रूप देखने के लिए प्रोफ़ाइल खोलें।",
+        "Unknown cosmetic item. Check a arcade cosmetics.": "अज्ञात कॉस्मेटिक आइटम। Arcade कॉस्मेटिक्स सूची देखें।",
+
     },
     "ko": {
         "Resume Session": "세션 재개",
@@ -408,6 +432,12 @@ EXTRA_UI_PHRASES = {
 
         "Resource Exchange AP Remaining": "자원 교환 잔여 AP",
         "Cosmetic purchases do not consume the weekly resource AP cap.": "코스메틱 구매는 주간 자원 교환 AP 한도를 소모하지 않습니다.",
+
+        "You already own this cosmetic.": "이미 보유한 코스메틱입니다.",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "사용 가능한 AP가 부족합니다. 필요: {cost}, 보유: {balance}. 누적 AP는 리더보드 전용입니다.",
+        "You do not own that cosmetic yet.": "아직 보유하지 않은 코스메틱입니다.",
+        "Equipped {item}. Open a profile to preview your cosmetic identity.": "{item}을(를) 장착했습니다. 프로필에서 외형을 확인하세요.",
+        "Unknown cosmetic item. Check a arcade cosmetics.": "알 수 없는 코스메틱 아이템입니다. Arcade 코스메틱 목록을 확인하세요.",
 
     },
 }
