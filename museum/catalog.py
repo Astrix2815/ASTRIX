@@ -219,8 +219,7 @@ GAME_BY_SLUG = {
     "zhuangfangyi": "AE",
 }
 
-# Arknights: Endfield Version 1.7 playable operator roster (36 operators).
-# Names are canonical index labels; optional combat/art metadata can be enriched later.
+# Fallback for installations that predate the data-driven roster file.
 ENDFIELD_OPERATOR_ROSTER_V17 = (
     "Akekuri", "Alesh", "Antal", "Arcane", "Arclight", "Ardelia",
     "Argent Flow", "Avywenna", "Camille", "Catcher", "Chen Qianyu",
@@ -230,6 +229,35 @@ ENDFIELD_OPERATOR_ROSTER_V17 = (
     "Rossi", "Si", "Snowshine", "Tangtang", "Typhoeus", "Wulfgard",
     "Xaihi", "Yvonne", "Zhuang Fangyi",
 )
+
+
+def load_game_rosters() -> dict:
+  """Load versioned game rosters from JSON so future catalog updates need no code edit."""
+  path = os.path.join(os.path.dirname(__file__), "data", "game_rosters.json")
+  try:
+    with open(path, "r", encoding="utf-8") as handle:
+      raw = json.load(handle)
+  except (OSError, ValueError, TypeError):
+    raw = {}
+  games = raw.get("games", {}) if isinstance(raw, dict) else {}
+  result = {}
+  for game_code, data in games.items():
+    if not isinstance(data, dict):
+      continue
+    result[str(game_code).upper()] = {
+        "version": str(data.get("version") or ""),
+        "characters": [str(name).strip() for name in data.get("characters", []) if str(name).strip()],
+        "armaments": [str(name).strip() for name in data.get("armaments", []) if str(name).strip()],
+        "roster_source": str(data.get("roster_source") or ""),
+        "patch_source": str(data.get("patch_source") or ""),
+    }
+  if "AE" not in result:
+    result["AE"] = {
+        "version": "1.7",
+        "characters": list(ENDFIELD_OPERATOR_ROSTER_V17),
+        "armaments": ["Star of Tomorrow"],
+    }
+  return result
 
 POPULARITY_TIERS = {
     "Mythic": {
@@ -3458,27 +3486,29 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
               if o not in weapons_seen[w_key]["owners"]:
                 weapons_seen[w_key]["owners"].append(o)
 
-  # Endfield's Version 1.7 data catalog has a complete 36-operator roster
-  # and source-backed descriptions for 86 weapons. Add those records to the
-  # shared Index even when a weapon has no curated owner/artwork mapping.
-  existing_ae_characters = {
-      str(entry.get("name") or "").casefold()
-      for entry in index_entries
-      if str(entry.get("game") or "").upper() == "AE"
-      and normalize_section(str(entry.get("section") or "")) == "Characters"
-  }
-  for operator_name in ENDFIELD_OPERATOR_ROSTER_V17:
-    if operator_name.casefold() in existing_ae_characters:
-      continue
-    index_entries.append({
-        "name": operator_name,
-        "game": "AE",
-        "section": "Characters",
-        "rarity": "Unrated",
-        "subtitle": "Arknights: Endfield · Version 1.7",
-        "lore": "",
-        "source_version": "1.7",
-    })
+  # Versioned roster data is intentionally externalized to JSON. Future
+  # operator/armament name updates can be made by updating game_rosters.json.
+  game_rosters = load_game_rosters()
+  for game_code, roster in game_rosters.items():
+    version = roster.get("version") or ""
+    existing_characters = {
+        str(entry.get("name") or "").casefold()
+        for entry in index_entries
+        if str(entry.get("game") or "").upper() == game_code
+        and normalize_section(str(entry.get("section") or "")) == "Characters"
+    }
+    for operator_name in roster.get("characters", []):
+      if operator_name.casefold() in existing_characters:
+        continue
+      index_entries.append({
+          "name": operator_name,
+          "game": game_code,
+          "section": "Characters",
+          "rarity": "Unrated",
+          "subtitle": f"{game_code} · Version {version}" if version else game_code,
+          "lore": "",
+          "source_version": version,
+      })
 
   for record in WEAPON_CATALOG_DESCRIPTIONS.get("AE", {}).values():
     if not isinstance(record, dict):
@@ -3503,21 +3533,24 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
     elif record.get("description") and not weapons_seen[weapon_key].get("source_description"):
       weapons_seen[weapon_key]["source_description"] = str(record.get("description") or "").strip()
 
-  # Star of Tomorrow was added in the official Version 1.7 notes. Its name is
-  # indexed now; item lore and other optional metadata can be filled later.
-  if ("AE", "Star of Tomorrow") not in weapons_seen:
-    weapons_seen[("AE", "Star of Tomorrow")] = {
-        "name": "Star of Tomorrow",
-        "game": "AE",
-        "section": _weapon_section_for_game("AE"),
-        "rarity": "Unrated",
-        "owners": [],
-        "source_description": "",
-        "local_image": find_local_image(
-            img_map, "AE", "Star of Tomorrow", folder_hint="lightcone"
-        ),
-        "source_version": "1.7",
-    }
+  # Additional name-only armaments from the versioned roster file are indexed
+  # even before optional lore, rarity and artwork are supplied.
+  for game_code, roster in game_rosters.items():
+    for weapon_name in roster.get("armaments", []):
+      weapon_key = (game_code, weapon_name)
+      if weapon_key not in weapons_seen:
+        weapons_seen[weapon_key] = {
+            "name": weapon_name,
+            "game": game_code,
+            "section": _weapon_section_for_game(game_code),
+            "rarity": "Unrated",
+            "owners": [],
+            "source_description": "",
+            "local_image": find_local_image(
+                img_map, game_code, weapon_name, folder_hint="lightcone"
+            ),
+            "source_version": roster.get("version") or "",
+        }
 
   for (_, wname), info in weapons_seen.items():
     info["subtitle"] = (
