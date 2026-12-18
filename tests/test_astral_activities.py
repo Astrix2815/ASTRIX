@@ -1362,6 +1362,157 @@ class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("no Astral Points", interaction.response.last_edit["embed"].description)
 
 
+class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
+    class _Game:
+        def __init__(self, player):
+            self.data = {"42": player}
+            self.lock = asyncio.Lock()
+            self.saved = False
+
+        def _user_lock(self, _uid):
+            return self.lock
+
+        def _load_saves(self):
+            return self.data
+
+        def _get_player(self, uid, data):
+            return data.setdefault(str(uid), {})
+
+        async def _save_data(self, data):
+            self.saved = True
+
+    class _Cog:
+        def __init__(self, game):
+            self.game = game
+            self.hub_opened = False
+
+        def _game(self):
+            return self.game
+
+        async def _interaction_allowed(self, _interaction):
+            return True
+
+        async def open_hub(self, _interaction, edit=False):
+            self.hub_opened = bool(edit)
+
+    class _Response:
+        def __init__(self):
+            self.done = False
+            self.edited = None
+            self.sent = []
+
+        def is_done(self):
+            return self.done
+
+        async def defer(self, **kwargs):
+            self.done = True
+            self.defer_kwargs = kwargs
+
+        async def edit_message(self, **kwargs):
+            self.done = True
+            self.edited = kwargs
+
+        async def send_message(self, *args, **kwargs):
+            self.done = True
+            self.sent.append((args, kwargs))
+
+    class _Interaction:
+        def __init__(self, user_id=42, values=None):
+            self.user = SimpleNamespace(id=user_id)
+            self.response = CosmeticShopViewTests._Response()
+            self.data = {"values": list(values or [])}
+            self.followup = SimpleNamespace(sent=[])
+            self.followup.send = self._followup_send
+            self.message = SimpleNamespace(flags=SimpleNamespace(ephemeral=True))
+            self.edited = None
+
+        async def _followup_send(self, *args, **kwargs):
+            self.followup.sent.append((args, kwargs))
+
+        async def edit_original_response(self, **kwargs):
+            self.edited = kwargs
+
+    def _view(self, player=None):
+        player = {"astral_activity_spendable_ap": 200} if player is None else player
+        game = self._Game(player)
+        cog = self._Cog(game)
+        view = activities.CosmeticShopView(cog, 42, "en", player=player)
+        view.selected_item_id = "celestial_frame"
+        view._build_controls()
+        return view, game, cog
+
+    async def test_purchase_requires_explicit_confirmation_and_updates_balance(self):
+        view, game, _cog = self._view()
+        request = self._Interaction()
+
+        await view._request_purchase(request)
+
+        self.assertTrue(view.confirming)
+        self.assertEqual(game.data["42"]["astral_activity_spendable_ap"], 200)
+        self.assertNotIn("Celestial Display Frame", game.data["42"].get("astral_arcade_frames", []))
+        self.assertIn("Confirm this purchase?", request.response.edited["embed"].description)
+
+        confirm = self._Interaction()
+        await view._confirm_purchase(confirm)
+
+        player = game.data["42"]
+        self.assertFalse(view.confirming)
+        self.assertEqual(player["astral_activity_spendable_ap"], 80)
+        self.assertIn("Celestial Display Frame", player["astral_arcade_frames"])
+        self.assertEqual(len(player["astral_activity_transactions"]), 1)
+        self.assertTrue(game.saved)
+        self.assertIn("Purchased", confirm.edited["embed"].description)
+
+    async def test_purchase_rechecks_live_balance_after_confirmation_screen(self):
+        view, game, _cog = self._view()
+        await view._request_purchase(self._Interaction())
+        game.data["42"]["astral_activity_spendable_ap"] = 0
+
+        confirm = self._Interaction()
+        await view._confirm_purchase(confirm)
+
+        player = game.data["42"]
+        self.assertEqual(player["astral_activity_spendable_ap"], 0)
+        self.assertNotIn("Celestial Display Frame", player.get("astral_arcade_frames", []))
+        self.assertNotIn("astral_activity_transactions", player)
+        self.assertIn("Not enough spendable AP", confirm.edited["embed"].description)
+
+    async def test_seasonal_purchase_rechecks_season_score_at_confirmation(self):
+        season = activities.season_for_week(activities._week())
+        player = {
+            "astral_activity_spendable_ap": 250,
+            "astral_activity_season": {"season": season, "points": 40_000},
+        }
+        view, game, _cog = self._view(player)
+        view.category = "Seasonal Cosmetics"
+        view.selected_item_id = "seasonal_nebula_frame"
+        view._build_controls()
+        await view._request_purchase(self._Interaction())
+
+        game.data["42"].pop("astral_activity_season", None)
+        confirm = self._Interaction()
+        await view._confirm_purchase(confirm)
+
+        saved = game.data["42"]
+        self.assertEqual(saved["astral_activity_spendable_ap"], 250)
+        self.assertEqual(saved.get("astral_arcade_seasonal_cosmetics", {}).get(season, []), [])
+        self.assertNotIn("astral_activity_transactions", saved)
+        self.assertIn("requires 40,000 Season Score", confirm.edited["embed"].description)
+
+    async def test_shop_rejects_non_owner_and_exposes_category_filters(self):
+        view, game, _cog = self._view()
+        self.assertEqual(
+            [item.value for item in view.children[0].options],
+            ["all", "Profile Frames", "Badges", "Player Titles", "Seasonal Cosmetics"],
+        )
+
+        denied = self._Interaction(user_id=99)
+        await view._request_purchase(denied)
+
+        self.assertFalse(view.confirming)
+        self.assertEqual(game.data["42"]["astral_activity_spendable_ap"], 200)
+        self.assertTrue(denied.response.sent[0][1]["ephemeral"])
+
 class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
     class _Lock:
         async def __aenter__(self):
