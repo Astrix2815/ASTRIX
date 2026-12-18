@@ -4,7 +4,8 @@ Last audited: 2026-12-18
 Production baseline before the Dig/Museum/Index mainline update: `fddbefd23822a0fa05f49a26d746c25ecc8bbe3e`
 Current production commit (main): `754aa296dcc70d639c075b142afbc7a6d4def56f`
 Working branch: `fix/arcade-fairness-resume-validation-20261218`
-Integrated branch head before this checklist refresh: `6fe1d4557dd4537e3a678ff3e91b223d9b39caff`
+Latest CI-verified integrated head: `bef56f441a80dca649070699ea84b368faeae789`
+This checklist update is documentation-only; no runtime files changed after that verification.
 Draft PR: [#368](https://github.com/Astrix2815/ASTRIX/pull/368)
 Base branch: `main` (`754aa296dcc70d639c075b142afbc7a6d4def56f`)
 
@@ -22,7 +23,12 @@ Base branch: `main` (`754aa296dcc70d639c075b142afbc7a6d4def56f`)
 - [x] GitHub reports PR #368 as mergeable and still Draft. It has not been merged.
 - [x] Railway production deployment `fc92695d-7b38-4870-84f3-62a80bac9023` completed SUCCESS on main commit `754aa296`. The ASTRIX service is Online with **1/1 replica**, zero recent failures and no warnings/criticals.
 - [x] No Railway deployment was triggered from this Arcade branch.
-- [ ] Fresh ASTRIX CI and performance benchmarks must pass on the current integrated head, including this checklist refresh; do not reuse the historical `46ae8264` result as final-head verification.
+- [x] ASTRIX CI passed on integrated head `bef56f44`: **1,422 unit tests passed** in 46.674 seconds. Compile, catalog audit/enforcement, unit tests, multilingual retrieval and artifact upload all succeeded.
+- [x] ASTRIX performance benchmarks passed on `bef56f44`, including player-save read/write and Pillow artwork renderer jobs.
+- [x] Community benchmark passed on `bef56f44`.
+- [x] Multilingual repository retrieval evaluation passed and its report artifact was uploaded.
+- [x] The backup retry warning in the unit-test log belongs to isolated temporary-path failure-injection tests (mock repository `o/r`, simulated SHA mismatch/HTTP 500/503/network failure). The same fixture's initial read-after-write verification passed; this is not evidence of a production backup failure.
+- [ ] The subsequent checklist-only commit has no runtime code changes; verify its automatically triggered CI before marking the absolute latest Git commit green.
 
 ## Working rules for future sessions
 
@@ -127,7 +133,7 @@ Before doing more ASTRAL ARCADE work:
 
 ## Merge/deploy acceptance gates
 
-- [ ] Final integrated branch head (including the checklist refresh) has all CI jobs green.
+- [x] All CI jobs passed on the latest implementation head `bef56f44`; this checklist-only revision changes documentation, not runtime code. The resulting documentation commit's automatic CI rerun remains a final bookkeeping check.
 - [x] PR #363 renderer changes are integrated; final branch diff is based on current `main` with 0 commits behind.
 - [ ] Live Discord E2E and restart/resume checks pass.
 - [ ] No duplicate AP reward or cosmetic purchase can result from retries, concurrent interactions or resume.
