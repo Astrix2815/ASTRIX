@@ -86,7 +86,7 @@ def _valid_submission(encounter):
         body += " " + " ".join(["derivation"] * max(0, minimum - len(body.split()) + 2))
         if tier_rank >= 5:
             certificate = (
-                f"DECRYPTION: KEY={key}; SHIFT={shift}; "
+                f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={int(metadata.get('key_offset', 0)) + 1}; "
                 f"INTERMEDIATE={metadata['intermediate']}; PLAINTEXT={metadata['plaintext']}"
             )
     else:
@@ -618,12 +618,12 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )["correct"])
         intermediate = encounter.metadata["intermediate"]
         certificate = (
-            f"DECRYPTION: KEY={key}; SHIFT={shift}; "
+            f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={int(encounter.metadata['key_offset']) + 1}; "
             f"INTERMEDIATE={intermediate}; PLAINTEXT={encounter.metadata['plaintext']}"
         )
         self.assertFalse(session.submit(
             f"{encounter.answer}\nThe recovered key {key} and Caesar shift {shift} reverse the two layers. {filler}\n"
-            f"DECRYPTION: KEY={key}; SHIFT={shift}; INTERMEDIATE=FAKE; PLAINTEXT={encounter.metadata['plaintext']}",
+            f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={int(encounter.metadata['key_offset']) + 1}; INTERMEDIATE=FAKE; PLAINTEXT={encounter.metadata['plaintext']}",
             require_explanation=True,
         )["correct"])
         self.assertTrue(session.submit(
@@ -752,7 +752,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         cipher = generate_cipher_encounter("answer-format", 0, "impossible")
         self.assertIn("exact decoded archive phrase", cipher.prompt)
         self.assertIn("80–140-word proof", cipher.prompt)
-        self.assertIn("DECRYPTION: KEY=...; SHIFT=...", cipher.prompt)
+        self.assertIn("DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...", cipher.prompt)
 
     def test_generated_impossible_proof_instructions_are_localized_for_all_languages(self):
         paradox = generate_paradox_encounter("localized-proof-limits", 0, "impossible")
@@ -1087,6 +1087,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     encounter.metadata["ciphertext"],
                     encounter.metadata["key"],
                     encounter.metadata["caesar_shift"],
+                    encounter.metadata.get("key_offset", 0),
                 ),
                 encounter.metadata["plaintext"],
             )
@@ -1107,6 +1108,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                         encounter.metadata["ciphertext"],
                         encounter.metadata["key"],
                         encounter.metadata["caesar_shift"],
+                        encounter.metadata.get("key_offset", 0),
                     ),
                     encounter.answer,
                 )
