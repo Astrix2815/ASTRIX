@@ -973,6 +973,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         + f"Key clue: {key_clues[key]}.\n"
         f"Second layer: Caesar shift by {shift}.\n"
         "Reverse Vigenere first, then Caesar; submit the exact phrase."
+        + (" State the key alignment position in your proof." if tier_rank >= 3 else "")
         + (f" Explain the key, intermediate text and final reversal in {4 + tier_rank * 10 if tier_rank < 5 else 50}–70 words."
            if tier_rank >= 3 else "")
         + ("\nIMPOSSIBLE: add DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; INTERMEDIATE=...; PLAINTEXT=..."
