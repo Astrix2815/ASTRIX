@@ -1408,6 +1408,45 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertLessEqual(max(row_counts.values()), 5)
         self.assertLessEqual(len(view.children), 40)
 
+    def test_fracture_written_diagnosis_requires_a_successful_simulation_on_pc_and_phone(self):
+        for phone_mode in (False, True):
+            with self.subTest(phone_mode=phone_mode):
+                view = ArcadeSessionView(
+                    self.FakeCog(), 123, "en", "expedition",
+                    build_session("fracture", "initiate", f"fracture-proof-gate-{phone_mode}"),
+                    reward=30, reward_eligible=True, phone_mode=phone_mode,
+                )
+                buttons = {
+                    item.label: item for item in view.children
+                    if isinstance(item, discord.ui.Button)
+                }
+                self.assertIn("Written Diagnosis", buttons)
+                self.assertTrue(buttons["Written Diagnosis"].disabled)
+                self.assertNotIn("Execute", buttons)
+
+                view.fracture_simulation_passed = True
+                view._build_controls()
+                buttons = {
+                    item.label: item for item in view.children
+                    if isinstance(item, discord.ui.Button)
+                }
+                self.assertFalse(buttons["Written Diagnosis"].disabled)
+
+    async def test_fracture_server_rejects_written_answer_before_simulation(self):
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "expedition",
+            build_session("fracture", "initiate", "fracture-server-proof-gate"),
+            reward=30, reward_eligible=True, phone_mode=True,
+        )
+        interaction = self._interaction(123)
+        await view.submit_answer(
+            interaction,
+            "LINK A IS OVERLOADED\nThe link violates the global and local limits.",
+        )
+        self.assertEqual(view.session.attempts, 0)
+        self.assertEqual(len(interaction.response.sent), 1)
+        self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
+
     def test_hint_control_hides_after_all_tiers_and_returns_for_next_encounter(self):
         for phone_mode in (False, True):
             session = build_session("paradox", "initiate", f"hint-visibility-{phone_mode}")
@@ -1422,7 +1461,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
             self.assertNotIn("Hint", labels)
 
-            result = session.submit(session.current.answer)
+            result = session.submit(_valid_submission(session.current))
             self.assertTrue(result["correct"])
             view._reset_encounter_state()
             view._build_controls()
