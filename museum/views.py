@@ -2362,7 +2362,8 @@ class MuseumView(AstrixView):
       ]
       names = [str(entry.get("name") or "")
                for entry in rank_catalog_entries(self.search_query, search_entries)]
-    names = sorted(names, key=str.casefold, reverse=self.sort_order == "za")
+    else:
+      names = sorted(names, key=str.casefold, reverse=self.sort_order == "za")
     # Keep the actual exhibition visible on the first page on both desktop
     # and phone. Apply the chosen alphabetical order within each group.
     active_displayed = set(self._get_active_displayed(p))
@@ -5516,7 +5517,7 @@ class MuseumIndexView(AstrixView):
       ]
 
     if self.search_query.strip():
-      base_items = rank_catalog_entries(self.search_query, base_items)
+      return rank_catalog_entries(self.search_query, base_items)
     return sorted(base_items, key=lambda e: str(e.get("name") or "").casefold(),
                    reverse=self.sort_order == "za")
 
