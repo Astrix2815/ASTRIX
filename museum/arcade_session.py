@@ -18,8 +18,65 @@ from typing import Callable, Iterable
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 3
+ARCADE_GENERATOR_VERSION = 4
 ARCADE_ANSWER_CONTRACT_VERSION = 3
+
+
+# The eight question types describe the cognitive task, not eight separate
+# game engines. Every current engine combines a primary type with supporting
+# skills, and the same map drives the in-game Rules guide and test coverage.
+QUESTION_TYPE_CATALOG = {
+    "open_ended": {
+        "label": "Open-ended",
+        "how_to_play": "Enter the answer manually and include the requested evidence; no answer choices are shown.",
+    },
+    "logical_reasoning": {
+        "label": "Logical reasoning",
+        "how_to_play": "Combine multiple clues and follow each valid implication to reach the conclusion.",
+    },
+    "scenario_analysis": {
+        "label": "Scenario analysis",
+        "how_to_play": "Evaluate the situation, choose a viable response and justify it with the given facts.",
+    },
+    "mathematics": {
+        "label": "Mathematics",
+        "how_to_play": "Show the calculation or pattern that connects the supplied values to the result.",
+    },
+    "cryptography": {
+        "label": "Cryptography",
+        "how_to_play": "Identify the cipher layers, derive the key and reverse each transformation in order.",
+    },
+    "investigation": {
+        "label": "Investigation",
+        "how_to_play": "Inspect the case-file evidence and identify the claim that the verified records contradict.",
+    },
+    "strategy": {
+        "label": "Strategy",
+        "how_to_play": "Plan the full sequence of turns, balancing actions, timing and limited resources.",
+    },
+    "constraint_challenge": {
+        "label": "Constraint challenge",
+        "how_to_play": "Find a valid solution while respecting every stated limit, step count and resource budget.",
+    },
+}
+
+GAME_QUESTION_TYPES = {
+    "paradox": {"primary": "investigation", "supporting": ("logical_reasoning", "open_ended")},
+    "fracture": {"primary": "constraint_challenge", "supporting": ("mathematics", "scenario_analysis", "open_ended")},
+    "cipher": {"primary": "cryptography", "supporting": ("mathematics", "open_ended")},
+    "raid": {"primary": "strategy", "supporting": ("scenario_analysis",)},
+}
+
+
+def question_taxonomy(game: str) -> dict:
+    """Return a copy of a game's primary question type and supporting skills."""
+    key = {"memory": "paradox", "expedition": "fracture"}.get(str(game or "").lower(), str(game or "").lower())
+    assignment = GAME_QUESTION_TYPES.get(key, {"primary": "logical_reasoning", "supporting": ()})
+    return {
+        "question_type": assignment["primary"],
+        "question_type_tags": [assignment["primary"], *assignment["supporting"]],
+    }
+
 
 
 DIFFICULTY_ENCOUNTERS = {
@@ -103,6 +160,19 @@ class Encounter:
         if sum(normalize_answer(item) == normalize_answer(self.answer)
                for item in self.options) != 1:
             raise ValueError("Encounter must contain exactly one matching answer")
+        if not isinstance(self.metadata, dict):
+            raise ValueError("Encounter metadata must be a dictionary")
+        taxonomy = question_taxonomy(self.game)
+        primary = self.metadata.get("question_type", taxonomy["question_type"])
+        tags = self.metadata.get("question_type_tags", taxonomy["question_type_tags"])
+        if primary not in QUESTION_TYPE_CATALOG or not isinstance(tags, (list, tuple)):
+            raise ValueError("Encounter question taxonomy is invalid")
+        if not tags or any(tag not in QUESTION_TYPE_CATALOG for tag in tags) or primary not in tags:
+            raise ValueError("Encounter question taxonomy must contain its primary type and valid tags")
+        # Metadata remains mutable so old checkpoints can be enriched safely
+        # without changing their already-generated question or answer.
+        self.metadata["question_type"] = primary
+        self.metadata["question_type_tags"] = list(dict.fromkeys(tags))
 
 
 def _has_exact_certificate_line(explanation: str, expected: str) -> bool:
@@ -477,7 +547,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "FRACTURE / DUAL-LIMIT ENERGY ROUTING\n"
             f"Active links: {link_count} · Global reactor limit: {reactor_limit} units. "
             "Each link also displays its own BUS CAP.\n"
-            "A link is safe only when its load is at or below both the global reactor "
+            "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
+            + "\\n".join(options) + "\\n\\n"
+            + "A link is safe only when its load is at or below both the global reactor "
             "limit and its local bus cap; exceeding either limit overloads it.\n"
             "Inspect every active connection, isolate the only overloaded link, "
             "connect all stable links, and align the misdirected crystal node.\n"
