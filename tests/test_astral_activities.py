@@ -1656,7 +1656,15 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
         return view, game, cog
 
     async def test_purchase_requires_explicit_confirmation_and_updates_balance(self):
-        view, game, _cog = self._view()
+        view, game, _cog = self._view({
+            "astral_activity_spendable_ap": 200,
+            "astral_activity_exchange_week": {
+                "week": activities._week(),
+                "ap_spent": 300,
+                "coins": 0, "fragments": 0, "shards": 0,
+                "rough": 0, "astral": 0, "mythic_fragments": 0,
+            },
+        })
         request = self._Interaction()
 
         await view._request_purchase(request)
@@ -1676,7 +1684,7 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(player["astral_activity_transactions"]), 1)
         self.assertEqual(
             player["astral_activity_exchange_week"]["ap_spent"],
-            0,
+            300,
             "Cosmetic purchases must not consume the weekly resource-exchange AP cap.",
         )
         self.assertTrue(game.saved)
