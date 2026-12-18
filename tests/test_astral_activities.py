@@ -1577,6 +1577,17 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn('@activities_admin.command(name="player")', source)
         self.assertIn('@activities_admin.command(name="reset")', source)
         self.assertIn('@activities_admin.command(name="preview")', source)
+        preview_start = source.index('@activities_admin.command(name="preview")')
+        preview_end = source.index('@activities.command(name="exchange"', preview_start)
+        preview_source = source[preview_start:preview_end]
+        self.assertIn("from museum.arcade_session import build_session", preview_source)
+        for legacy_generator in (
+            "_make_memory_challenge", "_make_cipher_challenge",
+            "_make_expedition_challenge", "_make_raid_challenge",
+        ):
+            self.assertNotIn(legacy_generator, preview_source)
+        self.assertIn("required_first_line", preview_source)
+        self.assertIn("proof_contract_version", preview_source)
         self.assertIn('qualified.startswith("activities admin")', source)
         self.assertIn('daily["played"] = []', source)
         self.assertIn("Lifetime AP, spendable AP and weekly leaderboard scores were not changed.", source)
