@@ -862,3 +862,39 @@ class MuseumStitchLocalizationTests(unittest.TestCase):
         self.assertIn("2/5", ui_text("ja", "ON DISPLAY  2/5"))
         self.assertIn("3", ui_text("de", "COLLECTED  3 CURIOS"))
         self.assertIn("4/12", ui_text("es", "PAGE  4/12"))
+
+    def test_vietnamese_prompt_is_localized_inside_the_banner(self):
+        from museum import stitch_renderers as R
+
+        previous_log = R._TEXT_LOG
+        R._TEXT_LOG = []
+        try:
+            R.render_activity_banner(
+                "memory",
+                title="Astral Paradox",
+                prompt="Which sequence matches the exact order you memorized?",
+                detail="The correct sequence was A → B → C.",
+                phone_mode=False,
+                _locale="vi",
+            )
+            rendered = "\\n".join(entry[2] for entry in R._TEXT_LOG)
+            self.assertIn("Chuỗi nào khớp chính xác với thứ tự bạn đã ghi nhớ?", rendered)
+            self.assertNotIn("Which sequence matches the exact order you memorized?", rendered)
+        finally:
+            R._TEXT_LOG = previous_log
+
+
+    def test_long_banner_copy_wraps_without_dropping_words(self):
+        from PIL import ImageDraw
+        from museum import stitch_renderers as R
+
+        canvas = Image.new("RGBA", (460, 960), (0, 0, 0, 255))
+        draw = ImageDraw.Draw(canvas)
+        original = (
+            "This is a deliberately long mission statement with multiple clauses "
+            "that must remain fully visible inside the challenge banner."
+        )
+        lines = R._wrap_complete(draw, original, R._font(16), 180)
+        self.assertEqual(" ".join(lines), original)
+        self.assertTrue(all(draw.textlength(line, font=R._font(16)) <= 180 for line in lines))
+
