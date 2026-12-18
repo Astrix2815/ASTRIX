@@ -20,6 +20,7 @@ def build_report() -> dict:
             missing_artwork.append({"game": game, "section": section, "name": name})
     return {
         "supported_games": ["HSR", "GI", "WUWA", "ZZZ", "AE"],
+        "catalog_versions": {"AE": "1.7"},
         "total_entries": len(entries),
         "counts": dict(sorted(counts.items())),
         "integrity_issues": validate_catalog_entries(entries),
