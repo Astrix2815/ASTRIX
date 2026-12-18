@@ -1129,7 +1129,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             "vi": ("Khóa bắt đầu tại vị trí", "Hãy nêu vị trí bắt đầu của khóa trong phần chứng minh."),
             "ja": ("鍵の開始位置：", "証明では鍵の開始位置も明記してください。"),
             "zh-CN": ("密钥起始位置：", "请在证明中说明密钥的起始位置。"),
-            "hi": ("कुंजी का आरंभिक स्थान:", "प्रमाण में कुंजी का आरंभिक स्थान भी बताएँ。"),
+            "hi": ("कुंजी का आरंभिक स्थान:", "प्रमाण में कुंजी का आरंभिक स्थान भी बताएँ।"),
             "ko": ("키 시작 위치:", "증명에 키의 시작 위치도 명시하세요."),
         }
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
