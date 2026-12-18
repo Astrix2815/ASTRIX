@@ -10886,6 +10886,16 @@ _ADDITIONAL_ARCADE_UI_COPY = {
 for _locale, _phrases in _ADDITIONAL_ARCADE_UI_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+"_ARCADE_ANSWER_FIELD_COPY = {
+    "vi": "Câu trả lời của bạn",
+    "ja": "あなたの回答",
+    "zh-CN": "你的答案",
+    "hi": "आपका उत्तर",
+    "ko": "내 답변",
+}
+for _locale, _label in _ARCADE_ANSWER_FIELD_COPY.items():
+    PHRASES.setdefault(_locale, {})["Your answer"] = _label
+
 _PARADOX_COMPARE_FEEDBACK_COPY = {
     "vi": "Hai mệnh đề đã ghim chưa giải quyết được mâu thuẫn. Hãy bỏ ghim một mục và kiểm tra mệnh đề khác.",
     "ja": "固定した2つの主張では矛盾を解消できません。1つの固定を解除し、別の主張を調べてください。",
