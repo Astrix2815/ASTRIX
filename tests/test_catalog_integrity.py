@@ -15,6 +15,10 @@ class CatalogIntegrityTests(unittest.TestCase):
         self.assertEqual(canonical_catalog_id({"id": "CUR-001", "name": "Atlas", "game": "ASTRIX"}),
                          "CUR-001")
 
+    def test_source_ids_are_namespaced_to_prevent_cross_game_collisions(self):
+        self.assertEqual(canonical_catalog_id({"id": "1001", "name": "Amber", "game": "GI"}),
+                         "GI:character:amber")
+
     def test_duplicate_and_missing_metadata_are_reported(self):
         issues = validate_catalog_entries([
             {"name": "Amber", "game": "GI", "section": "Characters"},
