@@ -43,6 +43,9 @@ from museum.player_progression import (
 
 DAILY_CAP = 400
 ARCADE_CHECKPOINT_MAX_AGE_SECONDS = 24 * 60 * 60
+# Stable for this Python process, different after a bot restart. This prevents
+# duplicate Resume clicks from creating multiple live Discord views for one run.
+ARCADE_RESUME_PROCESS_ID = secrets.token_hex(16)
 
 
 def _arcade_checkpoint_is_live(value, now=None):
@@ -56,6 +59,34 @@ def _arcade_checkpoint_is_live(value, now=None):
         return False
     current = time.time() if now is None else float(now)
     return 0 <= current - updated_at < ARCADE_CHECKPOINT_MAX_AGE_SECONDS
+
+
+def _claim_arcade_resume(checkpoint, process_id, now=None):
+    """Atomically claim a live checkpoint for one view in this bot process.
+
+    Call while holding the player's save lock. A new process can claim a run
+    left behind by a crashed process, but duplicate clicks in one process cannot.
+    """
+    if not _arcade_checkpoint_is_live(checkpoint, now=now):
+        return False
+    token = str(process_id or "")
+    if not token or checkpoint.get("resume_process_id") == token:
+        return False
+    checkpoint["resume_process_id"] = token
+    return True
+
+
+def _release_arcade_resume(checkpoint, process_id, run_id):
+    """Release only the matching process's lease for the same active run."""
+    if not isinstance(checkpoint, dict):
+        return False
+    if (
+        checkpoint.get("resume_process_id") != str(process_id or "")
+        or checkpoint.get("run_id") != str(run_id or "")
+    ):
+        return False
+    checkpoint.pop("resume_process_id", None)
+    return True
 
 
 REWARDS = {"memory": 50, "cipher": 50, "expedition": 50, "raid": 50}
@@ -3308,6 +3339,7 @@ class AstralActivities(commands.Cog):
             raise RuntimeError("Arcade save service is unavailable")
         checkpoint = view.to_checkpoint()
         checkpoint["updated_at"] = time.time()
+        checkpoint["resume_process_id"] = ARCADE_RESUME_PROCESS_ID
         async with game._user_lock(view.owner_id):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(view.owner_id), data)
@@ -3336,6 +3368,22 @@ class AstralActivities(commands.Cog):
             if existed or starting:
                 await game._save_data(data)
             return existed or starting
+
+    async def release_arcade_resume_claim(self, view):
+        """Release a live-view claim when Discord expires its controls."""
+        game = self._game()
+        if game is None:
+            return False
+        async with game._user_lock(view.owner_id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(view.owner_id), data)
+            checkpoint = player.get("astral_arcade_active_session")
+            released = _release_arcade_resume(
+                checkpoint, ARCADE_RESUME_PROCESS_ID, view.run_id,
+            )
+            if released:
+                await game._save_data(data)
+            return released
 
     async def _language(self, uid):
         game = self._game()
@@ -3446,6 +3494,7 @@ class AstralActivities(commands.Cog):
         checkpoint = None
         expired_key = None
         expired = False
+        already_open = False
         async with game._user_lock(interaction.user.id):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(interaction.user.id), data)
@@ -3454,7 +3503,12 @@ class AstralActivities(commands.Cog):
                 _arcade_checkpoint_is_live(stored)
                 and int(stored.get("owner_id", -1)) == int(interaction.user.id)
             ):
-                checkpoint = dict(stored)
+                if _claim_arcade_resume(stored, ARCADE_RESUME_PROCESS_ID):
+                    checkpoint = dict(stored)
+                    player["astral_arcade_active_session"] = stored
+                    await game._save_data(data)
+                else:
+                    already_open = True
             elif stored is not None:
                 expired = True
                 expired_key = str(stored.get("record_key", "")) if isinstance(stored, dict) else None
@@ -3463,6 +3517,14 @@ class AstralActivities(commands.Cog):
             language = normalize_language(player.get("language", "en"))
             phone_mode = is_phone_mode(player)
 
+        if already_open:
+            return await interaction.edit_original_response(
+                content=ui_text(
+                    language,
+                    "You already have an active Arcade run. Resume it from the hub before starting another challenge.",
+                ),
+                embed=None, view=None, attachments=[],
+            )
         if expired:
             if expired_key in LABELS:
                 await self.record_activity_timeout(interaction.user.id, expired_key)
