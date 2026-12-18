@@ -11,9 +11,13 @@ def _slug(value: object) -> str:
 def canonical_catalog_id(entry: dict) -> str:
     """Build a stable game/category-scoped ID without changing legacy save keys."""
     explicit = str(entry.get("id") or "").strip()
-    if explicit:
-        return explicit
     game = str(entry.get("game") or "UNKNOWN").strip().upper()
+    # Preserve only the curated ASTRIX Curio namespace. Source-game IDs can
+    # collide across publishers/patches, so they are always game-scoped.
+    if re.fullmatch(r"CUR-\\d{3}", explicit, flags=re.IGNORECASE):
+        return explicit.upper()
+    if explicit.startswith(f"{game}:"):
+        return explicit
     section = str(entry.get("section") or "Characters").strip().casefold()
     if section in {"character", "characters"}:
         section = "character"
