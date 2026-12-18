@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import hashlib
+import heapq
 import math
 import random
 import re
@@ -403,6 +404,32 @@ def _causal_path(graph: dict[str, set[str]], start: str, goal: str) -> list[str]
     return None
 
 
+def _weighted_causal_path(
+    graph: dict[str, set[str]],
+    delays: dict[str, dict[str, int]],
+    start: str,
+    goal: str,
+    max_cost: int | None = None,
+) -> tuple[list[str], int] | None:
+    """Return the minimum-delay causal path, optionally bounded by a relay window."""
+    frontier = [(0, start, (start,))]
+    best = {start: 0}
+    while frontier:
+        cost, node, path = heapq.heappop(frontier)
+        if cost != best.get(node):
+            continue
+        if node == goal:
+            return list(path), cost
+        for target in sorted(graph.get(node, ())):
+            next_cost = cost + int(delays.get(node, {}).get(target, 1))
+            if max_cost is not None and next_cost > max_cost:
+                continue
+            if next_cost < best.get(target, 10**9):
+                best[target] = next_cost
+                heapq.heappush(frontier, (next_cost, target, (*path, target)))
+    return None
+
+
 def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
     """Generate a causal-graph contradiction puzzle with a unique false claim.
 
@@ -413,7 +440,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     rng = _stable_rng(seed, "paradox", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    event_count = 6 + rank * 2
+    event_count = 5 + rank
     events = [f"E-{number:02d}" for number in rng.sample(range(1, 100), event_count)]
     hidden_order = list(events)
     rng.shuffle(hidden_order)
@@ -430,7 +457,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     # Add branching and converging evidence without creating shortcuts through
     # the witness path. All edges respect the hidden causal order (a DAG).
     witness_nodes = set(witness_path)
-    extra_edge_target = event_count + rank * 3
+    extra_edge_target = event_count + rank * 2
     candidates = [
         (hidden_order[a], hidden_order[b])
         for a in range(event_count)
@@ -459,17 +486,32 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         else:
             graph[event].add(anchor)
 
+    # Expert+ introduces a weighted relay window. Players must sum delays
+    # along a continuous path; a connected route outside the window is not
+    # sufficient evidence for a claim.
+    relay_delays = {
+        left: {right: (rng.randint(1, 3) if rank >= 2 else 1) for right in targets}
+        for left, targets in graph.items()
+    }
+    witness_delay = sum(
+        relay_delays[left][right] for left, right in zip(witness_path, witness_path[1:])
+    )
+    relay_window = witness_delay if rank >= 2 else None
     reachable = []
     for left in events:
         for right in events:
-            if left != right and _causal_path(graph, left, right):
+            if left == right:
+                continue
+            path = _weighted_causal_path(
+                graph, relay_delays, left, right, max_cost=relay_window,
+            )
+            if path:
                 reachable.append((left, right))
     witness_start, witness_end = witness_path[0], witness_path[-1]
     false_pair = (witness_end, witness_start)
     true_pool = [
         pair for pair in reachable
-        if pair != (witness_start, witness_end)
-        and pair[1] != pair[0]
+        if pair != (witness_start, witness_end) and pair[1] != pair[0]
     ]
     rng.shuffle(true_pool)
     candidate_true_pairs = true_pool[:3]
@@ -481,37 +523,35 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     ] + [f"{false_pair[0]} occurred before {false_pair[1]}"]
     rng.shuffle(statements)
     answer = f"{false_pair[0]} occurred before {false_pair[1]}"
-    edge_lines = [
-        f"• {left} precedes {right}"
-        for left in events for right in sorted(graph[left])
-    ]
+    edge_lines = []
+    for left in events:
+        targets = sorted(graph[left])
+        if not targets:
+            continue
+        if rank >= 2:
+            rendered = ", ".join(
+                f"{right}(+{relay_delays[left][right]})" for right in targets
+            )
+        else:
+            rendered = ", ".join(targets)
+        edge_lines.append(f"{left} → {rendered}")
     edge_count = sum(len(targets) for targets in graph.values())
-    min_words = 80 if rank == 5 else (24 + rank * 10 if rank >= 2 else 12 + rank * 6)
+    min_words = 35 if rank == 5 else (20 + rank * 6 if rank >= 2 else 12 + rank * 4)
     prompt = (
-        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\n"
-        f"{event_count} archive events · {edge_count} verified causal records · "
-        f"{len(statements)} disputed claims (exactly one is false)\n"
-        f"EVENT INDEX: {', '.join(events)}\n"
-        + "\n".join(edge_lines)
-        + "\n\nDISPUTED CLAIMS:\n"
-        + "\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
-        + "\n\nTASK: Identify the single claim that reverses the proven causal direction. "
-        "Do not reconstruct a total timeline: the evidence defines a branching graph, "
-        "and unrelated events may not have a fixed order. "
-        "Your first line must state the false claim exactly as: E-XX occurred before E-YY. "
-        "Explain which verified records form a continuous path that proves the opposite "
-        "direction, and why the disputed claim is therefore impossible."
-        + f" Write {min_words}–140 words of explanation; focus on the causal proof, not a retelling."
-        + ("\nDIFFICULTY: IMPOSSIBLE\nPROOF FORMAT (required):\n"
-           "1) First line: E-XX occurred before E-YY\n"
-           "2) Explanation: 80–140 words. Name every intermediate event on your proof path "
-           "and explain how each adjacent link follows from the archive.\n"
-           "3) Final line: PATH: E-XX > E-XX > ... > E-XX\n"
-           "The PATH starts at the event that is actually earlier and ends at the event "
-           "that is actually later. Include only the continuous proof path; do not add "
-           "unrelated events. Each ID must appear once. The explanation and PATH must agree."
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\\n"
+        f"{event_count} events · {edge_count} records · 4 claims (1 false)\\n"
+        + "\\n".join(edge_lines)
+        + (f"\\nRELAY WINDOW: ≤ {relay_window} cycles; sum edge delays along a path. "
+           "Only paths within the window count."
+           if relay_window is not None else "")
+        + "\\nDISPUTED CLAIMS:\\n"
+        + "\\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
+        + "\\nFind the reversed claim. First line: E-XX occurred before E-YY. "
+        "Prove the opposite with a continuous path; unconnected events have no fixed order."
+        + (f" Explain in {min_words}–70 words; name each relay."
+           if rank >= 2 else " Give a brief path-based reason.")
+        + ("\\nDIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX"
            if rank == 5 else "")
-        + "\nNo multiple-choice selection is required; submit a written proof."
     )
     encounter = Encounter(
         encounter_id=f"PAR-{index + 1:02d}",
@@ -557,6 +597,9 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "variant": "branching_dag",
             "witness_depth": len(witness_path) - 1,
             "edge_count": edge_count,
+            "relay_delays": relay_delays,
+            "relay_window": relay_window,
+            "rule_modifier": "bounded_relay_window" if relay_window is not None else None,
         },
     )
     encounter.validate()
@@ -1039,12 +1082,13 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     if game == "paradox":
-        events = 4 + rank * 2
+        events = 5 + rank
         minimum_gap = 2 + rank
         pair_count = sum(events - gap for gap in range(minimum_gap, events))
         # One ordered event chain, three sampled true relations, then a
         # shuffle of the four displayed statements.
-        return math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4)
+        relay_variants = 3 ** (events + rank * 2) if rank >= 2 else 1
+        return math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4) * relay_variants
     if game == "fracture":
         links = 4 + rank * 2
         # Global reactor limit × two variant families × per-link bus-cap
