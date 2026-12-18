@@ -2376,18 +2376,30 @@ def _image_search_roots(base_images: str | None = None) -> list[tuple[str, str |
 
 
 def _images_dir_signature(base_images: str) -> tuple[str, ...]:
-  """Invalidate the shared image map when files are added to any asset folder."""
+  """Invalidate registry caches when artwork or versioned catalog JSON changes."""
   signature: list[str] = []
   for root, _ in _image_search_roots(base_images):
     for current, dirs, _files in os.walk(root):
       dirs.sort()
       try:
         stat = os.stat(current)
-        signature.append(
-            f"{current}|{stat.st_mtime_ns}|{len(dirs)}"
-        )
+        signature.append(f"{current}|{stat.st_mtime_ns}|{len(dirs)}")
       except OSError:
         signature.append(f"{current}|missing")
+
+  # Include data files as well as directory timestamps: overwriting an existing
+  # JSON file does not reliably change its parent directory's mtime.
+  data_files = [
+      os.path.join(os.path.dirname(__file__), "data", "game_rosters.json"),
+      os.path.join(os.path.dirname(__file__), "data", "weapon_descriptions.json"),
+      *glob.glob(os.path.join(os.path.dirname(os.path.dirname(__file__)), "*.json")),
+  ]
+  for path in sorted(set(data_files)):
+    try:
+      stat = os.stat(path)
+      signature.append(f"{path}|{stat.st_mtime_ns}|{stat.st_size}")
+    except OSError:
+      signature.append(f"{path}|missing")
   return tuple(signature)
 
 
@@ -3214,11 +3226,15 @@ def _parse_weapon_asset_stem(
 
 
 def build_registry() -> tuple[dict[str, dict], list[dict]]:
-  global _REGISTRY_CACHE
+  global _REGISTRY_CACHE, WEAPON_CATALOG_DESCRIPTIONS
   base_images = _images_root_dir()
   sig = _images_dir_signature(base_images)
   if _REGISTRY_CACHE is not None and _REGISTRY_CACHE[0] == sig:
     return _REGISTRY_CACHE[1]
+
+  # Reload description data after its file signature changes, so JSON-only
+  # catalog updates are picked up without requiring a Python code edit.
+  WEAPON_CATALOG_DESCRIPTIONS = _load_weapon_description_catalog()
 
   artifact_pool: dict[str, dict] = {}
   index_entries: list[dict] = []
