@@ -848,6 +848,16 @@ def localize_arcade_prompt(language: str, value: object) -> str:
         },
     }.get(locale)
     if dynamic_locale_templates:
+        claim_copy = {
+            "es": "{index}. {left} ocurrió antes que {right}",
+            "fr": "{index}. {left} s’est produit avant {right}",
+            "de": "{index}. {left} trat vor {right} auf",
+        }
+        source = re.sub(
+            r"(?m)^(\d+)\. (E-\d+) occurred before (E-\d+)$",
+            lambda m: claim_copy[locale].format(index=m.group(1), left=m.group(2), right=m.group(3)),
+            source,
+        )
         source = re.sub(
             r"(?m)^(\d+) events · (\d+) records · 4 claims \(1 false\)$",
             lambda m: dynamic_locale_templates["counts"].format(events=m.group(1), records=m.group(2)),
