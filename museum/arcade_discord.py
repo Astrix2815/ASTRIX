@@ -1281,6 +1281,15 @@ class ArcadeSessionView(discord.ui.View):
         # remains resumable from the next Arcade hub after a bot/view restart.
         self.finished = True
         self.stop()
+        releaser = getattr(self.cog, "release_arcade_resume_claim", None)
+        if releaser is not None:
+            try:
+                await releaser(self)
+            except Exception as exc:
+                print(
+                    f"[ASTRIX] Arcade resume claim release failed: {type(exc).__name__}: {exc}",
+                    flush=True,
+                )
         disable_view(self)
         message = getattr(self, "message", None)
         if message is not None:
