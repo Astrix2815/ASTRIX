@@ -110,10 +110,33 @@ def normalize_answer(value: object) -> str:
     return " ".join(text.split())
 
 
+def _fingerprint_prompt(encounter: "Encounter") -> str:
+    """Normalize presentation-only Fracture evidence additions for anti-repeat hashes.
+
+    Before the visible telemetry table was added, Fracture stored the same
+    per-link rows in options and used a one-line BUS CAP introduction. Keep
+    those historical hashes stable when a checkpoint is migrated to include
+    the now-visible table.
+    """
+    prompt = str(encounter.prompt or "")
+    if encounter.game == "fracture":
+        prompt = re.sub(
+            r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
+            r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+\n)+\n?",
+            "",
+            prompt,
+        )
+        prompt = prompt.replace(
+            "Every row includes a separate local capacity reading.",
+            "Each link also displays its own BUS CAP.",
+        )
+    return normalize_answer(prompt)
+
+
 def legacy_question_fingerprint(encounter: "Encounter") -> str:
     """Return the pre-v2 digest so existing player anti-repeat history remains valid."""
     material = "\\0".join((
-        encounter.game, encounter.mechanic, normalize_answer(encounter.prompt),
+        encounter.game, encounter.mechanic, _fingerprint_prompt(encounter),
         normalize_answer(encounter.answer),
     )).encode("utf-8")
     return hashlib.sha256(material).digest()[:8].hex()
@@ -129,7 +152,7 @@ def question_fingerprint(encounter: "Encounter") -> str:
     material = "\\0".join((
         encounter.game,
         encounter.mechanic,
-        normalize_answer(encounter.prompt),
+        _fingerprint_prompt(encounter),
         normalize_answer(encounter.answer),
         "\\0".join(normalized_options),
     )).encode("utf-8")
