@@ -1943,6 +1943,11 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
             "Seasonal Nebula Frame",
             "Seasonal Champion Insignia",
             "Seasonal Vanguard",
+            "You already own this cosmetic.",
+            "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
+            "You do not own that cosmetic yet.",
+            "Equipped {item}. Open a profile to preview your cosmetic identity.",
+            "Unknown cosmetic item. Check a arcade cosmetics.",
             "Recent transactions",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
