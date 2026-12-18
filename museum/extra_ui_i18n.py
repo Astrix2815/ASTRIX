@@ -72,6 +72,10 @@ EXTRA_UI_PHRASES = {
 
         "Recent transactions": "Giao dịch gần đây",
 
+        "Seasonal Nebula Frame": "Khung Tinh Vân Mùa Giải",
+        "Seasonal Champion Insignia": "Huy Hiệu Nhà Vô Địch Mùa Giải",
+        "Seasonal Vanguard": "Tiên Phong Mùa Giải",
+
     },
     "ja": {
         "Resume Session": "セッションを再開",
@@ -139,6 +143,10 @@ EXTRA_UI_PHRASES = {
         "Open the cosmetic shop with the slash command so your balance and collection stay private.": "残高とコレクションを非公開にするため、スラッシュコマンドからコスメショップを開いてください。",
 
         "Recent transactions": "最近の取引",
+
+        "Seasonal Nebula Frame": "シーズン限定ネビュラフレーム",
+        "Seasonal Champion Insignia": "シーズン王者の勲章",
+        "Seasonal Vanguard": "シーズン先鋒",
 
     },
     "zh-CN": {
@@ -208,6 +216,10 @@ EXTRA_UI_PHRASES = {
 
         "Recent transactions": "最近的交易",
 
+        "Seasonal Nebula Frame": "赛季星云头像框",
+        "Seasonal Champion Insignia": "赛季冠军徽章",
+        "Seasonal Vanguard": "赛季先锋",
+
     },
     "hi": {
         "Resume Session": "सत्र फिर से शुरू करें",
@@ -276,6 +288,10 @@ EXTRA_UI_PHRASES = {
 
         "Recent transactions": "हाल के लेन-देन",
 
+        "Seasonal Nebula Frame": "मौसमी नीहारिका फ्रेम",
+        "Seasonal Champion Insignia": "मौसमी चैंपियन प्रतीक चिन्ह",
+        "Seasonal Vanguard": "मौसमी अग्रदूत",
+
     },
     "ko": {
         "Resume Session": "세션 재개",
@@ -343,6 +359,10 @@ EXTRA_UI_PHRASES = {
         "Open the cosmetic shop with the slash command so your balance and collection stay private.": "잔액과 컬렉션을 비공개로 유지하려면 슬래시 명령으로 코스메틱 상점을 여세요.",
 
         "Recent transactions": "최근 거래",
+
+        "Seasonal Nebula Frame": "시즌 네뷸라 프레임",
+        "Seasonal Champion Insignia": "시즌 챔피언 휘장",
+        "Seasonal Vanguard": "시즌 선봉장",
 
     },
 }
