@@ -2,7 +2,7 @@
 
 ## Supported scope
 
-The canonical catalog currently covers **HSR, GI, WUWA, ZZZ and AE**. Honkai Impact 3rd is intentionally excluded. ASTRIX Curios (CUR-001 through CUR-030) are original ASTRIX collection entries and are not third-party game relic sets.
+The canonical catalog covers **HSR, GI, WUWA, ZZZ and AE**. Honkai Impact 3rd is intentionally excluded. The Index includes the verified Arknights: Endfield Version 1.7 roster (36 operators and 87 armaments); optional lore, rarity and artwork fields can be enriched later without blocking CI. ASTRIX Curios (CUR-001 through CUR-030) are original ASTRIX collection entries and are not third-party game relic sets.
 
 ## Data ownership and storage
 
@@ -18,13 +18,13 @@ The canonical catalog currently covers **HSR, GI, WUWA, ZZZ and AE**. Honkai Imp
 3. Add known aliases and localized names as data fields; do not replace canonical display names with translations.
 4. Preserve existing CUR-### IDs. For game entries, the registry derives a game/category-scoped canonical_id.
 5. Run the complete test suite and the offline catalog audit: python scripts/audit_dig_museum_index.py
-6. Review duplicate IDs/names, missing game/name metadata, entry counts and missing artwork. Use --strict-artwork only when every item in the changed scope is expected to have local artwork.
+6. Review duplicate IDs/names and entry counts. Missing artwork and optional descriptive metadata are reported for later enrichment but do not block CI. Use --strict-artwork only when every item in the changed scope is expected to have local artwork.
 7. Verify Index and Museum on desktop and saved Phone Mode, including long names, localized text, search aliases, no-result states and artwork fallbacks.
 8. Merge only after CI and performance benchmarks pass. Deploy separately and verify Railway health and logs.
 
 ## Catalog audit output
 
-The offline audit reports per-game/category counts, duplicate/missing metadata findings and missing artwork. It does not scrape third-party APIs or silently invent data. New game patches should be reconciled against authoritative in-game or official publisher information before adding entries.
+The offline audit reports per-game/category counts, duplicate/missing metadata findings and missing artwork. It does not scrape third-party APIs or silently invent data. New game patches should be reconciled against authoritative in-game or official publisher information before adding entries. The Endfield roster and weapon list are versioned explicitly; after the next catalog/code deployment, the new source data is loaded into the shared Index automatically.
 
 ## Search behavior
 
