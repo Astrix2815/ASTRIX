@@ -31,6 +31,8 @@ from museum.arcade_session import (
     _contains_required_evidence,
     _weighted_causal_path,
     _paradox_certificate_path,
+    _rail_fence_encrypt,
+    _rail_fence_decrypt,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
@@ -397,7 +399,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         raid = generate_raid_encounter("rule-mix-profile", 0, "impossible")
 
         for encounter in (paradox, fracture, cipher, raid):
-            self.assertEqual(encounter.metadata.get("rule_mix_version"), 1)
+            self.assertEqual(encounter.metadata.get("rule_mix_version"), 2)
             self.assertTrue(encounter.metadata.get("rule_mix"))
 
         self.assertIn("branching_causal_graph", paradox.metadata["rule_mix"])
@@ -1280,6 +1282,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     encounter.metadata["key"],
                     encounter.metadata["caesar_shift"],
                     encounter.metadata.get("key_offset", 0),
+                    encounter.metadata.get("rail_fence_rails", 0),
                 ),
                 encounter.metadata["plaintext"],
             )
@@ -1326,6 +1329,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 decrypt_cipher_signal(
                     encounter.metadata["ciphertext"], encounter.metadata["key"],
                     encounter.metadata["caesar_shift"], offset,
+                    encounter.metadata.get("rail_fence_rails", 0),
                 ),
                 encounter.answer,
             )
@@ -2245,6 +2249,62 @@ class ArcadeCompactRuleMixTests(unittest.TestCase):
                     max_cost=metadata["relay_window"],
                 )
                 self.assertIsNone(reverse)
+
+    def test_paradox_unverified_reports_are_incomparable_decoys(self):
+        found = None
+        for seed_index in range(80):
+            candidate = generate_paradox_encounter(f"source-filter-{seed_index}", 0, "expert")
+            if candidate.metadata.get("unverified_reports"):
+                found = candidate
+                break
+        self.assertIsNotNone(found)
+        graph = found.metadata["graph"]
+        delays = found.metadata["relay_delays"]
+        window = found.metadata["relay_window"]
+        for left, right in found.metadata["unverified_reports"]:
+            self.assertIsNone(_weighted_causal_path(graph, delays, left, right, max_cost=window))
+            self.assertIsNone(_weighted_causal_path(graph, delays, right, left, max_cost=window))
+        self.assertIn("source_reliability_filter", found.metadata["rule_mix"])
+        self.assertIn("UNVERIFIED REPORTS", found.prompt)
+
+    def test_rail_fence_cipher_is_reversible_and_changes_transform_order(self):
+        samples = ("ASTRAL ARCHIVE", "CHRONOLOGICAL PARADOX-48291", "QUANTUM CONSTELLATION-00007")
+        for rails in (2, 3, 4):
+            for sample in samples:
+                with self.subTest(rails=rails, sample=sample):
+                    self.assertEqual(_rail_fence_decrypt(_rail_fence_encrypt(sample, rails), rails), sample)
+        found = None
+        for seed_index in range(100):
+            candidate = generate_cipher_encounter(f"rail-fence-{seed_index}", 0, "expert")
+            if candidate.metadata.get("rail_fence_rails"):
+                found = candidate
+                break
+        self.assertIsNotNone(found)
+        meta = found.metadata
+        self.assertEqual(
+            decrypt_cipher_signal(meta["ciphertext"], meta["key"], meta["caesar_shift"],
+                                  meta["key_offset"], meta["rail_fence_rails"]),
+            meta["plaintext"],
+        )
+        self.assertIn("rail_fence_transposition", meta["rule_mix"])
+        self.assertIn("Rail-fence layer", found.prompt)
+
+    def test_raid_interrupt_refund_changes_live_turn_state(self):
+        encounter = None
+        for seed_index in range(100):
+            candidate = generate_raid_encounter(f"interrupt-refund-{seed_index}", 0, "expert")
+            if candidate.metadata.get("energy_rule") == "interrupt_refund":
+                encounter = candidate
+                break
+        self.assertIsNotNone(encounter)
+        intent = next(intent for intent, action in encounter.metadata["solution"].items() if action == "interrupt")
+        turn = encounter.metadata["intents"].index(intent)
+        state = {"turn": turn, "energy": 0, "boss_hp": 1000, "player_hp": 100,
+                 "coordinate_bonus": False, "finished": False, "log": []}
+        updated = resolve_raid_turn(encounter, state, "interrupt")
+        self.assertEqual(updated["energy"], 1)
+        self.assertTrue(any("restored 1 skill energy" in item for item in updated["log"]))
+        self.assertIn("interrupt_energy_refund", encounter.metadata["rule_mix"])
 
     def test_raid_response_exchange_is_applied_before_impossible_encoding(self):
         for tier in ("expert", "master", "nightmare", "impossible"):
