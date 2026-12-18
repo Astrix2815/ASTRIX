@@ -4775,44 +4775,108 @@ class AstralActivities(commands.Cog):
 
     @activities_admin.command(name="preview")
     async def activities_admin_preview(self, ctx, game_key: str, difficulty: str = "medium"):
-        """Generate a no-reward preview without consuming attempts or modifying player data."""
+        """Preview the same generated encounter and answer rubric used by live Arcade."""
         if not await _is_progression_owner(ctx):
             return await ctx.send("Owner only.")
         key = str(game_key or "").strip().lower()
         tier = str(difficulty or "medium").strip().lower()
         if key not in LABELS:
             return await ctx.send("Invalid game. Use memory, cipher, expedition, or raid.")
-        if tier not in DIFFICULTY_MULTIPLIERS:
-            return await ctx.send("Invalid difficulty. Use easy, medium, hard or impossible.")
-        if key == "memory":
-            reveal, question, answer, options, explanation = _make_memory_challenge("en", tier)
-            prompt = f"{reveal}\n\n**Question:** {question}"
-            options = _difficulty_options(answer, options, tier, "en")
-            rounds = [(prompt, answer, options, explanation)]
-        elif key == "raid":
-            rounds = []
-            for _ in range(3):
-                prompt, answer, options, explanation = _make_raid_challenge("en", tier)
-                rounds.append((prompt, answer, _difficulty_options(answer, options, tier, "en"), explanation))
-        else:
-            maker = {"cipher": _make_cipher_challenge, "expedition": _make_expedition_challenge}[key]
-            prompt, answer, options, explanation = maker("en", tier)
-            rounds = [(prompt, answer, _difficulty_options(answer, options, tier, "en"), explanation)]
+        aliases = {"easy": "initiate", "medium": "adept", "hard": "expert"}
+        tier = aliases.get(tier, tier)
+        if tier not in {"initiate", "adept", "expert", "master", "nightmare", "impossible"}:
+            return await ctx.send("Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible.")
+
+        # Always call the live Arcade generator. Historical one-shot helpers
+        # are not allowed to create a second, contradictory preview question bank.
+        from museum.arcade_session import build_session
+        game_id = {"memory": "paradox", "expedition": "fracture"}.get(key, key)
+        session = build_session(
+            game_id,
+            tier,
+            f"admin-preview-{secrets.token_hex(12)}",
+        )
+        encounter = session.current
+        if encounter is None:
+            return await ctx.send("The generated Arcade preview is empty.")
+
+        def compact(value, limit=1000):
+            text = str(value or "")
+            return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
+
         embed = discord.Embed(
             title=f"Preview · {LABELS[key]} · {tier.title()}",
-            description="\n\n".join(
-                f"**Round {index + 1}**\n{item[0]}" for index, item in enumerate(rounds)
-            ),
+            description=compact(encounter.prompt, 4096),
             color=discord.Color.from_rgb(85, 200, 232),
         )
-        for index, item in enumerate(rounds):
-            prompt, answer, options, explanation = item
-            embed.add_field(
-                name=f"Round {index + 1} · Owner answer",
-                value=f"Answer: **{answer}**\nChoices: {' · '.join(options)}\n{explanation}",
-                inline=False,
+
+        first_line = encounter.metadata.get("required_first_line") or encounter.answer
+        proof_required = bool(encounter.metadata.get("requires_explanation"))
+        proof_min = encounter.metadata.get("minimum_explanation_words")
+        proof_max = encounter.metadata.get("max_explanation_words")
+        rubric = [
+            f"Expected first line: {compact(first_line, 300)}",
+            f"Proof required: {'Yes' if proof_required else 'No'}",
+        ]
+        if proof_min is not None:
+            rubric.append(
+                f"Proof length: {proof_min}–{proof_max or 'unlimited'} "
+                "(certificate lines excluded)"
             )
-        embed.set_footer(text="Preview only — no attempt, AP, Coins or player data changed.")
+        if tier == "impossible":
+            rubric.append(
+                f"Proof contract: v{encounter.metadata.get('proof_contract_version', 'n/a')}"
+            )
+        if key == "fracture":
+            evidence = encounter.metadata.get("required_evidence", ())
+            if evidence:
+                rubric.append(
+                    f"Required numeric evidence: load {evidence[0]} · "
+                    f"global {evidence[1]} · local BUS CAP {evidence[2]}"
+                )
+            rubric.append(
+                f"Link count: {len(encounter.metadata.get('loads', ())) }"
+            )
+        elif key == "cipher":
+            rubric.append(
+                f"Key: {encounter.metadata.get('key')} · "
+                f"Caesar shift: {encounter.metadata.get('caesar_shift')}"
+            )
+            rubric.append(f"Intermediate: {encounter.metadata.get('intermediate')}")
+        elif key == "raid":
+            solution = encounter.metadata.get("solution", {})
+            rubric.append(
+                "Doctrine map: " + " · ".join(
+                    f"{intent} → {solution.get(intent, '?')}"
+                    for intent in ("CHARGE", "GUARD", "CHANNEL")
+                )
+            )
+            if encounter.metadata.get("encoded_protocol") is not None:
+                rubric.append(
+                    f"Encoded protocol: {encounter.metadata['encoded_protocol']}"
+                )
+        elif key == "memory":
+            rubric.append(
+                "Verified causal path: "
+                + (" > ".join(encounter.metadata.get("proof_path", ())) or "see prompt")
+            )
+
+        embed.add_field(
+            name="Answer contract / scoring rubric",
+            value=compact("\n".join(rubric), 1024),
+            inline=False,
+        )
+        embed.add_field(
+            name="Generator explanation",
+            value=compact(encounter.explanation, 1024),
+            inline=False,
+        )
+        embed.set_footer(
+            text=(
+                "Live Arcade generator · Preview only · no attempt, AP, Coins "
+                "or player data changed."
+            )
+        )
         await ctx.send(embed=embed)
 
     @activities.command(name="exchange", aliases=["exch"], description="Exchange spendable AP for limited weekly resources")
