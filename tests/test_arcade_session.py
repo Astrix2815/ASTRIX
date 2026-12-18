@@ -2266,6 +2266,21 @@ class ArcadeCompactRuleMixTests(unittest.TestCase):
             self.assertIsNone(_weighted_causal_path(graph, delays, right, left, max_cost=window))
         self.assertIn("source_reliability_filter", found.metadata["rule_mix"])
         self.assertIn("UNVERIFIED REPORTS", found.prompt)
+        locale_heading = {
+            "vi": "BÁO CÁO CHƯA XÁC MINH",
+            "ja": "未検証レポート",
+            "zh-CN": "未验证报告",
+            "hi": "असत्यापित रिपोर्ट",
+            "ko": "미검증 보고서",
+            "es": "INFORMES NO VERIFICADOS",
+            "fr": "RAPPORTS NON VÉRIFIÉS",
+            "de": "UNBESTÄTIGTE MELDUNGEN",
+        }
+        for locale, heading in locale_heading.items():
+            translated = localize_arcade_prompt(locale, found.prompt)
+            self.assertIn(heading, translated)
+            self.assertNotIn("UNVERIFIED REPORTS", translated)
+            self.assertNotIn("Ignore these reports", translated)
 
     def test_rail_fence_cipher_is_reversible_and_changes_transform_order(self):
         samples = ("ASTRAL ARCHIVE", "CHRONOLOGICAL PARADOX-48291", "QUANTUM CONSTELLATION-00007")
