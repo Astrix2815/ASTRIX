@@ -14,6 +14,11 @@ class CatalogSearchTests(unittest.TestCase):
     def test_accent_and_punctuation_normalization(self):
         self.assertEqual(normalize_search_text("Élysia • Herrscher"), "elysia herrscher")
 
+    def test_vietnamese_and_cjk_names_remain_searchable(self):
+        self.assertEqual(normalize_search_text("Đặng • Lưu"), "dang luu")
+        self.assertEqual(normalize_search_text("楓原万葉"), "楓原万葉")
+        self.assertGreater(catalog_match_score("楓原万葉", {"name": "Kazuha", "aliases": ["楓原万葉"]}), 0)
+
     def test_aliases_match(self):
         self.assertGreater(catalog_match_score("Ei", self.entries[1]), 0)
         self.assertGreater(catalog_match_score("SW999", self.entries[2]), 0)
