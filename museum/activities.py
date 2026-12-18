@@ -3666,7 +3666,9 @@ class AstralActivities(commands.Cog):
     ):
         """Build and persist question history and start telemetry in one save."""
         import asyncio
-        from museum.arcade_session import build_session, question_fingerprint
+        from museum.arcade_session import (
+            build_session, legacy_question_fingerprint, question_fingerprint,
+        )
 
         game = self._game()
         if game is None:
@@ -3698,10 +3700,20 @@ class AstralActivities(commands.Cog):
                 game_id, difficulty, session_seed, language=language,
                 seen_fingerprints=history,
             )
-            fingerprints = [question_fingerprint(item) for item in session.encounters]
-            # Keep the latest 100,000 unique question fingerprints per player.
-            # Compact 64-bit digests keep this history much smaller than storing prompts.
-            player["arcade_question_history_v1"] = list(dict.fromkeys([*history, *fingerprints]))[-100000:]
+            fingerprints = [
+                fingerprint
+                for item in session.encounters
+                for fingerprint in (
+                    question_fingerprint(item),
+                    legacy_question_fingerprint(item),
+                )
+            ]
+            # Keep both v2 fingerprints and legacy digests so anti-repeat
+            # remains compatible with player histories written before choices
+            # were included in the question identity.
+            player["arcade_question_history_v1"] = list(
+                dict.fromkeys([*history, *fingerprints])
+            )[-100000:]
             record_activity_event(
                 player, "started", record_key, difficulty=difficulty,
                 phone_mode=phone_mode, reward_eligible=reward_eligible,
