@@ -1142,7 +1142,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
         multiplier = rng.choice((1, 3))
         offset = rng.randrange(4)
         encoded_protocol = {
-            intent: (multiplier * action_codes[solution[intent]] + offset) % 4
+            intent: (multiplier * action_codes[base_solution[intent]] + offset) % 4
             for intent in ("CHARGE", "GUARD", "CHANNEL")
         }
         doctrine_directive = (
