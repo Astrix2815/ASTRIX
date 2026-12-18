@@ -204,8 +204,12 @@ class Encounter:
                     "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
                     + "\n".join(rows)
                 )
-                anchor = "Each link also displays its own BUS CAP.\n"
-                if anchor in self.prompt:
+                anchors = (
+                    "Each link also displays its own BUS CAP.\n",
+                    "Every row includes a separate local capacity reading.\n",
+                )
+                anchor = next((item for item in anchors if item in self.prompt), None)
+                if anchor:
                     migrated_prompt = self.prompt.replace(
                         anchor, anchor + telemetry + "\n\n", 1
                     )
@@ -586,7 +590,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         prompt=(
             "FRACTURE / DUAL-LIMIT ENERGY ROUTING\n"
             f"Active links: {link_count} · Global reactor limit: {reactor_limit} units. "
-            "Each link also displays its own BUS CAP.\n"
+            "Every row includes a separate local capacity reading.\n"
             "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
             + "\n".join(options) + "\n\n"
             + "A link is safe only when its load is at or below both the global reactor "
