@@ -42,6 +42,7 @@ from museum.catalog import (
     resolve_index_image_url,
     required_fragments_for_entry,
 )
+from museum.catalog_search import rank_catalog_entries
 from PIL import Image, ImageDraw, ImageOps
 from museum import ui_assets as _ui
 from museum import stitch_renderers as _stitch_renderers
@@ -2350,9 +2351,17 @@ class MuseumView(AstrixView):
           name for name in names
           if self._museum_category(name, pool) == self.category_filter
       ]
-    query = self.search_query.casefold()
-    if query:
-      names = [name for name in names if query in name.casefold()]
+    if self.search_query.strip():
+      search_entries = [
+          {"name": name, "aliases": (pool.get(name) or {}).get("aliases", []),
+           "search_terms": (pool.get(name) or {}).get("search_terms", []),
+           "subtitle": (pool.get(name) or {}).get("subtitle", ""),
+           "section": (pool.get(name) or {}).get("section", ""),
+           "game": (pool.get(name) or {}).get("game", "")}
+          for name in names
+      ]
+      names = [str(entry.get("name") or "")
+               for entry in rank_catalog_entries(self.search_query, search_entries)]
     names = sorted(names, key=str.casefold, reverse=self.sort_order == "za")
     # Keep the actual exhibition visible on the first page on both desktop
     # and phone. Apply the chosen alphabetical order within each group.
@@ -5506,28 +5515,10 @@ class MuseumIndexView(AstrixView):
           == self.tier_filter.lower()
       ]
 
-    q = (self.search_query or "").strip().casefold()
-    if q:
-      query_tokens = [token for token in re.findall(r"[a-z0-9]+", q) if len(token) > 1]
-      def _matches_search(entry: dict) -> bool:
-        aliases = entry.get("aliases") or entry.get("search_terms") or []
-        if isinstance(aliases, str):
-          aliases = [aliases]
-        fields = [
-            entry.get("name"), entry.get("lore"), entry.get("subtitle"),
-            entry.get("section"), entry.get("game"), entry.get("canonical_name"),
-            *aliases,
-        ]
-        haystack = " ".join(str(value or "") for value in fields).casefold()
-        if q in haystack:
-          return True
-        haystack_tokens = re.findall(r"[a-z0-9]+", haystack)
-        return bool(query_tokens) and all(
-            token in haystack_tokens for token in query_tokens
-        )
-      base_items = [entry for entry in base_items if _matches_search(entry)]
-
-    return sorted(base_items, key=lambda e: str(e.get("name") or "").casefold(), reverse=self.sort_order == "za")
+    if self.search_query.strip():
+      base_items = rank_catalog_entries(self.search_query, base_items)
+    return sorted(base_items, key=lambda e: str(e.get("name") or "").casefold(),
+                   reverse=self.sort_order == "za")
 
   def _rebuild_controls(self):
     self.clear_items()
