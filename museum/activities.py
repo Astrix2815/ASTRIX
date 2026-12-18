@@ -1824,8 +1824,16 @@ class CosmeticShopView(discord.ui.View):
                 async with game._user_lock(self.owner_id):
                     data = await asyncio.to_thread(game._load_saves)
                     player = game._get_player(str(self.owner_id), data)
+                    before_state = json.dumps(
+                        player, sort_keys=True, ensure_ascii=False, default=str,
+                    )
                     result = purchase_cosmetic(player, self.selected_item_id, _week())
-                    if result.get("ok"):
+                    after_state = json.dumps(
+                        player, sort_keys=True, ensure_ascii=False, default=str,
+                    )
+                    # A rejected seasonal action may still expire a loan and
+                    # restore the previously equipped permanent cosmetic.
+                    if result.get("ok") or after_state != before_state:
                         await game._save_data(data)
                     self.player = dict(player)
             if result.get("ok"):
@@ -1879,8 +1887,14 @@ class CosmeticShopView(discord.ui.View):
                 async with game._user_lock(self.owner_id):
                     data = await asyncio.to_thread(game._load_saves)
                     player = game._get_player(str(self.owner_id), data)
+                    before_state = json.dumps(
+                        player, sort_keys=True, ensure_ascii=False, default=str,
+                    )
                     result = equip_cosmetic(player, self.selected_item_id)
-                    if result.get("ok"):
+                    after_state = json.dumps(
+                        player, sort_keys=True, ensure_ascii=False, default=str,
+                    )
+                    if result.get("ok") or after_state != before_state:
                         await game._save_data(data)
                     self.player = dict(player)
             if result.get("ok"):
