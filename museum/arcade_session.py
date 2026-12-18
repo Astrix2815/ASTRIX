@@ -20,6 +20,7 @@ from typing import Callable, Iterable
 # serialized encounters; new sessions use the current v2 contracts.
 ARCADE_GENERATOR_VERSION = 5
 ARCADE_ANSWER_CONTRACT_VERSION = 5
+ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 4
 
 
 # The eight question types describe the cognitive task, not eight separate
@@ -707,7 +708,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "boundary_limits": [reactor_limit, reactor_limit],
             "overloaded_governing_limit": overloaded_governing_limit,
             "variant": variant,
-            "proof_contract_version": ARCADE_ANSWER_CONTRACT_VERSION,
+            "proof_contract_version": ARCADE_FRACTURE_PROOF_CONTRACT_VERSION,
         },
     )
     encounter.validate()
