@@ -304,6 +304,15 @@ def _paradox_certificate_path(encounter: "Encounter", explanation: str) -> list[
         for left, right in zip(nodes, nodes[1:])
     ):
         return None
+    relay_window = encounter.metadata.get("relay_window")
+    if relay_window is not None:
+        delays = encounter.metadata.get("relay_delays", {})
+        total_delay = sum(
+            int(delays.get(left, {}).get(right, 1))
+            for left, right in zip(nodes, nodes[1:])
+        )
+        if total_delay > int(relay_window):
+            return None
     return nodes
 
 
@@ -592,7 +601,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "proof_path": witness_path,
             "requires_explanation": True,
             "minimum_explanation_words": min_words,
-            "max_explanation_words": 140,
+            "max_explanation_words": 70,
             "tier_rank": rank,
             "variant": "branching_dag",
             "witness_depth": len(witness_path) - 1,
@@ -745,7 +754,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "overloaded link's raw load, applicable phase surcharge, effective load, "
             "global limit and local bus cap, and why every other link satisfies both "
             "constraints. You may inspect the crystal controls to validate your diagnosis."
-            + (f" Write a {18 + rank * 10 if rank < 5 else 80}–140-word proof citing "
+            + (f" Write a {18 + rank * 8 if rank < 5 else 35}–70-word proof citing "
                "the exact load, global reactor limit and local bus cap, and explaining "
                "why every other link is within both limits. "
                "Also show the raw load, phase surcharge and effective load.")
@@ -797,8 +806,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 f"LINK {overloaded_letter} LOAD {overloaded_load}",
             ],
             "requires_explanation": True,
-            "minimum_explanation_words": 80 if rank == 5 else 18 + rank * 10,
-            "max_explanation_words": 140,
+            "minimum_explanation_words": 35 if rank == 5 else 18 + rank * 8,
+            "max_explanation_words": 70,
             "required_evidence": evidence,
             "rotate_index": rotate_index,
             "initial_angles": initial_angles,
@@ -982,7 +991,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         "Recover the key in Key Lab, reverse the Vigenere layer, then undo "
         "the Caesar shift. Submit the exact archive phrase."
         + (f" First line must contain only the exact decoded archive phrase. "
-           f"Then write a {4 + tier_rank * 15 if tier_rank < 5 else 80}–140-word proof explaining "
+           f"Then write a {4 + tier_rank * 10 if tier_rank < 5 else 35}–70-word proof explaining "
            "the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal."
            if tier_rank >= 3 else "")
         + (" State the key alignment position in your proof." if tier_rank >= 3 else "")
@@ -1009,8 +1018,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             "required_first_line": plaintext if tier_rank >= 3 else None,
             "variant": "signed_caesar_after_vigenere",
             "requires_explanation": tier_rank >= 3,
-            "minimum_explanation_words": 80 if tier_rank == 5 else 4 + tier_rank * 15,
-            "max_explanation_words": 140 if tier_rank >= 3 else None,
+            "minimum_explanation_words": 35 if tier_rank == 5 else 4 + tier_rank * 10,
+            "max_explanation_words": 70 if tier_rank >= 3 else None,
             "required_evidence": [key, str(shift), str(key_offset + 1)] if tier_rank >= 3 else [],
             "tier_rank": tier_rank,
         },
