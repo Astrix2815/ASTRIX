@@ -1041,30 +1041,24 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertTrue({"Key Lab", "Validate", "Submit"} <= labels)
         self.assertFalse({"Frequency", "Pattern", "Transform", "Compare"} & labels)
 
-    def test_phone_raid_uses_only_the_action_matching_each_intent(self):
+    def test_phone_raid_preserves_all_tactical_choices_without_revealing_the_answer(self):
         session = build_session("raid", "expert", "raid-phone-ui")
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "raid", session, reward=20,
             reward_eligible=True, phone_mode=True,
         )
-        action_labels = {
-            "attack": "Attack", "defend": "Defend",
-            "skill": "Skill", "interrupt": "Interrupt",
-        }
+        action_labels = {"Attack", "Defend", "Skill", "Interrupt"}
         for turn, intent in enumerate(session.current.metadata["intents"]):
             view.raid_turn = turn
             view._build_controls()
             buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
             labels = {item.label for item in buttons}
-            expected_action = session.current.metadata["solution"][intent]
-            self.assertIn(action_labels[expected_action], labels)
+            actions = {item.label: item for item in buttons if item.label in action_labels}
+            self.assertEqual(set(actions), action_labels)
+            self.assertEqual(actions["Attack"].disabled, intent != "GUARD")
             self.assertIn("Coordinate", labels)
             self.assertIn("Confirm Turn", labels)
-            self.assertEqual(
-                {item.label for item in buttons if item.label in {"Attack", "Defend", "Skill", "Interrupt"}},
-                {action_labels[expected_action]},
-            )
-            self.assertEqual("Target" in labels, expected_action == "attack")
+            self.assertEqual("Target" in labels, intent == "GUARD")
             self.assertNotIn("Scout", labels)
 
     def test_phone_paradox_uses_compare_as_the_final_action(self):
