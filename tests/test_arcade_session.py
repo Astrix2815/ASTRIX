@@ -91,6 +91,60 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             legacy_question_fingerprint(resumed.encounters[0]),
         )
 
+    def test_vietnamese_proof_budget_counts_space_delimited_syllables(self):
+        def make_session():
+            session = build_session("paradox", "initiate", "vietnamese-proof-units")
+            updated = []
+            for encounter in session.encounters:
+                metadata = dict(encounter.metadata)
+                metadata.update({
+                    "requires_explanation": True,
+                    "minimum_explanation_words": 4,
+                    "max_explanation_words": 6,
+                })
+                updated.append(replace(
+                    encounter,
+                    answer="KEY",
+                    options=("KEY", "ALPHA", "BETA"),
+                    metadata=metadata,
+                ))
+            session.encounters = tuple(updated)
+            return session
+
+        too_short = make_session().submit(
+            "KEY\nđây là lời", require_explanation=True, proof_locale="vi",
+        )
+        minimum = make_session().submit(
+            "KEY\nđây là lời giải", require_explanation=True, proof_locale="vi",
+        )
+        maximum = make_session().submit(
+            "KEY\nđây là lời giải thích ngắn", require_explanation=True, proof_locale="vi",
+        )
+        too_long = make_session().submit(
+            "KEY\nđây là lời giải thích ngắn thêm", require_explanation=True, proof_locale="vi",
+        )
+
+        self.assertFalse(too_short["correct"])
+        self.assertTrue(minimum["correct"])
+        self.assertTrue(maximum["correct"])
+        self.assertFalse(too_long["correct"])
+
+    def test_vietnamese_arcade_prompts_explain_the_proof_counting_unit(self):
+        paradox = localize_arcade_prompt(
+            "vi", generate_paradox_encounter("vi-proof-copy", 0, "impossible").prompt,
+        )
+        fracture = localize_arcade_prompt(
+            "vi", generate_fracture_encounter("vi-proof-copy", 0, "expert").prompt,
+        )
+        cipher = localize_arcade_prompt(
+            "vi", generate_cipher_encounter("vi-proof-copy", 0, "master").prompt,
+        )
+
+        for prompt in (paradox, fracture, cipher):
+            with self.subTest(prompt=prompt[:40]):
+                self.assertIn("tách bằng dấu cách", prompt)
+                self.assertNotIn("80–140 từ", prompt)
+
     def test_paradox_accepts_reasonable_written_variants(self):
         encounter = generate_paradox_encounter("written-alias", 0, "initiate")
         first, second = encounter.answer.split(" occurred before ")
