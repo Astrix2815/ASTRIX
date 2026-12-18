@@ -369,10 +369,14 @@ class ArcadeSessionView(discord.ui.View):
             else:
                 self._add_button("Stabilize", self._stabilize_crystal, row=2)
                 self._add_button("Simulate", self._simulate_fracture, row=2)
-                if self.fracture_simulation_passed:
-                    self._add_button("Execute", self._execute_fracture, row=2, style=discord.ButtonStyle.success)
-            self._add_button("Written Diagnosis", self._open_answer_modal, row=2,
-                             style=discord.ButtonStyle.primary)
+            # Written proof is a required part of every Fracture tier. The
+            # diagnosis control stays unavailable until the structural
+            # simulation succeeds on both desktop and phone.
+            self._add_button(
+                "Written Diagnosis", self._open_answer_modal, row=2,
+                disabled=not self.fracture_simulation_passed,
+                style=discord.ButtonStyle.primary,
+            )
         elif self.record_key == "cipher":
             self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
             if not self.phone_mode:
@@ -612,12 +616,15 @@ class ArcadeSessionView(discord.ui.View):
         options = self.session.current.options
         first, second = (options[index] for index in self.pinned_indices)
         if self.phone_mode:
-            if self.session.current.answer in {first, second}:
-                await self.submit_answer(interaction, self.session.current.answer)
+            if self.session.current.answer not in {first, second}:
+                message = "Neither pinned record resolves the contradiction. Unpin one and inspect another record."
+                await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
                 return
-            message = "Neither pinned record resolves the contradiction. Unpin one and inspect another record."
-            await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
-            return
+            self.paradox_compared = True
+            if not await self._persist_checkpoint():
+                await self._pause_after_checkpoint_failure(interaction)
+                return
+            return await self._open_answer_modal(interaction)
 
         self.paradox_compared = self.session.current.answer in {first, second}
         if not self.paradox_compared:
@@ -651,6 +658,10 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Select an event record before submitting."),
                 ephemeral=True,
             )
+        if self.record_key == "memory":
+            return await self._open_answer_modal(interaction)
+        if self.record_key == "expedition":
+            return await self._open_answer_modal(interaction)
         await self.submit_answer(interaction, self.session.current.options[index])
 
     async def _open_cipher_key_lab(self, interaction):
@@ -950,9 +961,6 @@ class ArcadeSessionView(discord.ui.View):
         if self.phone_mode:
             self.fracture_stabilized = configuration_valid
             self.fracture_simulation_passed = configuration_valid
-            if configuration_valid:
-                await self.submit_answer(interaction, encounter.answer)
-                return
         else:
             self.fracture_simulation_passed = configuration_valid and self.fracture_stabilized
         await defer_interaction(interaction, update_source=True)
@@ -970,9 +978,7 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Execute unlocks only after a successful simulation."),
                 ephemeral=True,
             )
-        if self.session.difficulty == "impossible":
-            return await self._open_answer_modal(interaction)
-        await self.submit_answer(interaction, self.session.current.answer)
+        return await self._open_answer_modal(interaction)
 
 
     async def _open_answer_modal(self, interaction: discord.Interaction):
@@ -986,6 +992,11 @@ class ArcadeSessionView(discord.ui.View):
         if self.record_key == "cipher" and not self.cipher_validated:
             return await interaction.response.send_message(
                 ui_text(self.language, "Validate the decoded phrase before submitting it."),
+                ephemeral=True,
+            )
+        if self.record_key == "expedition" and not self.fracture_simulation_passed:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Run a successful crystal simulation before submitting the written diagnosis."),
                 ephemeral=True,
             )
         await interaction.response.send_modal(ArcadeAnswerModal(self))
@@ -1146,6 +1157,11 @@ class ArcadeSessionView(discord.ui.View):
             return
         if not await self._authorized(interaction):
             return
+        if self.record_key == "expedition" and not self.fracture_simulation_passed:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Run a successful crystal simulation before submitting the written diagnosis."),
+                ephemeral=True,
+            )
 
         self._resolving = True
         try:
