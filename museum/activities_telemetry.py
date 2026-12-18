@@ -14,7 +14,7 @@ SCORE_SAMPLE_LIMIT = 50
 VALID_GAMES = {"memory", "cipher", "expedition", "raid"}
 DIFFICULTY_TIERS = ("easy", "medium", "hard", "impossible", "initiate", "adept", "expert", "master", "nightmare")
 _TIER_COUNTERS = (
-    "starts", "completed", "successes", "scored_completed",
+    "starts", "resumes", "completed", "successes", "scored_completed",
     "practice_completed", "abandoned", "timeouts", "replays", "errors",
     "score_total", "reward_total", "duration_ms_total",
     "abandoned_duration_ms_total",
@@ -50,7 +50,7 @@ def _game_stats(telemetry, game):
     stats = games.get(game)
     if not isinstance(stats, dict):
         stats = {
-            "starts": 0, "completed": 0, "scored_completed": 0, "practice_completed": 0,
+            "starts": 0, "resumes": 0, "completed": 0, "scored_completed": 0, "practice_completed": 0,
             "abandoned": 0, "timeouts": 0, "replays": 0,
             "successes": 0, "errors": 0, "score_total": 0, "reward_total": 0,
             "duration_ms_total": 0, "abandoned_duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,
@@ -64,7 +64,7 @@ def _game_stats(telemetry, game):
         _safe_nonnegative_int(value) for value in samples[-SCORE_SAMPLE_LIMIT:]
     ]
     for key in (
-        "starts", "completed", "scored_completed", "practice_completed",
+        "starts", "resumes", "completed", "scored_completed", "practice_completed",
         "abandoned", "timeouts", "replays", "successes", "errors",
         "score_total", "reward_total", "duration_ms_total",
         "abandoned_duration_ms_total", "phone_starts", "pc_starts",
@@ -101,7 +101,7 @@ def record_activity_event(
     """Record one activity lifecycle event and return its measured duration."""
     if not isinstance(player, dict) or game not in VALID_GAMES:
         return 0
-    if event not in {"started", "replay", "completed", "abandoned", "timeout", "error"}:
+    if event not in {"started", "resumed", "replay", "completed", "abandoned", "timeout", "error"}:
         return 0
 
     telemetry = _telemetry(player)
@@ -152,6 +152,24 @@ def record_activity_event(
         stats["phone_starts" if phone_mode else "pc_starts"] = int(
             stats.get("phone_starts" if phone_mode else "pc_starts", 0)
         ) + 1
+    elif event == "resumed":
+        if not isinstance(sessions.get(game), dict):
+            # A valid checkpoint can outlive older telemetry records. Start a
+            # bounded session clock at the first observable resume in that case.
+            sessions[game] = {
+                "started_at": timestamp,
+                "difficulty": tier,
+                "phone_mode": bool(phone_mode),
+                "reward_eligible": bool(reward_eligible),
+            }
+            session = sessions[game]
+            mode = bool(session.get("phone_mode", phone_mode))
+            tier = str(session.get("difficulty") or tier).lower()
+            if tier not in DIFFICULTY_TIERS:
+                tier = "medium"
+            tier_stats = stats["difficulty_stats"][tier]
+        stats["resumes"] = int(stats.get("resumes", 0)) + 1
+        tier_stats["resumes"] += 1
     elif event == "replay":
         stats["replays"] = int(stats.get("replays", 0)) + 1
         tier_stats["replays"] += 1
@@ -224,7 +242,7 @@ def telemetry_summary(players):
     """Aggregate per-player counters for an owner-only operations view."""
     summary = {
         game: {
-            "starts": 0, "completed": 0, "scored_completed": 0, "practice_completed": 0,
+            "starts": 0, "resumes": 0, "completed": 0, "scored_completed": 0, "practice_completed": 0,
             "abandoned": 0, "timeouts": 0, "replays": 0,
             "successes": 0, "errors": 0, "score_total": 0, "reward_total": 0,
             "duration_ms_total": 0, "abandoned_duration_ms_total": 0, "phone_starts": 0, "pc_starts": 0,

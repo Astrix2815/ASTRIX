@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timezone
 
 from _loader import load
@@ -147,6 +148,68 @@ class ArcadeProgressionTests(unittest.TestCase):
         expired = arcade.equip_cosmetic(player, "seasonal_nebula_frame")
         self.assertFalse(expired["ok"])
         self.assertEqual(expired["reason"], "not_owned")
+
+    def test_expired_seasonal_equipment_restores_each_previous_permanent_cosmetic(self):
+        class FrozenDateTime(datetime):
+            current = datetime.fromisocalendar(2026, 1, 1).replace(tzinfo=timezone.utc)
+
+            @classmethod
+            def now(cls, tz=None):
+                value = cls.current
+                if tz is not None:
+                    return value.astimezone(tz)
+                return value.replace(tzinfo=None)
+
+        old_week = "2026-W01"
+        next_week = "2026-W05"
+        old_season = arcade.season_for_week(old_week)
+        next_season = arcade.season_for_week(next_week)
+        self.assertNotEqual(old_season, next_season)
+
+        player = {
+            "astral_activity_spendable_ap": 2000,
+            "astral_activity_season": {
+                "season": old_season, "points": 300000, "claimed": [],
+            },
+            "astral_arcade_frames": ["Nebula Halo Frame"],
+            "astral_arcade_equipped_frame": "nebula_frame",
+            "astral_arcade_badges": ["Astral Arcade Laureate"],
+            "astral_arcade_primary_badge": "astral_badge",
+            "astral_arcade_titles": ["Astral Wayfarer"],
+            "equipped_title": "Astral Wayfarer",
+        }
+
+        with patch.object(arcade, "datetime", FrozenDateTime):
+            FrozenDateTime.current = datetime.fromisocalendar(2026, 1, 1).replace(tzinfo=timezone.utc)
+            for item_id in (
+                "seasonal_nebula_frame",
+                "seasonal_champion_badge",
+                "seasonal_vanguard_title",
+            ):
+                bought = arcade.purchase_cosmetic(player, item_id, old_week)
+                self.assertTrue(bought["ok"], item_id)
+                equipped = arcade.equip_cosmetic(player, item_id)
+                self.assertTrue(equipped["ok"], item_id)
+
+            self.assertEqual(player["astral_arcade_equipped_frame"], "seasonal_nebula_frame")
+            self.assertEqual(player["astral_arcade_primary_badge"], "seasonal_champion_badge")
+            self.assertEqual(player["equipped_title"], "Seasonal Vanguard")
+
+            FrozenDateTime.current = datetime.fromisocalendar(2026, 5, 1).replace(tzinfo=timezone.utc)
+            expired = arcade.equip_cosmetic(player, "seasonal_nebula_frame")
+
+        self.assertFalse(expired["ok"])
+        self.assertEqual(expired["reason"], "not_owned")
+        self.assertEqual(player["astral_arcade_equipped_frame"], "nebula_frame")
+        self.assertEqual(player["astral_arcade_primary_badge"], "astral_badge")
+        self.assertEqual(player["equipped_title"], "Astral Wayfarer")
+        self.assertIn("Nebula Halo Frame", player["astral_arcade_frames"])
+        self.assertIn("Astral Arcade Laureate", player["astral_arcade_badges"])
+        self.assertIn("Astral Wayfarer", player["astral_arcade_titles"])
+        for kind in ("frame", "badge", "title"):
+            self.assertNotIn(f"astral_arcade_seasonal_equipped_{kind}", player)
+            self.assertNotIn(f"astral_arcade_seasonal_equipped_season_{kind}", player)
+            self.assertNotIn(f"astral_arcade_seasonal_previous_{kind}", player)
 
     def test_seasonal_cosmetic_requires_rank_before_ap_can_purchase_it(self):
         from datetime import datetime, timezone

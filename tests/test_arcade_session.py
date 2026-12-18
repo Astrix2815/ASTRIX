@@ -1,5 +1,6 @@
 """Tests for the Discord-independent ASTRAL ARCADE session engine."""
 import unittest
+from dataclasses import replace
 from types import SimpleNamespace
 
 import discord
@@ -7,6 +8,9 @@ import discord
 from museum.arcade_session import (
     DIFFICULTY_ENCOUNTERS,
     ArcadeSession,
+    ARCADE_GENERATOR_VERSION,
+    ARCADE_ANSWER_CONTRACT_VERSION,
+    Encounter,
     build_session,
     encounter_count,
     generate_fracture_encounter,
@@ -17,14 +21,35 @@ from museum.arcade_session import (
     resolve_raid_turn,
     normalize_difficulty,
     question_fingerprint,
+    legacy_question_fingerprint,
     question_space_estimate,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
+from museum.i18n import ui_text
 from museum.arcade_i18n import normalize_localized_arcade_answer, localize_arcade_prompt
 
 
 class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
+    def test_session_checkpoint_round_trips_all_generated_games(self):
+        for game in ("paradox", "fracture", "cipher", "raid"):
+            with self.subTest(game=game):
+                session = build_session(game, "impossible", f"checkpoint-{game}")
+                current = session.current
+                session.attempts = 3
+                session.wrong_answers = 1
+                session.correct_answers = 2
+                session.current_index = 2
+                session.hint_usage = {0: ["observation", "reasoning"], 1: ["guidance"]}
+                session.action_count = 7
+                restored = ArcadeSession.from_checkpoint(session.to_checkpoint())
+                self.assertEqual(restored.game, session.game)
+                self.assertEqual(restored.difficulty, session.difficulty)
+                self.assertEqual(restored.progress, session.progress)
+                self.assertEqual(restored.summary(), session.summary())
+                self.assertEqual(restored.current.prompt, session.current.prompt)
+                self.assertEqual(restored.current.answer, session.current.answer)
+
     def test_saved_question_fingerprints_force_new_questions_for_every_game(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
             with self.subTest(game=game):
@@ -38,6 +63,177 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                     question_fingerprint(item) for item in second.encounters
                 }
                 self.assertFalse(set(seen) & second_fingerprints)
+
+    def test_question_fingerprint_includes_choice_set_but_legacy_hash_remains_stable(self):
+        encounter = generate_fracture_encounter("fingerprint-choice-set", 0, "initiate")
+        changed_choices = replace(
+            encounter,
+            options=(*encounter.options[:-1], encounter.options[-1] + " · ALT"),
+        )
+
+        self.assertEqual(
+            legacy_question_fingerprint(encounter),
+            legacy_question_fingerprint(changed_choices),
+        )
+        self.assertNotEqual(
+            question_fingerprint(encounter),
+            question_fingerprint(changed_choices),
+        )
+
+    def test_legacy_saved_fingerprints_still_block_repeated_questions(self):
+        first = build_session("fracture", "initiate", "legacy-repeat-history")
+        old_history = [legacy_question_fingerprint(first.encounters[0])]
+
+        resumed = build_session(
+            "fracture", "initiate", "legacy-repeat-history",
+            seen_fingerprints=old_history,
+        )
+
+        self.assertNotEqual(
+            legacy_question_fingerprint(first.encounters[0]),
+            legacy_question_fingerprint(resumed.encounters[0]),
+        )
+
+    def test_vietnamese_proof_budget_counts_space_delimited_syllables(self):
+        def make_session():
+            session = build_session("raid", "initiate", "vietnamese-proof-units")
+            updated = []
+            for encounter in session.encounters:
+                metadata = dict(encounter.metadata)
+                metadata.update({
+                    "requires_explanation": True,
+                    "minimum_explanation_words": 4,
+                    "max_explanation_words": 6,
+                })
+                updated.append(replace(
+                    encounter,
+                    answer="KEY",
+                    options=("KEY", "ALPHA", "BETA"),
+                    metadata=metadata,
+                ))
+            session.encounters = tuple(updated)
+            return session
+
+        too_short = make_session().submit(
+            "KEY\nđây là lời", require_explanation=True, proof_locale="vi",
+        )
+        minimum = make_session().submit(
+            "KEY\nđây là lời giải", require_explanation=True, proof_locale="vi",
+        )
+        maximum = make_session().submit(
+            "KEY\nđây là lời giải thích ngắn", require_explanation=True, proof_locale="vi",
+        )
+        too_long = make_session().submit(
+            "KEY\nđây là lời giải thích ngắn thêm", require_explanation=True, proof_locale="vi",
+        )
+
+        self.assertFalse(too_short["correct"])
+        self.assertTrue(minimum["correct"])
+        self.assertTrue(maximum["correct"])
+        self.assertFalse(too_long["correct"])
+
+    def test_proof_budgets_cover_english_hindi_korean_and_cjk_locales(self):
+        def make_session():
+            session = build_session("raid", "initiate", "multilingual-proof-budget")
+            updated = []
+            for encounter in session.encounters:
+                metadata = dict(encounter.metadata)
+                metadata.update({
+                    "requires_explanation": True,
+                    "minimum_explanation_words": 4,
+                    "max_explanation_words": 6,
+                })
+                updated.append(replace(
+                    encounter,
+                    answer="KEY",
+                    options=("KEY", "ALPHA", "BETA"),
+                    metadata=metadata,
+                ))
+            session.encounters = tuple(updated)
+            return session
+
+        whitespace_cases = {
+            "en": ("this is valid proof", "this is far too long proof text"),
+            "hi": ("यह एक छोटा प्रमाण है", "यह एक बहुत लंबा और अतिरिक्त प्रमाण वाक्य है"),
+            "ko": ("이것은 간단한 증명 문장입니다", "이것은 아주 길고 추가 내용이 포함된 증명 문장입니다"),
+        }
+        for locale, (valid_body, long_body) in whitespace_cases.items():
+            with self.subTest(locale=locale):
+                valid = make_session().submit(
+                    "KEY\n" + valid_body, require_explanation=True, proof_locale=locale,
+                )
+                too_long = make_session().submit(
+                    "KEY\n" + long_body, require_explanation=True, proof_locale=locale,
+                )
+                too_short = make_session().submit(
+                    "KEY\nshort proof", require_explanation=True, proof_locale=locale,
+                )
+                self.assertTrue(valid["correct"])
+                self.assertFalse(too_long["correct"])
+                self.assertFalse(too_short["correct"])
+
+        cjk_cases = {
+            "ja": ("これは証明の文章です", "これは証明の文章です追加文字列です", "証明"),
+            "zh-CN": ("这是一个简短的证明文本内容", "这是一个简短的证明文本内容并且内容更多", "这是证明"),
+        }
+        for locale, (valid_body, long_body, short_body) in cjk_cases.items():
+            with self.subTest(locale=locale):
+                valid = make_session().submit(
+                    "KEY\n" + valid_body, require_explanation=True, proof_locale=locale,
+                )
+                too_long = make_session().submit(
+                    "KEY\n" + long_body, require_explanation=True, proof_locale=locale,
+                )
+                too_short = make_session().submit(
+                    "KEY\n" + short_body, require_explanation=True, proof_locale=locale,
+                )
+                self.assertTrue(valid["correct"])
+                self.assertFalse(too_long["correct"])
+                self.assertFalse(too_short["correct"])
+
+    def test_dual_limit_fracture_prompt_options_and_proof_budgets_are_localized(self):
+        encounter = next(
+            generate_fracture_encounter(seed, 0, "expert")
+            for seed in range(1000)
+            if generate_fracture_encounter(seed, 0, "expert").metadata["variant"] == "dual_capacity_bus"
+        )
+        source_option = encounter.options[0]
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                prompt = localize_arcade_prompt(locale, encounter.prompt)
+                option = localize_arcade_prompt(locale, source_option)
+
+                self.assertNotIn("DUAL-LIMIT", prompt)
+                self.assertNotIn("Global reactor limit:", prompt)
+                self.assertNotIn("Each link also displays its own BUS CAP.", prompt)
+                self.assertNotIn("BUS CAP", option)
+                self.assertIn("LOAD", option) if locale == "en" else self.assertNotIn("LOAD", option)
+
+                proof_phrases = {
+                    "vi": "bus cap cục bộ",
+                    "ja": "ローカルバス上限",
+                    "zh-CN": "本地母线容量",
+                    "hi": "स्थानीय बस कैप",
+                    "ko": "로컬 버스 용량",
+                }
+                self.assertIn(proof_phrases[locale], prompt)
+                self.assertNotIn("Write a ", prompt)
+
+    def test_vietnamese_arcade_prompts_explain_the_proof_counting_unit(self):
+        paradox = localize_arcade_prompt(
+            "vi", generate_paradox_encounter("vi-proof-copy", 0, "impossible").prompt,
+        )
+        fracture = localize_arcade_prompt(
+            "vi", generate_fracture_encounter("vi-proof-copy", 0, "expert").prompt,
+        )
+        cipher = localize_arcade_prompt(
+            "vi", generate_cipher_encounter("vi-proof-copy", 0, "master").prompt,
+        )
+
+        for prompt in (paradox, fracture, cipher):
+            with self.subTest(prompt=prompt[:40]):
+                self.assertIn("tách bằng dấu cách", prompt)
+                self.assertNotIn("80–140 từ", prompt)
 
     def test_paradox_accepts_reasonable_written_variants(self):
         encounter = generate_paradox_encounter("written-alias", 0, "initiate")
@@ -128,10 +324,10 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 )
                 self.assertTrue(result["correct"])
 
-    def test_impossible_fracture_requires_both_numeric_evidence_values(self):
+    def test_impossible_fracture_requires_all_dual_limit_evidence_and_audit(self):
         encounter = generate_fracture_encounter("complete-fracture-proof", 0, "impossible")
         letter = chr(65 + encounter.metadata["overloaded_index"])
-        load, limit = encounter.metadata["required_evidence"]
+        load, global_limit, bus_cap = encounter.metadata["required_evidence"]
         encounters = (
             encounter,
             *(generate_fracture_encounter("complete-fracture-proof", index, "impossible")
@@ -139,23 +335,36 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )
         session = ArcadeSession("fracture", "impossible", "complete-fracture-proof", encounters)
         filler = " ".join(["analysis"] * 70)
-        self.assertFalse(session.submit(
-            f"LINK {letter} IS OVERLOADED because load {load} exceeds the reactor's allowed capacity {filler}",
-            require_explanation=True,
-        )["correct"])
-        audit = "AUDIT: " + "; ".join(
-            f"{label}={value}" for label, value in sorted(encounter.metadata["proof_loads"].items())
+        incomplete_explanation = (
+            f"LINK {letter} IS OVERLOADED because load {load} violates a limit "
+            f"of {global_limit}. {filler}"
         )
-        certificate = f"{audit}\nOVERLOAD: {letter}"
         self.assertFalse(session.submit(
-            f"LINK {letter} IS OVERLOADED.\nAUDIT: {letter}={load}\nOVERLOAD: {letter} {filler}",
-            require_explanation=True,
-        )["correct"])
-        self.assertTrue(session.submit(
-            f"LINK {letter} IS OVERLOADED because load {load} exceeds capacity {limit}.\n{certificate}\n{filler}",
-            require_explanation=True,
+            incomplete_explanation, require_explanation=True,
         )["correct"])
 
+        audit = "AUDIT: " + "; ".join(
+            f"{label}={value}/{encounter.metadata['proof_limits'][label]}"
+            for label, value in sorted(encounter.metadata["proof_loads"].items())
+        )
+        certificate = f"{audit}\nOVERLOAD: {letter}"
+        missing_audit_pair = (
+            f"AUDIT: {letter}={load}/{bus_cap}\nOVERLOAD: {letter}"
+        )
+        self.assertFalse(session.submit(
+            f"LINK {letter} IS OVERLOADED.\n{missing_audit_pair}\n{filler}",
+            require_explanation=True,
+        )["correct"])
+        explanation = (
+            f"LINK {letter} IS OVERLOADED because the load {load} exceeds its "
+            f"local bus cap {bus_cap} while the global reactor limit is {global_limit}. "
+            f"The effective threshold is {min(int(global_limit), int(bus_cap))}. "
+            f"{filler}"
+        )
+        self.assertTrue(session.submit(
+            f"{explanation}\n{certificate}",
+            require_explanation=True,
+        )["correct"])
     def test_impossible_cipher_requires_key_and_shift_in_written_proof(self):
         encounter = generate_cipher_encounter("complete-cipher-proof", 0, "impossible")
         key, shift = encounter.metadata["required_evidence"]
@@ -184,11 +393,13 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             require_explanation=True,
         )["correct"])
 
-    def test_higher_tier_fracture_requires_load_and_limit_evidence(self):
+    def test_higher_tier_fracture_requires_load_global_limit_and_bus_cap_evidence(self):
         encounter = generate_fracture_encounter("fracture-evidence", 0, "expert")
-        letter = chr(65 + encounter.metadata["overloaded_index"])
-        load = encounter.metadata["loads"][encounter.metadata["overloaded_index"]]
-        limit = encounter.metadata["capacity"]
+        index = int(encounter.metadata["overloaded_index"])
+        letter = chr(65 + index)
+        load = int(encounter.metadata["loads"][index])
+        global_limit = int(encounter.metadata["capacity"])
+        bus_cap = int(encounter.metadata["bus_caps"][index])
         encounters = (
             encounter,
             *(generate_fracture_encounter("fracture-evidence", index, "expert")
@@ -197,13 +408,12 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("fracture", "expert", "fracture-evidence", encounters)
         filler = " ".join(["therefore"] * 30)
         result = session.submit(
-            f"LINK {letter} IS OVERLOADED because load {load} exceeds limit {limit} {filler}",
+            f"LINK {letter} IS OVERLOADED because load {load}, global reactor limit "
+            f"{global_limit}, and local bus cap {bus_cap} establish the governing "
+            f"threshold {min(global_limit, bus_cap)}. {filler}",
             require_explanation=True,
         )
         self.assertTrue(result["correct"])
-
-
-
     def test_dynamic_event_counts_and_precedence_relations_are_localized(self):
         sample = "14 events · 13 verified links\n• E-69 precedes E-22"
         expected = {
@@ -248,6 +458,47 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                     "LINK C IS OVERLOADED\nproof",
                 )
 
+    def test_phone_raid_offers_choices_without_revealing_the_doctrine_answer(self):
+        session = build_session("raid", "expert", "phone-raid-fairness")
+        view = ArcadeSessionView(
+            SimpleNamespace(), 123, "en", "raid", session,
+            reward=50, reward_eligible=True, phone_mode=True,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Attack", "Defend", "Skill", "Interrupt"}.issubset(labels))
+        self.assertNotIn("Scout", labels)
+        for item in view.children:
+            if isinstance(item, discord.ui.Button) and item.label in {"Attack", "Defend", "Skill", "Interrupt"}:
+                if item.label == "Attack" and session.current.metadata["intents"][0] != "GUARD":
+                    self.assertTrue(item.disabled)
+
+    def test_arcade_view_checkpoint_restores_game_specific_state(self):
+        session = build_session("fracture", "impossible", "view-checkpoint")
+        view = ArcadeSessionView(
+            SimpleNamespace(), 456, "vi", "expedition", session,
+            reward=50, reward_eligible=True, phone_mode=True,
+        )
+        view.fracture_selected_index = 2
+        view.fracture_connected = {0, 1, 3}
+        view.fracture_isolated_index = 4
+        view.fracture_angles[2] = 150
+        view.fracture_history = [{
+            "connected": {0, 1}, "isolated": 4, "angles": [120, 120, 90],
+            "passed": False, "stabilized": False,
+        }]
+        view.fracture_simulation_passed = True
+        view.fracture_stabilized = True
+        checkpoint = view.to_checkpoint()
+        restored = ArcadeSessionView.from_checkpoint(SimpleNamespace(), checkpoint)
+        self.assertEqual(restored.run_id, view.run_id)
+        self.assertEqual(restored.session.progress, view.session.progress)
+        self.assertEqual(restored.fracture_connected, view.fracture_connected)
+        self.assertEqual(restored.fracture_isolated_index, view.fracture_isolated_index)
+        self.assertEqual(restored.fracture_angles, view.fracture_angles)
+        self.assertEqual(restored.fracture_history, view.fracture_history)
+        self.assertTrue(restored.fracture_simulation_passed)
+        self.assertTrue(restored.fracture_stabilized)
+
     def test_impossible_prompts_explain_answer_proof_and_certificate_format(self):
         paradox = generate_paradox_encounter("answer-format", 0, "impossible")
         self.assertIn("first line must state the false claim exactly", paradox.prompt)
@@ -255,8 +506,11 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertIn("PATH: E-XX > E-XX > ... > E-XX", paradox.prompt)
         fracture = generate_fracture_encounter("answer-format", 0, "impossible")
         self.assertIn("LINK X IS OVERLOADED", fracture.prompt)
-        self.assertIn("64–140-word proof", fracture.prompt)
-        self.assertIn("AUDIT: A=load; B=load", fracture.prompt)
+        self.assertIn(
+            "80–140-word proof citing the exact load, global reactor limit and local bus cap",
+            fracture.prompt,
+        )
+        self.assertIn("AUDIT: A=load/buscap; B=load/buscap", fracture.prompt)
         cipher = generate_cipher_encounter("answer-format", 0, "impossible")
         self.assertIn("exact decoded archive phrase", cipher.prompt)
         self.assertIn("80–140-word proof", cipher.prompt)
@@ -277,6 +531,52 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertNotIn("First line must", translated_cipher)
                 self.assertNotIn("Write a ", translated_fracture)
                 self.assertNotIn("Then write a ", translated_cipher)
+
+    def test_impossible_paradox_accepts_any_valid_alternative_graph_path(self):
+        import random
+
+        encounter = None
+        alternate = None
+        for seed_index in range(64):
+            candidate = generate_paradox_encounter(
+                f"alternate-proof-route-{seed_index}", 0, "impossible"
+            )
+            graph = candidate.metadata["graph"]
+            witness = candidate.metadata["proof_path"]
+            found = []
+
+            def walk(node, path):
+                if node == witness[-1]:
+                    if path != witness:
+                        found.append(path)
+                    return
+                for neighbor in sorted(graph.get(node, ())):
+                    if neighbor not in path:
+                        walk(neighbor, [*path, neighbor])
+                        if found:
+                            return
+
+            walk(witness[0], [witness[0]])
+            if found:
+                encounter = candidate
+                alternate = found[0]
+                break
+
+        self.assertIsNotNone(encounter, "Generated Paradox must expose multiple valid proof routes")
+        self.assertNotEqual(alternate, encounter.metadata["proof_path"])
+        sessions = (
+            encounter,
+            *(generate_paradox_encounter("alternate-proof-route-followup", index, "impossible")
+              for index in range(1, 8)),
+        )
+        session = ArcadeSession("paradox", "impossible", "alternate-proof-route", sessions)
+        prose = "The verified archive links establish the complete causal direction through " + " ".join(alternate[1:-1]) + "."
+        prose += " " + " ".join(f"evidence{index}" for index in range(80))
+        answer = (
+            encounter.answer + "\n" + prose
+            + "\nPATH: " + " > ".join(alternate)
+        )
+        self.assertTrue(session.submit(answer, require_explanation=True)["correct"])
 
     def test_impossible_paradox_rejects_proofs_over_the_word_limit(self):
         encounter = generate_paradox_encounter("proof-word-cap", 0, "impossible")
@@ -303,7 +603,7 @@ class ArcadeLocalizationTests(unittest.TestCase):
 
         fracture = generate_fracture_encounter("locale-fracture", 0, "expert")
         translated_fracture = build_text("ja", fracture.prompt)
-        self.assertIn("エネルギー経路制御", translated_fracture)
+        self.assertIn("二重上限エネルギー経路", translated_fracture)
         self.assertNotIn("ENERGY ROUTING", translated_fracture)
 
     def test_impossible_proof_prompts_and_raid_incident_code_are_localized(self):
@@ -476,23 +776,48 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertTrue(set(path[1:-1]).issubset(set(encounter.metadata["required_intermediate_events"])))
             self.assertEqual(encounter.metadata["variant"], "branching_dag")
 
-    def test_fracture_has_exactly_one_overloaded_link(self):
-        for seed in range(250):
-            encounter = generate_fracture_encounter(seed, seed % 8)
+    def test_fracture_has_exactly_one_overload_across_both_limit_variants(self):
+        seen_variants = set()
+        for seed in range(500):
+            encounter = generate_fracture_encounter(seed, seed % 8, "expert")
             encounter.validate()
-            capacity = encounter.metadata["capacity"]
-            loads = encounter.metadata["loads"]
-            self.assertEqual(sum(value > capacity for value in loads), 1)
-            self.assertEqual(len(encounter.options), 6)
-            self.assertEqual(len(loads), 6)
-            self.assertIn(capacity, loads, "exactly-at-limit link must be a safe boundary trap")
-            self.assertIn(capacity - 1, loads, "one-below-limit link must remain safe")
-            self.assertEqual(encounter.metadata["variant"], "strict_capacity_boundary")
+            metadata = encounter.metadata
+            capacity = int(metadata["capacity"])
+            loads = metadata["loads"]
+            bus_caps = metadata["bus_caps"]
+            effective_limits = [
+                min(capacity, int(bus_cap)) for bus_cap in bus_caps
+            ]
+            self.assertEqual(
+                sum(load > limit for load, limit in zip(loads, effective_limits)),
+                1,
+            )
+            self.assertEqual(len(encounter.options), 8)
+            self.assertEqual(len(loads), 8)
+            self.assertEqual(len(bus_caps), 8)
+            self.assertIn(capacity, loads, "global-limit equality must be a safe boundary trap")
+            self.assertIn(capacity - 1, loads, "one-below-global must remain safe")
+            self.assertIn(metadata["variant"], {"dual_capacity_bus", "global_reactor_limit"})
+            self.assertEqual(metadata["proof_contract_version"], 3)
+            seen_variants.add(metadata["variant"])
+
+            overload = int(metadata["overloaded_index"])
+            if metadata["variant"] == "dual_capacity_bus":
+                self.assertGreater(loads[overload], bus_caps[overload])
+                self.assertLessEqual(loads[overload], capacity)
+                self.assertTrue(any(
+                    int(bus_caps[pos]) < capacity
+                    for pos in range(len(bus_caps)) if pos != overload
+                ))
+            else:
+                self.assertGreater(loads[overload], capacity)
+                self.assertEqual(bus_caps[overload], capacity)
+
             self.assertEqual(
                 sum(option == encounter.answer for option in encounter.options),
                 1,
             )
-
+        self.assertEqual(seen_variants, {"dual_capacity_bus", "global_reactor_limit"})
     def test_paradox_and_fracture_complexity_scale_with_all_six_tiers(self):
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             paradox = generate_paradox_encounter("tier-scale", rank, tier)
@@ -502,7 +827,17 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertEqual(paradox.metadata["variant"], "branching_dag")
             self.assertEqual(len(fracture.metadata["loads"]), 4 + rank * 2)
             self.assertEqual(len(fracture.options), 4 + rank * 2)
-            self.assertEqual(sum(load > fracture.metadata["capacity"] for load in fracture.metadata["loads"]), 1)
+            self.assertEqual(len(fracture.metadata["bus_caps"]), 4 + rank * 2)
+            self.assertEqual(
+                sum(
+                    load > min(fracture.metadata["capacity"], bus_cap)
+                    for load, bus_cap in zip(
+                        fracture.metadata["loads"], fracture.metadata["bus_caps"],
+                    )
+                ),
+                1,
+            )
+            self.assertEqual(fracture.metadata["proof_contract_version"], 3)
 
     def test_cipher_varies_shift_direction_without_breaking_reversibility(self):
         signs = set()
@@ -669,6 +1004,77 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             generate_fracture_encounter("stable", 2),
             generate_fracture_encounter("stable", 2),
         )
+
+
+class ArcadeCheckpointContractVersionTests(unittest.TestCase):
+    def test_new_sessions_checkpoint_both_contract_versions(self):
+        session = build_session("fracture", "expert", "contract-version-current")
+        checkpoint = session.to_checkpoint()
+
+        self.assertEqual(session.generator_version, ARCADE_GENERATOR_VERSION)
+        self.assertEqual(session.answer_contract_version, ARCADE_ANSWER_CONTRACT_VERSION)
+        self.assertEqual(checkpoint["generator_version"], ARCADE_GENERATOR_VERSION)
+        self.assertEqual(checkpoint["answer_contract_version"], ARCADE_ANSWER_CONTRACT_VERSION)
+
+    def test_legacy_session_checkpoint_defaults_to_v1_without_regenerating_encounters(self):
+        session = build_session("cipher", "master", "contract-version-legacy")
+        checkpoint = session.to_checkpoint()
+        expected_prompts = [item.prompt for item in session.encounters]
+        checkpoint.pop("generator_version")
+        checkpoint.pop("answer_contract_version")
+
+        restored = ArcadeSession.from_checkpoint(checkpoint)
+
+        self.assertEqual(restored.generator_version, 1)
+        self.assertEqual(restored.answer_contract_version, 1)
+        self.assertEqual([item.prompt for item in restored.encounters], expected_prompts)
+        self.assertEqual(restored.to_checkpoint()["generator_version"], 1)
+        self.assertEqual(restored.to_checkpoint()["answer_contract_version"], 1)
+
+    def test_unknown_future_contract_versions_fail_closed(self):
+        session = build_session("raid", "expert", "contract-version-future")
+        checkpoint = session.to_checkpoint()
+        checkpoint["generator_version"] = ARCADE_GENERATOR_VERSION + 1
+        with self.assertRaisesRegex(ValueError, "generator version"):
+            ArcadeSession.from_checkpoint(checkpoint)
+
+        checkpoint = session.to_checkpoint()
+        checkpoint["answer_contract_version"] = ARCADE_ANSWER_CONTRACT_VERSION + 1
+        with self.assertRaisesRegex(ValueError, "answer contract version"):
+            ArcadeSession.from_checkpoint(checkpoint)
+
+    def test_view_checkpoint_carries_contract_versions_and_rejects_mismatches(self):
+        view = ArcadeSessionView(
+            SimpleNamespace(), 123, "en", "raid",
+            build_session("raid", "expert", "view-contract-version"),
+            reward=30, reward_eligible=True,
+        )
+        checkpoint = view.to_checkpoint()
+        self.assertEqual(checkpoint["generator_version"], ARCADE_GENERATOR_VERSION)
+        self.assertEqual(checkpoint["answer_contract_version"], ARCADE_ANSWER_CONTRACT_VERSION)
+
+        mismatched = dict(checkpoint)
+        mismatched["answer_contract_version"] = 1
+        with self.assertRaisesRegex(ValueError, "answer_contract_version mismatch"):
+            ArcadeSessionView.from_checkpoint(SimpleNamespace(), mismatched)
+
+    def test_legacy_view_checkpoint_without_version_fields_remains_resumable(self):
+        view = ArcadeSessionView(
+            SimpleNamespace(), 123, "en", "raid",
+            build_session("raid", "expert", "view-contract-version-legacy"),
+            reward=30, reward_eligible=True,
+        )
+        checkpoint = view.to_checkpoint()
+        checkpoint.pop("generator_version")
+        checkpoint.pop("answer_contract_version")
+        checkpoint["session"].pop("generator_version")
+        checkpoint["session"].pop("answer_contract_version")
+
+        restored = ArcadeSessionView.from_checkpoint(SimpleNamespace(), checkpoint)
+
+        self.assertEqual(restored.session.generator_version, 1)
+        self.assertEqual(restored.session.answer_contract_version, 1)
+        self.assertEqual(restored.session.current.prompt, view.session.current.prompt)
 
 
 class ArcadeSessionStateTests(unittest.TestCase):
@@ -935,30 +1341,24 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertTrue({"Key Lab", "Validate", "Submit"} <= labels)
         self.assertFalse({"Frequency", "Pattern", "Transform", "Compare"} & labels)
 
-    def test_phone_raid_uses_only_the_action_matching_each_intent(self):
+    def test_phone_raid_preserves_all_tactical_choices_without_revealing_the_answer(self):
         session = build_session("raid", "expert", "raid-phone-ui")
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "raid", session, reward=20,
             reward_eligible=True, phone_mode=True,
         )
-        action_labels = {
-            "attack": "Attack", "defend": "Defend",
-            "skill": "Skill", "interrupt": "Interrupt",
-        }
+        action_labels = {"Attack", "Defend", "Skill", "Interrupt"}
         for turn, intent in enumerate(session.current.metadata["intents"]):
             view.raid_turn = turn
             view._build_controls()
             buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
             labels = {item.label for item in buttons}
-            expected_action = session.current.metadata["solution"][intent]
-            self.assertIn(action_labels[expected_action], labels)
+            actions = {item.label: item for item in buttons if item.label in action_labels}
+            self.assertEqual(set(actions), action_labels)
+            self.assertEqual(actions["Attack"].disabled, intent != "GUARD")
             self.assertIn("Coordinate", labels)
             self.assertIn("Confirm Turn", labels)
-            self.assertEqual(
-                {item.label for item in buttons if item.label in {"Attack", "Defend", "Skill", "Interrupt"}},
-                {action_labels[expected_action]},
-            )
-            self.assertEqual("Target" in labels, expected_action == "attack")
+            self.assertEqual("Target" in labels, intent == "GUARD")
             self.assertNotIn("Scout", labels)
 
     def test_phone_paradox_uses_compare_as_the_final_action(self):
@@ -1136,6 +1536,87 @@ class ArcadeResultRewardSeparationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(session.summary()["hint_penalty"], 25)
 
 
+
+
+class ArcadeCheckpointWriteFailureTests(unittest.IsolatedAsyncioTestCase):
+    async def test_checkpoint_persistence_reports_false_and_exceptions(self):
+        class FalseSaver:
+            async def save_arcade_checkpoint(self, _view):
+                return False
+
+        class RaisingSaver:
+            async def save_arcade_checkpoint(self, _view):
+                raise OSError("database write failed")
+
+        class SuccessfulSaver:
+            async def save_arcade_checkpoint(self, _view):
+                return None
+
+        self.assertFalse(await ArcadeSessionView._persist_checkpoint(
+            SimpleNamespace(cog=FalseSaver())
+        ))
+        self.assertFalse(await ArcadeSessionView._persist_checkpoint(
+            SimpleNamespace(cog=RaisingSaver())
+        ))
+        self.assertTrue(await ArcadeSessionView._persist_checkpoint(
+            SimpleNamespace(cog=SuccessfulSaver())
+        ))
+        self.assertTrue(await ArcadeSessionView._persist_checkpoint(
+            SimpleNamespace(cog=SimpleNamespace())
+        ))
+
+    async def test_checkpoint_failure_pauses_view_and_releases_resume_claim(self):
+        class FakeCog:
+            def __init__(self):
+                self.released_run = None
+
+            async def release_arcade_resume_claim(self, view):
+                self.released_run = view.run_id
+
+        class FakeMessage:
+            def __init__(self):
+                self.updated_view = None
+
+            async def edit(self, **kwargs):
+                self.updated_view = kwargs.get("view")
+
+        class FakeFollowup:
+            def __init__(self):
+                self.sent = []
+
+            async def send(self, content, **kwargs):
+                self.sent.append((content, kwargs))
+
+        cog = FakeCog()
+        view = ArcadeSessionView(
+            cog, 42, "vi", "raid",
+            build_session("raid", "initiate", "checkpoint-failure-pause"),
+            reward=20,
+        )
+        message = FakeMessage()
+        view.message = message
+        followup = FakeFollowup()
+        interaction = SimpleNamespace(followup=followup)
+
+        await view._pause_after_checkpoint_failure(interaction)
+
+        self.assertTrue(view.finished)
+        self.assertTrue(view.is_finished())
+        self.assertEqual(cog.released_run, view.run_id)
+        self.assertIs(message.updated_view, view)
+        self.assertTrue(all(item.disabled for item in view.children))
+        self.assertEqual(len(followup.sent), 1)
+        self.assertIn("Không thể lưu tiến trình Arcade", followup.sent[0][0])
+        self.assertTrue(followup.sent[0][1]["ephemeral"])
+
+    def test_checkpoint_failure_notice_is_localized_for_all_core_locales(self):
+        source = (
+            "Arcade progress could not be saved. This challenge has been paused; "
+            "return to the hub to resume if a checkpoint is available, or start a new challenge."
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(ui_text(locale, source), source)
 
 
 if __name__ == "__main__":

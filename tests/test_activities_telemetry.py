@@ -47,6 +47,72 @@ class ActivitiesTelemetryTests(unittest.TestCase):
         self.assertEqual(stats["abandoned_duration_ms_total"], 4000)
         self.assertNotIn("cipher", player["astral_activity_sessions"])
 
+    def test_resume_events_are_counted_without_resetting_the_original_session_clock(self):
+        player = {}
+        record_activity_event(
+            player, "started", "raid", difficulty="master",
+            phone_mode=True, reward_eligible=True, now=100,
+        )
+        first_resume = record_activity_event(
+            player, "resumed", "raid", difficulty="master",
+            phone_mode=False, reward_eligible=True, now=140,
+        )
+        second_resume = record_activity_event(
+            player, "resumed", "raid", difficulty="master",
+            phone_mode=False, reward_eligible=True, now=160,
+        )
+        duration = record_activity_event(
+            player, "completed", "raid", success=True,
+            score=50, reward=50, now=200,
+        )
+
+        stats = player["astral_activity_telemetry"]["games"]["raid"]
+        master = stats["difficulty_stats"]["master"]
+        self.assertEqual(first_resume, 40_000)
+        self.assertEqual(second_resume, 60_000)
+        self.assertEqual(duration, 100_000)
+        self.assertEqual(stats["starts"], 1)
+        self.assertEqual(stats["resumes"], 2)
+        self.assertEqual(master["starts"], 1)
+        self.assertEqual(master["resumes"], 2)
+        self.assertEqual(master["completed"], 1)
+        self.assertEqual(stats["duration_ms_total"], 100_000)
+        self.assertEqual(
+            [event["event"] for event in player["astral_activity_telemetry"]["events"]],
+            ["started", "resumed", "resumed", "completed"],
+        )
+
+    def test_resume_without_legacy_telemetry_initializes_a_safe_clock(self):
+        player = {}
+        duration = record_activity_event(
+            player, "resumed", "memory", difficulty="expert",
+            phone_mode=True, reward_eligible=True, now=500,
+        )
+        stats = player["astral_activity_telemetry"]["games"]["memory"]
+
+        self.assertEqual(duration, 0)
+        self.assertEqual(stats["starts"], 0)
+        self.assertEqual(stats["resumes"], 1)
+        self.assertEqual(stats["difficulty_stats"]["expert"]["resumes"], 1)
+        self.assertEqual(
+            player["astral_activity_sessions"]["memory"]["started_at"],
+            500,
+        )
+
+    def test_telemetry_summary_includes_resume_totals(self):
+        player = {}
+        record_activity_event(
+            player, "started", "cipher", difficulty="impossible", now=10,
+        )
+        record_activity_event(
+            player, "resumed", "cipher", difficulty="impossible", now=12,
+        )
+        summary = telemetry_summary([player])["cipher"]
+
+        self.assertEqual(summary["starts"], 1)
+        self.assertEqual(summary["resumes"], 1)
+        self.assertEqual(summary["difficulty_stats"]["impossible"]["resumes"], 1)
+
     def test_replay_and_practice_completion_do_not_create_rewards(self):
         player = {}
         record_activity_event(player, "replay", "raid", difficulty="easy", now=1)

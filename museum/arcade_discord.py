@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import secrets
+import time
 
 import discord
 
@@ -157,6 +158,183 @@ class ArcadeSessionView(discord.ui.View):
         self.raid_coordinate_bonus = False
         self.raid_log = []
 
+    def to_checkpoint(self) -> dict:
+        """Serialize every mutable control state needed to resume this run."""
+        return {
+            "version": 1,
+            "owner_id": self.owner_id,
+            "language": self.language,
+            "record_key": self.record_key,
+            "difficulty": self.session.difficulty,
+            "generator_version": self.session.generator_version,
+            "answer_contract_version": self.session.answer_contract_version,
+            "reward": self.reward,
+            "reward_eligible": self.reward_eligible,
+            "phone_mode": self.phone_mode,
+            "run_id": self.run_id,
+            "updated_at": time.time(),
+            "session": self.session.to_checkpoint(),
+            "view_state": {
+                "selected_option_index": self.selected_option_index,
+                "pinned_indices": list(self.pinned_indices),
+                "paradox_compared": self.paradox_compared,
+                "fracture_selected_index": self.fracture_selected_index,
+                "fracture_connected": sorted(self.fracture_connected),
+                "fracture_isolated_index": self.fracture_isolated_index,
+                "fracture_angles": list(self.fracture_angles),
+                "fracture_history": [
+                    {
+                        "connected": sorted(item.get("connected", set())),
+                        "isolated": item.get("isolated"),
+                        "angles": list(item.get("angles", [])),
+                        "passed": bool(item.get("passed")),
+                        "stabilized": bool(item.get("stabilized")),
+                    }
+                    for item in self.fracture_history
+                ],
+                "fracture_simulation_passed": self.fracture_simulation_passed,
+                "fracture_stabilized": self.fracture_stabilized,
+                "cipher_candidate_key": self.cipher_candidate_key,
+                "cipher_transform_ready": self.cipher_transform_ready,
+                "cipher_validated": self.cipher_validated,
+                "cipher_transformed_text": self.cipher_transformed_text,
+                "raid_turn": self.raid_turn,
+                "raid_boss_hp": self.raid_boss_hp,
+                "raid_player_hp": self.raid_player_hp,
+                "raid_energy": self.raid_energy,
+                "raid_action": self.raid_action,
+                "raid_targeted": self.raid_targeted,
+                "raid_coordinate_bonus": self.raid_coordinate_bonus,
+                "raid_log": list(self.raid_log),
+            },
+        }
+
+    @classmethod
+    def from_checkpoint(cls, cog, payload: dict) -> "ArcadeSessionView":
+        """Reconstruct a fresh Discord View around a validated saved game state."""
+        if not isinstance(payload, dict) or int(payload.get("version", 0)) != 1:
+            raise ValueError("Unsupported Arcade view checkpoint")
+        session = ArcadeSession.from_checkpoint(payload.get("session"))
+        for key, actual in (
+            ("generator_version", session.generator_version),
+            ("answer_contract_version", session.answer_contract_version),
+        ):
+            declared = payload.get(key)
+            if declared is not None and int(declared) != actual:
+                raise ValueError(f"Arcade view/session {key} mismatch")
+        view = cls(
+            cog,
+            int(payload.get("owner_id", 0)),
+            str(payload.get("language", "en")),
+            str(payload.get("record_key", "")),
+            session,
+            reward=int(payload.get("reward", 0)),
+            reward_eligible=bool(payload.get("reward_eligible", False)),
+            phone_mode=bool(payload.get("phone_mode", False)),
+        )
+        if view.record_key not in {"memory", "expedition", "cipher", "raid"}:
+            raise ValueError("Unknown Arcade game key in checkpoint")
+        expected_game = {"memory": "paradox", "expedition": "fracture"}.get(view.record_key, view.record_key)
+        if session.game != expected_game:
+            raise ValueError("Arcade checkpoint game does not match its view")
+        view.run_id = str(payload.get("run_id") or secrets.token_hex(8))
+        state = payload.get("view_state") if isinstance(payload.get("view_state"), dict) else {}
+        view.selected_option_index = state.get("selected_option_index")
+        view.pinned_indices = [int(value) for value in state.get("pinned_indices", [])]
+        view.paradox_compared = bool(state.get("paradox_compared", False))
+        view.fracture_selected_index = state.get("fracture_selected_index")
+        view.fracture_connected = {int(value) for value in state.get("fracture_connected", [])}
+        view.fracture_isolated_index = state.get("fracture_isolated_index")
+        view.fracture_angles = [int(value) for value in state.get("fracture_angles", [])]
+        view.fracture_history = [
+            {
+                "connected": {int(value) for value in item.get("connected", [])},
+                "isolated": item.get("isolated"),
+                "angles": [int(value) for value in item.get("angles", [])],
+                "passed": bool(item.get("passed")),
+                "stabilized": bool(item.get("stabilized")),
+            }
+            for item in state.get("fracture_history", []) if isinstance(item, dict)
+        ]
+        view.fracture_simulation_passed = bool(state.get("fracture_simulation_passed", False))
+        view.fracture_stabilized = bool(state.get("fracture_stabilized", False))
+        view.cipher_candidate_key = str(state.get("cipher_candidate_key", ""))
+        view.cipher_transform_ready = bool(state.get("cipher_transform_ready", False))
+        view.cipher_validated = bool(state.get("cipher_validated", False))
+        view.cipher_transformed_text = str(state.get("cipher_transformed_text", ""))
+        view.raid_turn = max(0, min(3, int(state.get("raid_turn", 0))))
+        view.raid_boss_hp = max(0, int(state.get("raid_boss_hp", 0)))
+        view.raid_player_hp = max(0, int(state.get("raid_player_hp", 0)))
+        view.raid_energy = max(0, int(state.get("raid_energy", 0)))
+        view.raid_action = state.get("raid_action")
+        if view.raid_action not in {None, "attack", "defend", "skill", "interrupt"}:
+            view.raid_action = None
+        view.raid_targeted = bool(state.get("raid_targeted", False))
+        view.raid_coordinate_bonus = bool(state.get("raid_coordinate_bonus", False))
+        view.raid_log = [str(value) for value in state.get("raid_log", [])][-30:]
+        view.finished = False
+        view._resolving = False
+        view._build_controls()
+        return view
+
+    async def _persist_checkpoint(self):
+        saver = getattr(self.cog, "save_arcade_checkpoint", None)
+        if saver is None:
+            return True
+        try:
+            result = await saver(self)
+            return result is not False
+        except Exception as exc:
+            print(f"[ASTRIX] Arcade checkpoint save failed: {type(exc).__name__}: {exc}", flush=True)
+            return False
+
+    async def _pause_after_checkpoint_failure(self, interaction):
+        """Stop gameplay when the latest state cannot be durably checkpointed."""
+        self.finished = True
+        self._resolving = False
+        self.stop()
+        disable_view(self)
+
+        # If this was a resumed run, release this process's view claim so the
+        # saved, last-confirmed checkpoint can be resumed from the hub again.
+        releaser = getattr(self.cog, "release_arcade_resume_claim", None)
+        if releaser is not None:
+            try:
+                await releaser(self)
+            except Exception as exc:
+                print(
+                    f"[ASTRIX] Arcade resume claim release after save failure failed: "
+                    f"{type(exc).__name__}: {exc}",
+                    flush=True,
+                )
+
+        notice = ui_text(
+            self.language,
+            "Arcade progress could not be saved. This challenge has been paused; "
+            "return to the hub to resume if a checkpoint is available, or start a new challenge.",
+        )
+        message = getattr(self, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
+            try:
+                await interaction.followup.send(notice, ephemeral=True)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException, AttributeError):
+                pass
+            return
+
+        try:
+            await interaction.edit_original_response(
+                content=notice, embed=None, view=None, attachments=[],
+            )
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException, AttributeError):
+            try:
+                await interaction.followup.send(notice, ephemeral=True)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException, AttributeError):
+                pass
+
     def _build_controls(self):
         self.clear_items()
         encounter = self.session.current
@@ -233,40 +411,22 @@ class ArcadeSessionView(discord.ui.View):
                 self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
                                  disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
             else:
-                # Phone mode exposes only the correct context action for the
-                # telegraphed intent; no redundant/invalid attack controls.
-                solution = encounter.metadata.get("solution", {
-                    "CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill",
-                })
-                if self.session.difficulty == "impossible":
-                    for label, action in (
-                        ("Attack", "attack"), ("Defend", "defend"),
-                        ("Skill", "skill"), ("Interrupt", "interrupt"),
-                    ):
-                        self._add_button(
-                            label, self._raid_action_callback(action), row=0,
-                            disabled=(action == "attack" and intent != "GUARD"),
-                        )
-                    if intent == "GUARD":
-                        self._add_button("Target", self._raid_target, row=1)
-                else:
-                    primary = {
-                        "attack": ("Attack", "attack"),
-                        "defend": ("Defend", "defend"),
-                        "skill": ("Skill", "skill"),
-                        "interrupt": ("Interrupt", "interrupt"),
-                    }[solution[intent]]
+                # Phone mode uses a compact but fair action set. Never reveal the
+                # generated doctrine mapping by hiding every incorrect response.
+                for label, action in (
+                    ("Attack", "attack"), ("Defend", "defend"),
+                    ("Skill", "skill"), ("Interrupt", "interrupt"),
+                ):
                     self._add_button(
-                        primary[0],
-                        self._raid_action_callback(primary[1]),
-                        row=0,
+                        label, self._raid_action_callback(action), row=0,
+                        disabled=(action == "attack" and intent != "GUARD"),
                     )
-                    if primary[1] == "attack":
-                        self._add_button("Target", self._raid_target, row=0)
+                if intent == "GUARD":
+                    self._add_button("Target", self._raid_target, row=1)
                 self._add_button(
                     "Coordinate",
                     self._raid_coordinate,
-                    row=0,
+                    row=1,
                     disabled=self.raid_coordinate_bonus,
                 )
                 self._add_button(
@@ -339,6 +499,9 @@ class ArcadeSessionView(discord.ui.View):
             await self.submit_answer(interaction, choice)
 
     async def _refresh(self, interaction, state_label=None):
+        if not await self._persist_checkpoint():
+            await self._pause_after_checkpoint_failure(interaction)
+            return
         embed = self._embed(state_label)
         visual = await self._visual(state_label)
         if visual is not None:
@@ -390,13 +553,19 @@ class ArcadeSessionView(discord.ui.View):
             metadata = encounter.metadata
             load = metadata["loads"][index]
             capacity = metadata["capacity"]
+            bus_caps = metadata.get("bus_caps", [capacity] * len(metadata["loads"]))
+            bus_cap = int(bus_caps[index])
+            governing_limit = min(int(capacity), bus_cap)
             angle = self.fracture_angles[index]
             status = "ISOLATED" if self.fracture_isolated_index == index else (
                 "CONNECTED" if index in self.fracture_connected else "UNCONNECTED"
             )
             message = (
                 f"**LINK {index + 1} DIAGNOSTIC**\n"
-                f"Load: {load} / {capacity}\n"
+                f"Load: {load}\n"
+                f"Global reactor limit: {capacity}\n"
+                f"Local bus cap: {bus_cap}\n"
+                f"Governing threshold: {governing_limit}\n"
                 f"Orientation: {angle}° / {metadata['target_angle']}°\n"
                 f"Connection: {status}"
             )
@@ -928,6 +1097,9 @@ class ArcadeSessionView(discord.ui.View):
         )
 
     async def start(self, interaction: discord.Interaction):
+        if not await self._persist_checkpoint():
+            await self._pause_after_checkpoint_failure(interaction)
+            return
         embed = self._embed()
         visual = await self._visual()
         if visual is not None:
@@ -988,6 +1160,9 @@ class ArcadeSessionView(discord.ui.View):
             if result.get("correct") or self.record_key == "raid":
                 self._reset_encounter_state()
             self._build_controls()
+            if not await self._persist_checkpoint():
+                await self._pause_after_checkpoint_failure(interaction)
+                return
             label = ui_text(
                 self.language,
                 "CORRECT · NEXT ENCOUNTER" if result.get("correct")
@@ -1118,10 +1293,15 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "This hint is not available."),
                 ephemeral=True,
             )
+        # Acknowledge the hint before the player-save write so the Discord
+        # interaction cannot time out while the checkpoint is being persisted.
         await interaction.response.send_message(
             f"**{tier.title()}**\n{build_text(self.language, result['text'])}",
             ephemeral=True,
         )
+        if not await self._persist_checkpoint():
+            await self._pause_after_checkpoint_failure(interaction)
+            return
         if len(self.session.hint_usage.get(current, [])) >= 3:
             self._build_controls()
             source_message = getattr(interaction, "message", None)
@@ -1152,6 +1332,9 @@ class ArcadeSessionView(discord.ui.View):
         await defer_interaction(interaction, update_source=True)
         if hasattr(self.cog, "record_activity_abandon"):
             await self.cog.record_activity_abandon(self.owner_id, self.record_key)
+        clearer = getattr(self.cog, "clear_arcade_checkpoint", None)
+        if clearer is not None:
+            await clearer(self.owner_id)
         await self.cog.open_hub(interaction)
 
     async def on_error(self, interaction, error, item):
@@ -1168,13 +1351,19 @@ class ArcadeSessionView(discord.ui.View):
             pass
 
     async def on_timeout(self):
-        if not self.finished and hasattr(self.cog, "record_activity_timeout"):
-            try:
-                await self.cog.record_activity_timeout(self.owner_id, self.record_key)
-            except Exception:
-                pass
+        # A Discord View timeout is not an abandoned game. The last checkpoint
+        # remains resumable from the next Arcade hub after a bot/view restart.
         self.finished = True
         self.stop()
+        releaser = getattr(self.cog, "release_arcade_resume_claim", None)
+        if releaser is not None:
+            try:
+                await releaser(self)
+            except Exception as exc:
+                print(
+                    f"[ASTRIX] Arcade resume claim release failed: {type(exc).__name__}: {exc}",
+                    flush=True,
+                )
         disable_view(self)
         message = getattr(self, "message", None)
         if message is not None:

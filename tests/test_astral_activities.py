@@ -1,4 +1,6 @@
+import asyncio
 import random
+import time
 import re
 import unittest
 from datetime import datetime, timezone
@@ -11,6 +13,304 @@ activities = load("activities")
 config = load("config")
 from museum.i18n import ui_text
 from museum.help_i18n import help_text
+from museum.arcade_session import build_session
+from museum.arcade_discord import ArcadeSessionView
+from museum.activities_telemetry import record_activity_event
+
+
+class ArcadeResumeIntegrationTests(unittest.IsolatedAsyncioTestCase):
+    class _Game:
+        def __init__(self, data):
+            self.data = data
+            self.lock = asyncio.Lock()
+            self.saved = 0
+
+        def _user_lock(self, _uid):
+            return self.lock
+
+        def _load_saves(self):
+            return self.data
+
+        def _get_player(self, uid, data):
+            return data.setdefault(str(uid), {})
+
+        async def _save_data(self, data):
+            self.saved += 1
+
+    class _Response:
+        def __init__(self):
+            self.done = False
+            self.defer_kwargs = None
+
+        def is_done(self):
+            return self.done
+
+        async def defer(self, **kwargs):
+            self.done = True
+            self.defer_kwargs = kwargs
+
+    class _Interaction:
+        def __init__(self, user_id=42):
+            self.user = SimpleNamespace(id=user_id)
+            self.guild = None
+            self.guild_id = None
+            self.channel = None
+            self.message = SimpleNamespace(flags=SimpleNamespace(ephemeral=True))
+            self.response = ArcadeResumeIntegrationTests._Response()
+            self.edited = None
+
+        async def edit_original_response(self, **kwargs):
+            self.edited = kwargs
+
+    async def test_concurrent_resume_requests_create_only_one_live_view(self):
+        player = {"language": "en", "phone_mode": False}
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: None))
+        game = self._Game({"42": player})
+        cog._game = lambda: game
+
+        original = ArcadeSessionView(
+            cog, 42, "en", "raid",
+            build_session("raid", "expert", "concurrent-resume"),
+            reward=35, reward_eligible=True, phone_mode=False,
+        )
+        checkpoint = original.to_checkpoint()
+        checkpoint["updated_at"] = time.time()
+        player["astral_arcade_active_session"] = checkpoint
+
+        started = []
+
+        async def fake_start(view, interaction):
+            started.append((view, interaction))
+            await asyncio.sleep(0)
+
+        interactions = (self._Interaction(), self._Interaction())
+        with patch.object(ArcadeSessionView, "start", new=fake_start):
+            await asyncio.gather(*(
+                cog.resume_session(interaction) for interaction in interactions
+            ))
+
+        self.assertEqual(len(started), 1)
+        self.assertEqual(
+            player["astral_arcade_active_session"]["resume_process_id"],
+            activities.ARCADE_RESUME_PROCESS_ID,
+        )
+        telemetry = player["astral_activity_telemetry"]["games"]["raid"]
+        self.assertEqual(telemetry["resumes"], 1)
+        rejected = [
+            interaction for interaction in interactions
+            if interaction.edited and "already have an active Arcade run" in
+            str(interaction.edited.get("content", ""))
+        ]
+        self.assertEqual(len(rejected), 1)
+
+    async def test_resume_restores_checkpoint_and_records_original_tier_for_all_games(self):
+        game_matrix = (
+            ("memory", "paradox", "master"),
+            ("expedition", "fracture", "impossible"),
+            ("cipher", "cipher", "nightmare"),
+            ("raid", "raid", "expert"),
+        )
+
+        for record_key, engine_game, tier in game_matrix:
+            with self.subTest(game=record_key, tier=tier):
+                player = {"language": "vi", "phone_mode": True}
+                started_at = time.time() - 300
+                record_activity_event(
+                    player, "started", record_key,
+                    difficulty=tier, phone_mode=False,
+                    reward_eligible=True, now=started_at,
+                )
+
+                cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: None))
+                game = self._Game({"42": player})
+                cog._game = lambda: game
+
+                original = ArcadeSessionView(
+                    cog, 42, "en", record_key,
+                    build_session(engine_game, tier, f"resume-integration-{record_key}"),
+                    reward=35, reward_eligible=True, phone_mode=False,
+                )
+                original.session.current_index = 1
+                original.session.attempts = 2
+                original.session.wrong_answers = 1
+                original.session.correct_answers = 1
+                original.pinned_indices = [0]
+                original.run_id = f"run-{record_key}"
+
+                if record_key == "memory":
+                    original.paradox_compared = True
+                elif record_key == "expedition":
+                    original.fracture_connected = {0, 1}
+                    original.fracture_isolated_index = 2
+                    original.fracture_angles = [120, 90, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120]
+                    original.fracture_history = [{
+                        "connected": {0, 1},
+                        "isolated": 2,
+                        "angles": list(original.fracture_angles),
+                        "passed": True,
+                        "stabilized": False,
+                    }]
+                elif record_key == "cipher":
+                    original.cipher_candidate_key = "ORION"
+                    original.cipher_transform_ready = True
+                    original.cipher_transformed_text = "ASTRAL ARCHIVE"
+                elif record_key == "raid":
+                    original.raid_turn = 1
+                    original.raid_boss_hp -= 40
+                    original.raid_player_hp -= 8
+                    original.raid_energy = max(0, original.raid_energy - 1)
+                    original.raid_action = "defend"
+                    original.raid_log = ["Turn 1: DEFEND against CHARGE."]
+
+                checkpoint = original.to_checkpoint()
+                self.assertEqual(checkpoint["difficulty"], tier)
+                # Existing production checkpoints stored difficulty in the
+                # nested ArcadeSession payload. Resume must remain compatible.
+                checkpoint.pop("difficulty")
+                checkpoint["updated_at"] = time.time()
+                player["astral_arcade_active_session"] = checkpoint
+
+                restored_views = []
+
+                async def fake_start(view, interaction):
+                    restored_views.append(view)
+
+                interaction = self._Interaction()
+                with patch.object(ArcadeSessionView, "start", new=fake_start):
+                    await cog.resume_session(interaction)
+
+                self.assertEqual(len(restored_views), 1)
+                restored = restored_views[0]
+                self.assertEqual(restored.record_key, record_key)
+                self.assertEqual(restored.run_id, f"run-{record_key}")
+                self.assertEqual(restored.session.game, engine_game)
+                self.assertEqual(restored.session.difficulty, tier)
+                self.assertEqual(restored.session.current_index, 1)
+                self.assertEqual(restored.session.attempts, 2)
+                self.assertEqual(restored.session.current.prompt, original.session.current.prompt)
+                self.assertTrue(restored.reward_eligible)
+                self.assertEqual(restored.reward, 35)
+                self.assertEqual(restored.phone_mode, True)
+                self.assertEqual(
+                    player["astral_arcade_active_session"]["resume_process_id"],
+                    activities.ARCADE_RESUME_PROCESS_ID,
+                )
+
+                telemetry = player["astral_activity_telemetry"]["games"][record_key]
+                self.assertEqual(telemetry["resumes"], 1)
+                self.assertEqual(telemetry["difficulty_stats"][tier]["resumes"], 1)
+                self.assertEqual(
+                    player["astral_activity_sessions"][record_key]["started_at"],
+                    started_at,
+                )
+                self.assertGreaterEqual(game.saved, 2)
+
+                if record_key == "memory":
+                    self.assertTrue(restored.paradox_compared)
+                    self.assertEqual(restored.pinned_indices, [0])
+                elif record_key == "expedition":
+                    self.assertEqual(restored.fracture_connected, {0, 1})
+                    self.assertEqual(restored.fracture_isolated_index, 2)
+                    self.assertEqual(len(restored.fracture_history), 1)
+                elif record_key == "cipher":
+                    self.assertEqual(restored.cipher_candidate_key, "ORION")
+                    self.assertTrue(restored.cipher_transform_ready)
+                    self.assertEqual(restored.cipher_transformed_text, "ASTRAL ARCHIVE")
+                elif record_key == "raid":
+                    self.assertEqual(restored.raid_turn, 1)
+                    self.assertEqual(restored.raid_action, "defend")
+                    self.assertEqual(len(restored.raid_log), 1)
+
+    async def test_concurrent_resume_clicks_claim_only_one_view_for_a_run(self):
+        player = {"language": "en", "phone_mode": False}
+        started_at = time.time() - 90
+        record_activity_event(
+            player, "started", "raid", difficulty="expert",
+            reward_eligible=True, now=started_at,
+        )
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: None))
+        game = self._Game({"42": player})
+        cog._game = lambda: game
+
+        original = ArcadeSessionView(
+            cog, 42, "en", "raid",
+            build_session("raid", "expert", "concurrent-resume-raid"),
+            reward=35, reward_eligible=True,
+        )
+        original.run_id = "concurrent-run-raid"
+        checkpoint = original.to_checkpoint()
+        checkpoint["updated_at"] = time.time()
+        player["astral_arcade_active_session"] = checkpoint
+
+        restored_views = []
+
+        async def fake_start(view, _interaction):
+            await asyncio.sleep(0)
+            restored_views.append(view)
+
+        interactions = (self._Interaction(), self._Interaction())
+        with patch.object(ArcadeSessionView, "start", new=fake_start):
+            await asyncio.gather(*(cog.resume_session(item) for item in interactions))
+
+        self.assertEqual(len(restored_views), 1)
+        self.assertEqual(restored_views[0].run_id, "concurrent-run-raid")
+        rejected = [
+            item for item in interactions
+            if item.edited and "already have an active Arcade run" in item.edited.get("content", "")
+        ]
+        self.assertEqual(len(rejected), 1)
+        self.assertEqual(
+            player["astral_arcade_active_session"]["resume_process_id"],
+            activities.ARCADE_RESUME_PROCESS_ID,
+        )
+        telemetry = player["astral_activity_telemetry"]["games"]["raid"]
+        self.assertEqual(telemetry["resumes"], 1)
+
+
+
+    async def test_resume_claim_is_released_on_view_timeout_and_can_be_reclaimed(self):
+        player = {"language": "en", "phone_mode": False}
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: None))
+        game = self._Game({"42": player})
+        cog._game = lambda: game
+
+        original = ArcadeSessionView(
+            cog, 42, "en", "raid",
+            build_session("raid", "expert", "timeout-release-raid"),
+            reward=35, reward_eligible=True,
+        )
+        original.run_id = "timeout-release-run"
+        checkpoint = original.to_checkpoint()
+        checkpoint["updated_at"] = time.time()
+        checkpoint["resume_process_id"] = activities.ARCADE_RESUME_PROCESS_ID
+        player["astral_arcade_active_session"] = checkpoint
+
+        timed_out_view = ArcadeSessionView.from_checkpoint(cog, checkpoint)
+        await timed_out_view.on_timeout()
+
+        released = player["astral_arcade_active_session"]
+        self.assertNotIn("resume_process_id", released)
+        self.assertEqual(released["run_id"], "timeout-release-run")
+        self.assertTrue(released["reward_eligible"])
+
+        restored_views = []
+
+        async def fake_start(view, _interaction):
+            restored_views.append(view)
+
+        interaction = self._Interaction()
+        with patch.object(ArcadeSessionView, "start", new=fake_start):
+            await cog.resume_session(interaction)
+
+        self.assertEqual(len(restored_views), 1)
+        self.assertEqual(restored_views[0].run_id, "timeout-release-run")
+        self.assertEqual(
+            player["astral_arcade_active_session"]["resume_process_id"],
+            activities.ARCADE_RESUME_PROCESS_ID,
+        )
+        self.assertTrue(player["astral_arcade_active_session"]["reward_eligible"])
+        telemetry = player["astral_activity_telemetry"]["games"]["raid"]
+        self.assertEqual(telemetry["resumes"], 1)
 
 
 class ActivityNavigationLayoutTests(unittest.TestCase):
@@ -1216,12 +1516,14 @@ class ConstellationMemoryTests(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         # Hub: 2h; briefing/difficulty/result/raid: 1h; active game: 30m;
-        # memory-ready and exact-answer modals: 15m.
+        # memory-ready, cosmetic shop and exact-answer modals: 15m.
         self.assertIn("super().__init__(timeout=7200)", source)
         self.assertEqual(source.count("super().__init__(timeout=3600)"), 4)
         self.assertIn("super().__init__(timeout=1800)", source)
-        self.assertEqual(source.count("super().__init__(timeout=900)"), 1)
-        self.assertEqual(source.count("timeout=900"), 3)
+        self.assertEqual(source.count("super().__init__(timeout=900)"), 2)
+        shop_view = source.split("class CosmeticShopView", 1)[1].split("class ActivitiesHub", 1)[0]
+        self.assertIn("super().__init__(timeout=900)", shop_view)
+        self.assertEqual(source.count("timeout=900"), 4)
 
     def test_activities_acknowledge_before_slow_player_storage_lookups(self):
         from pathlib import Path
@@ -1361,6 +1663,380 @@ class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("no Astral Points", interaction.response.last_edit["embed"].description)
 
 
+class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
+    class _Game:
+        def __init__(self, player):
+            self.data = {"42": player}
+            self.lock = asyncio.Lock()
+            self.saved = False
+
+        def _user_lock(self, _uid):
+            return self.lock
+
+        def _load_saves(self):
+            return self.data
+
+        def _get_player(self, uid, data):
+            return data.setdefault(str(uid), {})
+
+        async def _save_data(self, data):
+            self.saved = True
+
+    class _Cog:
+        def __init__(self, game):
+            self.game = game
+            self.hub_opened = False
+
+        def _game(self):
+            return self.game
+
+        async def _interaction_allowed(self, _interaction):
+            return True
+
+        async def open_hub(self, _interaction, edit=False):
+            self.hub_opened = bool(edit)
+
+    class _Response:
+        def __init__(self):
+            self.done = False
+            self.edited = None
+            self.sent = []
+
+        def is_done(self):
+            return self.done
+
+        async def defer(self, **kwargs):
+            self.done = True
+            self.defer_kwargs = kwargs
+
+        async def edit_message(self, **kwargs):
+            self.done = True
+            self.edited = kwargs
+
+        async def send_message(self, *args, **kwargs):
+            self.done = True
+            self.sent.append((args, kwargs))
+
+    class _Interaction:
+        def __init__(self, user_id=42, values=None):
+            self.user = SimpleNamespace(id=user_id)
+            self.response = CosmeticShopViewTests._Response()
+            self.data = {"values": list(values or [])}
+            self.followup = SimpleNamespace(sent=[])
+            self.followup.send = self._followup_send
+            self.message = SimpleNamespace(flags=SimpleNamespace(ephemeral=True))
+            self.edited = None
+
+        async def _followup_send(self, *args, **kwargs):
+            self.followup.sent.append((args, kwargs))
+
+        async def edit_original_response(self, **kwargs):
+            self.edited = kwargs
+
+    def _view(self, player=None):
+        player = {"astral_activity_spendable_ap": 200} if player is None else player
+        game = self._Game(player)
+        cog = self._Cog(game)
+        view = activities.CosmeticShopView(cog, 42, "en", player=player)
+        view.selected_item_id = "celestial_frame"
+        view._build_controls()
+        return view, game, cog
+
+    async def test_purchase_requires_explicit_confirmation_and_updates_balance(self):
+        view, game, _cog = self._view({
+            "astral_activity_spendable_ap": 200,
+            "astral_activity_exchange_week": {
+                "week": activities._week(),
+                "ap_spent": 300,
+                "coins": 0, "fragments": 0, "shards": 0,
+                "rough": 0, "astral": 0, "mythic_fragments": 0,
+            },
+        })
+        request = self._Interaction()
+
+        await view._request_purchase(request)
+
+        self.assertTrue(view.confirming)
+        self.assertEqual(game.data["42"]["astral_activity_spendable_ap"], 200)
+        self.assertNotIn("Celestial Display Frame", game.data["42"].get("astral_arcade_frames", []))
+        self.assertIn("Confirm this purchase?", request.response.edited["embed"].description)
+
+        confirm = self._Interaction()
+        await view._confirm_purchase(confirm)
+
+        player = game.data["42"]
+        self.assertFalse(view.confirming)
+        self.assertEqual(player["astral_activity_spendable_ap"], 80)
+        self.assertIn("Celestial Display Frame", player["astral_arcade_frames"])
+        self.assertEqual(len(player["astral_activity_transactions"]), 1)
+        self.assertEqual(
+            player["astral_activity_exchange_week"]["ap_spent"],
+            300,
+            "Cosmetic purchases must not consume the weekly resource-exchange AP cap.",
+        )
+        self.assertTrue(game.saved)
+        self.assertIn("Purchased", confirm.edited["embed"].description)
+
+    async def test_purchase_rechecks_live_balance_after_confirmation_screen(self):
+        view, game, _cog = self._view()
+        await view._request_purchase(self._Interaction())
+        game.data["42"]["astral_activity_spendable_ap"] = 0
+
+        confirm = self._Interaction()
+        await view._confirm_purchase(confirm)
+
+        player = game.data["42"]
+        self.assertEqual(player["astral_activity_spendable_ap"], 0)
+        self.assertNotIn("Celestial Display Frame", player.get("astral_arcade_frames", []))
+        self.assertNotIn("astral_activity_transactions", player)
+        self.assertIn("Not enough spendable AP", confirm.edited["embed"].description)
+
+    def _expired_seasonal_frame_player(self):
+        return {
+            "astral_activity_spendable_ap": 500,
+            "astral_arcade_frames": ["Nebula Halo Frame"],
+            "astral_arcade_equipped_frame": "seasonal_nebula_frame",
+            "astral_arcade_seasonal_equipped_frame": "seasonal_nebula_frame",
+            "astral_arcade_seasonal_equipped_season_frame": "expired-season",
+            "astral_arcade_seasonal_previous_frame": "nebula_frame",
+            "astral_arcade_seasonal_cosmetics": {
+                "expired-season": ["seasonal_nebula_frame"],
+            },
+        }
+
+    async def test_failed_expired_seasonal_equip_still_saves_permanent_restore(self):
+        view, game, _cog = self._view(self._expired_seasonal_frame_player())
+        view.selected_item_id = "seasonal_nebula_frame"
+        view._build_controls()
+
+        interaction = self._Interaction()
+        await view._equip_selected(interaction)
+
+        saved = game.data["42"]
+        self.assertTrue(game.saved)
+        self.assertEqual(saved["astral_arcade_equipped_frame"], "nebula_frame")
+        self.assertNotIn("astral_arcade_seasonal_equipped_frame", saved)
+        self.assertNotIn("astral_arcade_seasonal_equipped_season_frame", saved)
+        self.assertNotIn("astral_arcade_seasonal_previous_frame", saved)
+        self.assertIn("Nebula Halo Frame", saved["astral_arcade_frames"])
+        self.assertIn("You do not own that cosmetic yet", interaction.edited["embed"].description)
+
+    async def test_failed_expired_seasonal_purchase_still_saves_permanent_restore(self):
+        view, game, _cog = self._view(self._expired_seasonal_frame_player())
+        view.selected_item_id = "seasonal_nebula_frame"
+        view.confirming = True
+        view._build_controls()
+
+        interaction = self._Interaction()
+        await view._confirm_purchase(interaction)
+
+        saved = game.data["42"]
+        self.assertTrue(game.saved)
+        self.assertEqual(saved["astral_activity_spendable_ap"], 500)
+        self.assertEqual(saved["astral_arcade_equipped_frame"], "nebula_frame")
+        self.assertNotIn("astral_arcade_seasonal_equipped_frame", saved)
+        self.assertNotIn("astral_arcade_seasonal_equipped_season_frame", saved)
+        self.assertNotIn("astral_arcade_seasonal_previous_frame", saved)
+        self.assertIn("Nebula Halo Frame", saved["astral_arcade_frames"])
+        self.assertEqual(saved.get("astral_activity_transactions", []), [])
+
+    async def test_seasonal_purchase_rechecks_season_score_at_confirmation(self):
+        season = activities.season_for_week(activities._week())
+        player = {
+            "astral_activity_spendable_ap": 250,
+            "astral_activity_season": {"season": season, "points": 40_000},
+        }
+        view, game, _cog = self._view(player)
+        view.category = "Seasonal Cosmetics"
+        view.selected_item_id = "seasonal_nebula_frame"
+        view._build_controls()
+        await view._request_purchase(self._Interaction())
+
+        game.data["42"].pop("astral_activity_season", None)
+        confirm = self._Interaction()
+        await view._confirm_purchase(confirm)
+
+        saved = game.data["42"]
+        self.assertEqual(saved["astral_activity_spendable_ap"], 250)
+        self.assertEqual(saved.get("astral_arcade_seasonal_cosmetics", {}).get(season, []), [])
+        self.assertNotIn("astral_activity_transactions", saved)
+        self.assertIn("requires 40000 Season Score", confirm.edited["embed"].description)
+        self.assertEqual(confirm.edited["embed"].description.count("requires 40000 Season Score"), 1)
+
+    def test_phone_shop_stacks_actions_while_pc_keeps_them_side_by_side(self):
+        pc, _game, _cog = self._view()
+        pc_rows = {
+            item.label: item.row
+            for item in pc.children
+            if getattr(item, "label", None)
+        }
+        self.assertEqual(pc_rows["Purchase"], 2)
+        self.assertEqual(pc_rows["Equip"], 2)
+        self.assertEqual(pc_rows["Back to Arcade"], 2)
+
+        phone, _game, _cog = self._view({"astral_activity_spendable_ap": 200, "phone_mode": True})
+        phone.phone_mode = True
+        phone._build_controls()
+        phone_rows = {
+            item.label: item.row
+            for item in phone.children
+            if getattr(item, "label", None)
+        }
+        self.assertEqual(phone_rows["Purchase"], 2)
+        self.assertEqual(phone_rows["Equip"], 3)
+        self.assertEqual(phone_rows["Back to Arcade"], 4)
+        self.assertLessEqual(max(phone_rows.values()), 4)
+
+        phone.confirming = True
+        phone._build_controls()
+        confirm_rows = {
+            item.label: item.row
+            for item in phone.children
+            if getattr(item, "label", None)
+        }
+        self.assertEqual(confirm_rows["Confirm Purchase"], 2)
+        self.assertEqual(confirm_rows["Cancel"], 3)
+        self.assertEqual(confirm_rows["Back to Arcade"], 4)
+
+    async def test_shop_category_selection_filters_the_cosmetic_selector(self):
+        view, _game, _cog = self._view()
+        interaction = self._Interaction(values=["Badges"])
+
+        await view._select_category(interaction)
+
+        self.assertEqual(view.category, "Badges")
+        self.assertIsNone(view.selected_item_id)
+        item_select = view.children[1]
+        self.assertEqual(
+            {option.value for option in item_select.options},
+            {"astral_badge", "cipher_badge", "memory_badge", "arcade_champion_badge"},
+        )
+        self.assertIn("Choose a category", interaction.response.edited["embed"].description)
+
+    async def test_equip_action_rechecks_live_ownership_and_saves_equipped_state(self):
+        player = {
+            "astral_activity_spendable_ap": 200,
+            "astral_arcade_frames": ["Celestial Display Frame"],
+        }
+        view, game, _cog = self._view(player)
+        equip = self._Interaction()
+
+        await view._equip_selected(equip)
+
+        self.assertEqual(
+            game.data["42"]["astral_arcade_equipped_frame"],
+            "celestial_frame",
+        )
+        self.assertTrue(game.saved)
+        self.assertIn("Equipped Celestial Display Frame", equip.edited["embed"].description)
+
+    async def test_separate_shop_views_cannot_purchase_the_same_item_twice(self):
+        player = {"astral_activity_spendable_ap": 200}
+        game = self._Game(player)
+        cog = self._Cog(game)
+        views = [
+            activities.CosmeticShopView(cog, 42, "en", player=player),
+            activities.CosmeticShopView(cog, 42, "en", player=player),
+        ]
+        for view in views:
+            view.selected_item_id = "celestial_frame"
+            view.confirming = True
+            view._build_controls()
+
+        interactions = (self._Interaction(), self._Interaction())
+        await asyncio.gather(*(
+            view._confirm_purchase(interaction)
+            for view, interaction in zip(views, interactions)
+        ))
+
+        saved = game.data["42"]
+        self.assertEqual(saved["astral_activity_spendable_ap"], 80)
+        self.assertEqual(len(saved["astral_activity_transactions"]), 1)
+        self.assertEqual(saved["astral_arcade_frames"].count("Celestial Display Frame"), 1)
+        descriptions = [item.edited["embed"].description for item in interactions]
+        self.assertEqual(sum("Purchased" in value for value in descriptions), 1)
+        self.assertEqual(sum("already own" in value for value in descriptions), 1)
+
+    async def test_concurrent_confirm_clicks_cannot_charge_cosmetic_twice(self):
+        view, game, _cog = self._view()
+        await view._request_purchase(self._Interaction())
+
+        first = self._Interaction()
+        second = self._Interaction()
+        await asyncio.gather(
+            view._confirm_purchase(first),
+            view._confirm_purchase(second),
+        )
+
+        player = game.data["42"]
+        self.assertEqual(player["astral_activity_spendable_ap"], 80)
+        self.assertEqual(len(player["astral_activity_transactions"]), 1)
+        self.assertIn("Celestial Display Frame", player["astral_arcade_frames"])
+        self.assertEqual(len(second.response.sent), 1)
+
+    def test_cosmetic_shop_copy_is_translated_for_all_core_locales(self):
+        phrases = (
+            "All Items",
+            "Select a category",
+            "Select a cosmetic",
+            "Choose a category and an item to inspect its details.",
+            "Confirm Purchase",
+            "Confirm this purchase?",
+            "This will spend {cost} AP. Your balance will be checked again before payment.",
+            "Seasonal Cosmetics",
+            "Season Score",
+            "Active season only",
+            "Seasonal Nebula Frame",
+            "Seasonal Champion Insignia",
+            "Seasonal Vanguard",
+            "You already own this cosmetic.",
+            "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
+            "You do not own that cosmetic yet.",
+            "Equipped {item}. Open a profile to preview your cosmetic identity.",
+            "Unknown cosmetic item. Check a arcade cosmetics.",
+            "Recent transactions",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(activities.ui_text(locale, phrase), phrase)
+
+    def test_shop_overview_shows_current_balance_and_recent_transactions(self):
+        player = {
+            "astral_activity_spendable_ap": 345,
+            "astral_activity_transactions": [{
+                "item": "celestial_frame",
+                "amount": 1,
+                "ap_spent": 120,
+                "at": "2026-12-18T09:00:00+00:00",
+            }],
+        }
+        view = activities.CosmeticShopView(
+            self._Cog(self._Game(player)), 42, "en", player=player,
+        )
+        description = view.build_embed().description
+        self.assertIn("Spendable AP", description)
+        self.assertIn("345", description)
+        self.assertIn("Resource Exchange AP Remaining", description)
+        self.assertIn("weekly resource AP cap", description)
+        self.assertIn("Recent transactions", description)
+        self.assertIn("Celestial Display Frame", description)
+        self.assertIn("120 AP", description)
+
+    async def test_shop_rejects_non_owner_and_exposes_category_filters(self):
+        view, game, _cog = self._view()
+        self.assertEqual(
+            [item.value for item in view.children[0].options],
+            ["all", "Profile Frames", "Badges", "Player Titles", "Seasonal Cosmetics"],
+        )
+
+        denied = self._Interaction(user_id=99)
+        await view._request_purchase(denied)
+
+        self.assertFalse(view.confirming)
+        self.assertEqual(game.data["42"]["astral_activity_spendable_ap"], 200)
+        self.assertTrue(denied.response.sent[0][1]["ephemeral"])
+
 class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
     class _Lock:
         async def __aenter__(self):
@@ -1446,6 +2122,29 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(args[1:], ("cipher", 0, False))
         self.assertEqual(kwargs, {"guild_id": 7})
         self.assertIn("+0", interaction.kwargs["embed"].description)
+
+    async def test_concurrent_duplicate_arcade_results_award_daily_ap_only_once(self):
+        game = self._Game()
+        lock = asyncio.Lock()
+        game._user_lock = lambda _uid: lock
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: game))
+
+        results = await asyncio.gather(
+            cog.record_result(42, "memory", 30, True),
+            cog.record_result(42, "memory", 30, True),
+        )
+
+        player = game.data["42"]
+        self.assertEqual(player["astral_activity_points"], 30)
+        self.assertEqual(player["astral_activity_spendable_ap"], 30)
+        self.assertEqual(player["astral_activities"]["points"], 30)
+        self.assertEqual(player["astral_activities"]["played"], ["memory"])
+        self.assertEqual(player["arcade_game_stats"]["memory"]["wins"], 1)
+        self.assertEqual(sum("+30 Astral Points" in result for result in results), 1)
+        self.assertEqual(
+            sum("already been claimed" in result for result in results),
+            1,
+        )
 
     async def test_arcade_result_tracks_lifetime_and_spendable_ap_separately(self):
         game = self._Game()

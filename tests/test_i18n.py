@@ -510,6 +510,18 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("Create your Curator profile", embed._fields[0]["value"])
 
 
+    def test_arcade_resume_label_is_translated_in_all_active_locales(self):
+        expected = {
+            "vi": "Tiếp tục phiên",
+            "ja": "セッションを再開",
+            "zh-CN": "继续当前会话",
+            "hi": "सत्र फिर से शुरू करें",
+            "ko": "세션 재개",
+        }
+        for locale, translated in expected.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(ui_text(locale, "Resume Session"), translated)
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -14,7 +14,7 @@ _CAUSAL_GRAPH_COPY = {
         "TASK: Identify the single claim that reverses the proven causal direction. Do not reconstruct a total timeline: the evidence defines a branching graph, and unrelated events may not have a fixed order. Your first line must state the false claim exactly as: E-XX occurred before E-YY. Explain which verified records form a continuous path that proves the opposite direction, and why the disputed claim is therefore impossible.": "NHIỆM VỤ: Tìm duy nhất mệnh đề đảo ngược chiều nhân quả đã được chứng minh. Không cần dựng một dòng thời gian tuyệt đối: dữ kiện tạo thành đồ thị phân nhánh, nên các sự kiện không liên quan có thể không có thứ tự cố định. Dòng đầu tiên phải ghi chính xác mệnh đề sai theo mẫu: E-XX xảy ra trước E-YY. Hãy giải thích các bản ghi đã xác minh tạo thành đường đi liên tục chứng minh chiều ngược lại và vì sao mệnh đề đang xét không thể đúng.",
         "PROOF FORMAT (required):": "ĐỊNH DẠNG CHỨNG MINH (bắt buộc):",
         "1) First line: E-XX occurred before E-YY": "1) Dòng đầu: E-XX xảy ra trước E-YY",
-        "2) Explanation: 80–140 words. Name every intermediate event on your proof path and explain how each adjacent link follows from the archive.": "2) Giải thích: 80–140 từ. Nêu mọi sự kiện trung gian trên đường chứng minh và giải thích từng liên kết liền kề được suy ra từ dữ liệu lưu trữ như thế nào.",
+        "2) Explanation: 80–140 words. Name every intermediate event on your proof path and explain how each adjacent link follows from the archive.": "2) Giải thích: 80–140 tiếng (tách bằng dấu cách). Nêu mọi sự kiện trung gian trên đường chứng minh và giải thích từng liên kết liền kề được suy ra từ dữ liệu lưu trữ như thế nào.",
         "3) Final line: PATH: E-XX > E-XX > ... > E-XX": "3) Dòng cuối: PATH: E-XX > E-XX > ... > E-XX",
         "The PATH starts at the event that is actually earlier and ends at the event that is actually later. Include only the continuous proof path; do not add unrelated events. Each ID must appear once. The explanation and PATH must agree.": "PATH bắt đầu tại sự kiện thực sự xảy ra sớm hơn và kết thúc tại sự kiện thực sự xảy ra muộn hơn. Chỉ ghi đường chứng minh liên tục, không thêm sự kiện không liên quan. Mỗi mã chỉ xuất hiện một lần. Phần giải thích và PATH phải khớp nhau.",
         "No multiple-choice selection is required; submit a written proof.": "Không chọn đáp án trắc nghiệm; hãy nộp bài chứng minh theo định dạng trên."
@@ -80,7 +80,7 @@ _PROMPT_COPY = {
         "CIPHER WORKBENCH / LAYERED SIGNAL": "BÀN GIẢI MÃ / TÍN HIỆU NHIỀU LỚP",
         "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / SỰ CỐ CHIẾN THUẬT",
         "Reconstruct the complete event order and identify the one contradictory relation. First line must be exactly: E-XX occurred before E-YY.": "Hãy tái dựng toàn bộ thứ tự sự kiện và tìm ra quan hệ mâu thuẫn duy nhất. Dòng đầu tiên phải ghi chính xác: E-XX xảy ra trước E-YY.",
-        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "Sau đó giải thích toàn bộ chuỗi trong {minimum}–140 từ và nêu tên mọi sự kiện trung gian.",
+        "Then explain the full chain in {minimum}–140 words, naming every intermediate event.": "Sau đó giải thích toàn bộ chuỗi trong {minimum}–140 tiếng (tách bằng dấu cách) và nêu tên mọi sự kiện trung gian.",
         "On a separate line, copy this exact certificate format: PATH: E-XX > E-XX > ... > E-XX.": "Trên một dòng riêng, chép đúng định dạng chứng nhận sau: PATH: E-XX > E-XX > ... > E-XX.",
         "No multiple-choice answers are provided.": "Trò chơi không cung cấp đáp án trắc nghiệm.",
         "Active links:": "Các liên kết đang hoạt động:",
@@ -89,7 +89,7 @@ _PROMPT_COPY = {
         "Boundary rule: a load equal to the reactor limit is safe; only a load strictly greater than the limit is overloaded.": "Quy tắc ngưỡng: tải bằng giới hạn lò phản ứng vẫn an toàn; chỉ tải lớn hơn giới hạn mới bị quá tải.",
         "Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.": "Kiểm tra mọi kết nối, cô lập liên kết duy nhất bị quá tải, nối tất cả liên kết ổn định và căn chỉnh nút tinh thể bị lệch.",
         "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed load exceeds the reactor limit and why every other link is safe. You may inspect the crystal controls to validate your diagnosis.": "Dòng đầu tiên phải ghi chính xác: LINK X IS OVERLOADED. Sau đó giải thích vì sao tải hiển thị vượt giới hạn lò phản ứng và vì sao mọi liên kết còn lại đều an toàn. Bạn có thể kiểm tra bộ điều khiển tinh thể để xác nhận kết luận.",
-        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "Viết phần chứng minh dài {minimum}–140 từ. Trên các dòng riêng, thêm đúng hai chứng nhận: AUDIT: A=tải; B=tải; ... (liệt kê mọi liên kết theo thứ tự chữ cái và thay tải bằng con số hiển thị); OVERLOAD: X. Chữ X ở dòng đầu và dòng cuối phải là cùng một mã liên kết.",
+        "Write a {minimum}–140-word proof. On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "Viết phần chứng minh dài {minimum}–140 tiếng (tách bằng dấu cách). Trên các dòng riêng, thêm đúng hai chứng nhận: AUDIT: A=tải; B=tải; ... (liệt kê mọi liên kết theo thứ tự chữ cái và thay tải bằng con số hiển thị); OVERLOAD: X. Chữ X ở dòng đầu và dòng cuối phải là cùng một mã liên kết.",
         "Ciphertext:": "Bản mã:",
         "Key length:": "Độ dài khóa:",
         "letters.": "chữ cái.",
@@ -97,7 +97,7 @@ _PROMPT_COPY = {
         "Second layer:": "Lớp mã hóa thứ hai:",
         "Caesar shift by": "Dịch Caesar:",
         "Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.": "Tìm khóa trong Phòng Thí nghiệm Khóa, đảo ngược lớp Vigenère trước, sau đó hoàn tác phép dịch Caesar. Gửi chính xác cụm từ lưu trữ đã giải mã.",
-        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "Dòng đầu tiên chỉ được chứa chính xác cụm từ lưu trữ đã giải mã. Sau đó viết phần chứng minh dài 80–140 từ, giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng. Trên một dòng riêng, ghi chính xác: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (thay từng chỗ trống bằng giá trị thực tế; không thêm dấu câu ở cuối).",
+        "First line must contain only the exact decoded archive phrase. Then write an 80–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal. On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).": "Dòng đầu tiên chỉ được chứa chính xác cụm từ lưu trữ đã giải mã. Sau đó viết phần chứng minh dài 80–140 tiếng (tách bằng dấu cách), giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng. Trên một dòng riêng, ghi chính xác: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (thay từng chỗ trống bằng giá trị thực tế; không thêm dấu câu ở cuối).",
         "Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.": "Lập kế hoạch phản ứng gồm ba lượt bằng cách áp dụng chiến thuật cho từng hành động đã được báo trước. Phối hợp và sử dụng năng lượng kỹ năng có tính toán. Dùng các nút hành động cho từng lượt; không cần gửi bài tự luận.",
         "Follow the required first-line, proof and certificate format in the prompt.": "Hãy làm theo định dạng dòng đáp án đầu tiên, phần chứng minh và dòng chứng nhận được yêu cầu trong đề bài.",
     },
@@ -214,11 +214,11 @@ _PROMPT_COPY = {
 
 _EXTRA_PROMPT_COPY = {
  "vi": {
-  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"Sau đó giải thích toàn bộ chuỗi trong {minimum}–140 từ và nêu tên mọi sự kiện trung gian.",
-  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"phần chứng minh phải dài 80–140 từ (các dòng chứng nhận không được tính). Dòng PATH phải liệt kê mỗi sự kiện đúng một lần theo thứ tự nhân quả, từ sớm nhất đến muộn nhất, sử dụng chính xác mã sự kiện hiển thị phía trên. Hãy giải thích vì sao quan hệ mâu thuẫn bị đảo chiều không thể đúng.",
-  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"Viết phần chứng minh dài {minimum}–140 từ, nêu chính xác tải của liên kết quá tải và giới hạn lò phản ứng, đồng thời giải thích vì sao mọi liên kết khác đều an toàn.",
+  "Then explain the full chain in {minimum}–140 words, naming every intermediate event.":"Sau đó giải thích toàn bộ chuỗi trong {minimum}–140 tiếng (tách bằng dấu cách) và nêu tên mọi sự kiện trung gian.",
+  "the proof must contain 80–140 words (certificate lines do not count). Your PATH line must list every event exactly once in causal order, from the earliest to the latest, using the exact event IDs shown above. Explain why the reversed contradictory relation cannot be true.":"phần chứng minh phải dài 80–140 tiếng (tách bằng dấu cách) (các dòng chứng nhận không được tính). Dòng PATH phải liệt kê mỗi sự kiện đúng một lần theo thứ tự nhân quả, từ sớm nhất đến muộn nhất, sử dụng chính xác mã sự kiện hiển thị phía trên. Hãy giải thích vì sao quan hệ mâu thuẫn bị đảo chiều không thể đúng.",
+  "Write a {minimum}–140-word proof citing the exact overloaded load and reactor limit, and explaining why every other link is safe.":"Viết phần chứng minh dài {minimum}–140 tiếng (tách bằng dấu cách), nêu chính xác tải của liên kết quá tải và giới hạn lò phản ứng, đồng thời giải thích vì sao mọi liên kết khác đều an toàn.",
   "On separate lines, add the exact certificates: AUDIT: A=load; B=load; ... (include every link in alphabetical order and replace each load with its displayed number); OVERLOAD: X. The X in the first and last lines must be the same link letter.":"Trên các dòng riêng, thêm đúng các chứng nhận: AUDIT: A=tải; B=tải; ... (liệt kê mọi liên kết theo thứ tự chữ cái và thay tải bằng con số hiển thị); OVERLOAD: X. Chữ X ở dòng đầu và dòng cuối phải là cùng một mã liên kết.",
-  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"Dòng đầu tiên chỉ được chứa chính xác cụm từ lưu trữ đã giải mã. Sau đó viết phần chứng minh dài {minimum}–140 từ, giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng.",
+  "First line must contain only the exact decoded archive phrase. Then write a {minimum}–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal.":"Dòng đầu tiên chỉ được chứa chính xác cụm từ lưu trữ đã giải mã. Sau đó viết phần chứng minh dài {minimum}–140 tiếng (tách bằng dấu cách), giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng.",
   "On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; no trailing punctuation).":"Trên một dòng riêng, ghi chính xác: DECRYPTION: KEY=...; SHIFT=...; INTERMEDIATE=...; PLAINTEXT=... (thay từng chỗ trống bằng giá trị thực tế; không thêm dấu câu ở cuối).",
  },
  "ja": {
@@ -256,30 +256,91 @@ _EXTRA_PROMPT_COPY = {
 }
 
 
+_DUAL_LIMIT_FRACTURE_COPY = {
+    "vi": {
+        "FRACTURE / DUAL-LIMIT ENERGY ROUTING": "FRACTURE / ĐIỀU PHỐI NĂNG LƯỢNG HAI NGƯỠNG",
+        "Global reactor limit:": "Giới hạn lò phản ứng toàn cục:",
+        "units.": "đơn vị.",
+        "Each link also displays its own BUS CAP.": "Mỗi liên kết cũng hiển thị GIỚI HẠN BUS riêng.",
+        "A link is safe only when its load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "Một liên kết chỉ an toàn khi tải không vượt cả giới hạn lò phản ứng toàn cục lẫn giới hạn bus cục bộ; vượt một trong hai giới hạn đều được tính là quá tải.",
+        "Boundary rule: equality with either limit is safe; only a strictly greater load violates that limit.": "Quy tắc biên: tải bằng một trong hai giới hạn vẫn an toàn; chỉ khi tải lớn hơn nghiêm ngặt mới vi phạm giới hạn đó.",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's exact load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "Dòng đầu phải ghi chính xác: LINK X IS OVERLOADED. Sau đó giải thích tải chính xác của liên kết quá tải, giới hạn toàn cục và bus cap cục bộ, đồng thời nêu vì sao mọi liên kết khác đều thỏa cả hai ràng buộc. Bạn có thể kiểm tra bộ điều khiển tinh thể để xác minh chẩn đoán.",
+        "IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load/buscap; B=load/buscap; ... (include every link in alphabetical order and replace both values with their displayed numbers); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "BẤT KHẢ THI: Trên các dòng riêng, thêm chính xác các chứng nhận: AUDIT: A=tải/buscap; B=tải/buscap; ... (liệt kê mọi liên kết theo thứ tự chữ cái và thay cả hai giá trị bằng số hiển thị); OVERLOAD: X. Chữ X ở dòng đầu và dòng cuối phải là cùng một mã liên kết.",
+    },
+    "ja": {
+        "FRACTURE / DUAL-LIMIT ENERGY ROUTING": "フラクチャー / 二重上限エネルギー経路",
+        "Global reactor limit:": "リアクター全体上限：",
+        "units.": "ユニット。",
+        "Each link also displays its own BUS CAP.": "各リンクには個別のBUS CAPも表示されます。",
+        "A link is safe only when its load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "リンクは負荷がリアクター全体上限とローカルバス上限の両方以下の場合のみ安全です。どちらか一方でも超えると過負荷になります。",
+        "Boundary rule: equality with either limit is safe; only a strictly greater load violates that limit.": "境界ルール：どちらの上限と等しい負荷も安全です。上限を厳密に超えた場合のみ違反となります。",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's exact load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "1行目には正確にLINK X IS OVERLOADEDと記入してください。続けて、過負荷リンクの正確な負荷、全体上限、ローカルバス上限、および他のすべてのリンクが両方の条件を満たす理由を説明してください。クリスタル操作を確認して診断を検証できます。",
+        "IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load/buscap; B=load/buscap; ... (include every link in alphabetical order and replace both values with their displayed numbers); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "不可能：別々の行に次の証明を正確に追加してください：AUDIT: A=load/buscap; B=load/buscap; ...（すべてのリンクをアルファベット順に記載し、両方の値を表示された数値に置き換える）；OVERLOAD: X。最初と最後の行のXは同じリンク文字にしてください。",
+    },
+    "zh-CN": {
+        "FRACTURE / DUAL-LIMIT ENERGY ROUTING": "裂变协议 / 双重上限能量调度",
+        "Global reactor limit:": "全局反应堆上限：",
+        "units.": "单位。",
+        "Each link also displays its own BUS CAP.": "每条链路还会显示自己的 BUS CAP（母线容量）。",
+        "A link is safe only when its load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "只有当链路负载同时不超过全局反应堆上限和本地母线容量时才算安全；超过任一上限都会导致过载。",
+        "Boundary rule: equality with either limit is safe; only a strictly greater load violates that limit.": "边界规则：负载等于任一上限时仍然安全；只有严格超过该上限才算违规。",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's exact load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "第一行必须准确填写：LINK X IS OVERLOADED。然后说明过载链路的准确负载、全局上限和本地母线容量，并解释其他所有链路为何同时满足两项约束。你可以检查晶体控制装置来验证判断。",
+        "IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load/buscap; B=load/buscap; ... (include every link in alphabetical order and replace both values with their displayed numbers); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "不可能：另起单独的行，准确填写以下证明：AUDIT: A=load/buscap; B=load/buscap; ...（按字母顺序列出每条链路，并将两个值都替换为界面显示的数字）；OVERLOAD: X。首行和末行中的X必须是同一个链路字母。",
+    },
+    "hi": {
+        "FRACTURE / DUAL-LIMIT ENERGY ROUTING": "फ्रैक्चर / दोहरी सीमा ऊर्जा मार्ग निर्धारण",
+        "Global reactor limit:": "वैश्विक रिएक्टर सीमा:",
+        "units.": "इकाइयाँ।",
+        "Each link also displays its own BUS CAP.": "हर लिंक अपना अलग BUS CAP भी दिखाता है।",
+        "A link is safe only when its load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "लिंक तभी सुरक्षित है जब उसका लोड वैश्विक रिएक्टर सीमा और स्थानीय बस कैप, दोनों से अधिक न हो; इनमें से किसी एक सीमा को पार करने पर लिंक ओवरलोड है।",
+        "Boundary rule: equality with either limit is safe; only a strictly greater load violates that limit.": "सीमा नियम: किसी भी सीमा के बराबर लोड सुरक्षित है; केवल उससे अधिक लोड ही उस सीमा का उल्लंघन करता है।",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's exact load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "पहली पंक्ति बिल्कुल यह होनी चाहिए: LINK X IS OVERLOADED। फिर ओवरलोड लिंक का सटीक लोड, वैश्विक सीमा और स्थानीय बस कैप बताएँ, और समझाएँ कि बाकी सभी लिंक दोनों शर्तें क्यों पूरी करते हैं। आप अपने निष्कर्ष की जाँच के लिए क्रिस्टल नियंत्रण देख सकते हैं।",
+        "IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load/buscap; B=load/buscap; ... (include every link in alphabetical order and replace both values with their displayed numbers); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "असंभव: अलग-अलग पंक्तियों में ये सटीक प्रमाण जोड़ें: AUDIT: A=load/buscap; B=load/buscap; ... (हर लिंक को वर्णक्रम में शामिल करें और दोनों मानों को दिखाए गए अंकों से बदलें); OVERLOAD: X। पहली और अंतिम पंक्ति का X एक ही लिंक अक्षर होना चाहिए।",
+    },
+    "ko": {
+        "FRACTURE / DUAL-LIMIT ENERGY ROUTING": "프랙처 / 이중 한계 에너지 경로",
+        "Global reactor limit:": "전역 원자로 한도:",
+        "units.": "단위.",
+        "Each link also displays its own BUS CAP.": "각 링크에는 개별 BUS CAP도 표시됩니다.",
+        "A link is safe only when its load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "링크는 부하가 전역 원자로 한도와 로컬 버스 용량 모두 이하일 때만 안전합니다. 둘 중 하나라도 초과하면 과부하입니다.",
+        "Boundary rule: equality with either limit is safe; only a strictly greater load violates that limit.": "경계 규칙: 어느 한도와 같으면 안전하며, 한도를 엄격히 초과할 때만 위반입니다.",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's exact load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "첫 줄에는 정확히 LINK X IS OVERLOADED라고 입력하세요. 이어서 과부하 링크의 정확한 부하, 전역 한도와 로컬 버스 용량을 설명하고 다른 모든 링크가 두 조건을 만족하는 이유를 설명하세요. 수정 제어를 살펴 진단을 검증할 수 있습니다.",
+        "IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load/buscap; B=load/buscap; ... (include every link in alphabetical order and replace both values with their displayed numbers); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "불가능: 별도의 줄에 다음 증명을 정확히 추가하세요: AUDIT: A=load/buscap; B=load/buscap; ... (모든 링크를 알파벳순으로 포함하고 두 값을 화면의 실제 수치로 바꾸세요); OVERLOAD: X. 첫 번째와 마지막 줄의 X는 같은 링크 문자여야 합니다.",
+    },
+}
+for _locale, _copy in _DUAL_LIMIT_FRACTURE_COPY.items():
+    _PROMPT_COPY[_locale].update(_copy)
+
+
 _WORD_LIMIT_TEMPLATES = {
     "vi": {
-        "paradox": "Viết phần giải thích dài {minimum}–140 từ, tập trung vào đường chứng minh và không kể lại toàn bộ dữ kiện.",
-        "fracture": "Viết phần chứng minh dài {minimum}–140 từ, nêu chính xác tải của liên kết quá tải và giới hạn lò phản ứng, đồng thời giải thích vì sao mọi liên kết khác đều an toàn.",
-        "cipher": "Sau đó viết phần chứng minh dài {minimum}–140 từ, giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng.",
+        "paradox": "Viết phần giải thích dài {minimum}–140 tiếng (tách bằng dấu cách), tập trung vào đường chứng minh và không kể lại toàn bộ dữ kiện.",
+        "fracture": "Viết phần chứng minh dài {minimum}–140 tiếng (tách bằng dấu cách), nêu chính xác tải của liên kết quá tải và giới hạn lò phản ứng, đồng thời giải thích vì sao mọi liên kết khác đều an toàn.",
+        "fracture_dual": "Viết phần chứng minh dài {minimum}–140 tiếng (tách bằng dấu cách), nêu chính xác tải, giới hạn lò phản ứng toàn cục và bus cap cục bộ của liên kết quá tải; giải thích vì sao các liên kết còn lại thỏa cả hai ngưỡng.",
+        "cipher": "Sau đó viết phần chứng minh dài {minimum}–140 tiếng (tách bằng dấu cách), giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng.",
     },
     "ja": {
         "paradox": "{minimum_chars}～350文字で証明の説明を書き、因果経路に焦点を当ててください。",
         "fracture": "過負荷リンクの正確な負荷値とリアクター上限を示し、他のすべてのリンクが安全な理由を{minimum_chars}～350文字で証明してください。",
+        "fracture_dual": "過負荷リンクの負荷、リアクター全体上限、ローカルバス上限を正確に示し、他のリンクが両方の条件を満たす理由を{minimum_chars}～350文字で説明してください。",
         "cipher": "続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を{minimum_chars}～350文字で説明してください。",
     },
     "zh-CN": {
         "paradox": "请用{minimum_chars}–420字撰写证明说明，重点解释因果路径，不要复述全部资料。",
         "fracture": "写出{minimum_chars}–420字的证明，列明过载链路的准确负载和反应堆上限，并解释其他所有链路为何安全。",
+        "fracture_dual": "写出{minimum_chars}–420字的证明，列明过载链路的准确负载、全局反应堆上限和本地母线容量，并解释其他链路为何同时满足两项限制。",
         "cipher": "然后用{minimum_chars}–420字证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。",
     },
     "hi": {
         "paradox": "{minimum}–140 शब्दों में प्रमाण की व्याख्या लिखें और कारणात्मक मार्ग पर ध्यान दें।",
         "fracture": "ओवरलोड लिंक का सटीक लोड और रिएक्टर सीमा बताते हुए {minimum}–140 शब्दों का प्रमाण दें और समझाएँ कि बाकी सभी लिंक सुरक्षित क्यों हैं।",
+        "fracture_dual": "ओवरलोड लिंक का सटीक लोड, वैश्विक रिएक्टर सीमा और स्थानीय बस कैप बताते हुए {minimum}–140 शब्दों का प्रमाण दें और समझाएँ कि बाकी सभी लिंक दोनों सीमाएँ क्यों पूरी करते हैं।",
         "cipher": "फिर प्राप्त कुंजी, Vigenère उलटने के बाद के मध्यवर्ती पाठ और अंतिम Caesar उलटाव को समझाते हुए {minimum}–140 शब्दों का प्रमाण दें।",
     },
     "ko": {
         "paradox": "{minimum}~140단어로 증명 설명을 작성하고 인과 경로에 집중하세요.",
         "fracture": "과부하 링크의 정확한 부하량과 반응로 한계를 제시하고 다른 모든 링크가 안전한 이유를 {minimum}~140단어로 증명하세요.",
+        "fracture_dual": "과부하 링크의 정확한 부하, 전역 원자로 한도와 로컬 버스 용량을 제시하고 다른 링크가 두 한도를 모두 만족하는 이유를 {minimum}~140단어로 증명하세요.",
         "cipher": "그런 다음 복구한 키, 비제네르 역변환 후의 중간 텍스트, 마지막 카이사르 역변환을 설명하는 {minimum}~140단어의 증명을 작성하세요.",
     },
 }
@@ -452,6 +513,12 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             lambda match: format_word_template("fracture", match),
             source,
         )
+
+        source = re.sub(
+            r"Write a ([0-9]+)–140-word proof citing the exact load, global reactor limit and local bus cap, and explaining why every other link is within both limits\.",
+            lambda match: format_word_template("fracture_dual", match),
+            source,
+        )
         source = re.sub(
             r"Then write a ([0-9]+)–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal\.",
             lambda match: format_word_template("cipher", match),
@@ -503,6 +570,21 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             lambda match: link_template.format(
                 left=match.group(1), right=match.group(2),
                 load=match.group(3), limit=match.group(4),
+            ),
+            source,
+        )
+        bus_link_templates = {
+            "vi": "LIÊN KẾT {left} → {right} · TẢI {load} / GIỚI HẠN BUS {bus_cap}",
+            "ja": "リンク {left} → {right} · 負荷 {load} / バス上限 {bus_cap}",
+            "zh-CN": "链路 {left} → {right} · 负载 {load} / 母线容量 {bus_cap}",
+            "hi": "लिंक {left} → {right} · लोड {load} / बस कैप {bus_cap}",
+            "ko": "링크 {left} → {right} · 부하 {load} / 버스 용량 {bus_cap}",
+        }
+        source = re.sub(
+            r"(?m)^LINK ([A-Z]) → ([A-Z]) · LOAD ([0-9]+) / BUS CAP ([0-9]+)$",
+            lambda match: bus_link_templates[locale].format(
+                left=match.group(1), right=match.group(2),
+                load=match.group(3), bus_cap=match.group(4),
             ),
             source,
         )

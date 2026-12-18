@@ -15,6 +15,13 @@ import re
 import unicodedata
 from typing import Callable, Iterable
 
+# Version the generator and accepted-answer/proof contract independently.
+# Legacy checkpoints without these fields are treated as v1 and keep their
+# serialized encounters; new sessions use the current v2 contracts.
+ARCADE_GENERATOR_VERSION = 3
+ARCADE_ANSWER_CONTRACT_VERSION = 3
+
+
 DIFFICULTY_ENCOUNTERS = {
     "initiate": 3,
     "adept": 4,
@@ -46,11 +53,28 @@ def normalize_answer(value: object) -> str:
     return " ".join(text.split())
 
 
-def question_fingerprint(encounter: "Encounter") -> str:
-    """Compact stable identity for a generated question and its expected solution."""
+def legacy_question_fingerprint(encounter: "Encounter") -> str:
+    """Return the pre-v2 digest so existing player anti-repeat history remains valid."""
     material = "\\0".join((
         encounter.game, encounter.mechanic, normalize_answer(encounter.prompt),
         normalize_answer(encounter.answer),
+    )).encode("utf-8")
+    return hashlib.sha256(material).digest()[:8].hex()
+
+
+def question_fingerprint(encounter: "Encounter") -> str:
+    """Compact v2 identity for the prompt, expected answer and full choice set.
+
+    Choice sets are sorted before hashing: presenting the same evidence/options
+    in a different UI order must not disguise a repeated question.
+    """
+    normalized_options = sorted(normalize_answer(value) for value in encounter.options)
+    material = "\\0".join((
+        encounter.game,
+        encounter.mechanic,
+        normalize_answer(encounter.prompt),
+        normalize_answer(encounter.answer),
+        "\\0".join(normalized_options),
     )).encode("utf-8")
     return hashlib.sha256(material).digest()[:8].hex()
 
@@ -87,23 +111,75 @@ def _has_exact_certificate_line(explanation: str, expected: str) -> bool:
     return any(normalize_answer(line) == target for line in str(explanation).splitlines())
 
 
+def _paradox_certificate_path(encounter: "Encounter", explanation: str) -> list[str] | None:
+    """Return any valid directed proof path between the generated endpoints.
+
+    The generator's stored path is a witness, not the only acceptable answer.
+    A player's certificate is valid when every adjacent edge exists in the
+    generated graph, the endpoints prove the reversed claim, and no node repeats.
+    """
+    witness = [str(value).upper() for value in encounter.metadata.get("proof_path", ())]
+    if len(witness) < 2:
+        return None
+    certificates = [
+        line.strip() for line in str(explanation).splitlines()
+        if line.strip().upper().startswith("PATH:")
+    ]
+    if len(certificates) != 1:
+        return None
+    _, _, raw_path = certificates[0].partition(":")
+    nodes = [part.strip().upper() for part in raw_path.split(">")]
+    if (
+        len(nodes) < 2
+        or any(not re.fullmatch(r"E-\d{2}", node) for node in nodes)
+        or len(nodes) != len(set(nodes))
+        or nodes[0] != witness[0]
+        or nodes[-1] != witness[-1]
+    ):
+        return None
+    graph = encounter.metadata.get("graph")
+    if not isinstance(graph, dict):
+        return None
+    if any(node not in graph for node in nodes):
+        return None
+    if any(
+        right not in {str(value).upper() for value in graph.get(left, ())}
+        for left, right in zip(nodes, nodes[1:])
+    ):
+        return None
+    return nodes
+
+
 def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
     """Validate an Impossible proof certificate against generated ground truth."""
     if int(encounter.metadata.get("tier_rank", 0)) < 5:
         return True
     if encounter.game == "paradox":
-        path = encounter.metadata.get("proof_path", ())
-        return bool(path) and _has_exact_certificate_line(
-            explanation, "PATH: " + " > ".join(path)
-        )
+        return _paradox_certificate_path(encounter, explanation) is not None
     if encounter.game == "fracture":
         loads = encounter.metadata.get("proof_loads", {})
         capacity = int(encounter.metadata.get("capacity", 0))
         overloaded = chr(65 + int(encounter.metadata.get("overloaded_index", -1)))
-        audit = "AUDIT: " + "; ".join(
-            f"{label}={int(load)}" for label, load in sorted(loads.items())
-        )
-        actual = [label for label, load in loads.items() if int(load) > capacity]
+        proof_contract_version = int(encounter.metadata.get("proof_contract_version", 1))
+        if proof_contract_version < 3:
+            # Legacy checkpoints used a single global capacity and a load-only
+            # AUDIT line. Preserve that exact answer contract for saved runs.
+            audit = "AUDIT: " + "; ".join(
+                f"{label}={int(load)}" for label, load in sorted(loads.items())
+            )
+            actual = [label for label, load in loads.items() if int(load) > capacity]
+        else:
+            bus_caps = encounter.metadata.get("proof_limits", {})
+            if set(bus_caps) != set(loads) or not loads:
+                return False
+            audit = "AUDIT: " + "; ".join(
+                f"{label}={int(load)}/{int(bus_caps[label])}"
+                for label, load in sorted(loads.items())
+            )
+            actual = [
+                label for label, load in loads.items()
+                if int(load) > min(capacity, int(bus_caps[label]))
+            ]
         return (
             bool(loads) and actual == [overloaded]
             and _has_exact_certificate_line(explanation, audit)
@@ -325,86 +401,154 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     return encounter
 
 def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
-    """Build an energy-routing puzzle with more links and operations at higher tiers."""
+    """Build a dual-threshold routing puzzle with interacting reactor and bus limits."""
     rng = _stable_rng(seed, "fracture", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     link_count = 4 + rank * 2
-    limit = rng.randint(84, 112)
-    safe_loads = [rng.randint(max(20, limit - 42), limit - 2) for _ in range(link_count - 1)]
-    # Deliberate boundary traps: equality is safe, one below is safe, and
-    # only a strict greater-than comparison is an overload.
-    safe_loads[0] = limit
-    if len(safe_loads) > 1:
-        safe_loads[1] = limit - 1
-    overloaded = rng.randint(limit + 4, limit + 35)
-    values = safe_loads + [overloaded]
-    rng.shuffle(values)
-    options = tuple(
-        f"LINK {chr(65 + pos)} → {chr(70 + pos)} · LOAD {load} / LIMIT {limit}"
-        for pos, load in enumerate(values)
+    reactor_limit = rng.randint(84, 112)
+    variant = (
+        "dual_capacity_bus"
+        if rank >= 2 and rng.choice((True, False))
+        else "global_reactor_limit"
     )
-    answer_index = next(pos for pos, load in enumerate(values) if load == overloaded)
+
+    safe_records = []
+    for link_index in range(link_count - 1):
+        if variant == "dual_capacity_bus":
+            bus_cap = rng.randint(reactor_limit - 12, reactor_limit + 12)
+            if link_index == 0 or link_index == 1:
+                bus_cap = reactor_limit
+            elif link_index == 2:
+                # Guarantee that at least one safe link is governed by its
+                # local bus cap rather than the global reactor limit.
+                bus_cap = reactor_limit - rng.randint(4, 10)
+        else:
+            bus_cap = reactor_limit
+        governing_limit = min(reactor_limit, bus_cap)
+        load = rng.randint(max(20, governing_limit - 42), governing_limit - 2)
+        safe_records.append((load, bus_cap, False))
+
+    # Deliberate global-boundary traps: equality is safe and one below is safe.
+    safe_records[0] = (reactor_limit, reactor_limit, False)
+    safe_records[1] = (reactor_limit - 1, reactor_limit, False)
+
+    if variant == "dual_capacity_bus":
+        # The failing link violates its local bus cap while remaining under
+        # the global reactor limit. This forces players to evaluate both.
+        overloaded_bus_cap = reactor_limit - rng.randint(4, 12)
+        overloaded_load = rng.randint(overloaded_bus_cap + 1, reactor_limit)
+    else:
+        overloaded_bus_cap = reactor_limit
+        overloaded_load = rng.randint(reactor_limit + 4, reactor_limit + 35)
+    records = safe_records + [(overloaded_load, overloaded_bus_cap, True)]
+    rng.shuffle(records)
+
+    loads = [record[0] for record in records]
+    bus_caps = [record[1] for record in records]
+    options = tuple(
+        f"LINK {chr(65 + pos)} → {chr(70 + pos)} · LOAD {load} / BUS CAP {bus_cap}"
+        for pos, (load, bus_cap, _is_overloaded) in enumerate(records)
+    )
+    answer_index = next(pos for pos, record in enumerate(records) if record[2])
     answer = options[answer_index]
     rotate_index = next(pos for pos in range(link_count) if pos != answer_index)
     initial_angles = [120] * link_count
     initial_angles[rotate_index] = 90
     overloaded_letter = chr(65 + answer_index)
+    proof_loads = {chr(65 + pos): load for pos, load in enumerate(loads)}
+    proof_limits = {chr(65 + pos): cap for pos, cap in enumerate(bus_caps)}
+    overloaded_governing_limit = min(reactor_limit, overloaded_bus_cap)
+    # Keep the three evidence slots stable even when both caps have the same
+    # numeric value in the global-limit variant.
+    evidence = [str(overloaded_load), str(reactor_limit), str(overloaded_bus_cap)]
+    reason = (
+        f"{answer} exceeds its local bus cap of {overloaded_bus_cap} while remaining "
+        f"under the global reactor limit of {reactor_limit}; every other link is "
+        "within both limits."
+        if variant == "dual_capacity_bus"
+        else f"{answer} exceeds the global reactor and bus limit of {reactor_limit}; "
+             "every other link remains within both limits."
+    )
     encounter = Encounter(
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
         prompt=(
-            "FRACTURE / ENERGY ROUTING\n"
-            f"Active links: {link_count} · Reactor limit: {limit} units per link.\n"
+            "FRACTURE / DUAL-LIMIT ENERGY ROUTING\n"
+            f"Active links: {link_count} · Global reactor limit: {reactor_limit} units. "
+            "Each link also displays its own BUS CAP.\n"
+            "A link is safe only when its load is at or below both the global reactor "
+            "limit and its local bus cap; exceeding either limit overloads it.\n"
             "Inspect every active connection, isolate the only overloaded link, "
             "connect all stable links, and align the misdirected crystal node.\n"
-            "Boundary rule: a load equal to the reactor limit is safe; only a load strictly greater than the limit is overloaded.\n"
-            + "\n"
-            + "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed "
-            + "load exceeds the reactor limit and why every other link is safe. You may inspect "
-            + "the crystal controls to validate your diagnosis."
-            + (f" Write a {12 + rank * 10 if rank < 5 else 64}–140-word proof citing the exact "
-               "overloaded load and reactor limit, and explaining why every other link is safe.")
-            + (" IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load; B=load; ..."
-               "(include every link in alphabetical order and replace each load with its displayed number); "
-               "OVERLOAD: X. The X in the first and last lines must be the same link letter."
+            "Boundary rule: equality with either limit is safe; only a strictly "
+            "greater load violates that limit.\n"
+            "First line must be exactly: LINK X IS OVERLOADED. Then explain the "
+            "overloaded link's exact load, global limit and local bus cap, and why "
+            "every other link satisfies both constraints. You may inspect the "
+            "crystal controls to validate your diagnosis."
+            + (f" Write a {18 + rank * 10 if rank < 5 else 80}–140-word proof "
+               "citing the exact load, global reactor limit and local bus cap, and "
+               "explaining why every other link is within both limits.")
+            + (" IMPOSSIBLE: On separate lines, add the exact certificates: "
+               "AUDIT: A=load/buscap; B=load/buscap; ... (include every link in "
+               "alphabetical order and replace both values with their displayed "
+               "numbers); OVERLOAD: X. The X in the first and last lines must be "
+               "the same link letter."
                if rank == 5 else "")
         ),
         answer=answer,
         options=options,
-        explanation=(
-            f"{answer} exceeds the permitted load of {limit}; all other "
-            f"{link_count - 1} connections remain within tolerance."
+        explanation=reason,
+        observation_hint=(
+            "Compare each load with both the global reactor limit and its own bus cap; "
+            "a link is safe only if neither limit is exceeded."
         ),
-        observation_hint="Compare every link's load with the reactor limit; exactly one link is overloaded.",
-        reasoning_hint="Keep every safe link connected, isolate the overloaded link, and align the single misdirected node.",
-        guidance_hint=f"Audit all {link_count} links; a load equal to the limit is still safe.",
-        mechanic="energy_capacity_isolation",
+        reasoning_hint=(
+            "For each link, use the lower of the two limits as its governing threshold. "
+            "Isolate the sole failure, connect every other link and align the misdirected node."
+        ),
+        guidance_hint=(
+            f"Audit all {link_count} links against the global limit and their local bus caps; "
+            "equality is safe for either constraint."
+        ),
+        mechanic="dual_capacity_bus_isolation",
         metadata={
-            "capacity": limit,
-            "loads": values,
-            "proof_loads": {chr(65 + pos): load for pos, load in enumerate(values)},
+            "capacity": reactor_limit,
+            "loads": loads,
+            "bus_caps": bus_caps,
+            "proof_loads": proof_loads,
+            "proof_limits": proof_limits,
             "overloaded_index": answer_index,
             "accepted_answers": [
                 overloaded_letter,
                 f"LINK {overloaded_letter}",
                 f"LINK {overloaded_letter} IS OVERLOADED",
                 f"{overloaded_letter} IS OVERLOADED",
-                f"LINK {overloaded_letter} LOAD {overloaded}",
+                f"LINK {overloaded_letter} LOAD {overloaded_load}",
             ],
             "requires_explanation": True,
-            "minimum_explanation_words": 64 if rank == 5 else 12 + rank * 10,
+            "minimum_explanation_words": 80 if rank == 5 else 18 + rank * 10,
             "max_explanation_words": 140,
-            "required_evidence": [str(overloaded), str(limit)],
+            "required_evidence": evidence,
             "rotate_index": rotate_index,
             "initial_angles": initial_angles,
             "target_angle": 120,
             "tier_rank": rank,
-            "boundary_loads": [limit, limit - 1],
-            "variant": "strict_capacity_boundary",
+            "boundary_loads": [reactor_limit, reactor_limit - 1],
+            "boundary_limits": [reactor_limit, reactor_limit],
+            "overloaded_governing_limit": overloaded_governing_limit,
+            "variant": variant,
+            "proof_contract_version": ARCADE_ANSWER_CONTRACT_VERSION,
         },
     )
     encounter.validate()
+    actual_overloads = [
+        pos for pos, (load, bus_cap, _is_overloaded) in enumerate(records)
+        if load > min(reactor_limit, bus_cap)
+    ]
+    if actual_overloads != [answer_index]:
+        raise RuntimeError("Generated Fracture does not have exactly one dual-limit overload")
     return encounter
 
 
@@ -670,7 +814,14 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         return math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4)
     if game == "fracture":
         links = 4 + rank * 2
-        return 29 * (42 ** (links - 1)) * 32 * math.factorial(links)
+        # Global reactor limit × two variant families × per-link bus-cap
+        # choices × safe load choices × overloaded-link evidence choices.
+        safe_link_pairs = 25 * 42
+        overload_pair_bound = 9 * 35
+        return (
+            29 * 2 * (safe_link_pairs ** (links - 1))
+            * overload_pair_bound * math.factorial(links)
+        )
     if game == "cipher":
         minimum_letters = 10 + rank
         phrases = [
@@ -854,6 +1005,19 @@ def adapt_legacy_encounter(game: str, payload: Iterable, index: int = 0) -> Enco
     return encounter
 
 
+def _checkpoint_value(value):
+    """Convert nested metadata into values accepted by the player-save JSON store."""
+    if isinstance(value, dict):
+        return {str(key): _checkpoint_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_checkpoint_value(item) for item in value]
+    if isinstance(value, set):
+        return [_checkpoint_value(item) for item in sorted(value, key=str)]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
+
+
 @dataclass
 class ArcadeSession:
     """Single-owner encounter sequence with retry-safe state transitions."""
@@ -870,8 +1034,16 @@ class ArcadeSession:
     action_count: int = 0
     results: list[bool] = field(default_factory=list)
     finished: bool = False
+    generator_version: int = ARCADE_GENERATOR_VERSION
+    answer_contract_version: int = ARCADE_ANSWER_CONTRACT_VERSION
 
     def __post_init__(self) -> None:
+        self.generator_version = int(self.generator_version)
+        self.answer_contract_version = int(self.answer_contract_version)
+        if self.generator_version < 1 or self.generator_version > ARCADE_GENERATOR_VERSION:
+            raise ValueError("Unsupported Arcade generator version")
+        if self.answer_contract_version < 1 or self.answer_contract_version > ARCADE_ANSWER_CONTRACT_VERSION:
+            raise ValueError("Unsupported Arcade answer contract version")
         self.difficulty = normalize_difficulty(self.difficulty)
         if len(self.encounters) != encounter_count(self.difficulty):
             raise ValueError("Session encounter count does not match its difficulty")
@@ -891,6 +1063,101 @@ class ArcadeSession:
     @property
     def progress(self) -> tuple[int, int]:
         return (self.current_index, len(self.encounters))
+
+    def to_checkpoint(self) -> dict:
+        """Serialize the full question sequence and scoring state for safe resume."""
+        return {
+            "game": self.game,
+            "difficulty": self.difficulty,
+            "seed": self.seed,
+            "generator_version": self.generator_version,
+            "answer_contract_version": self.answer_contract_version,
+            "encounters": [
+                {
+                    "encounter_id": item.encounter_id,
+                    "game": item.game,
+                    "prompt": item.prompt,
+                    "answer": item.answer,
+                    "options": list(item.options),
+                    "explanation": item.explanation,
+                    "observation_hint": item.observation_hint,
+                    "reasoning_hint": item.reasoning_hint,
+                    "guidance_hint": item.guidance_hint,
+                    "mechanic": item.mechanic,
+                    "metadata": _checkpoint_value(item.metadata),
+                }
+                for item in self.encounters
+            ],
+            "current_index": self.current_index,
+            "attempts": self.attempts,
+            "wrong_answers": self.wrong_answers,
+            "correct_answers": self.correct_answers,
+            "hint_usage": {str(key): list(value) for key, value in self.hint_usage.items()},
+            "action_count": self.action_count,
+            "results": list(self.results),
+            "finished": self.finished,
+        }
+
+    @classmethod
+    def from_checkpoint(cls, payload: dict) -> "ArcadeSession":
+        """Rebuild a validated session from a player-save checkpoint."""
+        if not isinstance(payload, dict) or not isinstance(payload.get("encounters"), list):
+            raise ValueError("Invalid Arcade session checkpoint")
+        encounters = []
+        for item in payload["encounters"]:
+            if not isinstance(item, dict):
+                raise ValueError("Invalid Arcade encounter checkpoint")
+            encounter = Encounter(
+                encounter_id=str(item.get("encounter_id", "")),
+                game=str(item.get("game", "")),
+                prompt=str(item.get("prompt", "")),
+                answer=str(item.get("answer", "")),
+                options=tuple(str(value) for value in item.get("options", ())),
+                explanation=str(item.get("explanation", "")),
+                observation_hint=str(item.get("observation_hint", "")),
+                reasoning_hint=str(item.get("reasoning_hint", "")),
+                guidance_hint=str(item.get("guidance_hint", "")),
+                mechanic=str(item.get("mechanic", "")),
+                metadata=item.get("metadata") if isinstance(item.get("metadata"), dict) else {},
+            )
+            encounter.validate()
+            encounters.append(encounter)
+        # Pre-versioned player saves are legacy v1. Never regenerate their
+        # already-serialized encounters using today's generator.
+        generator_version = int(payload.get("generator_version", 1))
+        answer_contract_version = int(payload.get("answer_contract_version", 1))
+        if generator_version < 1 or generator_version > ARCADE_GENERATOR_VERSION:
+            raise ValueError("Unsupported Arcade generator version")
+        if answer_contract_version < 1 or answer_contract_version > ARCADE_ANSWER_CONTRACT_VERSION:
+            raise ValueError("Unsupported Arcade answer contract version")
+        session = cls(
+            game=str(payload.get("game", "")),
+            difficulty=str(payload.get("difficulty", "adept")),
+            seed=str(payload.get("seed", "")),
+            encounters=tuple(encounters),
+            generator_version=generator_version,
+            answer_contract_version=answer_contract_version,
+        )
+        session.current_index = int(payload.get("current_index", 0))
+        if not 0 <= session.current_index <= len(session.encounters):
+            raise ValueError("Arcade checkpoint progress is out of range")
+        session.attempts = max(0, int(payload.get("attempts", 0)))
+        session.wrong_answers = max(0, int(payload.get("wrong_answers", 0)))
+        session.correct_answers = max(0, int(payload.get("correct_answers", 0)))
+        hint_usage = payload.get("hint_usage")
+        session.hint_usage = (
+            {int(key): [str(value) for value in values if str(value) in {"observation", "reasoning", "guidance"}]
+             for key, values in hint_usage.items() if str(key).isdigit() and isinstance(values, list)}
+            if isinstance(hint_usage, dict) else {}
+        )
+        session.action_count = max(0, int(payload.get("action_count", 0)))
+        session.results = [bool(value) for value in payload.get("results", [])]
+        session.finished = bool(payload.get("finished", False))
+        if session.finished or session.current_index >= len(session.encounters):
+            raise ValueError("Completed Arcade sessions cannot be resumed")
+        if session.correct_answers != session.current_index:
+            raise ValueError("Arcade checkpoint answers do not match its progress")
+        return session
 
     def submit(self, answer: object, *, require_explanation: bool = False, proof_locale: str = "en") -> dict:
         """Record one attempt; incorrect answers preserve the current encounter."""
@@ -952,7 +1219,14 @@ class ArcadeSession:
                 math.floor(int(maximum_words) * multiplier)
                 if maximum_words is not None else None
             )
+        elif locale == "vi":
+            # Vietnamese text separates syllables with spaces; this counts
+            # whitespace-delimited tiếng, not linguistically segmented words.
+            proof_length = len(proof_body.split())
+            minimum_length = minimum_words
+            maximum_length = int(maximum_words) if maximum_words is not None else None
         else:
+            # English, Hindi and Korean use whitespace-delimited proof units.
             proof_length = len(proof_body.split())
             minimum_length = minimum_words
             maximum_length = int(maximum_words) if maximum_words is not None else None
@@ -961,14 +1235,19 @@ class ArcadeSession:
         )
         required_events = self.current.metadata.get("required_intermediate_events", ())
         if required_events:
-            # Impossible Paradox asks for the complete transitive chain, not
-            # a single conveniently named intermediate event. Lower tiers
-            # retain the lighter evidence threshold.
-            evidence_check = (
-                all(normalize_answer(event) in proof_body for event in required_events)
-                if int(self.current.metadata.get("tier_rank", 0)) >= 5
-                else any(normalize_answer(event) in proof_body for event in required_events)
-            )
+            # Impossible Paradox may use any valid route through the graph.
+            # The prose must explain the intermediate nodes from that exact
+            # submitted route; lower tiers retain their lighter threshold.
+            if int(self.current.metadata.get("tier_rank", 0)) >= 5 and self.current.game == "paradox":
+                submitted_path = _paradox_certificate_path(self.current, explanation)
+                evidence_check = bool(submitted_path) and all(
+                    normalize_answer(event) in proof_body
+                    for event in submitted_path[1:-1]
+                )
+            elif int(self.current.metadata.get("tier_rank", 0)) >= 5:
+                evidence_check = all(normalize_answer(event) in proof_body for event in required_events)
+            else:
+                evidence_check = any(normalize_answer(event) in proof_body for event in required_events)
             explanation_valid = explanation_valid and evidence_check
         required_evidence = self.current.metadata.get("required_evidence", ())
         if required_evidence:
@@ -1076,9 +1355,11 @@ def build_session(game: str, difficulty: str, seed: int | str,
             candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
             candidate = generator(candidate_seed, index, tier)
             fingerprint = question_fingerprint(candidate)
-            if fingerprint not in seen and fingerprint not in session_seen:
+            legacy_fingerprint = legacy_question_fingerprint(candidate)
+            candidate_fingerprints = {fingerprint, legacy_fingerprint}
+            if not (candidate_fingerprints & seen) and not (candidate_fingerprints & session_seen):
                 encounter = candidate
-                session_seen.add(fingerprint)
+                session_seen.update(candidate_fingerprints)
                 break
         if encounter is None:
             raise RuntimeError(

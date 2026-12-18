@@ -8,6 +8,7 @@ import secrets
 import unicodedata
 import hashlib
 import json
+import time
 from datetime import datetime, timezone
 
 import discord
@@ -41,6 +42,61 @@ from museum.player_progression import (
 )
 
 DAILY_CAP = 400
+ARCADE_CHECKPOINT_MAX_AGE_SECONDS = 24 * 60 * 60
+# Stable for this Python process, different after a bot restart. This prevents
+# duplicate Resume clicks from creating multiple live Discord views for one run.
+ARCADE_RESUME_PROCESS_ID = secrets.token_hex(16)
+
+
+def _arcade_checkpoint_is_live(value, now=None):
+    if not isinstance(value, dict):
+        return False
+    try:
+        if int(value.get("version", 0)) != 1:
+            return False
+        updated_at = float(value.get("updated_at", 0))
+    except (TypeError, ValueError, OverflowError):
+        return False
+    current = time.time() if now is None else float(now)
+    return 0 <= current - updated_at < ARCADE_CHECKPOINT_MAX_AGE_SECONDS
+
+
+def _arcade_checkpoint_can_resume(checkpoint, process_id, now=None):
+    """A live checkpoint is resumable only when no view owns it in this process."""
+    token = str(process_id or "")
+    return bool(
+        token
+        and _arcade_checkpoint_is_live(checkpoint, now=now)
+        and checkpoint.get("resume_process_id") != token
+    )
+
+
+def _claim_arcade_resume(checkpoint, process_id, now=None):
+    """Atomically claim a live checkpoint for one view in this bot process.
+
+    Call while holding the player's save lock. A new process can claim a run
+    left behind by a crashed process, but duplicate clicks in one process cannot.
+    """
+    token = str(process_id or "")
+    if not _arcade_checkpoint_can_resume(checkpoint, token, now=now):
+        return False
+    checkpoint["resume_process_id"] = token
+    return True
+
+
+def _release_arcade_resume(checkpoint, process_id, run_id):
+    """Release only the matching process's lease for the same active run."""
+    if not isinstance(checkpoint, dict):
+        return False
+    if (
+        checkpoint.get("resume_process_id") != str(process_id or "")
+        or checkpoint.get("run_id") != str(run_id or "")
+    ):
+        return False
+    checkpoint.pop("resume_process_id", None)
+    return True
+
+
 REWARDS = {"memory": 50, "cipher": 50, "expedition": 50, "raid": 50}
 DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 2.00, "initiate": 0.50, "adept": 0.75, "expert": 1.00, "master": 1.25, "nightmare": 1.50}
 
@@ -1370,11 +1426,522 @@ def _generate_memory_challenge_raw(language, difficulty="medium"):
     return reveal, question, answer, options, explanation
 
 
+class CosmeticShopView(discord.ui.View):
+    """Private Discord-native cosmetic shop with a live, confirmed purchase flow."""
+
+    CATEGORY_KEYS = (
+        ("all", "All Items"),
+        ("Profile Frames", "Profile Frames"),
+        ("Badges", "Badges"),
+        ("Player Titles", "Player Titles"),
+        ("Seasonal Cosmetics", "Seasonal Cosmetics"),
+    )
+
+    def __init__(self, cog, owner_id, language, player=None, phone_mode=False):
+        super().__init__(timeout=900)
+        self.cog = cog
+        self.owner_id = int(owner_id)
+        self.language = language
+        self.player = dict(player) if isinstance(player, dict) else {}
+        self.phone_mode = bool(phone_mode)
+        self.category = "all"
+        self.selected_item_id = None
+        self.confirming = False
+        self.processing = False
+        self.message = None
+        self.notice = None
+        self._build_controls()
+
+    def _active_season_score(self, player=None):
+        player = self.player if player is None else player
+        active_season = season_for_week(_week())
+        season_record = player.get("astral_activity_season")
+        if isinstance(season_record, dict) and season_record.get("season") == active_season:
+            try:
+                return max(0, int(season_record.get("points", 0) or 0))
+            except (TypeError, ValueError, OverflowError):
+                return 0
+        return 0
+
+    def _item_state(self, item_id=None, player=None):
+        item_id = item_id or self.selected_item_id
+        item = COSMETIC_CATALOG.get(item_id) if item_id else None
+        player = self.player if player is None else player
+        if item is None:
+            return None
+
+        owned = _cosmetic_owned(player, item_id, item)
+        kind = item.get("kind")
+        equipped = bool(owned and (
+            player.get(f"astral_arcade_seasonal_equipped_{kind}") == item_id
+            if item.get("seasonal")
+            else player.get("astral_arcade_equipped_frame") == item_id
+            if kind == "frame"
+            else player.get("astral_arcade_primary_badge") == item_id
+            if kind == "badge"
+            else player.get("equipped_title") == item.get("value")
+            if kind == "title"
+            else False
+        ))
+        try:
+            balance = max(0, int(player.get("astral_activity_spendable_ap", 0) or 0))
+        except (TypeError, ValueError, OverflowError):
+            balance = 0
+        season_score = self._active_season_score(player)
+        season_gate = max(0, int(item.get("season_score_required", 0) or 0))
+        season_locked = bool(item.get("seasonal") and season_score < season_gate)
+        can_buy = not owned and not season_locked and balance >= int(item.get("cost", 0))
+        can_equip = owned and not equipped
+        return {
+            "id": item_id,
+            "item": item,
+            "owned": owned,
+            "equipped": equipped,
+            "balance": balance,
+            "weekly_ap_remaining": weekly_ap_remaining(player, _week()),
+            "season_score": season_score,
+            "season_gate": season_gate,
+            "season_locked": season_locked,
+            "can_buy": can_buy,
+            "can_equip": can_equip,
+        }
+
+    def _category_items(self):
+        return [
+            (item_id, item)
+            for item_id, item in COSMETIC_CATALOG.items()
+            if self.category == "all" or item.get("category") == self.category
+        ]
+
+    def _build_controls(self):
+        self.clear_items()
+        categories = [
+            discord.SelectOption(
+                label=ui_text(self.language, label)[:100],
+                value=value,
+                default=value == self.category,
+            )
+            for value, label in self.CATEGORY_KEYS
+            if value == "all" or any(item.get("category") == value for item in COSMETIC_CATALOG.values())
+        ]
+        category_select = discord.ui.Select(
+            placeholder=ui_text(self.language, "Select a category"),
+            min_values=1, max_values=1, options=categories, row=0,
+            custom_id="arcade:shop:category",
+        )
+        category_select.callback = self._select_category
+        self.add_item(category_select)
+
+        item_options = [
+            discord.SelectOption(
+                label=ui_text(self.language, item.get("name", item_id))[:100],
+                value=item_id,
+                description=f"{ui_text(self.language, item.get('rarity', 'Rare'))} · {int(item.get('cost', 0))} AP"[:100],
+                default=item_id == self.selected_item_id,
+                emoji=item.get("icon"),
+            )
+            for item_id, item in self._category_items()
+        ]
+        if item_options:
+            item_select = discord.ui.Select(
+                placeholder=ui_text(self.language, "Select a cosmetic"),
+                min_values=1, max_values=1, options=item_options, row=1,
+                custom_id="arcade:shop:item",
+            )
+            item_select.callback = self._select_item
+            self.add_item(item_select)
+
+        if self.confirming and self.selected_item_id:
+            confirm = discord.ui.Button(
+                label=ui_text(self.language, "Confirm Purchase"),
+                style=discord.ButtonStyle.success,
+                row=2,
+                disabled=self.processing,
+                custom_id="arcade:shop:confirm",
+            )
+            confirm.callback = self._confirm_purchase
+            self.add_item(confirm)
+
+            cancel = discord.ui.Button(
+                label=ui_text(self.language, "Cancel"),
+                style=discord.ButtonStyle.secondary,
+                row=3 if self.phone_mode else 2,
+                disabled=self.processing,
+                custom_id="arcade:shop:cancel",
+            )
+            cancel.callback = self._cancel_purchase
+            self.add_item(cancel)
+
+            back = discord.ui.Button(
+                label=ui_text(self.language, "Back to Arcade"),
+                style=discord.ButtonStyle.secondary,
+                row=4 if self.phone_mode else 3,
+                disabled=self.processing,
+                custom_id="arcade:shop:back",
+            )
+            back.callback = self._back_to_hub
+            self.add_item(back)
+        else:
+            state = self._item_state()
+            purchase = discord.ui.Button(
+                label=ui_text(self.language, "Purchase"),
+                style=discord.ButtonStyle.primary,
+                row=2,
+                disabled=self.processing or state is None or not state["can_buy"],
+                custom_id="arcade:shop:purchase",
+            )
+            purchase.callback = self._request_purchase
+            self.add_item(purchase)
+
+            equip = discord.ui.Button(
+                label=ui_text(self.language, "Equip"),
+                style=discord.ButtonStyle.success,
+                row=3 if self.phone_mode else 2,
+                disabled=self.processing or state is None or not state["can_equip"],
+                custom_id="arcade:shop:equip",
+            )
+            equip.callback = self._equip_selected
+            self.add_item(equip)
+
+            back = discord.ui.Button(
+                label=ui_text(self.language, "Back to Arcade"),
+                style=discord.ButtonStyle.secondary,
+                row=4 if self.phone_mode else 2,
+                disabled=self.processing,
+                custom_id="arcade:shop:back",
+            )
+            back.callback = self._back_to_hub
+            self.add_item(back)
+
+        localize_view(self, self.language)
+
+    def build_embed(self):
+        balance = max(0, int(self.player.get("astral_activity_spendable_ap", 0) or 0))
+        if self.selected_item_id is None:
+            available = len(COSMETIC_CATALOG)
+            weekly_remaining = weekly_ap_remaining(self.player, _week())
+            description = (
+                f"{ui_text(self.language, 'Choose a category and an item to inspect its details.')}\n\n"
+                f"**{ui_text(self.language, 'Spendable AP')}:** {balance:,}\n"
+                f"**{ui_text(self.language, 'Resource Exchange AP Remaining')}:** "
+                f"{weekly_remaining:,} / {WEEKLY_RESOURCE_AP_CAP:,}\n"
+                f"{ui_text(self.language, 'Cosmetic purchases do not consume the weekly resource AP cap.')}\n"
+                f"**{ui_text(self.language, 'Cosmetics available')}:** {available}"
+            )
+            history = self.player.get("astral_activity_transactions")
+            if isinstance(history, list) and history:
+                recent = []
+                for entry in reversed(history[-3:]):
+                    if not isinstance(entry, dict):
+                        continue
+                    recent.append(_tr(
+                        self.language, "• {item} ×{amount} · {spent} AP · {date}",
+                        item=_transaction_label(self.language, entry.get("item")),
+                        amount=entry.get("amount", 0),
+                        spent=entry.get("ap_spent", 0),
+                        date=str(entry.get("at", ""))[:10],
+                    ))
+                if recent:
+                    description += f"\n\n**{ui_text(self.language, 'Recent transactions')}**\n" + "\n".join(recent)
+            if self.notice:
+                description += f"\n\n{self.notice}"
+            return discord.Embed(
+                title=ui_text(self.language, "✦ ASTRAL ARCADE · COSMETIC EXCHANGE"),
+                description=description,
+                color=discord.Color.from_rgb(35, 29, 69),
+            )
+
+        state = self._item_state()
+        if state is None:
+            self.selected_item_id = None
+            return self.build_embed()
+        item = state["item"]
+        lines = [
+            f"**{ui_text(self.language, item.get('rarity', 'Rare'))}** · {ui_text(self.language, item.get('category', 'Cosmetics'))}",
+            f"**{ui_text(self.language, 'Price')}:** {int(item.get('cost', 0)):,} AP",
+            f"**{ui_text(self.language, 'Spendable AP')}:** {state['balance']:,} AP",
+            f"**{ui_text(self.language, 'Resource Exchange AP Remaining')}:** {state['weekly_ap_remaining']:,} / {WEEKLY_RESOURCE_AP_CAP:,}",
+            ui_text(self.language, "Cosmetic purchases do not consume the weekly resource AP cap."),
+            f"**{ui_text(self.language, 'Ownership')}:** {ui_text(self.language, 'OWNED' if state['owned'] else 'Not Owned')}",
+            f"**{ui_text(self.language, 'Equipment')}:** {ui_text(self.language, 'EQUIPPED' if state['equipped'] else 'Not Equipped')}",
+        ]
+        if item.get("seasonal"):
+            lines.extend((
+                f"**{ui_text(self.language, 'Season Score')}:** {state['season_score']:,} / {state['season_gate']:,}",
+                f"**{ui_text(self.language, 'Availability')}:** {ui_text(self.language, 'Active season only')}",
+            ))
+
+        if self.confirming:
+            lines.extend((
+                "",
+                f"**{ui_text(self.language, 'Confirm this purchase?')}**",
+                _tr(
+                    self.language,
+                    "This will spend {cost} AP. Your balance will be checked again before payment.",
+                    cost=int(item.get("cost", 0)),
+                ),
+            ))
+        elif state["owned"] and not str(self.notice or "").startswith("Purchased "):
+            lines.extend(("", ui_text(self.language, "You already own this cosmetic.")))
+        elif state["season_locked"]:
+            lines.extend(("", _tr(
+                self.language,
+                "This seasonal cosmetic requires {required} Season Score. Your current score is {score}.",
+                required=state["season_gate"], score=state["season_score"],
+            )))
+        elif state["balance"] < int(item.get("cost", 0)):
+            lines.extend(("", _tr(
+                self.language,
+                "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
+                cost=int(item.get("cost", 0)), balance=state["balance"],
+            )))
+        elif state["can_buy"]:
+            lines.extend(("", ui_text(self.language, "Available for purchase.")))
+        if self.notice:
+            lines.extend(("", self.notice))
+
+        embed = discord.Embed(
+            title=f"{item.get('icon', '✨')} {ui_text(self.language, item.get('name', self.selected_item_id))}",
+            description="\n".join(lines)[:3900],
+            color=discord.Color.from_rgb(35, 29, 69),
+        )
+        image_path = item.get("image")
+        if image_path:
+            image_url = "https://raw.githubusercontent.com/Astrix2815/ASTRIX/main/" + str(image_path).replace(" ", "%20")
+            embed.set_thumbnail(url=image_url)
+        return embed
+
+    async def _authorized(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return False
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                ui_text(self.language, "This activity menu belongs to another player."),
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    async def _select_category(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        self.category = interaction.data.get("values", ["all"])[0]
+        self.selected_item_id = None
+        self.confirming = False
+        self.notice = None
+        self._build_controls()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    async def _select_item(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        value = interaction.data.get("values", [None])[0]
+        if value not in COSMETIC_CATALOG or (
+            self.category != "all"
+            and COSMETIC_CATALOG[value].get("category") != self.category
+        ):
+            return await interaction.response.send_message(
+                ui_text(self.language, "Unknown cosmetic item. Check a arcade cosmetics."),
+                ephemeral=True,
+            )
+        self.selected_item_id = value
+        self.confirming = False
+        self.notice = None
+        self._build_controls()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    async def _request_purchase(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        state = self._item_state()
+        if state is None or not state["can_buy"]:
+            self.notice = ui_text(self.language, "This cosmetic is not currently available for purchase.")
+            self._build_controls()
+            return await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        self.confirming = True
+        self.notice = None
+        self._build_controls()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    async def _cancel_purchase(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        self.confirming = False
+        self.notice = ui_text(self.language, "Purchase cancelled. No AP was spent.")
+        self._build_controls()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    async def _refresh_live_player(self, uid):
+        game = self.cog._game()
+        if game is None:
+            raise RuntimeError("The Museum save service is unavailable")
+        async with game._user_lock(uid):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(uid), data)
+            snapshot = dict(player)
+        self.player = snapshot
+        return snapshot
+
+    async def _confirm_purchase(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        if not self.confirming or not self.selected_item_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select a cosmetic before confirming a purchase."),
+                ephemeral=True,
+            )
+        self.processing = True
+        await _defer_component(interaction, update_source=True)
+        game = self.cog._game()
+        result = {"ok": False, "reason": "save_unavailable"}
+        try:
+            if game is not None:
+                async with game._user_lock(self.owner_id):
+                    data = await asyncio.to_thread(game._load_saves)
+                    player = game._get_player(str(self.owner_id), data)
+                    before_state = json.dumps(
+                        player, sort_keys=True, ensure_ascii=False, default=str,
+                    )
+                    result = purchase_cosmetic(player, self.selected_item_id, _week())
+                    after_state = json.dumps(
+                        player, sort_keys=True, ensure_ascii=False, default=str,
+                    )
+                    # A rejected seasonal action may still expire a loan and
+                    # restore the previously equipped permanent cosmetic.
+                    if result.get("ok") or after_state != before_state:
+                        await game._save_data(data)
+                    self.player = dict(player)
+            if result.get("ok"):
+                self.notice = _tr(
+                    self.language,
+                    "Purchased {item} for {cost} AP. Spendable AP: {balance}.",
+                    item=ui_text(self.language, result["name"]),
+                    cost=result["cost"],
+                    balance=result["balance"],
+                )
+            elif result.get("reason") in {"already_owned", "insufficient_ap", "season_rank_required"}:
+                # build_embed() already renders the refreshed live status and
+                # the precise reason; do not duplicate the same message below it.
+                self.notice = None
+            else:
+                self.notice = ui_text(
+                    self.language,
+                    "The purchase could not be confirmed. Check your balance and ownership before trying again.",
+                )
+        except Exception as exc:
+            print(f"[ASTRIX] cosmetic purchase failed: {type(exc).__name__}: {exc}", flush=True)
+            self.notice = ui_text(
+                self.language,
+                "The purchase could not be confirmed. Check your balance and ownership before trying again.",
+            )
+        finally:
+            self.processing = False
+            self.confirming = False
+            self._build_controls()
+            await interaction.edit_original_response(embed=self.build_embed(), view=self)
+
+    async def _equip_selected(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        if not self.selected_item_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select a cosmetic before choosing an action."),
+                ephemeral=True,
+            )
+        self.processing = True
+        await _defer_component(interaction, update_source=True)
+        game = self.cog._game()
+        try:
+            result = {"ok": False, "reason": "save_unavailable"}
+            if game is not None:
+                async with game._user_lock(self.owner_id):
+                    data = await asyncio.to_thread(game._load_saves)
+                    player = game._get_player(str(self.owner_id), data)
+                    before_state = json.dumps(
+                        player, sort_keys=True, ensure_ascii=False, default=str,
+                    )
+                    result = equip_cosmetic(player, self.selected_item_id)
+                    after_state = json.dumps(
+                        player, sort_keys=True, ensure_ascii=False, default=str,
+                    )
+                    if result.get("ok") or after_state != before_state:
+                        await game._save_data(data)
+                    self.player = dict(player)
+            if result.get("ok"):
+                self.notice = _tr(
+                    self.language,
+                    "Equipped {item}. Open a profile to preview your cosmetic identity.",
+                    item=ui_text(self.language, result["name"]),
+                )
+            elif result.get("reason") == "not_owned":
+                self.notice = ui_text(self.language, "You do not own that cosmetic yet.")
+            else:
+                self.notice = ui_text(self.language, "Unknown cosmetic item. Check a arcade cosmetics.")
+        except Exception as exc:
+            print(f"[ASTRIX] cosmetic equip failed: {type(exc).__name__}: {exc}", flush=True)
+            self.notice = ui_text(self.language, "The cosmetic could not be equipped. Your saved equipment was not changed.")
+        finally:
+            self.processing = False
+            self._build_controls()
+            await interaction.edit_original_response(embed=self.build_embed(), view=self)
+
+    async def _back_to_hub(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        self.stop()
+        await self.cog.open_hub(interaction, edit=True)
+
+    async def on_timeout(self):
+        self.stop()
+        disable_view(self)
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
+
+
 class ActivitiesHub(discord.ui.View):
-    def __init__(self, cog, owner_id, language, phone_mode=False):
+    def __init__(self, cog, owner_id, language, phone_mode=False, resume_available=False):
         super().__init__(timeout=7200)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.phone_mode = bool(phone_mode)
+        self.resume_available = bool(resume_available)
         self.message = None
         self.transitioning = False
         self._layout_toggle_processing = False
@@ -1403,7 +1970,32 @@ class ActivitiesHub(discord.ui.View):
                                         min_values=1, max_values=1, options=menu_options, row=2 if self.phone_mode else 1)
         menu_select.callback = self._select_menu
         self.add_item(menu_select)
+        if self.resume_available:
+            resume = discord.ui.Button(
+                label=ui_text(language, "Resume Session"),
+                style=discord.ButtonStyle.success,
+                row=3 if self.phone_mode else 2,
+            )
+            resume.callback = self._resume
+            self.add_item(resume)
         localize_view(self, language)
+
+    async def _resume(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This activity menu belongs to another player."),
+                ephemeral=True,
+            )
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        self.transitioning = True
+        self.stop()
+        await self.cog.resume_session(interaction)
 
     async def _select_game(self, interaction):
         if not await self.cog._interaction_allowed(interaction):
@@ -1544,8 +2136,8 @@ class ActivitiesHub(discord.ui.View):
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ ASTRAL ARCADE · ACHIEVEMENTS"),
                     description=(
-                        f"**{len(unlocked)} / 23 {ui_text(self.language, 'Achievements Unlocked')}**\\n\\n"
-                        + "\\n".join(lines)
+                        f"**{len(unlocked)} / 23 {ui_text(self.language, 'Achievements Unlocked')}**\n\n"
+                        + "\n".join(lines)
                     ),
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
@@ -1568,12 +2160,17 @@ class ActivitiesHub(discord.ui.View):
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
             elif key == "cosmetics":
-                embeds = _cosmetic_gallery_embeds(player, self.language)
-                for embed in embeds:
-                    embed.set_footer(text=ui_text(self.language, "Cosmetics do not use the weekly resource AP budget."))
-                await interaction.edit_original_response(embeds=embeds[:10], attachments=[])
-                if len(embeds) > 10:
-                    await interaction.followup.send(embeds=embeds[10:], ephemeral=True)
+                view = CosmeticShopView(
+                    self.cog, self.owner_id, self.language,
+                    player=player, phone_mode=is_phone_mode(player),
+                )
+                await interaction.edit_original_response(
+                    embed=view.build_embed(), view=view, attachments=[],
+                )
+                try:
+                    view.message = await interaction.original_response()
+                except (discord.NotFound, discord.HTTPException, AttributeError):
+                    pass
                 return
             elif key == "season":
                 season_id = season_for_week(_week())
@@ -1616,6 +2213,7 @@ class ActivitiesHub(discord.ui.View):
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
             if visual is not None:
+                embed.description = None  # The banner already contains this screen's prompt and details.
                 embed.set_image(url="attachment://astral_arcade.png")
             await interaction.edit_original_response(
                 embed=embed, attachments=[visual] if visual is not None else [],
@@ -2000,6 +2598,7 @@ class ActivityGameView(discord.ui.View):
                 self.phone_mode, self.language,
             )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen's prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         if modal_submit and self.message is not None:
             result_view.message = await self.message.edit(
@@ -2275,6 +2874,7 @@ class RaidBattleView(discord.ui.View):
                 self.phone_mode, self.language,
             )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen's prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         return embed, visual
 
@@ -2420,6 +3020,7 @@ class RaidBattleView(discord.ui.View):
                 self.phone_mode, self.language,
             )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen's prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         kwargs = {"embed": embed, "view": result_view,
                   "attachments": [visual] if visual is not None else []}
@@ -2646,6 +3247,7 @@ class MemoryReadyView(discord.ui.View):
                 self.phone_mode, self.language,
             )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen's prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         await interaction.edit_original_response(
             embed=embed, view=view, attachments=[visual] if visual is not None else [],
@@ -3258,6 +3860,59 @@ class AstralActivities(commands.Cog):
         data = await asyncio.to_thread(game._load_saves)
         return data, game._get_player(str(uid), data)
 
+    async def save_arcade_checkpoint(self, view):
+        """Persist a resumable Arcade run after each meaningful state transition."""
+        game = self._game()
+        if game is None:
+            raise RuntimeError("Arcade save service is unavailable")
+        checkpoint = view.to_checkpoint()
+        checkpoint["updated_at"] = time.time()
+        checkpoint["resume_process_id"] = ARCADE_RESUME_PROCESS_ID
+        async with game._user_lock(view.owner_id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(view.owner_id), data)
+            current = player.get("astral_arcade_active_session")
+            if (
+                _arcade_checkpoint_is_live(current)
+                and current.get("run_id") != checkpoint.get("run_id")
+            ):
+                raise RuntimeError("Another Arcade run is already active for this player")
+            if int(checkpoint.get("owner_id", -1)) != int(view.owner_id):
+                raise RuntimeError("Arcade checkpoint owner mismatch")
+            player["astral_arcade_active_session"] = checkpoint
+            player.pop("astral_arcade_starting_session", None)
+            await game._save_data(data)
+
+    async def clear_arcade_checkpoint(self, uid):
+        """Clear the current run checkpoint without touching rewards or history."""
+        game = self._game()
+        if game is None:
+            return False
+        async with game._user_lock(uid):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(uid), data)
+            existed = player.pop("astral_arcade_active_session", None) is not None
+            starting = player.pop("astral_arcade_starting_session", None) is not None
+            if existed or starting:
+                await game._save_data(data)
+            return existed or starting
+
+    async def release_arcade_resume_claim(self, view):
+        """Release a live-view claim when Discord expires its controls."""
+        game = self._game()
+        if game is None:
+            return False
+        async with game._user_lock(view.owner_id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(view.owner_id), data)
+            checkpoint = player.get("astral_arcade_active_session")
+            released = _release_arcade_resume(
+                checkpoint, ARCADE_RESUME_PROCESS_ID, view.run_id,
+            )
+            if released:
+                await game._save_data(data)
+            return released
+
     async def _language(self, uid):
         game = self._game()
         if game is None:
@@ -3312,6 +3967,9 @@ class AstralActivities(commands.Cog):
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         _, player = await self._load_player(interaction.user.id)
         phone_mode = is_phone_mode(player)
+        resume_available = _arcade_checkpoint_can_resume(
+            player.get("astral_arcade_active_session"), ARCADE_RESUME_PROCESS_ID,
+        )
         played = set(record.get("played", []))
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         embed = discord.Embed(
@@ -3336,8 +3994,12 @@ class AstralActivities(commands.Cog):
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
-        view = ActivitiesHub(self, interaction.user.id, language, phone_mode=phone_mode)
+        view = ActivitiesHub(
+            self, interaction.user.id, language, phone_mode=phone_mode,
+            resume_available=resume_available,
+        )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen's prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         await interaction.edit_original_response(
             embed=embed, view=view, attachments=[visual] if visual is not None else [],
@@ -3346,6 +4008,100 @@ class AstralActivities(commands.Cog):
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException, AttributeError):
             pass
+
+    async def resume_session(self, interaction):
+        """Restore the player's most recent unexpired Arcade run from their save."""
+        if not await self._interaction_allowed(interaction):
+            return
+        await _defer_component(
+            interaction, update_source=_interaction_message_is_ephemeral(interaction),
+        )
+        game = self._game()
+        if game is None:
+            return await interaction.edit_original_response(
+                content=ui_text("en", "The Museum systems are still loading. Please try again."),
+                embed=None, view=None, attachments=[],
+            )
+        checkpoint = None
+        expired_key = None
+        expired = False
+        already_open = False
+        async with game._user_lock(interaction.user.id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(interaction.user.id), data)
+            stored = player.get("astral_arcade_active_session")
+            if (
+                _arcade_checkpoint_is_live(stored)
+                and int(stored.get("owner_id", -1)) == int(interaction.user.id)
+            ):
+                if _claim_arcade_resume(stored, ARCADE_RESUME_PROCESS_ID):
+                    checkpoint = dict(stored)
+                    player["astral_arcade_active_session"] = stored
+                    await game._save_data(data)
+                else:
+                    already_open = True
+            elif stored is not None:
+                expired = True
+                expired_key = str(stored.get("record_key", "")) if isinstance(stored, dict) else None
+                player.pop("astral_arcade_active_session", None)
+                await game._save_data(data)
+            language = normalize_language(player.get("language", "en"))
+            phone_mode = is_phone_mode(player)
+
+        if already_open:
+            return await interaction.edit_original_response(
+                content=ui_text(
+                    language,
+                    "You already have an active Arcade run. Resume it from the hub before starting another challenge.",
+                ),
+                embed=None, view=None, attachments=[],
+            )
+        if expired:
+            if expired_key in LABELS:
+                await self.record_activity_timeout(interaction.user.id, expired_key)
+            return await interaction.edit_original_response(
+                content=ui_text(language, "Your previous Arcade session expired. Start a new challenge from the hub."),
+                embed=None, view=None, attachments=[],
+            )
+        if checkpoint is None:
+            return await interaction.edit_original_response(
+                content=ui_text(language, "There is no active Arcade session to resume. Start a new challenge from the hub."),
+                embed=None, view=None, attachments=[],
+            )
+
+        try:
+            from museum.arcade_discord import ArcadeSessionView
+            view = ArcadeSessionView.from_checkpoint(self, checkpoint)
+            # The puzzle state is immutable across layout/language changes;
+            # only its current presentation follows the player's saved settings.
+            view.language = language
+            view.phone_mode = phone_mode
+            view._build_controls()
+            record_key = str(checkpoint.get("record_key") or checkpoint.get("game") or "")
+            session_checkpoint = checkpoint.get("session")
+            checkpoint_difficulty = checkpoint.get("difficulty")
+            if not checkpoint_difficulty and isinstance(session_checkpoint, dict):
+                checkpoint_difficulty = session_checkpoint.get("difficulty")
+            await view.start(interaction)
+            if record_key in LABELS and not view.finished:
+                # Count only a successful resume: start() first persists the
+                # restored view before exposing the controls to the player.
+                await self._record_activity_event(
+                    interaction.user.id, "resumed", record_key,
+                    difficulty=checkpoint_difficulty or "adept",
+                    phone_mode=phone_mode,
+                    reward_eligible=bool(checkpoint.get("reward_eligible", False)),
+                )
+        except Exception as exc:
+            await self.clear_arcade_checkpoint(interaction.user.id)
+            print(
+                f"[ASTRIX] Arcade resume failed: {type(exc).__name__}: {exc}",
+                flush=True,
+            )
+            await interaction.edit_original_response(
+                content=ui_text(language, "The saved Arcade session could not be restored. Your daily reward eligibility is unchanged; start a new challenge from the hub."),
+                embed=None, view=None, attachments=[],
+            )
 
     async def open_intro(self, interaction, key):
         if not await self._interaction_allowed(interaction):
@@ -3380,6 +4136,7 @@ class AstralActivities(commands.Cog):
             [status, f"{REWARDS[key]} AP MAX"], phone_mode, language,
         )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen's prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         view = ActivityIntroView(
             self, interaction.user.id, language, key, phone_mode=phone_mode,
@@ -3427,6 +4184,7 @@ class AstralActivities(commands.Cog):
             [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
         )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen's prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
         view = ActivityDifficultyView(
             self, interaction.user.id, language, key, reward_eligible, phone_mode=phone_mode,
@@ -3445,7 +4203,9 @@ class AstralActivities(commands.Cog):
     ):
         """Build and persist question history and start telemetry in one save."""
         import asyncio
-        from museum.arcade_session import build_session, question_fingerprint
+        from museum.arcade_session import (
+            build_session, legacy_question_fingerprint, question_fingerprint,
+        )
 
         game = self._game()
         if game is None:
@@ -3453,6 +4213,22 @@ class AstralActivities(commands.Cog):
         async with game._user_lock(uid):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(uid), data)
+            active_checkpoint = player.get("astral_arcade_active_session")
+            if _arcade_checkpoint_is_live(active_checkpoint):
+                raise RuntimeError("An Arcade run is already active for this player")
+            if active_checkpoint is not None:
+                player.pop("astral_arcade_active_session", None)
+            starting = player.get("astral_arcade_starting_session")
+            try:
+                starting_age = time.time() - float(starting.get("started_at", 0))
+            except (AttributeError, TypeError, ValueError, OverflowError):
+                starting_age = 999999
+            if 0 <= starting_age < 120:
+                raise RuntimeError("An Arcade run is already being initialized for this player")
+            player["astral_arcade_starting_session"] = {
+                "started_at": time.time(),
+                "record_key": record_key,
+            }
             history = player.get("arcade_question_history_v1")
             if not isinstance(history, list):
                 history = []
@@ -3461,10 +4237,20 @@ class AstralActivities(commands.Cog):
                 game_id, difficulty, session_seed, language=language,
                 seen_fingerprints=history,
             )
-            fingerprints = [question_fingerprint(item) for item in session.encounters]
-            # Keep the latest 100,000 unique question fingerprints per player.
-            # Compact 64-bit digests keep this history much smaller than storing prompts.
-            player["arcade_question_history_v1"] = list(dict.fromkeys([*history, *fingerprints]))[-100000:]
+            fingerprints = [
+                fingerprint
+                for item in session.encounters
+                for fingerprint in (
+                    question_fingerprint(item),
+                    legacy_question_fingerprint(item),
+                )
+            ]
+            # Keep both v2 fingerprints and legacy digests so anti-repeat
+            # remains compatible with player histories written before choices
+            # were included in the question identity.
+            player["arcade_question_history_v1"] = list(
+                dict.fromkeys([*history, *fingerprints])
+            )[-100000:]
             record_activity_event(
                 player, "started", record_key, difficulty=difficulty,
                 phone_mode=phone_mode, reward_eligible=reward_eligible,
@@ -3486,6 +4272,19 @@ class AstralActivities(commands.Cog):
         )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
+        active_checkpoint = player.get("astral_arcade_active_session")
+        if _arcade_checkpoint_is_live(active_checkpoint):
+            return await interaction.followup.send(
+                ui_text(
+                    language,
+                    "You already have an active Arcade run. Resume it from the hub before starting another challenge.",
+                ),
+                ephemeral=True,
+            )
+        if active_checkpoint is not None:
+            await self.clear_arcade_checkpoint(interaction.user.id)
+            if isinstance(active_checkpoint, dict) and active_checkpoint.get("record_key") in LABELS:
+                await self.record_activity_timeout(interaction.user.id, active_checkpoint["record_key"])
         phone_mode = is_phone_mode(player)
         difficulty = str(difficulty or "adept").lower()
         aliases = {"easy": "initiate", "medium": "adept", "hard": "expert"}
@@ -3517,6 +4316,11 @@ class AstralActivities(commands.Cog):
             )
             await view.start(interaction)
         except Exception as exc:
+            if "already active" in str(exc).lower() or "already being initialized" in str(exc).lower():
+                return await interaction.followup.send(
+                    ui_text(language, "You already have an active Arcade run. Resume it from the hub before starting another challenge."),
+                    ephemeral=True,
+                )
             try:
                 await self.record_activity_error(interaction.user.id, key)
             except Exception:
@@ -3560,6 +4364,9 @@ class AstralActivities(commands.Cog):
                 data = await asyncio.to_thread(game._load_saves)
                 player = game._get_player(str(uid), data)
                 duration = record_activity_event(player, event, key, **values)
+                if event in {"abandoned", "timeout", "error"}:
+                    player.pop("astral_arcade_active_session", None)
+                    player.pop("astral_arcade_starting_session", None)
                 await game._save_data(data)
             return duration
         except Exception:
@@ -3586,9 +4393,11 @@ class AstralActivities(commands.Cog):
         return await self._record_activity_event(uid, "error", key)
 
     async def record_practice_result(self, uid, key, correct):
-        return await self._record_activity_event(
+        result = await self._record_activity_event(
             uid, "completed", key, success=correct, score=0, reward=0,
         )
+        await self.clear_arcade_checkpoint(uid)
+        return result
 
     async def record_result(self, uid, key, score, correct, guild_id=None, season_points=None):
         import asyncio
@@ -3603,6 +4412,8 @@ class AstralActivities(commands.Cog):
                 record = {"date": today, "played": [], "points": 0, "wins": 0}
                 player["astral_activities"] = record
             if key in record.setdefault("played", []):
+                player.pop("astral_arcade_active_session", None)
+                await game._save_data(data)
                 return "Today's reward for this game has already been claimed."
             awarded = min(max(0, int(score)), max(0, DAILY_CAP - int(record.get("points", 0))))
             # Astral Activities are a leaderboard side activity, not a farming route.
@@ -3623,6 +4434,9 @@ class AstralActivities(commands.Cog):
                 )
             except Exception:
                 pass
+            # Reward credit and checkpoint removal share one save transaction.
+            # A process crash after this save cannot replay an already-paid run.
+            player.pop("astral_arcade_active_session", None)
             await game._save_data(data)
         await self._sync_roles_for_user(uid)
         result_template = (
@@ -3710,8 +4524,12 @@ class AstralActivities(commands.Cog):
              f"{len(available)}/4 RUNS LEFT"],
             phone_mode, language,
         )
-        view = ActivitiesHub(self, ctx.author.id, language, phone_mode=phone_mode)
+        view = ActivitiesHub(
+            self, ctx.author.id, language, phone_mode=phone_mode,
+            resume_available=_arcade_checkpoint_is_live(player.get("astral_arcade_active_session")),
+        )
         if visual is not None:
+            embed.description = None  # The banner already contains this screen's prompt and details.
             embed.set_image(url="attachment://astral_arcade.png")
 
         if interaction is not None:
@@ -4090,15 +4908,28 @@ class AstralActivities(commands.Cog):
     async def activities_cosmetics(self, ctx):
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
+            return await ctx.send(ui_text("en", "The Museum systems are still loading. Please try again."))
         language = await self._language(ctx.author.id)
         _, player = await self._load_player(ctx.author.id)
-        embeds = _cosmetic_gallery_embeds(player, language)
-        for embed in embeds:
-            embed.set_footer(text=ui_text(language, "Permanent and seasonal cosmetics · seasonal items expire at season end. Use a arcade cosmetic_equip <item> to equip owned items."))
-        await ctx.send(embeds=embeds[:10])
-        if len(embeds) > 10:
-            await ctx.send(embeds=embeds[10:])
+        view = CosmeticShopView(
+            self, ctx.author.id, language,
+            player=player, phone_mode=is_phone_mode(player),
+        )
+        if getattr(ctx, "interaction", None) is not None:
+            message = await ctx.send(embed=view.build_embed(), view=view, ephemeral=True)
+        else:
+            try:
+                message = await ctx.author.send(embed=view.build_embed(), view=view)
+                await ctx.send(ui_text(
+                    language,
+                    "The private cosmetic shop was sent to your DMs.",
+                ), delete_after=10)
+            except discord.Forbidden:
+                return await ctx.send(ui_text(
+                    language,
+                    "Open the cosmetic shop with the slash command so your balance and collection stay private.",
+                ))
+        view.message = message
 
     @activities.command(name="cosmetic_buy", description="Purchase an Astral Arcade cosmetic")
     async def activities_cosmetic_buy(self, ctx, item_id: str):

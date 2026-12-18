@@ -74,6 +74,81 @@ class ProgressionOwnerGateTests(unittest.IsolatedAsyncioTestCase):
 
 
 
+class ArcadeCheckpointPolicyTests(unittest.TestCase):
+    def test_checkpoint_is_live_within_its_24_hour_resume_window(self):
+        now = 1_800_000_000
+        checkpoint = {"version": 1, "updated_at": now - 60}
+        self.assertTrue(activities._arcade_checkpoint_is_live(checkpoint, now=now))
+
+    def test_checkpoint_expires_at_24_hours_and_future_timestamps_are_rejected(self):
+        now = 1_800_000_000
+        expired = {"version": 1, "updated_at": now - activities.ARCADE_CHECKPOINT_MAX_AGE_SECONDS}
+        future = {"version": 1, "updated_at": now + 1}
+        self.assertFalse(activities._arcade_checkpoint_is_live(expired, now=now))
+        self.assertFalse(activities._arcade_checkpoint_is_live(future, now=now))
+
+    def test_malformed_checkpoints_fail_closed_without_raising(self):
+        for checkpoint in (
+            None, [], {}, {"version": "broken", "updated_at": 1},
+            {"version": 1, "updated_at": "not-a-time"},
+        ):
+            with self.subTest(checkpoint=checkpoint):
+                self.assertFalse(activities._arcade_checkpoint_is_live(checkpoint, now=100))
+
+
+class ArcadeResumeClaimTests(unittest.TestCase):
+    def _checkpoint(self, now):
+        return {
+            "version": 1,
+            "updated_at": now - 10,
+            "run_id": "run-123",
+            "owner_id": 456,
+        }
+
+    def test_duplicate_resume_claims_in_one_process_are_rejected(self):
+        now = 1_800_000_000
+        checkpoint = self._checkpoint(now)
+
+        self.assertTrue(activities._arcade_checkpoint_can_resume(checkpoint, "process-a", now=now))
+        self.assertTrue(activities._claim_arcade_resume(checkpoint, "process-a", now=now))
+        self.assertFalse(activities._arcade_checkpoint_can_resume(checkpoint, "process-a", now=now))
+        self.assertFalse(activities._claim_arcade_resume(checkpoint, "process-a", now=now))
+        self.assertEqual(checkpoint["resume_process_id"], "process-a")
+
+    def test_new_process_can_reclaim_after_bot_restart(self):
+        now = 1_800_000_000
+        checkpoint = self._checkpoint(now)
+
+        self.assertTrue(activities._claim_arcade_resume(checkpoint, "old-process", now=now))
+        self.assertTrue(activities._claim_arcade_resume(checkpoint, "new-process", now=now))
+        self.assertFalse(activities._claim_arcade_resume(checkpoint, "new-process", now=now))
+        self.assertEqual(checkpoint["resume_process_id"], "new-process")
+
+    def test_view_timeout_releases_only_its_matching_run_claim(self):
+        now = 1_800_000_000
+        checkpoint = self._checkpoint(now)
+
+        self.assertTrue(activities._claim_arcade_resume(checkpoint, "process-a", now=now))
+        self.assertFalse(
+            activities._release_arcade_resume(checkpoint, "process-b", "run-123")
+        )
+        self.assertFalse(
+            activities._release_arcade_resume(checkpoint, "process-a", "different-run")
+        )
+        self.assertTrue(
+            activities._release_arcade_resume(checkpoint, "process-a", "run-123")
+        )
+        self.assertNotIn("resume_process_id", checkpoint)
+        self.assertTrue(activities._claim_arcade_resume(checkpoint, "process-a", now=now))
+
+    def test_expired_checkpoint_cannot_be_claimed(self):
+        now = 1_800_000_000
+        checkpoint = self._checkpoint(now)
+        checkpoint["updated_at"] = now - activities.ARCADE_CHECKPOINT_MAX_AGE_SECONDS
+
+        self.assertFalse(activities._claim_arcade_resume(checkpoint, "process-a", now=now))
+
+
 class ActivityResponsiveLayoutTests(unittest.TestCase):
     def test_intro_actions_are_side_by_side_on_pc_and_stacked_on_phone(self):
         pc = activities.ActivityIntroView(None, 123, "en", "memory")
