@@ -3464,6 +3464,22 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
     index_entries.append(info)
     artifact_pool[sname] = info
 
+  # Add stable game/category-scoped identities and searchable aliases while
+  # preserving legacy display names and player-save keys.
+  from museum.catalog_integrity import canonical_catalog_id
+  for entry in index_entries:
+    entry["canonical_id"] = canonical_catalog_id(entry)
+    entry.setdefault("canonical_name", entry.get("name", ""))
+    if normalize_section(str(entry.get("section") or "")) == "Characters":
+      slug = next((key for key, record in KNOWN_CHAR_DATA.items()
+                   if record and norm_key(str(record[0])) == norm_key(str(entry.get("name") or ""))), "")
+      aliases = [alias for alias, target in SLUG_ALIASES.items()
+                 if target == slug and alias]
+      if aliases:
+        entry.setdefault("aliases", aliases)
+  for name, info in artifact_pool.items():
+    if isinstance(info, dict):
+      info.setdefault("canonical_id", canonical_catalog_id({**info, "name": name}))
   result = (artifact_pool, index_entries)
   _REGISTRY_CACHE = (sig, result)
   return result
