@@ -38,7 +38,7 @@ def main() -> int:
     print(rendered)
     if args.output:
         with open(args.output, "w", encoding="utf-8") as handle:
-            handle.write(rendered + "\\n")
+            handle.write(rendered + "\n")
     has_integrity_errors = any(
         issue.get("code") in {"duplicate_id", "duplicate_entry", "missing_name", "missing_game"}
         for issue in report["integrity_issues"]
