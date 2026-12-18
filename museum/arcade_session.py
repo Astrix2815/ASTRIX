@@ -1131,7 +1131,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     response_override = None
     override_line = ""
     if rank >= 2:
-        response_override = tuple(rng.sample(_RAID_INTENTS, 2))
+        response_override = tuple(sorted(rng.sample(_RAID_INTENTS, 2)))
         left, right = response_override
         solution[left], solution[right] = solution[right], solution[left]
         override_line = f"RESPONSE OVERRIDE: exchange the responses for {left} and {right}."
