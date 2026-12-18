@@ -19,6 +19,13 @@ class CatalogIntegrityTests(unittest.TestCase):
         self.assertEqual(canonical_catalog_id({"id": "1001", "name": "Amber", "game": "GI"}),
                          "GI:character:amber")
 
+    def test_missing_artwork_or_optional_metadata_does_not_create_blocking_findings(self):
+        issues = validate_catalog_entries([
+            {"name": "Future Curio", "game": "ASTRIX", "section": "Curios"},
+            {"name": "Future Item", "game": "HSR", "section": "Armaments"},
+        ])
+        self.assertFalse(any(item["code"] in {"missing_game", "missing_name"} for item in issues))
+
     def test_duplicate_and_missing_metadata_are_reported(self):
         issues = validate_catalog_entries([
             {"name": "Amber", "game": "GI", "section": "Characters"},
