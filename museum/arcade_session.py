@@ -516,6 +516,21 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             )
             if path:
                 reachable.append((left, right))
+    # Optional source-reliability modifier. These plausible reports are
+    # explicitly unverified and therefore cannot establish causal edges.
+    unverified_reports = []
+    if rank >= 1 and rng.choice((True, False)):
+        incomparable_pairs = [
+            (left, right)
+            for left in events
+            for right in events
+            if left != right
+            and _weighted_causal_path(graph, relay_delays, left, right, max_cost=relay_window) is None
+            and _weighted_causal_path(graph, relay_delays, right, left, max_cost=relay_window) is None
+        ]
+        rng.shuffle(incomparable_pairs)
+        unverified_reports = incomparable_pairs[:2]
+
     witness_start, witness_end = witness_path[0], witness_path[-1]
     false_pair = (witness_end, witness_start)
     true_pool = [
@@ -553,6 +568,12 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         + (f"\nRELAY WINDOW: ≤ {relay_window} cycles; sum edge delays along a path. "
            "Only paths within the window count."
            if relay_window is not None else "")
+        + (
+            "\nUNVERIFIED REPORTS (not admissible evidence):\n"
+            + "\n".join(f"{left} ⇢ {right}" for left, right in unverified_reports)
+            + "\nIgnore these reports; only verified records define causality."
+            if unverified_reports else ""
+        )
         + "\nDISPUTED CLAIMS:\n"
         + "\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
         + "\nFind the single reversed claim. Enter only: E-XX occurred before E-YY. "
@@ -571,7 +592,8 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         ),
         observation_hint=(
             "Treat each verified record as a directed arrow. Follow arrows forward; "
-            "a chain of arrows proves transitive precedence."
+            "a chain of arrows proves transitive precedence. "
+            + ("Ignore unverified reports; they do not establish a causal edge." if unverified_reports else "")
         ),
         reasoning_hint=(
             "Look for the disputed claim whose reverse direction has a continuous "
@@ -605,8 +627,13 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "relay_delays": relay_delays,
             "relay_window": relay_window,
             "rule_modifier": "bounded_relay_window" if relay_window is not None else None,
-            "rule_mix_version": 1,
-            "rule_mix": ["branching_causal_graph"] + (["weighted_relay_window"] if relay_window is not None else []),
+            "unverified_reports": unverified_reports,
+            "rule_mix_version": 2,
+            "rule_mix": (
+                ["branching_causal_graph"]
+                + (["weighted_relay_window"] if relay_window is not None else [])
+                + (["source_reliability_filter"] if unverified_reports else [])
+            ),
         },
     )
     encounter.validate()
