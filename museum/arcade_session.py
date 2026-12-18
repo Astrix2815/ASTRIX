@@ -545,7 +545,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             rendered = ", ".join(targets)
         edge_lines.append(f"{left} → {rendered}")
     edge_count = sum(len(targets) for targets in graph.values())
-    min_words = 35 if rank == 5 else (20 + rank * 6 if rank >= 2 else 12 + rank * 4)
+    min_words = 50 if rank == 5 else (20 + rank * 6 if rank >= 2 else 12 + rank * 4)
     prompt = (
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\\n"
         f"{event_count} events · {edge_count} records · 4 claims (1 false)\\n"
@@ -790,7 +790,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 f"LINK {overloaded_letter} LOAD {overloaded_load}",
             ],
             "requires_explanation": True,
-            "minimum_explanation_words": 35 if rank == 5 else 18 + rank * 8,
+            "minimum_explanation_words": 58 if rank == 5 else 18 + rank * 8,
             "max_explanation_words": 70,
             "required_evidence": evidence,
             "rotate_index": rotate_index,
@@ -973,7 +973,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         + f"Key clue: {key_clues[key]}.\\n"
         f"Second layer: Caesar shift by {shift}.\\n"
         "Reverse Vigenere first, then Caesar; submit the exact phrase."
-        + (f" Explain the key, intermediate text and final reversal in {4 + tier_rank * 10 if tier_rank < 5 else 35}–70 words."
+        + (f" Explain the key, intermediate text and final reversal in {4 + tier_rank * 10 if tier_rank < 5 else 50}–70 words."
            if tier_rank >= 3 else "")
         + ("\\nIMPOSSIBLE: add DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; INTERMEDIATE=...; PLAINTEXT=..."
            if tier_rank == 5 else "")
@@ -996,7 +996,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             "required_first_line": plaintext if tier_rank >= 3 else None,
             "variant": "signed_caesar_after_vigenere",
             "requires_explanation": tier_rank >= 3,
-            "minimum_explanation_words": 35 if tier_rank == 5 else 4 + tier_rank * 10,
+            "minimum_explanation_words": 50 if tier_rank == 5 else 4 + tier_rank * 10,
             "max_explanation_words": 70 if tier_rank >= 3 else None,
             "required_evidence": [key, str(shift), str(key_offset + 1)] if tier_rank >= 3 else [],
             "tier_rank": tier_rank,
