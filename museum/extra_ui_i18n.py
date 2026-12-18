@@ -7,6 +7,7 @@ runtime panels. Game names, product names and command syntax are preserved.
 EXTRA_UI_PHRASES = {
     "vi": {
         "Resume Session": "Tiếp tục phiên",
+        "Arcade progress could not be saved. This challenge has been paused; return to the hub to resume if a checkpoint is available, or start a new challenge.": "Không thể lưu tiến trình Arcade. Thử thách đã tạm dừng; hãy quay lại sảnh để tiếp tục nếu có điểm lưu, hoặc bắt đầu thử thách mới.",
         "AI Answer Quality Report": "Báo cáo chất lượng câu trả lời AI",
         "ASTRIX • Suggestions & Feedback": "ASTRIX • Góp ý và phản hồi",
         "Check basic server and ASTRIX connectivity": "Kiểm tra kết nối cơ bản của máy chủ và ASTRIX",
@@ -45,6 +46,7 @@ EXTRA_UI_PHRASES = {
     },
     "ja": {
         "Resume Session": "セッションを再開",
+        "Arcade progress could not be saved. This challenge has been paused; return to the hub to resume if a checkpoint is available, or start a new challenge.": "Arcadeの進行状況を保存できませんでした。チャレンジを一時停止しました。保存地点があればハブから再開するか、新しいチャレンジを開始してください。",
         "AI Answer Quality Report": "AI回答品質レポート",
         "ASTRIX • Suggestions & Feedback": "ASTRIX • ご意見・フィードバック",
         "Check basic server and ASTRIX connectivity": "サーバーとASTRIXの基本接続を確認",
@@ -83,6 +85,7 @@ EXTRA_UI_PHRASES = {
     },
     "zh-CN": {
         "Resume Session": "继续当前会话",
+        "Arcade progress could not be saved. This challenge has been paused; return to the hub to resume if a checkpoint is available, or start a new challenge.": "无法保存 Arcade 进度。本次挑战已暂停；如果存在存档点，请返回大厅继续，或开始新的挑战。",
         "AI Answer Quality Report": "AI 回答质量报告",
         "ASTRIX • Suggestions & Feedback": "ASTRIX • 建议与反馈",
         "Check basic server and ASTRIX connectivity": "检查服务器与 ASTRIX 的基本连接状态",
@@ -121,6 +124,7 @@ EXTRA_UI_PHRASES = {
     },
     "hi": {
         "Resume Session": "सत्र फिर से शुरू करें",
+        "Arcade progress could not be saved. This challenge has been paused; return to the hub to resume if a checkpoint is available, or start a new challenge.": "Arcade की प्रगति सेव नहीं हो सकी। चुनौती रोक दी गई है; चेकपॉइंट उपलब्ध हो तो हब से फिर शुरू करें, अन्यथा नई चुनौती शुरू करें।",
         "AI Answer Quality Report": "AI उत्तर गुणवत्ता रिपोर्ट",
         "ASTRIX • Suggestions & Feedback": "ASTRIX • सुझाव और प्रतिक्रिया",
         "Check basic server and ASTRIX connectivity": "सर्वर और ASTRIX का मूल कनेक्शन जाँचें",
@@ -159,6 +163,7 @@ EXTRA_UI_PHRASES = {
     },
     "ko": {
         "Resume Session": "세션 재개",
+        "Arcade progress could not be saved. This challenge has been paused; return to the hub to resume if a checkpoint is available, or start a new challenge.": "Arcade 진행 상황을 저장하지 못했습니다. 도전이 일시 중지되었습니다. 저장 지점이 있으면 허브에서 재개하고, 없으면 새 도전을 시작하세요.",
         "AI Answer Quality Report": "AI 답변 품질 보고서",
         "ASTRIX • Suggestions & Feedback": "ASTRIX • 제안 및 피드백",
         "Check basic server and ASTRIX connectivity": "서버 및 ASTRIX 기본 연결 확인",
