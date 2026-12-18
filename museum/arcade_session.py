@@ -1174,7 +1174,11 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         # shuffle of the four displayed statements.
         relay_edge_bound = 3 * events + 2 * rank if rank >= 2 else 0
         relay_variants = 3 ** relay_edge_bound if rank >= 2 else 1
-        return math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4) * relay_variants
+        source_reliability_variants = 2 if rank >= 1 else 1
+        return (
+            math.perm(99, events) * math.perm(pair_count, 3)
+            * math.factorial(4) * relay_variants * source_reliability_variants
+        )
     if game == "fracture":
         links = 4 + rank * 2
         # Global reactor limit × two variant families × per-link bus-cap
