@@ -1426,6 +1426,490 @@ def _generate_memory_challenge_raw(language, difficulty="medium"):
     return reveal, question, answer, options, explanation
 
 
+class CosmeticShopView(discord.ui.View):
+    """Private Discord-native cosmetic shop with a live, confirmed purchase flow."""
+
+    CATEGORY_KEYS = (
+        ("all", "All Items"),
+        ("Profile Frames", "Profile Frames"),
+        ("Badges", "Badges"),
+        ("Player Titles", "Player Titles"),
+        ("Seasonal Cosmetics", "Seasonal Cosmetics"),
+    )
+
+    def __init__(self, cog, owner_id, language, player=None, phone_mode=False):
+        super().__init__(timeout=900)
+        self.cog = cog
+        self.owner_id = int(owner_id)
+        self.language = language
+        self.player = dict(player) if isinstance(player, dict) else {}
+        self.phone_mode = bool(phone_mode)
+        self.category = "all"
+        self.selected_item_id = None
+        self.confirming = False
+        self.processing = False
+        self.message = None
+        self.notice = None
+        self._build_controls()
+
+    def _active_season_score(self, player=None):
+        player = self.player if player is None else player
+        active_season = season_for_week(_week())
+        season_record = player.get("astral_activity_season")
+        if isinstance(season_record, dict) and season_record.get("season") == active_season:
+            try:
+                return max(0, int(season_record.get("points", 0) or 0))
+            except (TypeError, ValueError, OverflowError):
+                return 0
+        return 0
+
+    def _item_state(self, item_id=None, player=None):
+        item_id = item_id or self.selected_item_id
+        item = COSMETIC_CATALOG.get(item_id) if item_id else None
+        player = self.player if player is None else player
+        if item is None:
+            return None
+
+        owned = _cosmetic_owned(player, item_id, item)
+        kind = item.get("kind")
+        equipped = bool(owned and (
+            player.get(f"astral_arcade_seasonal_equipped_{kind}") == item_id
+            if item.get("seasonal")
+            else player.get("astral_arcade_equipped_frame") == item_id
+            if kind == "frame"
+            else player.get("astral_arcade_primary_badge") == item_id
+            if kind == "badge"
+            else player.get("equipped_title") == item.get("value")
+            if kind == "title"
+            else False
+        ))
+        try:
+            balance = max(0, int(player.get("astral_activity_spendable_ap", 0) or 0))
+        except (TypeError, ValueError, OverflowError):
+            balance = 0
+        season_score = self._active_season_score(player)
+        season_gate = max(0, int(item.get("season_score_required", 0) or 0))
+        season_locked = bool(item.get("seasonal") and season_score < season_gate)
+        can_buy = not owned and not season_locked and balance >= int(item.get("cost", 0))
+        can_equip = owned and not equipped
+        return {
+            "id": item_id,
+            "item": item,
+            "owned": owned,
+            "equipped": equipped,
+            "balance": balance,
+            "season_score": season_score,
+            "season_gate": season_gate,
+            "season_locked": season_locked,
+            "can_buy": can_buy,
+            "can_equip": can_equip,
+        }
+
+    def _category_items(self):
+        return [
+            (item_id, item)
+            for item_id, item in COSMETIC_CATALOG.items()
+            if self.category == "all" or item.get("category") == self.category
+        ]
+
+    def _build_controls(self):
+        self.clear_items()
+        categories = [
+            discord.SelectOption(
+                label=ui_text(self.language, label)[:100],
+                value=value,
+                default=value == self.category,
+            )
+            for value, label in self.CATEGORY_KEYS
+            if value == "all" or any(item.get("category") == value for item in COSMETIC_CATALOG.values())
+        ]
+        category_select = discord.ui.Select(
+            placeholder=ui_text(self.language, "Select a category"),
+            min_values=1, max_values=1, options=categories, row=0,
+            custom_id="arcade:shop:category",
+        )
+        category_select.callback = self._select_category
+        self.add_item(category_select)
+
+        item_options = [
+            discord.SelectOption(
+                label=ui_text(self.language, item.get("name", item_id))[:100],
+                value=item_id,
+                description=f"{ui_text(self.language, item.get('rarity', 'Rare'))} · {int(item.get('cost', 0))} AP"[:100],
+                default=item_id == self.selected_item_id,
+                emoji=item.get("icon"),
+            )
+            for item_id, item in self._category_items()
+        ]
+        if item_options:
+            item_select = discord.ui.Select(
+                placeholder=ui_text(self.language, "Select a cosmetic"),
+                min_values=1, max_values=1, options=item_options, row=1,
+                custom_id="arcade:shop:item",
+            )
+            item_select.callback = self._select_item
+            self.add_item(item_select)
+
+        if self.confirming and self.selected_item_id:
+            confirm = discord.ui.Button(
+                label=ui_text(self.language, "Confirm Purchase"),
+                style=discord.ButtonStyle.success,
+                row=2,
+                disabled=self.processing,
+                custom_id="arcade:shop:confirm",
+            )
+            confirm.callback = self._confirm_purchase
+            self.add_item(confirm)
+
+            cancel = discord.ui.Button(
+                label=ui_text(self.language, "Cancel"),
+                style=discord.ButtonStyle.secondary,
+                row=2,
+                disabled=self.processing,
+                custom_id="arcade:shop:cancel",
+            )
+            cancel.callback = self._cancel_purchase
+            self.add_item(cancel)
+
+            back = discord.ui.Button(
+                label=ui_text(self.language, "Back to Arcade"),
+                style=discord.ButtonStyle.secondary,
+                row=3,
+                disabled=self.processing,
+                custom_id="arcade:shop:back",
+            )
+            back.callback = self._back_to_hub
+            self.add_item(back)
+        else:
+            state = self._item_state()
+            purchase = discord.ui.Button(
+                label=ui_text(self.language, "Purchase"),
+                style=discord.ButtonStyle.primary,
+                row=2,
+                disabled=self.processing or state is None or not state["can_buy"],
+                custom_id="arcade:shop:purchase",
+            )
+            purchase.callback = self._request_purchase
+            self.add_item(purchase)
+
+            equip = discord.ui.Button(
+                label=ui_text(self.language, "Equip"),
+                style=discord.ButtonStyle.success,
+                row=2,
+                disabled=self.processing or state is None or not state["can_equip"],
+                custom_id="arcade:shop:equip",
+            )
+            equip.callback = self._equip_selected
+            self.add_item(equip)
+
+            back = discord.ui.Button(
+                label=ui_text(self.language, "Back to Arcade"),
+                style=discord.ButtonStyle.secondary,
+                row=2,
+                disabled=self.processing,
+                custom_id="arcade:shop:back",
+            )
+            back.callback = self._back_to_hub
+            self.add_item(back)
+
+        localize_view(self, self.language)
+
+    def build_embed(self):
+        balance = max(0, int(self.player.get("astral_activity_spendable_ap", 0) or 0))
+        if self.selected_item_id is None:
+            available = len(COSMETIC_CATALOG)
+            description = (
+                f"{ui_text(self.language, 'Choose a category and an item to inspect its details.')}\\n\\n"
+                f"**{ui_text(self.language, 'Spendable AP')}:** {balance:,}\\n"
+                f"**{ui_text(self.language, 'Cosmetics available')}:** {available}"
+            )
+            if self.notice:
+                description += f"\\n\\n{self.notice}"
+            return discord.Embed(
+                title=ui_text(self.language, "✦ ASTRAL ARCADE · COSMETIC EXCHANGE"),
+                description=description,
+                color=discord.Color.from_rgb(35, 29, 69),
+            )
+
+        state = self._item_state()
+        if state is None:
+            self.selected_item_id = None
+            return self.build_embed()
+        item = state["item"]
+        lines = [
+            f"**{ui_text(self.language, item.get('rarity', 'Rare'))}** · {ui_text(self.language, item.get('category', 'Cosmetics'))}",
+            f"**{ui_text(self.language, 'Price')}:** {int(item.get('cost', 0)):,} AP",
+            f"**{ui_text(self.language, 'Spendable AP')}:** {state['balance']:,} AP",
+            f"**{ui_text(self.language, 'Ownership')}:** {ui_text(self.language, 'OWNED' if state['owned'] else 'Not Owned')}",
+            f"**{ui_text(self.language, 'Equipment')}:** {ui_text(self.language, 'EQUIPPED' if state['equipped'] else 'Not Equipped')}",
+        ]
+        if item.get("seasonal"):
+            lines.extend((
+                f"**{ui_text(self.language, 'Season Score')}:** {state['season_score']:,} / {state['season_gate']:,}",
+                f"**{ui_text(self.language, 'Availability')}:** {ui_text(self.language, 'Active season only')}",
+            ))
+
+        if self.confirming:
+            lines.extend((
+                "",
+                f"**{ui_text(self.language, 'Confirm this purchase?')}**",
+                _tr(
+                    self.language,
+                    "This will spend {cost} AP. Your balance will be checked again before payment.",
+                    cost=int(item.get("cost", 0)),
+                ),
+            ))
+        elif state["owned"]:
+            lines.extend(("", ui_text(self.language, "You already own this cosmetic.")))
+        elif state["season_locked"]:
+            lines.extend(("", _tr(
+                self.language,
+                "This seasonal cosmetic requires {required} Season Score. Your current score is {score}.",
+                required=state["season_gate"], score=state["season_score"],
+            )))
+        elif state["balance"] < int(item.get("cost", 0)):
+            lines.extend(("", _tr(
+                self.language,
+                "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
+                cost=int(item.get("cost", 0)), balance=state["balance"],
+            )))
+        elif state["can_buy"]:
+            lines.extend(("", ui_text(self.language, "Available for purchase.")))
+        if self.notice:
+            lines.extend(("", self.notice))
+
+        embed = discord.Embed(
+            title=f"{item.get('icon', '✨')} {ui_text(self.language, item.get('name', self.selected_item_id))}",
+            description="\\n".join(lines)[:3900],
+            color=discord.Color.from_rgb(35, 29, 69),
+        )
+        image_path = item.get("image")
+        if image_path:
+            image_url = "https://raw.githubusercontent.com/Astrix2815/ASTRIX/main/" + str(image_path).replace(" ", "%20")
+            embed.set_thumbnail(url=image_url)
+        return embed
+
+    async def _authorized(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return False
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                ui_text(self.language, "This activity menu belongs to another player."),
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    async def _select_category(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        self.category = interaction.data.get("values", ["all"])[0]
+        self.selected_item_id = None
+        self.confirming = False
+        self.notice = None
+        self._build_controls()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    async def _select_item(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        value = interaction.data.get("values", [None])[0]
+        if value not in COSMETIC_CATALOG or (
+            self.category != "all"
+            and COSMETIC_CATALOG[value].get("category") != self.category
+        ):
+            return await interaction.response.send_message(
+                ui_text(self.language, "Unknown cosmetic item. Check a arcade cosmetics."),
+                ephemeral=True,
+            )
+        self.selected_item_id = value
+        self.confirming = False
+        self.notice = None
+        self._build_controls()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    async def _request_purchase(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        state = self._item_state()
+        if state is None or not state["can_buy"]:
+            self.notice = ui_text(self.language, "This cosmetic is not currently available for purchase.")
+            self._build_controls()
+            return await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        self.confirming = True
+        self.notice = None
+        self._build_controls()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    async def _cancel_purchase(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        self.confirming = False
+        self.notice = ui_text(self.language, "Purchase cancelled. No AP was spent.")
+        self._build_controls()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    async def _refresh_live_player(self, uid):
+        game = self.cog._game()
+        if game is None:
+            raise RuntimeError("The Museum save service is unavailable")
+        async with game._user_lock(uid):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(uid), data)
+            snapshot = dict(player)
+        self.player = snapshot
+        return snapshot
+
+    async def _confirm_purchase(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        if not self.confirming or not self.selected_item_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select a cosmetic before confirming a purchase."),
+                ephemeral=True,
+            )
+        self.processing = True
+        await _defer_component(interaction, update_source=True)
+        game = self.cog._game()
+        result = {"ok": False, "reason": "save_unavailable"}
+        try:
+            if game is not None:
+                async with game._user_lock(self.owner_id):
+                    data = await asyncio.to_thread(game._load_saves)
+                    player = game._get_player(str(self.owner_id), data)
+                    result = purchase_cosmetic(player, self.selected_item_id, _week())
+                    if result.get("ok"):
+                        await game._save_data(data)
+                    self.player = dict(player)
+            if result.get("ok"):
+                self.notice = _tr(
+                    self.language,
+                    "Purchased {item} for {cost} AP. Spendable AP: {balance}.",
+                    item=ui_text(self.language, result["name"]),
+                    cost=result["cost"],
+                    balance=result["balance"],
+                )
+            elif result.get("reason") == "already_owned":
+                self.notice = ui_text(self.language, "You already own this cosmetic.")
+            elif result.get("reason") == "insufficient_ap":
+                self.notice = _tr(
+                    self.language,
+                    "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
+                    cost=result.get("cost"), balance=result.get("balance"),
+                )
+            elif result.get("reason") == "season_rank_required":
+                self.notice = _tr(
+                    self.language,
+                    "This seasonal cosmetic requires {required} Season Score. Your current score is {score}.",
+                    required=result.get("required"), score=result.get("score"),
+                )
+            else:
+                self.notice = ui_text(
+                    self.language,
+                    "The purchase could not be saved. No completed purchase was recorded.",
+                )
+        except Exception as exc:
+            print(f"[ASTRIX] cosmetic purchase failed: {type(exc).__name__}: {exc}", flush=True)
+            self.notice = ui_text(
+                self.language,
+                "The purchase could not be saved. No completed purchase was recorded.",
+            )
+        finally:
+            self.processing = False
+            self.confirming = False
+            self._build_controls()
+            await interaction.edit_original_response(embed=self.build_embed(), view=self)
+
+    async def _equip_selected(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        if not self.selected_item_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Select a cosmetic before choosing an action."),
+                ephemeral=True,
+            )
+        self.processing = True
+        await _defer_component(interaction, update_source=True)
+        game = self.cog._game()
+        try:
+            result = {"ok": False, "reason": "save_unavailable"}
+            if game is not None:
+                async with game._user_lock(self.owner_id):
+                    data = await asyncio.to_thread(game._load_saves)
+                    player = game._get_player(str(self.owner_id), data)
+                    result = equip_cosmetic(player, self.selected_item_id)
+                    if result.get("ok"):
+                        await game._save_data(data)
+                    self.player = dict(player)
+            if result.get("ok"):
+                self.notice = _tr(
+                    self.language,
+                    "Equipped {item}. Open a profile to preview your cosmetic identity.",
+                    item=ui_text(self.language, result["name"]),
+                )
+            elif result.get("reason") == "not_owned":
+                self.notice = ui_text(self.language, "You do not own that cosmetic yet.")
+            else:
+                self.notice = ui_text(self.language, "Unknown cosmetic item. Check a arcade cosmetics.")
+        except Exception as exc:
+            print(f"[ASTRIX] cosmetic equip failed: {type(exc).__name__}: {exc}", flush=True)
+            self.notice = ui_text(self.language, "The cosmetic could not be equipped. Your saved equipment was not changed.")
+        finally:
+            self.processing = False
+            self._build_controls()
+            await interaction.edit_original_response(embed=self.build_embed(), view=self)
+
+    async def _back_to_hub(self, interaction):
+        if not await self._authorized(interaction):
+            return
+        if self.processing:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        self.stop()
+        await self.cog.open_hub(interaction, edit=True)
+
+    async def on_timeout(self):
+        self.stop()
+        disable_view(self)
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
+
+
 class ActivitiesHub(discord.ui.View):
     def __init__(self, cog, owner_id, language, phone_mode=False, resume_available=False):
         super().__init__(timeout=7200)
@@ -1650,12 +2134,17 @@ class ActivitiesHub(discord.ui.View):
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
             elif key == "cosmetics":
-                embeds = _cosmetic_gallery_embeds(player, self.language)
-                for embed in embeds:
-                    embed.set_footer(text=ui_text(self.language, "Cosmetics do not use the weekly resource AP budget."))
-                await interaction.edit_original_response(embeds=embeds[:10], attachments=[])
-                if len(embeds) > 10:
-                    await interaction.followup.send(embeds=embeds[10:], ephemeral=True)
+                view = CosmeticShopView(
+                    self.cog, self.owner_id, self.language,
+                    player=player, phone_mode=is_phone_mode(player),
+                )
+                await interaction.edit_original_response(
+                    embed=view.build_embed(), view=view, attachments=[],
+                )
+                try:
+                    view.message = await interaction.original_response()
+                except (discord.NotFound, discord.HTTPException, AttributeError):
+                    pass
                 return
             elif key == "season":
                 season_id = season_for_week(_week())
