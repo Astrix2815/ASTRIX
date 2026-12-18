@@ -27,6 +27,7 @@ from museum.arcade_session import (
     question_fingerprint,
     legacy_question_fingerprint,
     question_space_estimate,
+    _contains_required_evidence,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
@@ -119,6 +120,13 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             question_fingerprint(current),
             question_fingerprint(legacy),
         )
+
+    def test_numeric_proof_evidence_requires_a_whole_number_token(self):
+        self.assertTrue(_contains_required_evidence("the observed load is 7 units", "7"))
+        self.assertFalse(_contains_required_evidence("the observed load is 17 units", "7"))
+        self.assertFalse(_contains_required_evidence("the observed load is 70 units", "7"))
+        self.assertTrue(_contains_required_evidence("reverse Caesar shift -3 after the key", "-3"))
+        self.assertFalse(_contains_required_evidence("reverse Caesar shift 13 after the key", "-3"))
 
     def test_session_checkpoint_round_trips_all_generated_games(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
