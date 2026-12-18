@@ -796,7 +796,17 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertEqual(paradox.metadata["variant"], "branching_dag")
             self.assertEqual(len(fracture.metadata["loads"]), 4 + rank * 2)
             self.assertEqual(len(fracture.options), 4 + rank * 2)
-            self.assertEqual(sum(load > fracture.metadata["capacity"] for load in fracture.metadata["loads"]), 1)
+            self.assertEqual(len(fracture.metadata["bus_caps"]), 4 + rank * 2)
+            self.assertEqual(
+                sum(
+                    load > min(fracture.metadata["capacity"], bus_cap)
+                    for load, bus_cap in zip(
+                        fracture.metadata["loads"], fracture.metadata["bus_caps"],
+                    )
+                ),
+                1,
+            )
+            self.assertEqual(fracture.metadata["proof_contract_version"], 3)
 
     def test_cipher_varies_shift_direction_without_breaking_reversibility(self):
         signs = set()
