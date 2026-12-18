@@ -583,20 +583,14 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertNotIn("80–140 từ", prompt)
                 self.assertNotIn("80–140 words", prompt)
 
-    def test_paradox_requires_exact_first_line_and_reasoned_proof_at_every_tier(self):
-        encounter = generate_paradox_encounter("written-alias", 0, "initiate")
-        first, second = encounter.answer.split(" occurred before ")
+    def test_paradox_answer_first_accepts_the_core_answer_without_forced_proof(self):
         encounters = (
-            encounter,
+            generate_paradox_encounter("written-alias", 0, "initiate"),
             generate_paradox_encounter("written-alias", 1, "initiate"),
             generate_paradox_encounter("written-alias", 2, "initiate"),
         )
         session = ArcadeSession("paradox", "initiate", "written-alias", encounters)
-        filler = " ".join(["verified"] * 16)
-        alias_with_proof = f"{first} precedes {second}\nThe archive establishes a causal path through the verified records. {filler}"
-        self.assertFalse(session.submit(alias_with_proof)["correct"])
-        self.assertFalse(session.submit(encounter.answer)["correct"])
-        self.assertTrue(session.submit(_valid_submission(encounter))["correct"])
+        self.assertTrue(session.submit(encounters[0].answer)["correct"])
 
     def test_fracture_requires_a_written_diagnosis_even_after_a_correct_core_answer(self):
         encounter = generate_fracture_encounter("written-fracture", 0, "initiate")
@@ -629,25 +623,22 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertTrue(session.submit(proof)["correct"])
 
 
-    def test_higher_tier_written_answer_requires_a_reasoned_explanation(self):
-        encounter = generate_paradox_encounter("reasoning-required", 0, "expert")
-        first, second = encounter.answer.split(" occurred before ")
-        encounters = (
-            encounter,
-            generate_paradox_encounter("reasoning-required", 1, "expert"),
-            generate_paradox_encounter("reasoning-required", 2, "expert"),
-            generate_paradox_encounter("reasoning-required", 3, "expert"),
-            generate_paradox_encounter("reasoning-required", 4, "expert"),
+    def test_higher_tier_answer_is_answer_first_and_proof_remains_optional(self):
+        encounters = tuple(
+            generate_paradox_encounter("reasoning-required", index, "expert")
+            for index in range(5)
         )
-        session = ArcadeSession("paradox", "expert", "reasoning-required", encounters)
-        self.assertFalse(session.submit(encounter.answer, require_explanation=False)["correct"])
-        intermediate = encounter.metadata["required_intermediate_events"][0]
+        answer_session = ArcadeSession("paradox", "expert", "reasoning-required-answer", encounters)
+        self.assertTrue(answer_session.submit(encounters[0].answer, require_explanation=False)["correct"])
+
+        proof_session = ArcadeSession("paradox", "expert", "reasoning-required-proof", encounters)
+        intermediate = encounters[0].metadata["required_intermediate_events"][0]
         filler = " ".join(["because"] * 45)
         proof = (
-            f"{encounter.answer}\nThe verified chain passes through {intermediate}, "
+            f"{encounters[0].answer}\nThe verified chain passes through {intermediate}, "
             f"which establishes the opposite causal direction. {filler}"
         )
-        self.assertTrue(session.submit(proof, require_explanation=False)["correct"])
+        self.assertTrue(proof_session.submit(proof, require_explanation=False)["correct"])
 
     def test_impossible_paradox_requires_the_complete_transitive_chain(self):
         encounter = generate_paradox_encounter("complete-proof", 0, "impossible")
