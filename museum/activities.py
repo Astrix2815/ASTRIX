@@ -4051,10 +4051,14 @@ class AstralActivities(commands.Cog):
             view.phone_mode = phone_mode
             view._build_controls()
             record_key = str(checkpoint.get("record_key") or checkpoint.get("game") or "")
+            session_checkpoint = checkpoint.get("session")
+            checkpoint_difficulty = checkpoint.get("difficulty")
+            if not checkpoint_difficulty and isinstance(session_checkpoint, dict):
+                checkpoint_difficulty = session_checkpoint.get("difficulty")
             if record_key in LABELS:
                 await self._record_activity_event(
                     interaction.user.id, "resumed", record_key,
-                    difficulty=checkpoint.get("difficulty", "adept"),
+                    difficulty=checkpoint_difficulty or "adept",
                     phone_mode=phone_mode,
                     reward_eligible=bool(checkpoint.get("reward_eligible", False)),
                 )
