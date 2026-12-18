@@ -14,7 +14,7 @@ def canonical_catalog_id(entry: dict) -> str:
     game = str(entry.get("game") or "UNKNOWN").strip().upper()
     # Preserve only the curated ASTRIX Curio namespace. Source-game IDs can
     # collide across publishers/patches, so they are always game-scoped.
-    if re.fullmatch(r"CUR-\\d{3}", explicit, flags=re.IGNORECASE):
+    if re.fullmatch(r"CUR-\d{3}", explicit, flags=re.IGNORECASE):
         return explicit.upper()
     if explicit.startswith(f"{game}:"):
         return explicit
