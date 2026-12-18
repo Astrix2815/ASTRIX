@@ -36,8 +36,8 @@ class ArcadeAnswerModal(discord.ui.Modal):
             placeholder=build_text(view.language, "Enter the answer only.")[:100],
             required=True,
             min_length=1,
-            max_length=2000,
-            style=discord.TextStyle.paragraph,
+            max_length=200,
+            style=discord.TextStyle.short,
         )
         self.add_item(discord.ui.Label(
             text=ui_text(view.language, "Your answer")[:45],
