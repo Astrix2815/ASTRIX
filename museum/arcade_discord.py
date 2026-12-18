@@ -165,6 +165,7 @@ class ArcadeSessionView(discord.ui.View):
             "owner_id": self.owner_id,
             "language": self.language,
             "record_key": self.record_key,
+            "difficulty": self.session.difficulty,
             "reward": self.reward,
             "reward_eligible": self.reward_eligible,
             "phone_mode": self.phone_mode,
