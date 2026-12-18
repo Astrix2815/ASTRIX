@@ -256,6 +256,62 @@ _EXTRA_PROMPT_COPY = {
 }
 
 
+_DUAL_LIMIT_FRACTURE_COPY = {
+    "vi": {
+        "FRACTURE / DUAL-LIMIT ENERGY ROUTING": "FRACTURE / ĐIỀU PHỐI NĂNG LƯỢNG HAI NGƯỠNG",
+        "Global reactor limit:": "Giới hạn lò phản ứng toàn cục:",
+        "units.": "đơn vị.",
+        "Each link also displays its own BUS CAP.": "Mỗi liên kết cũng hiển thị GIỚI HẠN BUS riêng.",
+        "A link is safe only when its load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "Một liên kết chỉ an toàn khi tải không vượt cả giới hạn lò phản ứng toàn cục lẫn giới hạn bus cục bộ; vượt một trong hai giới hạn đều được tính là quá tải.",
+        "Boundary rule: equality with either limit is safe; only a strictly greater load violates that limit.": "Quy tắc biên: tải bằng một trong hai giới hạn vẫn an toàn; chỉ khi tải lớn hơn nghiêm ngặt mới vi phạm giới hạn đó.",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's exact load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "Dòng đầu phải ghi chính xác: LINK X IS OVERLOADED. Sau đó giải thích tải chính xác của liên kết quá tải, giới hạn toàn cục và bus cap cục bộ, đồng thời nêu vì sao mọi liên kết khác đều thỏa cả hai ràng buộc. Bạn có thể kiểm tra bộ điều khiển tinh thể để xác minh chẩn đoán.",
+        "IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load/buscap; B=load/buscap; ... (include every link in alphabetical order and replace both values with their displayed numbers); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "BẤT KHẢ THI: Trên các dòng riêng, thêm chính xác các chứng nhận: AUDIT: A=tải/buscap; B=tải/buscap; ... (liệt kê mọi liên kết theo thứ tự chữ cái và thay cả hai giá trị bằng số hiển thị); OVERLOAD: X. Chữ X ở dòng đầu và dòng cuối phải là cùng một mã liên kết.",
+    },
+    "ja": {
+        "FRACTURE / DUAL-LIMIT ENERGY ROUTING": "フラクチャー / 二重上限エネルギー経路",
+        "Global reactor limit:": "リアクター全体上限：",
+        "units.": "ユニット。",
+        "Each link also displays its own BUS CAP.": "各リンクには個別のBUS CAPも表示されます。",
+        "A link is safe only when its load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "リンクは負荷がリアクター全体上限とローカルバス上限の両方以下の場合のみ安全です。どちらか一方でも超えると過負荷になります。",
+        "Boundary rule: equality with either limit is safe; only a strictly greater load violates that limit.": "境界ルール：どちらの上限と等しい負荷も安全です。上限を厳密に超えた場合のみ違反となります。",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's exact load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "1行目には正確にLINK X IS OVERLOADEDと記入してください。続けて、過負荷リンクの正確な負荷、全体上限、ローカルバス上限、および他のすべてのリンクが両方の条件を満たす理由を説明してください。クリスタル操作を確認して診断を検証できます。",
+        "IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load/buscap; B=load/buscap; ... (include every link in alphabetical order and replace both values with their displayed numbers); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "不可能：別々の行に次の証明を正確に追加してください：AUDIT: A=load/buscap; B=load/buscap; ...（すべてのリンクをアルファベット順に記載し、両方の値を表示された数値に置き換える）；OVERLOAD: X。最初と最後の行のXは同じリンク文字にしてください。",
+    },
+    "zh-CN": {
+        "FRACTURE / DUAL-LIMIT ENERGY ROUTING": "裂变协议 / 双重上限能量调度",
+        "Global reactor limit:": "全局反应堆上限：",
+        "units.": "单位。",
+        "Each link also displays its own BUS CAP.": "每条链路还会显示自己的 BUS CAP（母线容量）。",
+        "A link is safe only when its load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "只有当链路负载同时不超过全局反应堆上限和本地母线容量时才算安全；超过任一上限都会导致过载。",
+        "Boundary rule: equality with either limit is safe; only a strictly greater load violates that limit.": "边界规则：负载等于任一上限时仍然安全；只有严格超过该上限才算违规。",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's exact load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "第一行必须准确填写：LINK X IS OVERLOADED。然后说明过载链路的准确负载、全局上限和本地母线容量，并解释其他所有链路为何同时满足两项约束。你可以检查晶体控制装置来验证判断。",
+        "IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load/buscap; B=load/buscap; ... (include every link in alphabetical order and replace both values with their displayed numbers); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "不可能：另起单独的行，准确填写以下证明：AUDIT: A=load/buscap; B=load/buscap; ...（按字母顺序列出每条链路，并将两个值都替换为界面显示的数字）；OVERLOAD: X。首行和末行中的X必须是同一个链路字母。",
+    },
+    "hi": {
+        "FRACTURE / DUAL-LIMIT ENERGY ROUTING": "फ्रैक्चर / दोहरी सीमा ऊर्जा मार्ग निर्धारण",
+        "Global reactor limit:": "वैश्विक रिएक्टर सीमा:",
+        "units.": "इकाइयाँ।",
+        "Each link also displays its own BUS CAP.": "हर लिंक अपना अलग BUS CAP भी दिखाता है।",
+        "A link is safe only when its load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "लिंक तभी सुरक्षित है जब उसका लोड वैश्विक रिएक्टर सीमा और स्थानीय बस कैप, दोनों से अधिक न हो; इनमें से किसी एक सीमा को पार करने पर लिंक ओवरलोड है।",
+        "Boundary rule: equality with either limit is safe; only a strictly greater load violates that limit.": "सीमा नियम: किसी भी सीमा के बराबर लोड सुरक्षित है; केवल उससे अधिक लोड ही उस सीमा का उल्लंघन करता है।",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's exact load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "पहली पंक्ति बिल्कुल यह होनी चाहिए: LINK X IS OVERLOADED। फिर ओवरलोड लिंक का सटीक लोड, वैश्विक सीमा और स्थानीय बस कैप बताएँ, और समझाएँ कि बाकी सभी लिंक दोनों शर्तें क्यों पूरी करते हैं। आप अपने निष्कर्ष की जाँच के लिए क्रिस्टल नियंत्रण देख सकते हैं।",
+        "IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load/buscap; B=load/buscap; ... (include every link in alphabetical order and replace both values with their displayed numbers); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "असंभव: अलग-अलग पंक्तियों में ये सटीक प्रमाण जोड़ें: AUDIT: A=load/buscap; B=load/buscap; ... (हर लिंक को वर्णक्रम में शामिल करें और दोनों मानों को दिखाए गए अंकों से बदलें); OVERLOAD: X। पहली और अंतिम पंक्ति का X एक ही लिंक अक्षर होना चाहिए।",
+    },
+    "ko": {
+        "FRACTURE / DUAL-LIMIT ENERGY ROUTING": "프랙처 / 이중 한계 에너지 경로",
+        "Global reactor limit:": "전역 원자로 한도:",
+        "units.": "단위.",
+        "Each link also displays its own BUS CAP.": "각 링크에는 개별 BUS CAP도 표시됩니다.",
+        "A link is safe only when its load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "링크는 부하가 전역 원자로 한도와 로컬 버스 용량 모두 이하일 때만 안전합니다. 둘 중 하나라도 초과하면 과부하입니다.",
+        "Boundary rule: equality with either limit is safe; only a strictly greater load violates that limit.": "경계 규칙: 어느 한도와 같으면 안전하며, 한도를 엄격히 초과할 때만 위반입니다.",
+        "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's exact load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "첫 줄에는 정확히 LINK X IS OVERLOADED라고 입력하세요. 이어서 과부하 링크의 정확한 부하, 전역 한도와 로컬 버스 용량을 설명하고 다른 모든 링크가 두 조건을 만족하는 이유를 설명하세요. 수정 제어를 살펴 진단을 검증할 수 있습니다.",
+        "IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load/buscap; B=load/buscap; ... (include every link in alphabetical order and replace both values with their displayed numbers); OVERLOAD: X. The X in the first and last lines must be the same link letter.": "불가능: 별도의 줄에 다음 증명을 정확히 추가하세요: AUDIT: A=load/buscap; B=load/buscap; ... (모든 링크를 알파벳순으로 포함하고 두 값을 화면의 실제 수치로 바꾸세요); OVERLOAD: X. 첫 번째와 마지막 줄의 X는 같은 링크 문자여야 합니다.",
+    },
+}
+for _locale, _copy in _DUAL_LIMIT_FRACTURE_COPY.items():
+    _PROMPT_COPY[_locale].update(_copy)
+
+
 _WORD_LIMIT_TEMPLATES = {
     "vi": {
         "paradox": "Viết phần giải thích dài {minimum}–140 tiếng (tách bằng dấu cách), tập trung vào đường chứng minh và không kể lại toàn bộ dữ kiện.",
