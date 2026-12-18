@@ -4,6 +4,8 @@ import unittest
 
 from museum.arcade_session import (
     DIFFICULTY_ENCOUNTERS,
+    QUESTION_TYPE_CATALOG,
+    question_taxonomy,
     build_session,
     decrypt_cipher_signal,
     encounter_count,
@@ -65,6 +67,19 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                             encounter.validate()
                             self.assertEqual(encounter.game, game)
                             self.assertIn(encounter.answer, encounter.options)
+                            expected_taxonomy = question_taxonomy(game)
+                            self.assertEqual(
+                                encounter.metadata["question_type"],
+                                expected_taxonomy["question_type"],
+                            )
+                            self.assertEqual(
+                                encounter.metadata["question_type_tags"],
+                                expected_taxonomy["question_type_tags"],
+                            )
+                            self.assertTrue(set(encounter.metadata["question_type_tags"]).issubset(QUESTION_TYPE_CATALOG))
+                            if game == "fracture":
+                                for visible_link in encounter.options:
+                                    self.assertIn(f"\\n{visible_link}\\n", encounter.prompt)
                             self.assertNotIn(
                                 fingerprint,
                                 seen_fingerprints[(game, tier)],
