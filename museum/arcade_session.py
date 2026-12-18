@@ -732,37 +732,21 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
         prompt=(
-            "FRACTURE / DUAL-LIMIT ENERGY ROUTING\n"
-            f"Active links: {link_count} · Global reactor limit: {reactor_limit} units. "
-            "Every row includes a separate local capacity reading.\n"
-            "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
-            + "\n".join(options) + "\n\n"
+            "FRACTURE / DUAL-LIMIT ROUTING\\n"
+            f"{link_count} links · Reactor {reactor_limit}\\n"
+            "ACTIVE LINK TELEMETRY\\n"
+            + "\\n".join(options) + "\\n"
             + (
-                f"PHASE INTERFERENCE: ACTIVE PHASE {active_phase}; matching links gain "
-                f"+{phase_surcharge} load.\n"
-                "Effective load = displayed LOAD + surcharge only when PHASE matches "
-                "the active phase; otherwise it is unchanged.\n"
-                if phase_surcharge else ""
+                f"PHASE: {active_phase}; matching links gain +{phase_surcharge}.\\n"
+                "Effective = LOAD + phase bonus only when phases match.\\n"
+                if phase_surcharge else "Effective load = LOAD.\\n"
             )
-            + "A link is safe only when its effective load is at or below both the "
-            "global reactor limit and its local bus cap; exceeding either limit overloads it.\n"
-            "Inspect every active connection, isolate the only overloaded link, "
-            "connect all stable links, and align the misdirected crystal node.\n"
-            "Boundary rule: equality with either limit is safe; only a strictly "
-            "greater effective load violates that limit.\n"
-            "First line must be exactly: LINK X IS OVERLOADED. Then explain the "
-            "overloaded link's raw load, applicable phase surcharge, effective load, "
-            "global limit and local bus cap, and why every other link satisfies both "
-            "constraints. You may inspect the crystal controls to validate your diagnosis."
-            + (f" Write a {18 + rank * 8 if rank < 5 else 35}–70-word proof citing "
-               "the exact load, global reactor limit and local bus cap, and explaining "
-               "why every other link is within both limits. "
-               "Also show the raw load, phase surcharge and effective load.")
-            + (" IMPOSSIBLE: On separate lines, add the exact certificates: "
-               "AUDIT: A=load/buscap; B=load/buscap; ... (include every link in "
-               "alphabetical order and replace both values with their displayed "
-               "numbers); OVERLOAD: X. The X in the first and last lines must be "
-               "the same link letter."
+            + "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\\n"
+            "Isolate the sole overload, connect every safe link, and align the node.\\n"
+            "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits."
+            + (f" Explain in {18 + rank * 8 if rank < 5 else 35}–70 words."
+               if rank >= 2 else " Give a brief reason.")
+            + ("\\nIMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X."
                if rank == 5 else "")
         ),
         answer=answer,
@@ -982,22 +966,15 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     rng.shuffle(options)
     answer = plaintext
     prompt = (
-        "CIPHER WORKBENCH / LAYERED SIGNAL\n"
-        f"Ciphertext: {ciphertext}\n"
-        f"Key length: {key_length} letters.\n"
-        + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\n" if tier_rank >= 2 else "")
-        + f"Key clue: {key_clues[key]}.\n"
-        f"Second layer: Caesar shift by {shift}.\n"
-        "Recover the key in Key Lab, reverse the Vigenere layer, then undo "
-        "the Caesar shift. Submit the exact archive phrase."
-        + (f" First line must contain only the exact decoded archive phrase. "
-           f"Then write a {4 + tier_rank * 10 if tier_rank < 5 else 35}–70-word proof explaining "
-           "the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal."
+        "CIPHER WORKBENCH / LAYERED SIGNAL\\n"
+        f"Ciphertext: {ciphertext}\\n"
+        f"Key: {key_length} letters"
+        + (f" · alignment {key_offset + 1}" if tier_rank >= 2 else "")
+        + f"\\nClue: {key_clues[key]}. Caesar layer: {shift}.\\n"
+        "Reverse Vigenere first, then Caesar; submit the exact phrase."
+        + (f" Explain the key, intermediate text and final reversal in {4 + tier_rank * 10 if tier_rank < 5 else 35}–70 words."
            if tier_rank >= 3 else "")
-        + (" State the key alignment position in your proof." if tier_rank >= 3 else "")
-        + (" IMPOSSIBLE: On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; "
-           "INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; "
-           "no trailing punctuation)."
+        + ("\\nIMPOSSIBLE: add DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; INTERMEDIATE=...; PLAINTEXT=..."
            if tier_rank == 5 else "")
     )
     encounter = Encounter(
