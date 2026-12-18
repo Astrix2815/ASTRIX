@@ -10886,7 +10886,7 @@ _ADDITIONAL_ARCADE_UI_COPY = {
 for _locale, _phrases in _ADDITIONAL_ARCADE_UI_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
-"_ARCADE_ANSWER_FIELD_COPY = {
+_ARCADE_ANSWER_FIELD_COPY = {
     "vi": "Câu trả lời của bạn",
     "ja": "あなたの回答",
     "zh-CN": "你的答案",
