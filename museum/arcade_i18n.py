@@ -518,7 +518,8 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             r"Write a ([0-9]+)–140-word proof citing the exact load, global reactor limit and local bus cap, and explaining why every other link is within both limits\\.",
             lambda match: format_word_template("fracture_dual", match),
             source,
-        )        source = re.sub(
+        )
+        source = re.sub(
             r"Then write a ([0-9]+)–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal\.",
             lambda match: format_word_template("cipher", match),
             source,
