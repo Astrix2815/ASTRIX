@@ -361,10 +361,12 @@ def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
         key = str(encounter.metadata.get("key", ""))
         shift = int(encounter.metadata.get("caesar_shift", -1))
         ciphertext = str(encounter.metadata.get("ciphertext", ""))
+        rail_fence_rails = int(encounter.metadata.get("rail_fence_rails", 0) or 0)
+        decoded_ciphertext = _rail_fence_decrypt(ciphertext, rail_fence_rails)
         intermediate = []
         key_offset = int(encounter.metadata.get("key_offset", 0))
         cursor = key_offset % len(key)
-        for char in ciphertext:
+        for char in decoded_ciphertext:
             if "A" <= char.upper() <= "Z":
                 key_shift = ord(key[cursor % len(key)].upper()) - 65
                 intermediate.append(chr((ord(char.upper()) - 65 - key_shift) % 26 + 65))
@@ -372,13 +374,14 @@ def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
             else:
                 intermediate.append(char)
         intermediate_text = "".join(intermediate)
-        plaintext = decrypt_cipher_signal(ciphertext, key, shift, key_offset)
+        plaintext = decrypt_cipher_signal(ciphertext, key, shift, key_offset, rail_fence_rails)
         if plaintext != str(encounter.metadata.get("plaintext", "")):
             return False
+        rail_fence_clause = f"RAIL_FENCE={rail_fence_rails}; " if rail_fence_rails else ""
         if "key_offset" in encounter.metadata:
             expected = (
                 f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={key_offset + 1}; "
-                f"INTERMEDIATE={intermediate_text}; PLAINTEXT={plaintext}"
+                f"{rail_fence_clause}INTERMEDIATE={intermediate_text}; PLAINTEXT={plaintext}"
             )
         else:
             # Existing v4 Impossible checkpoints used a zero-offset key stream
