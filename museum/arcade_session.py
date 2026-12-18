@@ -744,7 +744,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             + "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\n"
             "Isolate the sole overload, connect every safe link, and align the node.\n"
             "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits."
-            + (f" Explain in {18 + rank * 8 if rank < 5 else 35}–70 words."
+            + (f" Explain in {18 + rank * 8 if rank < 5 else 58}–70 words."
                if rank >= 2 else " Give a brief reason.")
             + ("\nIMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X."
                if rank == 5 else "")
