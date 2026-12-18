@@ -19,7 +19,7 @@ class CatalogSearchTests(unittest.TestCase):
         self.assertGreater(catalog_match_score("SW999", self.entries[2]), 0)
 
     def test_typo_tolerant_match(self):
-        ranked = rank_catalog_entries("Kazuha", [{"name": "Kazuha"}, {"name": "The Herta"}])
+        ranked = rank_catalog_entries("Kazuah", [{"name": "Kazuha"}, {"name": "The Herta"}])
         self.assertEqual(ranked[0]["name"], "Kazuha")
 
     def test_exact_match_ranks_before_fuzzy_match(self):
