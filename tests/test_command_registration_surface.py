@@ -205,7 +205,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("a arcade season claim", help_view)
         self.assertIn("a arcade season top", help_view)
         activities_block = help_view.split('"museum_activities": (', 1)[1].split(
-            "\\n      ),", 1
+            "\n      ),", 1
         )[0]
         arcade_rows = [
             line for line in activities_block.splitlines()
