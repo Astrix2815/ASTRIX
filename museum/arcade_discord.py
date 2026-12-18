@@ -269,11 +269,61 @@ class ArcadeSessionView(discord.ui.View):
 
     async def _persist_checkpoint(self):
         saver = getattr(self.cog, "save_arcade_checkpoint", None)
-        if saver is not None:
+        if saver is None:
+            return True
+        try:
+            result = await saver(self)
+            return result is not False
+        except Exception as exc:
+            print(f"[ASTRIX] Arcade checkpoint save failed: {type(exc).__name__}: {exc}", flush=True)
+            return False
+
+    async def _pause_after_checkpoint_failure(self, interaction):
+        """Stop gameplay when the latest state cannot be durably checkpointed."""
+        self.finished = True
+        self._resolving = False
+        self.stop()
+        disable_view(self)
+
+        # If this was a resumed run, release this process's view claim so the
+        # saved, last-confirmed checkpoint can be resumed from the hub again.
+        releaser = getattr(self.cog, "release_arcade_resume_claim", None)
+        if releaser is not None:
             try:
-                await saver(self)
+                await releaser(self)
             except Exception as exc:
-                print(f"[ASTRIX] Arcade checkpoint save failed: {type(exc).__name__}: {exc}", flush=True)
+                print(
+                    f"[ASTRIX] Arcade resume claim release after save failure failed: "
+                    f"{type(exc).__name__}: {exc}",
+                    flush=True,
+                )
+
+        notice = ui_text(
+            self.language,
+            "Arcade progress could not be saved. This challenge has been paused; "
+            "return to the hub to resume if a checkpoint is available, or start a new challenge.",
+        )
+        message = getattr(self, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
+            try:
+                await interaction.followup.send(notice, ephemeral=True)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException, AttributeError):
+                pass
+            return
+
+        try:
+            await interaction.edit_original_response(
+                content=notice, embed=None, view=None, attachments=[],
+            )
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException, AttributeError):
+            try:
+                await interaction.followup.send(notice, ephemeral=True)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException, AttributeError):
+                pass
 
     def _build_controls(self):
         self.clear_items()
@@ -439,7 +489,9 @@ class ArcadeSessionView(discord.ui.View):
             await self.submit_answer(interaction, choice)
 
     async def _refresh(self, interaction, state_label=None):
-        await self._persist_checkpoint()
+        if not await self._persist_checkpoint():
+            await self._pause_after_checkpoint_failure(interaction)
+            return
         embed = self._embed(state_label)
         visual = await self._visual(state_label)
         if visual is not None:
@@ -1029,7 +1081,9 @@ class ArcadeSessionView(discord.ui.View):
         )
 
     async def start(self, interaction: discord.Interaction):
-        await self._persist_checkpoint()
+        if not await self._persist_checkpoint():
+            await self._pause_after_checkpoint_failure(interaction)
+            return
         embed = self._embed()
         visual = await self._visual()
         if visual is not None:
@@ -1090,7 +1144,9 @@ class ArcadeSessionView(discord.ui.View):
             if result.get("correct") or self.record_key == "raid":
                 self._reset_encounter_state()
             self._build_controls()
-            await self._persist_checkpoint()
+            if not await self._persist_checkpoint():
+                await self._pause_after_checkpoint_failure(interaction)
+                return
             label = ui_text(
                 self.language,
                 "CORRECT · NEXT ENCOUNTER" if result.get("correct")
@@ -1227,7 +1283,9 @@ class ArcadeSessionView(discord.ui.View):
             f"**{tier.title()}**\n{build_text(self.language, result['text'])}",
             ephemeral=True,
         )
-        await self._persist_checkpoint()
+        if not await self._persist_checkpoint():
+            await self._pause_after_checkpoint_failure(interaction)
+            return
         if len(self.session.hint_usage.get(current, [])) >= 3:
             self._build_controls()
             source_message = getattr(interaction, "message", None)
