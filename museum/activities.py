@@ -61,16 +61,24 @@ def _arcade_checkpoint_is_live(value, now=None):
     return 0 <= current - updated_at < ARCADE_CHECKPOINT_MAX_AGE_SECONDS
 
 
+def _arcade_checkpoint_can_resume(checkpoint, process_id, now=None):
+    """A live checkpoint is resumable only when no view owns it in this process."""
+    token = str(process_id or "")
+    return bool(
+        token
+        and _arcade_checkpoint_is_live(checkpoint, now=now)
+        and checkpoint.get("resume_process_id") != token
+    )
+
+
 def _claim_arcade_resume(checkpoint, process_id, now=None):
     """Atomically claim a live checkpoint for one view in this bot process.
 
     Call while holding the player's save lock. A new process can claim a run
     left behind by a crashed process, but duplicate clicks in one process cannot.
     """
-    if not _arcade_checkpoint_is_live(checkpoint, now=now):
-        return False
     token = str(process_id or "")
-    if not token or checkpoint.get("resume_process_id") == token:
+    if not _arcade_checkpoint_can_resume(checkpoint, token, now=now):
         return False
     checkpoint["resume_process_id"] = token
     return True
@@ -3439,7 +3447,9 @@ class AstralActivities(commands.Cog):
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         _, player = await self._load_player(interaction.user.id)
         phone_mode = is_phone_mode(player)
-        resume_available = _arcade_checkpoint_is_live(player.get("astral_arcade_active_session"))
+        resume_available = _arcade_checkpoint_can_resume(
+            player.get("astral_arcade_active_session"), ARCADE_RESUME_PROCESS_ID,
+        )
         played = set(record.get("played", []))
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         embed = discord.Embed(
