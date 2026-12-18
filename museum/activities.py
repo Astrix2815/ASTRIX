@@ -1623,6 +1623,21 @@ class CosmeticShopView(discord.ui.View):
                 f"**{ui_text(self.language, 'Spendable AP')}:** {balance:,}\n"
                 f"**{ui_text(self.language, 'Cosmetics available')}:** {available}"
             )
+            history = self.player.get("astral_activity_transactions")
+            if isinstance(history, list) and history:
+                recent = []
+                for entry in reversed(history[-3:]):
+                    if not isinstance(entry, dict):
+                        continue
+                    recent.append(_tr(
+                        self.language, "• {item} ×{amount} · {spent} AP · {date}",
+                        item=_transaction_label(self.language, entry.get("item")),
+                        amount=entry.get("amount", 0),
+                        spent=entry.get("ap_spent", 0),
+                        date=str(entry.get("at", ""))[:10],
+                    ))
+                if recent:
+                    description += f"\n\n**{ui_text(self.language, 'Recent transactions')}**\n" + "\n".join(recent)
             if self.notice:
                 description += f"\n\n{self.notice}"
             return discord.Embed(
