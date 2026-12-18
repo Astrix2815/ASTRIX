@@ -431,7 +431,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         filler = " ".join(["verified"] * 16)
         alias_with_proof = f"{first} precedes {second}\nThe archive establishes a causal path through the verified records. {filler}"
         self.assertFalse(session.submit(alias_with_proof)["correct"])
-        self.assertFalse(session.submit(_valid_submission(encounter))["correct"])
+        self.assertFalse(session.submit(encounter.answer)["correct"])
         proof = f"{encounter.answer}\nThe archive establishes a causal path through the verified records. {filler}"
         self.assertTrue(session.submit(proof)["correct"])
 
@@ -537,9 +537,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("fracture", "impossible", "complete-fracture-proof", encounters)
         filler = " ".join(["analysis"] * 70)
         incomplete_explanation = (
-            f"LINK {letter} IS OVERLOADED
-The load {load} violates the global reactor "
-            f"limit {global_limit}, but this proof omits the local bus cap. {filler}"
+            f"LINK {letter} IS OVERLOADED\n"
+            f"The load {load} violates the global reactor limit {global_limit}, "
+            f"but this proof omits the local bus cap. {filler}"
         )
         self.assertFalse(session.submit(
             incomplete_explanation, require_explanation=True,
@@ -558,8 +558,9 @@ The load {load} violates the global reactor "
             require_explanation=True,
         )["correct"])
         explanation = (
-            f"LINK {letter} IS OVERLOADED because the load {load} exceeds its "
-            f"local bus cap {bus_cap} while the global reactor limit is {global_limit}. "
+            f"LINK {letter} IS OVERLOADED\n"
+            f"The load {load} exceeds its local bus cap {bus_cap} while the global "
+            f"reactor limit is {global_limit}. "
             f"The effective threshold is {min(int(global_limit), int(bus_cap))}. "
             f"{filler}"
         )
@@ -578,7 +579,7 @@ The load {load} violates the global reactor "
         session = ArcadeSession("cipher", "impossible", "complete-cipher-proof", encounters)
         filler = " ".join(["derivation"] * 85)
         self.assertFalse(session.submit(
-            f"{encounter.answer} because the recovered key is {key} {filler}",
+            f"{encounter.answer}\nThe recovered key is {key}, but this explanation omits the Caesar shift. {filler}",
             require_explanation=True,
         )["correct"])
         intermediate = encounter.metadata["intermediate"]
@@ -587,7 +588,8 @@ The load {load} violates the global reactor "
             f"INTERMEDIATE={intermediate}; PLAINTEXT={encounter.metadata['plaintext']}"
         )
         self.assertFalse(session.submit(
-            f"{encounter.answer}\nDECRYPTION: KEY={key}; SHIFT={shift}; INTERMEDIATE=FAKE; PLAINTEXT={encounter.metadata['plaintext']} {filler}",
+            f"{encounter.answer}\nThe recovered key {key} and Caesar shift {shift} reverse the two layers. {filler}\n"
+            f"DECRYPTION: KEY={key}; SHIFT={shift}; INTERMEDIATE=FAKE; PLAINTEXT={encounter.metadata['plaintext']}",
             require_explanation=True,
         )["correct"])
         self.assertTrue(session.submit(
@@ -785,9 +787,8 @@ The load {load} violates the global reactor "
         events = encounter.metadata["required_intermediate_events"]
         certificate = "PATH: " + " > ".join(encounter.metadata["proof_path"])
         proof = (
-            f"{encounter.answer}
-The complete chain proves the direction "
-            f"through {' '.join(events)}. "
+            f"{encounter.answer}\n"
+            f"The complete chain proves the direction through {' '.join(events)}. "
             + " ".join(f"reasoning{index}" for index in range(150))
         )
         session = ArcadeSession(
