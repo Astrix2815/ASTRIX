@@ -891,8 +891,59 @@ def _caesar_encrypt(text: str, shift: int) -> str:
     )
 
 
-def decrypt_cipher_signal(ciphertext: str, key: str, shift: int, key_offset: int = 0) -> str:
-    """Reverse the Vigenere layer followed by the Caesar layer."""
+def _rail_fence_pattern(length: int, rails: int) -> list[int]:
+    """Return the zigzag rail index for each letter position."""
+    length = max(0, int(length))
+    rails = int(rails)
+    if length <= 1 or rails <= 1:
+        return [0] * length
+    rails = min(rails, length)
+    pattern = []
+    rail, direction = 0, 1
+    for _ in range(length):
+        pattern.append(rail)
+        if rail == 0:
+            direction = 1
+        elif rail == rails - 1:
+            direction = -1
+        rail += direction
+    return pattern
+
+
+def _rail_fence_encrypt(value: str, rails: int) -> str:
+    """Apply rail-fence transposition to letters, retaining separators."""
+    chars = list(str(value))
+    positions = [i for i, char in enumerate(chars) if "A" <= char.upper() <= "Z"]
+    letters = [chars[i] for i in positions]
+    if int(rails) <= 1 or len(letters) <= 1:
+        return str(value)
+    pattern = _rail_fence_pattern(len(letters), rails)
+    order = sorted(range(len(letters)), key=lambda i: (pattern[i], i))
+    for position, letter in zip(positions, (letters[i] for i in order)):
+        chars[position] = letter
+    return "".join(chars)
+
+
+def _rail_fence_decrypt(value: str, rails: int) -> str:
+    """Reverse rail-fence transposition, retaining spaces and suffixes."""
+    chars = list(str(value))
+    positions = [i for i, char in enumerate(chars) if "A" <= char.upper() <= "Z"]
+    encrypted = [chars[i] for i in positions]
+    if int(rails) <= 1 or len(encrypted) <= 1:
+        return str(value)
+    pattern = _rail_fence_pattern(len(encrypted), rails)
+    order = sorted(range(len(encrypted)), key=lambda i: (pattern[i], i))
+    restored = [""] * len(encrypted)
+    for cipher_index, plain_index in enumerate(order):
+        restored[plain_index] = encrypted[cipher_index]
+    for position, letter in zip(positions, restored):
+        chars[position] = letter
+    return "".join(chars)
+
+
+def decrypt_cipher_signal(ciphertext: str, key: str, shift: int, key_offset: int = 0, rail_fence_rails: int = 0) -> str:
+    """Reverse rail-fence, Vigenere and Caesar layers in order."""
+    ciphertext = _rail_fence_decrypt(str(ciphertext), int(rail_fence_rails or 0))
     normalized_key = _letters_only(key)
     if not normalized_key:
         raise ValueError("Cipher key must contain at least one letter")
