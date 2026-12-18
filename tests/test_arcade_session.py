@@ -890,6 +890,8 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 guide = question_type_guide(locale)
                 self.assertNotIn("QUESTION TYPES", guide)
                 self.assertNotIn("Open-ended", guide)
+                for label in ("Written Answer", "Submit Answer", "Your answer"):
+                    self.assertNotEqual(ui_text(locale, label), label)
 
     def test_impossible_paradox_accepts_any_valid_alternative_graph_path(self):
         import random
