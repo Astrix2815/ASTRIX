@@ -1499,7 +1499,8 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(saved["astral_activity_spendable_ap"], 250)
         self.assertEqual(saved.get("astral_arcade_seasonal_cosmetics", {}).get(season, []), [])
         self.assertNotIn("astral_activity_transactions", saved)
-        self.assertIn("requires 40,000 Season Score", confirm.edited["embed"].description)
+        self.assertIn("requires 40000 Season Score", confirm.edited["embed"].description)
+        self.assertEqual(confirm.edited["embed"].description.count("requires 40000 Season Score"), 1)
 
     async def test_shop_category_selection_filters_the_cosmetic_selector(self):
         view, _game, _cog = self._view()
