@@ -1,5 +1,6 @@
 """Tests for the Discord-independent ASTRAL ARCADE session engine."""
 import unittest
+from dataclasses import replace
 from types import SimpleNamespace
 
 import discord
@@ -7,6 +8,7 @@ import discord
 from museum.arcade_session import (
     DIFFICULTY_ENCOUNTERS,
     ArcadeSession,
+    Encounter,
     build_session,
     encounter_count,
     generate_fracture_encounter,
@@ -17,6 +19,7 @@ from museum.arcade_session import (
     resolve_raid_turn,
     normalize_difficulty,
     question_fingerprint,
+    legacy_question_fingerprint,
     question_space_estimate,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
@@ -57,6 +60,36 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                     question_fingerprint(item) for item in second.encounters
                 }
                 self.assertFalse(set(seen) & second_fingerprints)
+
+    def test_question_fingerprint_includes_choice_set_but_legacy_hash_remains_stable(self):
+        encounter = generate_fracture_encounter("fingerprint-choice-set", 0, "initiate")
+        changed_choices = replace(
+            encounter,
+            options=(*encounter.options[:-1], encounter.options[-1] + " · ALT"),
+        )
+
+        self.assertEqual(
+            legacy_question_fingerprint(encounter),
+            legacy_question_fingerprint(changed_choices),
+        )
+        self.assertNotEqual(
+            question_fingerprint(encounter),
+            question_fingerprint(changed_choices),
+        )
+
+    def test_legacy_saved_fingerprints_still_block_repeated_questions(self):
+        first = build_session("fracture", "initiate", "legacy-repeat-history")
+        old_history = [legacy_question_fingerprint(first.encounters[0])]
+
+        resumed = build_session(
+            "fracture", "initiate", "legacy-repeat-history",
+            seen_fingerprints=old_history,
+        )
+
+        self.assertNotEqual(
+            legacy_question_fingerprint(first.encounters[0]),
+            legacy_question_fingerprint(resumed.encounters[0]),
+        )
 
     def test_paradox_accepts_reasonable_written_variants(self):
         encounter = generate_paradox_encounter("written-alias", 0, "initiate")
