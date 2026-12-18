@@ -184,8 +184,6 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             '"a arcade cosmetic_equip"',
             '"a arcade cosmetic_unequip"',
             '"a arcade season"',
-            '"a arcade season claim"',
-            '"a arcade season top"',
             '"a arcade history"',
         )
         for row in expected_rows:
@@ -204,6 +202,19 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             "coins|fragments|shards|rough|astral|mythic", help_view
         )
         self.assertIn("Easy / Medium / Hard / Impossible", help_view)
+        self.assertIn("a arcade season claim", help_view)
+        self.assertIn("a arcade season top", help_view)
+        activities_block = help_view.split('"museum_activities": (', 1)[1].split(
+            "\n      ),", 1
+        )[0]
+        arcade_rows = [
+            line for line in activities_block.splitlines()
+            if line.lstrip().startswith('("a arcade')
+        ]
+        self.assertLessEqual(
+            len(arcade_rows), 10,
+            "Keep Arcade Help rows within the Discord Components V2 budget.",
+        )
         self.assertIn("Nine short categories for gameplay", bot_source)
         self.assertNotIn('"activities", True)', help_view)
         self.assertNotIn("arcade admin", help_view)
@@ -222,9 +233,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             "Usage: a arcade cosmetic_buy <item_id> — purchase an available cosmetic with spendable AP.",
             "Usage: a arcade cosmetic_equip <item_id> — equip an owned frame, badge or title.",
             "Usage: a arcade cosmetic_unequip <frame|badge|title> — remove the equipped cosmetic of that type.",
-            "View your current four-week Arcade season, Season Score and reward milestones.",
-            "Usage: a arcade season claim — claim reached season reward milestones.",
-            "Usage: a arcade season top — view the current season ranking.",
+            "View your current four-week Arcade season and Season Score. Use a arcade season claim to collect reached reward milestones, or a arcade season top to view the current season ranking.",
             "Review your recent AP exchanges and cosmetic purchases.",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):

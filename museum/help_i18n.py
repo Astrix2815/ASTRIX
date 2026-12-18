@@ -747,6 +747,14 @@ HELP_PHRASES.setdefault("ko", {}).update({
     "Review your recent AP exchanges and cosmetic purchases.": "최근 AP 교환 및 코스메틱 구매 내역을 확인합니다.",
 })
 
+
+# Keep season sub-actions documented without adding extra Components V2 rows.
+HELP_PHRASES.setdefault("vi", {})["View your current four-week Arcade season and Season Score. Use a arcade season claim to collect reached reward milestones, or a arcade season top to view the current season ranking."] = "Xem mùa Arcade bốn tuần hiện tại và Season Score. Dùng a arcade season claim để nhận các mốc phần thưởng đã đạt, hoặc a arcade season top để xem bảng xếp hạng mùa hiện tại."
+HELP_PHRASES.setdefault("ja", {})["View your current four-week Arcade season and Season Score. Use a arcade season claim to collect reached reward milestones, or a arcade season top to view the current season ranking."] = "現在の4週間ArcadeシーズンとSeason Scoreを確認します。a arcade season claimで達成済みの報酬を受け取り、a arcade season topで現在のシーズンランキングを表示します。"
+HELP_PHRASES.setdefault("zh-CN", {})["View your current four-week Arcade season and Season Score. Use a arcade season claim to collect reached reward milestones, or a arcade season top to view the current season ranking."] = "查看当前四周 Arcade 赛季和赛季积分。使用 a arcade season claim 领取已达成的奖励里程碑，或使用 a arcade season top 查看当前赛季排行榜。"
+HELP_PHRASES.setdefault("hi", {})["View your current four-week Arcade season and Season Score. Use a arcade season claim to collect reached reward milestones, or a arcade season top to view the current season ranking."] = "अपना मौजूदा चार-सप्ताह का Arcade सीज़न और Season Score देखें। हासिल किए गए पुरस्कार माइलस्टोन लेने के लिए a arcade season claim और मौजूदा सीज़न रैंकिंग देखने के लिए a arcade season top उपयोग करें।"
+HELP_PHRASES.setdefault("ko", {})["View your current four-week Arcade season and Season Score. Use a arcade season claim to collect reached reward milestones, or a arcade season top to view the current season ranking."] = "현재 4주 Arcade 시즌과 Season Score를 확인합니다. 달성한 보상 마일스톤은 a arcade season claim으로 수령하고, 현재 시즌 순위는 a arcade season top으로 확인하세요."
+
 def help_text(language: str, value: str, fallback=None) -> str:
     """Translate Help Center copy before it is combined into a text component."""
     locale = str(language or "en")

@@ -2077,9 +2077,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a arcade cosmetic_buy", "Usage: a arcade cosmetic_buy <item_id> — purchase an available cosmetic with spendable AP.", "arcade cosmetic_buy", False),
           ("a arcade cosmetic_equip", "Usage: a arcade cosmetic_equip <item_id> — equip an owned frame, badge or title.", "arcade cosmetic_equip", False),
           ("a arcade cosmetic_unequip", "Usage: a arcade cosmetic_unequip <frame|badge|title> — remove the equipped cosmetic of that type.", "arcade cosmetic_unequip", False),
-          ("a arcade season", "View your current four-week Arcade season, Season Score and reward milestones.", "arcade season", True),
-          ("a arcade season claim", "Usage: a arcade season claim — claim reached season reward milestones.", "arcade season", False),
-          ("a arcade season top", "Usage: a arcade season top — view the current season ranking.", "arcade season", False),
+          ("a arcade season", "View your current four-week Arcade season and Season Score. Use a arcade season claim to collect reached reward milestones, or a arcade season top to view the current season ranking.", "arcade season", True),
           ("a arcade history", "Review your recent AP exchanges and cosmetic purchases.", "arcade history", True),
       ),
       "museum_community": (
