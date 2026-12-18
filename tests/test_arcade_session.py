@@ -1548,16 +1548,41 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertTrue({"Scout", "Attack", "Defend", "Skill", "Coordinate", "Confirm Turn"} <= labels)
         self.assertEqual("Target" in labels, intent == "GUARD")
         solution = session.current.metadata["solution"]
-        self.assertEqual(
-            "Interrupt" in labels,
-            intent == "CHANNEL" or solution[intent] == "interrupt",
-        )
+        self.assertIn("Interrupt", labels)
+        self.assertFalse(any(
+            item.label == "Interrupt" and item.disabled
+            for item in view.children
+            if isinstance(item, discord.ui.Button)
+        ))
         self.assertTrue(next(item for item in view.children if item.label == "Confirm Turn").disabled)
         row_counts = {}
         for item in view.children:
             row_counts[item.row] = row_counts.get(item.row, 0) + 1
         self.assertLessEqual(max(row_counts.values()), 5)
         self.assertLessEqual(len(view.children), 40)
+
+    def test_pc_raid_action_controls_do_not_leak_doctrine_solution_across_seeds(self):
+        action_labels = {"Attack", "Defend", "Skill", "Interrupt"}
+        for seed in range(48):
+            session = build_session("raid", "expert", f"raid-doctrine-control-{seed}")
+            view = ArcadeSessionView(
+                self.FakeCog(), 123, "en", "raid", session, reward=20,
+                reward_eligible=True, phone_mode=False,
+            )
+            buttons = {
+                item.label: item for item in view.children
+                if isinstance(item, discord.ui.Button)
+            }
+            self.assertTrue(action_labels.issubset(buttons))
+            self.assertEqual(
+                buttons["Attack"].disabled,
+                session.current.metadata["intents"][0] != "GUARD",
+            )
+            self.assertFalse(buttons["Interrupt"].disabled)
+            self.assertLessEqual(max(
+                sum(item.row == row for item in view.children)
+                for row in range(5)
+            ), 5)
 
     def test_impossible_raid_does_not_reveal_correct_actions_or_scout_hints(self):
         for phone_mode in (False, True):
@@ -1583,10 +1608,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
             self.assertEqual("Target" in labels, intent == "GUARD")
             solution = session.current.metadata["solution"]
-            self.assertEqual(
-                "Interrupt" in labels,
-                intent == "CHANNEL" or solution[intent] == "interrupt",
-            )
+            self.assertIn("Interrupt", labels)
             self.assertEqual("Scout" in labels, turn == 0)
 
     def test_phone_paradox_places_utility_controls_immediately_after_actions(self):
