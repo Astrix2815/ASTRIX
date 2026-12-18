@@ -1458,11 +1458,9 @@ class ArcadeSession:
             )
         else:
             explanation = ""
-        # A caller may request proof for a legacy/custom encounter, but it
-        # may never turn off proof required by the generated encounter itself.
-        # Proof is optional: an answer-only submission is sufficient. If a
-        # player adds proof text, retain the existing machine-checked rubric.
-        # Legacy checkpoints keep their metadata and remain readable.
+        # A one-line answer is sufficient. If a player voluntarily appends
+        # proof text to a legacy/custom encounter, retain its existing
+        # machine-checked rubric without requiring that prose by default.
         requires_explanation = bool(
             self.current.metadata.get("requires_explanation") and explanation.strip()
         )
