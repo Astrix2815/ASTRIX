@@ -468,7 +468,7 @@ class ArcadeSessionView(discord.ui.View):
                     style=discord.ButtonStyle.primary,
                 )
         utility_row = (
-            3 if self.record_key == "expedition"
+            3 if self.record_key in {"memory", "expedition"}
             or (self.record_key == "raid" and not self.phone_mode)
             else 2
         )
@@ -646,7 +646,7 @@ class ArcadeSessionView(discord.ui.View):
         first, second = (options[index] for index in self.pinned_indices)
         if self.phone_mode:
             if self.session.current.answer not in {first, second}:
-                message = "Neither pinned record resolves the contradiction. Unpin one and inspect another record."
+                message = "Neither pinned claim resolves the contradiction. Unpin one and inspect another claim."
                 await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
                 return
             self.paradox_compared = True
