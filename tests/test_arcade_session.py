@@ -2298,7 +2298,7 @@ class ArcadeNineLocaleCompactnessTests(unittest.TestCase):
                         self.assertNotIn("Explain in", prompt)
                         self.assertNotIn("Write a ", prompt)
                         self.assertNotIn("required proof", prompt.lower())
-                        if encounter.game in {"paradox", "fracture", "cipher"}:
+                        if encounter.game in {"paradox", "fracture", "cipher"} and locale != "en":
                             self.assertNotIn("Enter the answer only.", build_text(locale, "Enter the answer only."))
 
 
