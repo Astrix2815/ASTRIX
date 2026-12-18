@@ -482,7 +482,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "Inspect every active connection, isolate the only overloaded link, "
             "connect all stable links, and align the misdirected crystal node.\n"
             "Boundary rule: equality with either limit is safe; only a strictly "
-            "greater load violates that limit.\\n"
+            "greater load violates that limit.\n"
             "First line must be exactly: LINK X IS OVERLOADED. Then explain the "
             "overloaded link's exact load, global limit and local bus cap, and why "
             "every other link satisfies both constraints. You may inspect the "
