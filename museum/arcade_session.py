@@ -702,10 +702,10 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "overloaded link's raw load, applicable phase surcharge, effective load, "
             "global limit and local bus cap, and why every other link satisfies both "
             "constraints. You may inspect the crystal controls to validate your diagnosis."
-            + (f" Write a {18 + rank * 10 if rank < 5 else 80}–140-word proof "
-               "citing the exact raw load, phase surcharge, effective load, global "
-               "reactor limit and local bus cap, and explaining why every other link "
-               "is within both limits.")
+            + (f" Write a {18 + rank * 10 if rank < 5 else 80}–140-word proof citing "
+               "the exact load, global reactor limit and local bus cap, and explaining "
+               "why every other link is within both limits. "
+               "Also show the raw load, phase surcharge and effective load.")
             + (" IMPOSSIBLE: On separate lines, add the exact certificates: "
                "AUDIT: A=load/buscap; B=load/buscap; ... (include every link in "
                "alphabetical order and replace both values with their displayed "
