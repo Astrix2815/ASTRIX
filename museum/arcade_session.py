@@ -1013,7 +1013,10 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     if tier_rank >= 3:
         plaintext += f"-{rng.randint(0, 99999):05d}"
     intermediate = _caesar_encrypt(plaintext, shift)
+    rail_fence_rails = 3 if tier_rank >= 1 and rng.choice((True, False)) else 0
     ciphertext = _vigenere_encrypt(intermediate, key, key_offset)
+    if rail_fence_rails:
+        ciphertext = _rail_fence_encrypt(ciphertext, rail_fence_rails)
     key_clues = {
         "ORION": "the hunter constellation",
         "LYRA": "the constellation that contains Vega",
@@ -1047,7 +1050,12 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\n" if tier_rank >= 2 else "")
         + f"Key clue: {key_clues[key]}.\n"
         f"Second layer: Caesar shift by {shift}.\n"
-        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only."
+        + ("Rail-fence layer: 3-rail zigzag, applied last; reverse it first.\n" if rail_fence_rails else "")
+        + (
+            "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only."
+            if rail_fence_rails
+            else "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only."
+        )
     )
     encounter = Encounter(
         encounter_id=f"CIP-{index + 1:02d}",
@@ -1055,9 +1063,17 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         prompt=prompt,
         answer=answer,
         options=tuple(options),
-        explanation=f"The key is {key}; reverse the Vigenere layer, then reverse Caesar shift {shift}.",
+        explanation=(
+            f"The key is {key}; "
+            + ("reverse the 3-rail transposition first, then Vigenere; " if rail_fence_rails else "")
+            + f"reverse Caesar shift {shift} last."
+        ),
         observation_hint="Count only letters when aligning the repeating key; spaces do not advance the key.",
-        reasoning_hint="Reverse the Vigenere layer first. The Caesar layer is applied after it.",
+        reasoning_hint=(
+            "Undo the rail-fence zigzag first, then reverse Vigenere and Caesar."
+            if rail_fence_rails else
+            "Reverse the Vigenere layer first. The Caesar layer is applied after it."
+        ),
         guidance_hint=f"The key has {key_length} letters and is {key_clues[key]}.",
         mechanic="layered_vigenere_caesar",
         metadata={
@@ -1065,9 +1081,15 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             "key_offset": key_offset,
             "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
             "required_first_line": plaintext if tier_rank >= 3 else None,
-            "variant": "signed_caesar_after_vigenere",
-            "rule_mix_version": 1,
-            "rule_mix": ["vigenere", "caesar", *(["key_alignment"] if tier_rank >= 2 else []), *(["numeric_suffix"] if tier_rank >= 3 else [])],
+            "rail_fence_rails": rail_fence_rails,
+            "variant": "rail_fence_vigenere_caesar" if rail_fence_rails else "signed_caesar_after_vigenere",
+            "rule_mix_version": 2,
+            "rule_mix": [
+                "vigenere", "caesar",
+                *(["key_alignment"] if tier_rank >= 2 else []),
+                *(["numeric_suffix"] if tier_rank >= 3 else []),
+                *(["rail_fence_transposition"] if rail_fence_rails else []),
+            ],
             "requires_explanation": tier_rank >= 3,
             "minimum_explanation_words": 50 if tier_rank == 5 else 4 + tier_rank * 10,
             "max_explanation_words": 70 if tier_rank >= 3 else None,
@@ -1170,7 +1192,8 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         suffix_variants = 100000 if rank >= 3 else 1
         shift_variants = (9 + rank) - (2 + rank) + 1
         alignment_variants = sum(len(key) for key in keys) if rank >= 2 else len(keys)
-        return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants
+        transposition_variants = 2 if rank >= 1 else 1
+        return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants * transposition_variants
     if game == "raid":
         protocol_variants = (3 * 2 * 4) if rank == 5 else (3 if rank >= 2 else 1)
         boss_health_variants = 3
