@@ -1674,6 +1674,11 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(player["astral_activity_spendable_ap"], 80)
         self.assertIn("Celestial Display Frame", player["astral_arcade_frames"])
         self.assertEqual(len(player["astral_activity_transactions"]), 1)
+        self.assertEqual(
+            player["astral_activity_exchange_week"]["ap_spent"],
+            0,
+            "Cosmetic purchases must not consume the weekly resource-exchange AP cap.",
+        )
         self.assertTrue(game.saved)
         self.assertIn("Purchased", confirm.edited["embed"].description)
 
@@ -1863,6 +1868,8 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
         description = view.build_embed().description
         self.assertIn("Spendable AP", description)
         self.assertIn("345", description)
+        self.assertIn("Resource Exchange AP Remaining", description)
+        self.assertIn("weekly resource AP cap", description)
         self.assertIn("Recent transactions", description)
         self.assertIn("Celestial Display Frame", description)
         self.assertIn("120 AP", description)
