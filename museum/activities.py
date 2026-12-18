@@ -4055,14 +4055,16 @@ class AstralActivities(commands.Cog):
             checkpoint_difficulty = checkpoint.get("difficulty")
             if not checkpoint_difficulty and isinstance(session_checkpoint, dict):
                 checkpoint_difficulty = session_checkpoint.get("difficulty")
-            if record_key in LABELS:
+            await view.start(interaction)
+            if record_key in LABELS and not view.finished:
+                # Count only a successful resume: start() first persists the
+                # restored view before exposing the controls to the player.
                 await self._record_activity_event(
                     interaction.user.id, "resumed", record_key,
                     difficulty=checkpoint_difficulty or "adept",
                     phone_mode=phone_mode,
                     reward_eligible=bool(checkpoint.get("reward_eligible", False)),
                 )
-            await view.start(interaction)
         except Exception as exc:
             await self.clear_arcade_checkpoint(interaction.user.id)
             print(
