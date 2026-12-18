@@ -852,15 +852,17 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             source,
         )
         telemetry_templates = {
-            "es": "LINK {left} → {right} · CARGA {load} / LÍMITE BUS {cap}" + (" · FASE {phase}" if True else ""),
-            "fr": "LINK {left} → {right} · CHARGE {load} / LIMITE BUS {cap}" + (" · PHASE {phase}" if True else ""),
-            "de": "LINK {left} → {right} · LAST {load} / BUS-GRENZE {cap}" + (" · PHASE {phase}" if True else ""),
+            "es": "LINK {left} → {right} · CARGA {load} / LÍMITE BUS {cap}",
+            "fr": "LINK {left} → {right} · CHARGE {load} / LIMITE BUS {cap}",
+            "de": "LINK {left} → {right} · LAST {load} / BUS-GRENZE {cap}",
         }
+        phase_suffixes = {"es": " · FASE {phase}", "fr": " · PHASE {phase}", "de": " · PHASE {phase}"}
         def translate_telemetry(match):
-            template = telemetry_templates[locale]
-            values = {"left": match.group(1), "right": match.group(2), "load": match.group(3), "cap": match.group(4), "phase": match.group(5) or ""}
-            rendered = template.format(**values)
-            return rendered.replace(" · FASE {phase}", "").replace(" · PHASE {phase}", "") if not values["phase"] else rendered
+            values = {"left": match.group(1), "right": match.group(2), "load": match.group(3), "cap": match.group(4)}
+            rendered = telemetry_templates[locale].format(**values)
+            if match.group(5):
+                rendered += phase_suffixes[locale].format(phase=match.group(5))
+            return rendered
         source = re.sub(
             r"(?m)^LINK ([A-Z]) → ([A-Z]) · LOAD (\d+) / BUS CAP (\d+)(?: · PHASE ([A-C]))?$",
             translate_telemetry,
