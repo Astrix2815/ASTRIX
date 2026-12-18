@@ -19,7 +19,7 @@ from typing import Callable, Iterable
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
 ARCADE_GENERATOR_VERSION = 4
-ARCADE_ANSWER_CONTRACT_VERSION = 3
+ARCADE_ANSWER_CONTRACT_VERSION = 4
 
 
 # The eight question types describe the cognitive task, not eight separate
@@ -173,6 +173,45 @@ class Encounter:
         # without changing their already-generated question or answer.
         self.metadata["question_type"] = primary
         self.metadata["question_type_tags"] = list(dict.fromkeys(tags))
+
+        # Migrate written-answer rubrics for sessions saved by earlier releases.
+        # The original question and answer are retained; only missing contract
+        # metadata and player-visible evidence are restored from saved facts.
+        if self.game in {"paradox", "fracture"}:
+            self.metadata.setdefault("requires_explanation", True)
+        elif self.game == "cipher":
+            self.metadata.setdefault(
+                "requires_explanation", int(self.metadata.get("tier_rank", 0)) >= 3
+            )
+        if self.metadata.get("requires_explanation") and not self.metadata.get("required_first_line"):
+            if self.game == "paradox":
+                self.metadata["required_first_line"] = self.answer
+            elif self.game == "fracture":
+                overloaded_index = int(self.metadata.get("overloaded_index", -1))
+                if 0 <= overloaded_index < 26:
+                    self.metadata["required_first_line"] = (
+                        f"LINK {chr(65 + overloaded_index)} IS OVERLOADED"
+                    )
+            elif self.game == "cipher":
+                self.metadata["required_first_line"] = str(
+                    self.metadata.get("plaintext") or self.answer
+                )
+
+        if self.game == "fracture" and "ACTIVE LINK TELEMETRY" not in self.prompt:
+            rows = list(self.options)
+            if rows and all("LOAD" in row and "BUS CAP" in row for row in rows):
+                telemetry = (
+                    "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
+                    + "\n".join(rows)
+                )
+                anchor = "Each link also displays its own BUS CAP.\n"
+                if anchor in self.prompt:
+                    migrated_prompt = self.prompt.replace(
+                        anchor, anchor + telemetry + "\n\n", 1
+                    )
+                else:
+                    migrated_prompt = self.prompt.rstrip() + "\n\n" + telemetry
+                object.__setattr__(self, "prompt", migrated_prompt)
 
 
 def _has_exact_certificate_line(explanation: str, expected: str) -> bool:
