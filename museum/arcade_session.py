@@ -345,7 +345,8 @@ def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
         shift = int(encounter.metadata.get("caesar_shift", -1))
         ciphertext = str(encounter.metadata.get("ciphertext", ""))
         intermediate = []
-        cursor = int(encounter.metadata.get("key_offset", 0)) % len(key)
+        key_offset = int(encounter.metadata.get("key_offset", 0))
+        cursor = key_offset % len(key)
         for char in ciphertext:
             if "A" <= char.upper() <= "Z":
                 key_shift = ord(key[cursor % len(key)].upper()) - 65
@@ -357,11 +358,18 @@ def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
         plaintext = decrypt_cipher_signal(ciphertext, key, shift)
         if plaintext != str(encounter.metadata.get("plaintext", "")):
             return False
-        key_offset = int(encounter.metadata.get("key_offset", 0))
-        expected = (
-            f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={key_offset + 1}; "
-            f"INTERMEDIATE={intermediate_text}; PLAINTEXT={plaintext}"
-        )
+        if "key_offset" in encounter.metadata:
+            expected = (
+                f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={key_offset + 1}; "
+                f"INTERMEDIATE={intermediate_text}; PLAINTEXT={plaintext}"
+            )
+        else:
+            # Existing v4 Impossible checkpoints used a zero-offset key stream
+            # and the original certificate; keep their saved answer contract.
+            expected = (
+                f"DECRYPTION: KEY={key}; SHIFT={shift}; "
+                f"INTERMEDIATE={intermediate_text}; PLAINTEXT={plaintext}"
+            )
         return _has_exact_certificate_line(explanation, expected)
     # Raid is proved by its three resolved tactical turns, not free-form text.
     return encounter.game == "raid"
