@@ -1004,7 +1004,8 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         keys = [item for item in _CIPHER_KEYS if len(item) >= 3 + rank]
         suffix_variants = 100000 if rank >= 3 else 1
         shift_variants = (9 + rank) - (2 + rank) + 1
-        return max(1, len(phrases)) * suffix_variants * max(1, len(keys)) * shift_variants
+        alignment_variants = sum(len(key) for key in keys) if rank >= 2 else len(keys)
+        return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants
     if game == "raid":
         protocol_variants = 2 * 4 if rank == 5 else 1
         boss_health_variants = 3
