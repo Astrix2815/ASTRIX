@@ -4789,7 +4789,7 @@ class AstralActivities(commands.Cog):
 
         # Always call the live Arcade generator. Historical one-shot helpers
         # are not allowed to create a second, contradictory preview question bank.
-        from museum.arcade_session import build_session
+        from museum.arcade_session import QUESTION_TYPE_CATALOG, build_session
         game_id = {"memory": "paradox", "expedition": "fracture"}.get(key, key)
         session = build_session(
             game_id,
@@ -4814,7 +4814,18 @@ class AstralActivities(commands.Cog):
         proof_required = bool(encounter.metadata.get("requires_explanation"))
         proof_min = encounter.metadata.get("minimum_explanation_words")
         proof_max = encounter.metadata.get("max_explanation_words")
+        question_type = encounter.metadata.get("question_type", "logical_reasoning")
+        type_label = QUESTION_TYPE_CATALOG.get(
+            question_type, {"label": str(question_type)}
+        )["label"]
+        supporting_types = [
+            QUESTION_TYPE_CATALOG[item]["label"]
+            for item in encounter.metadata.get("question_type_tags", ())
+            if item in QUESTION_TYPE_CATALOG and item != question_type
+        ]
         rubric = [
+            f"Question type: {type_label}",
+            "Supporting skills: " + (", ".join(supporting_types) or "—"),
             f"Expected first line: {compact(first_line, 300)}",
             f"Proof required: {'Yes' if proof_required else 'No'}",
         ]
@@ -4825,7 +4836,7 @@ class AstralActivities(commands.Cog):
             )
         if tier == "impossible":
             rubric.append(
-                f"Proof contract: v{encounter.metadata.get('proof_contract_version', 'n/a')}"
+                f"Proof contract: v{session.answer_contract_version}"
             )
         if key == "fracture":
             evidence = encounter.metadata.get("required_evidence", ())
