@@ -70,6 +70,8 @@ EXTRA_UI_PHRASES = {
         "The private cosmetic shop was sent to your DMs.": "Đã gửi cửa hàng trang trí riêng qua tin nhắn trực tiếp của bạn.",
         "Open the cosmetic shop with the slash command so your balance and collection stay private.": "Hãy mở cửa hàng trang trí bằng lệnh slash để giữ riêng tư số dư và bộ sưu tập.",
 
+        "Recent transactions": "Giao dịch gần đây",
+
     },
     "ja": {
         "Resume Session": "セッションを再開",
@@ -135,6 +137,8 @@ EXTRA_UI_PHRASES = {
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · 稼働状況",
         "The private cosmetic shop was sent to your DMs.": "コスメショップをDMに送信しました。",
         "Open the cosmetic shop with the slash command so your balance and collection stay private.": "残高とコレクションを非公開にするため、スラッシュコマンドからコスメショップを開いてください。",
+
+        "Recent transactions": "最近の取引",
 
     },
     "zh-CN": {
@@ -202,6 +206,8 @@ EXTRA_UI_PHRASES = {
         "The private cosmetic shop was sent to your DMs.": "已通过私信向你发送外观商店。",
         "Open the cosmetic shop with the slash command so your balance and collection stay private.": "请使用斜杠命令打开外观商店，以保护余额和收藏信息的隐私。",
 
+        "Recent transactions": "最近的交易",
+
     },
     "hi": {
         "Resume Session": "सत्र फिर से शुरू करें",
@@ -268,6 +274,8 @@ EXTRA_UI_PHRASES = {
         "The private cosmetic shop was sent to your DMs.": "निजी कॉस्मेटिक शॉप आपको DM में भेज दी गई है।",
         "Open the cosmetic shop with the slash command so your balance and collection stay private.": "अपना बैलेंस और संग्रह निजी रखने के लिए स्लैश कमांड से कॉस्मेटिक शॉप खोलें।",
 
+        "Recent transactions": "हाल के लेन-देन",
+
     },
     "ko": {
         "Resume Session": "세션 재개",
@@ -333,6 +341,8 @@ EXTRA_UI_PHRASES = {
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · 런타임 상태",
         "The private cosmetic shop was sent to your DMs.": "비공개 코스메틱 상점을 DM으로 보냈습니다.",
         "Open the cosmetic shop with the slash command so your balance and collection stay private.": "잔액과 컬렉션을 비공개로 유지하려면 슬래시 명령으로 코스메틱 상점을 여세요.",
+
+        "Recent transactions": "최근 거래",
 
     },
 }
