@@ -1,5 +1,6 @@
 """Tests for the Discord-independent ASTRAL ARCADE session engine."""
 import unittest
+import re
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -292,7 +293,11 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertNotIn("ACTIVE LINK TELEMETRY", localized)
                 self.assertNotIn("BUS CAP", localized)
                 self.assertNotIn("LOAD", localized)
-                self.assertIn("104", localized) if "104" in encounter.prompt else None
+                for source_row in encounter.options:
+                    numbers = re.findall(r"\\d+", source_row)
+                    self.assertTrue(numbers)
+                    for number in numbers:
+                        self.assertIn(number, localized)
 
     def test_dual_limit_fracture_prompt_options_and_proof_budgets_are_localized(self):
         encounter = next(
@@ -338,7 +343,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertIn("tách bằng dấu cách", prompt)
                 self.assertNotIn("80–140 từ", prompt)
 
-    def test_paradox_accepts_reasonable_written_variants(self):
+    def test_paradox_requires_exact_first_line_and_reasoned_proof_at_every_tier(self):
         encounter = generate_paradox_encounter("written-alias", 0, "initiate")
         first, second = encounter.answer.split(" occurred before ")
         encounters = (
@@ -347,10 +352,14 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             generate_paradox_encounter("written-alias", 2, "initiate"),
         )
         session = ArcadeSession("paradox", "initiate", "written-alias", encounters)
-        result = session.submit(f"{first} precedes {second}")
-        self.assertTrue(result["correct"])
+        filler = " ".join(["verified"] * 16)
+        alias_with_proof = f"{first} precedes {second}\\nThe archive establishes a causal path through the verified records. {filler}"
+        self.assertFalse(session.submit(alias_with_proof)["correct"])
+        self.assertFalse(session.submit(encounter.answer)["correct"])
+        proof = f"{encounter.answer}\\nThe archive establishes a causal path through the verified records. {filler}"
+        self.assertTrue(session.submit(proof)["correct"])
 
-    def test_fracture_accepts_link_diagnosis_without_a_choice_list(self):
+    def test_fracture_requires_a_written_diagnosis_even_after_a_correct_core_answer(self):
         encounter = generate_fracture_encounter("written-fracture", 0, "initiate")
         letter = chr(65 + encounter.metadata["overloaded_index"])
         self.assertNotIn(encounter.answer, encounter.prompt)
@@ -360,8 +369,20 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             generate_fracture_encounter("written-fracture", 2, "initiate"),
         )
         session = ArcadeSession("fracture", "initiate", "written-fracture", encounters)
-        result = session.submit(f"LINK {letter} IS OVERLOADED")
-        self.assertTrue(result["correct"])
+        self.assertFalse(session.submit(f"LINK {letter} IS OVERLOADED", require_explanation=False)["correct"])
+        load, global_limit, bus_cap = encounter.metadata["required_evidence"]
+        filler = " ".join(["therefore"] * 20)
+        wrong_first_line = (
+            f"LINK {letter}\\nLINK {letter} IS OVERLOADED because load {load} exceeds "
+            f"local bus cap {bus_cap}; the global reactor limit is {global_limit}. {filler}"
+        )
+        self.assertFalse(session.submit(wrong_first_line)["correct"])
+        proof = (
+            f"LINK {letter} IS OVERLOADED\\nThe load {load} exceeds the local bus cap {bus_cap} "
+            f"while the global reactor limit is {global_limit}. "
+            f"The lower threshold is {min(int(global_limit), int(bus_cap))}. {filler}"
+        )
+        self.assertTrue(session.submit(proof)["correct"])
 
 
     def test_higher_tier_written_answer_requires_a_reasoned_explanation(self):
@@ -375,13 +396,14 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             generate_paradox_encounter("reasoning-required", 4, "expert"),
         )
         session = ArcadeSession("paradox", "expert", "reasoning-required", encounters)
-        self.assertFalse(session.submit(f"{first} precedes {second}", require_explanation=True)["correct"])
+        self.assertFalse(session.submit(encounter.answer, require_explanation=False)["correct"])
         intermediate = encounter.metadata["required_intermediate_events"][0]
         filler = " ".join(["because"] * 45)
-        self.assertTrue(session.submit(
-            f"{first} precedes {second} because {intermediate} is between them in the verified chain {filler}",
-            require_explanation=True,
-        )["correct"])
+        proof = (
+            f"{encounter.answer}\\nThe verified chain passes through {intermediate}, "
+            f"which establishes the opposite causal direction. {filler}"
+        )
+        self.assertTrue(session.submit(proof, require_explanation=False)["correct"])
 
     def test_impossible_paradox_requires_the_complete_transitive_chain(self):
         encounter = generate_paradox_encounter("complete-proof", 0, "impossible")
@@ -394,7 +416,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )
         session = ArcadeSession("paradox", "impossible", "complete-proof", encounters)
         filler = " ".join(f"reasoning{index}" for index in range(80))
-        incomplete = f"{encounter.answer} because {events[0]} {filler}"
+        incomplete = f"{encounter.answer}\\nThe proof only mentions {events[0]}. {filler}"
         self.assertFalse(session.submit(incomplete, require_explanation=True)["correct"])
         certificate = "PATH: " + " > ".join(encounter.metadata["proof_path"])
         tampered = certificate.replace(encounter.metadata["proof_path"][0], "E-99")
@@ -511,10 +533,10 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("fracture", "expert", "fracture-evidence", encounters)
         filler = " ".join(["therefore"] * 30)
         result = session.submit(
-            f"LINK {letter} IS OVERLOADED because load {load}, global reactor limit "
+            f"LINK {letter} IS OVERLOADED\\nThe load {load}, global reactor limit "
             f"{global_limit}, and local bus cap {bus_cap} establish the governing "
             f"threshold {min(global_limit, bus_cap)}. {filler}",
-            require_explanation=True,
+            require_explanation=False,
         )
         self.assertTrue(result["correct"])
     def test_dynamic_event_counts_and_precedence_relations_are_localized(self):
