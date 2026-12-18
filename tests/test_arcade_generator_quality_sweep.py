@@ -217,13 +217,16 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             )
 
             if rank == 5:
+                rail_fence_rails = int(metadata.get("rail_fence_rails", 0) or 0)
+                rail_fence_clause = f"RAIL_FENCE={rail_fence_rails}; " if rail_fence_rails else ""
                 certificate = (
                     f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={int(metadata.get('key_offset', 0)) + 1}; "
-                    f"INTERMEDIATE={metadata['intermediate']}; PLAINTEXT={plaintext}"
+                    f"{rail_fence_clause}INTERMEDIATE={metadata['intermediate']}; PLAINTEXT={plaintext}"
                 )
                 proof = (
                     plaintext + "\n"
-                    + (f"The repeating key begins at position {int(metadata.get('key_offset', 0)) + 1} and reverses the first layer before the signed shift is undone. " * 12)
+                    + ((f"The 3-rail transposition is reversed first. " if rail_fence_rails else "")
+                       + f"The repeating key begins at position {int(metadata.get('key_offset', 0)) + 1} and reverses the Vigenere layer before the signed shift is undone. " * 12)
                     + "\n" + certificate
                 )
                 self.assertTrue(validate_impossible_proof(encounter, proof))
