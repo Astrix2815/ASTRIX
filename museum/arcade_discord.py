@@ -342,10 +342,37 @@ class ArcadeSessionView(discord.ui.View):
             return
 
         if self.record_key == "memory":
-            # Paradox is a written investigation, not a multiple-choice quiz.
-            self._add_button("Written Answer", self._open_answer_modal, row=0,
-                             style=discord.ButtonStyle.primary)
-            self._add_button("Timeline", self._show_timeline, row=0)
+            # The selector chooses a disputed claim to inspect; it never submits
+            # or scores an answer. The task remains an open-ended written proof.
+            selector = discord.ui.Select(
+                placeholder=ui_text(self.language, "Select Disputed Claim"),
+                min_values=1, max_values=1,
+                options=[
+                    discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
+                    for index, option in enumerate(encounter.options)
+                ],
+                row=0,
+            )
+            selector.callback = self._select_answer
+            self.add_item(selector)
+            self._add_button("Timeline", self._show_timeline, row=1)
+            self._add_button(
+                "Inspect Claim", self._inspect_selected, row=1,
+                disabled=self.selected_option_index is None,
+            )
+            self._add_button(
+                "Pin Claim", self._pin_fact, row=2,
+                disabled=self.selected_option_index is None,
+            )
+            self._add_button(
+                "Compare Pinned", self._compare_facts, row=2,
+                disabled=len(self.pinned_indices) != 2,
+            )
+            self._add_button(
+                "Written Answer", self._open_answer_modal, row=2,
+                disabled=not self.paradox_compared,
+                style=discord.ButtonStyle.primary,
+            )
         elif self.record_key == "expedition":
             selector = discord.ui.Select(
                 placeholder=ui_text(self.language, "Select Crystal Link"),
@@ -542,11 +569,11 @@ class ArcadeSessionView(discord.ui.View):
             index = self.selected_option_index
             if index is None:
                 return await interaction.response.send_message(
-                    ui_text(self.language, "Select an event record first."),
+                    ui_text(self.language, "Select a disputed claim first."),
                     ephemeral=True,
                 )
             detail = encounter.options[index]
-            message = f"**ARCHIVE RECORD {index + 1}**\n{detail}"
+            message = f"**{ui_text(self.language, 'DISPUTED CLAIM')} {index + 1}**\n{detail}"
         elif self.record_key == "expedition":
             index = self.fracture_selected_index
             if index is None:
@@ -595,7 +622,7 @@ class ArcadeSessionView(discord.ui.View):
         else:
             if len(self.pinned_indices) >= 2:
                 return await interaction.response.send_message(
-                    ui_text(self.language, "Only two facts can be pinned for comparison."),
+                    ui_text(self.language, "Only two claims can be pinned for comparison."),
                     ephemeral=True,
                 )
             self.pinned_indices.append(index)
@@ -610,7 +637,7 @@ class ArcadeSessionView(discord.ui.View):
             return
         if len(self.pinned_indices) != 2:
             return await interaction.response.send_message(
-                ui_text(self.language, "Pin two facts before comparing them."),
+                ui_text(self.language, "Pin two claims before comparing them."),
                 ephemeral=True,
             )
         options = self.session.current.options
@@ -648,7 +675,7 @@ class ArcadeSessionView(discord.ui.View):
         if not await self._authorized(interaction):
             return
         index = self.selected_option_index
-        if self.record_key == "memory" and not self.phone_mode and not self.paradox_compared:
+        if self.record_key == "memory" and not self.paradox_compared:
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned facts before submitting."),
                 ephemeral=True,
@@ -987,6 +1014,11 @@ class ArcadeSessionView(discord.ui.View):
         if self.finished or self.session.current is None:
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
+        if self.record_key == "memory" and not self.paradox_compared:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
             )
         if self.record_key == "cipher" and not self.cipher_validated:
