@@ -169,5 +169,69 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertNotIn("a mini", bot_help)
 
 
+    def test_arcade_help_covers_every_public_player_command(self):
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_view = bot_source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        expected_rows = (
+            '"a arcade (a ar)"',
+            '"a arcade top"',
+            '"a arcade weekly"',
+            '"a arcade exchange"',
+            '"a arcade cosmetics"',
+            '"a arcade cosmetic_buy"',
+            '"a arcade cosmetic_equip"',
+            '"a arcade cosmetic_unequip"',
+            '"a arcade season"',
+            '"a arcade season claim"',
+            '"a arcade season top"',
+            '"a arcade history"',
+        )
+        for row in expected_rows:
+            with self.subTest(row=row):
+                self.assertIn(row, help_view)
+
+        # Help's Run buttons resolve qualified command paths through bot.get_command().
+        for qualified_name in (
+            '"arcade"', '"arcade top"', '"arcade weekly"',
+            '"arcade cosmetics"', '"arcade season"', '"arcade history"',
+        ):
+            with self.subTest(command=qualified_name):
+                self.assertIn(qualified_name, help_view)
+
+        self.assertIn(
+            "coins|fragments|shards|rough|astral|mythic", help_view
+        )
+        self.assertIn("Easy / Medium / Hard / Impossible", help_view)
+        self.assertIn("Nine short categories for gameplay", bot_source)
+        self.assertNotIn('"activities", True)', help_view)
+        self.assertNotIn("arcade admin", help_view)
+
+    def test_arcade_help_copy_is_translated_for_all_five_non_english_locales(self):
+        from museum.help_i18n import HELP_PHRASES
+
+        phrases = (
+            "Nine short categories for gameplay, collection, community tools and every Museum system.",
+            "Play four skill games, track daily and weekly scores, earn Astral Points and collect seasonal cosmetics.",
+            "Open the private ASTRAL ARCADE: choose Memory, Cipher, Geode Expedition or Astral Raid, then Easy / Medium / Hard / Impossible. Each game has one reward-eligible attempt per day; unlimited Practice Mode gives no rewards. Use /arcade for a private session.",
+            "View the lifetime Astral Activities Hall of Explorers leaderboard.",
+            "View this week's Astral Activities leaderboard.",
+            "Usage: a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — exchange spendable AP for limited weekly resources. Fragment exchanges require an exact Index entry name; weekly AP and resource caps apply.",
+            "Browse the Arcade cosmetic shop and preview available frames, badges and titles.",
+            "Usage: a arcade cosmetic_buy <item_id> — purchase an available cosmetic with spendable AP.",
+            "Usage: a arcade cosmetic_equip <item_id> — equip an owned frame, badge or title.",
+            "Usage: a arcade cosmetic_unequip <frame|badge|title> — remove the equipped cosmetic of that type.",
+            "View your current four-week Arcade season, Season Score and reward milestones.",
+            "Usage: a arcade season claim — claim reached season reward milestones.",
+            "Usage: a arcade season top — view the current season ranking.",
+            "Review your recent AP exchanges and cosmetic purchases.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertIn(phrase, HELP_PHRASES.get(locale, {}))
+
+
 if __name__ == "__main__":
     unittest.main()

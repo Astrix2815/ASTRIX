@@ -660,6 +660,93 @@ HELP_PHRASES["ko"].update({
     "Usage: a activities exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.": "사용법: a activities exchange <coins|shards|rough> [수량] — 주간 자원 한도 내에서 사용 가능 AP를 자원으로 교환합니다.",
 })
 
+
+# Complete ASTRAL ARCADE 2.0 Help coverage (all supported Help Center locales).
+HELP_PHRASES.setdefault("vi", {}).update({
+    "Nine short categories for gameplay, collection, community tools and every Museum system.": "Chín nhóm ngắn hướng dẫn lối chơi, bộ sưu tập, công cụ cộng đồng và toàn bộ hệ thống Bảo tàng.",
+    "Play four skill games, track daily and weekly scores, earn Astral Points and collect seasonal cosmetics.": "Chơi bốn trò kỹ năng, theo dõi điểm hằng ngày và hằng tuần, kiếm Astral Points và thu thập vật phẩm trang trí theo mùa.",
+    "Open the private ASTRAL ARCADE: choose Memory, Cipher, Geode Expedition or Astral Raid, then Easy / Medium / Hard / Impossible. Each game has one reward-eligible attempt per day; unlimited Practice Mode gives no rewards. Use /arcade for a private session.": "Mở ASTRAL ARCADE riêng tư: chọn Memory, Cipher, Geode Expedition hoặc Astral Raid, sau đó chọn Easy / Medium / Hard / Impossible. Mỗi trò có một lượt tính điểm nhận thưởng mỗi ngày; Practice Mode không giới hạn nhưng không có thưởng. Dùng /arcade để mở phiên riêng tư.",
+    "View the lifetime Astral Activities Hall of Explorers leaderboard.": "Xem bảng xếp hạng Đại sảnh Nhà thám hiểm Astral theo tổng điểm tích lũy.",
+    "View this week's Astral Activities leaderboard.": "Xem bảng xếp hạng Astral Activities của tuần này.",
+    "Usage: a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — exchange spendable AP for limited weekly resources. Fragment exchanges require an exact Index entry name; weekly AP and resource caps apply.": "Cú pháp: a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — đổi AP có thể tiêu lấy tài nguyên trong hạn mức tuần. Đổi Fragment cần tên chính xác của mục trong Index; giới hạn AP và tài nguyên theo tuần vẫn áp dụng.",
+    "Browse the Arcade cosmetic shop and preview available frames, badges and titles.": "Khám phá cửa hàng vật phẩm trang trí Arcade và xem trước khung, huy hiệu cùng danh hiệu.",
+    "Usage: a arcade cosmetic_buy <item_id> — purchase an available cosmetic with spendable AP.": "Cú pháp: a arcade cosmetic_buy <item_id> — mua vật phẩm trang trí bằng AP có thể tiêu.",
+    "Usage: a arcade cosmetic_equip <item_id> — equip an owned frame, badge or title.": "Cú pháp: a arcade cosmetic_equip <item_id> — trang bị khung, huy hiệu hoặc danh hiệu bạn đã sở hữu.",
+    "Usage: a arcade cosmetic_unequip <frame|badge|title> — remove the equipped cosmetic of that type.": "Cú pháp: a arcade cosmetic_unequip <frame|badge|title> — tháo vật phẩm trang trí đang trang bị thuộc loại tương ứng.",
+    "View your current four-week Arcade season, Season Score and reward milestones.": "Xem mùa Arcade bốn tuần hiện tại, điểm mùa giải và các mốc phần thưởng.",
+    "Usage: a arcade season claim — claim reached season reward milestones.": "Cú pháp: a arcade season claim — nhận phần thưởng tại các mốc mùa giải đã đạt.",
+    "Usage: a arcade season top — view the current season ranking.": "Cú pháp: a arcade season top — xem bảng xếp hạng mùa giải hiện tại.",
+    "Review your recent AP exchanges and cosmetic purchases.": "Xem lịch sử đổi AP và mua vật phẩm trang trí gần đây.",
+})
+
+HELP_PHRASES.setdefault("ja", {}).update({
+    "Nine short categories for gameplay, collection, community tools and every Museum system.": "ゲームプレイ、コレクション、コミュニティ機能、ミュージアムの全システムを9つのカテゴリで案内します。",
+    "Play four skill games, track daily and weekly scores, earn Astral Points and collect seasonal cosmetics.": "4つのスキルゲームをプレイし、日次・週次スコアを確認してAstral Pointsを獲得し、シーズン限定コスメを集めましょう。",
+    "Open the private ASTRAL ARCADE: choose Memory, Cipher, Geode Expedition or Astral Raid, then Easy / Medium / Hard / Impossible. Each game has one reward-eligible attempt per day; unlimited Practice Mode gives no rewards. Use /arcade for a private session.": "プライベートASTRAL ARCADEを開き、Memory、Cipher、Geode Expedition、Astral Raidからゲームを選んでEasy / Medium / Hard / Impossibleを選択します。各ゲームの報酬対象プレイは1日1回です。Practice Modeは報酬なしで何度でもプレイできます。非公開セッションには /arcade を使用してください。",
+    "View the lifetime Astral Activities Hall of Explorers leaderboard.": "Astral Activitiesの通算「Hall of Explorers」ランキングを表示します。",
+    "View this week's Astral Activities leaderboard.": "今週のAstral Activitiesランキングを表示します。",
+    "Usage: a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — exchange spendable AP for limited weekly resources. Fragment exchanges require an exact Index entry name; weekly AP and resource caps apply.": "使用方法: a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — 使用可能APを週間上限内で資源と交換します。Fragmentsの交換にはIndexの正確な項目名が必要です。週間AP・資源上限が適用されます。",
+    "Browse the Arcade cosmetic shop and preview available frames, badges and titles.": "Arcadeコスメショップを開き、フレーム、バッジ、称号をプレビューします。",
+    "Usage: a arcade cosmetic_buy <item_id> — purchase an available cosmetic with spendable AP.": "使用方法: a arcade cosmetic_buy <item_id> — 使用可能APでコスメを購入します。",
+    "Usage: a arcade cosmetic_equip <item_id> — equip an owned frame, badge or title.": "使用方法: a arcade cosmetic_equip <item_id> — 所有しているフレーム、バッジ、称号を装備します。",
+    "Usage: a arcade cosmetic_unequip <frame|badge|title> — remove the equipped cosmetic of that type.": "使用方法: a arcade cosmetic_unequip <frame|badge|title> — 指定した種類の装備中コスメを解除します。",
+    "View your current four-week Arcade season, Season Score and reward milestones.": "現在の4週間Arcadeシーズン、Season Score、報酬マイルストーンを確認します。",
+    "Usage: a arcade season claim — claim reached season reward milestones.": "使用方法: a arcade season claim — 到達したシーズン報酬マイルストーンを受け取ります。",
+    "Usage: a arcade season top — view the current season ranking.": "使用方法: a arcade season top — 現在のシーズンランキングを表示します。",
+    "Review your recent AP exchanges and cosmetic purchases.": "最近のAP交換とコスメ購入履歴を確認します。",
+})
+
+HELP_PHRASES.setdefault("zh-CN", {}).update({
+    "Nine short categories for gameplay, collection, community tools and every Museum system.": "通过9个简明分类了解玩法、收藏、社区工具和博物馆的全部系统。",
+    "Play four skill games, track daily and weekly scores, earn Astral Points and collect seasonal cosmetics.": "体验四款技巧游戏，查看每日与每周成绩、获取星际点数并收集赛季外观。",
+    "Open the private ASTRAL ARCADE: choose Memory, Cipher, Geode Expedition or Astral Raid, then Easy / Medium / Hard / Impossible. Each game has one reward-eligible attempt per day; unlimited Practice Mode gives no rewards. Use /arcade for a private session.": "开启私人 ASTRAL ARCADE：选择 Memory、Cipher、Geode Expedition 或 Astral Raid，再选择 Easy / Medium / Hard / Impossible。每款游戏每天只有一次可获得奖励的挑战；Practice Mode 可无限游玩但不发放奖励。使用 /arcade 开启私人会话。",
+    "View the lifetime Astral Activities Hall of Explorers leaderboard.": "查看 Astral Activities 探索者荣誉殿堂的累计排行榜。",
+    "View this week's Astral Activities leaderboard.": "查看本周 Astral Activities 排行榜。",
+    "Usage: a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — exchange spendable AP for limited weekly resources. Fragment exchanges require an exact Index entry name; weekly AP and resource caps apply.": "用法：a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — 使用可消费 AP 兑换每周限量资源。兑换 Fragment 必须填写 Index 中的准确条目名称；兑换受每周 AP 和资源上限限制。",
+    "Browse the Arcade cosmetic shop and preview available frames, badges and titles.": "浏览 Arcade 外观商店并预览可用的头像框、徽章和称号。",
+    "Usage: a arcade cosmetic_buy <item_id> — purchase an available cosmetic with spendable AP.": "用法：a arcade cosmetic_buy <item_id> — 使用可消费 AP 购买外观。",
+    "Usage: a arcade cosmetic_equip <item_id> — equip an owned frame, badge or title.": "用法：a arcade cosmetic_equip <item_id> — 装备已拥有的头像框、徽章或称号。",
+    "Usage: a arcade cosmetic_unequip <frame|badge|title> — remove the equipped cosmetic of that type.": "用法：a arcade cosmetic_unequip <frame|badge|title> — 卸下该类型当前装备的外观。",
+    "View your current four-week Arcade season, Season Score and reward milestones.": "查看当前四周 Arcade 赛季、赛季积分和奖励里程碑。",
+    "Usage: a arcade season claim — claim reached season reward milestones.": "用法：a arcade season claim — 领取已达成的赛季奖励里程碑。",
+    "Usage: a arcade season top — view the current season ranking.": "用法：a arcade season top — 查看当前赛季排行榜。",
+    "Review your recent AP exchanges and cosmetic purchases.": "查看近期 AP 兑换和外观购买记录。",
+})
+
+HELP_PHRASES.setdefault("hi", {}).update({
+    "Nine short categories for gameplay, collection, community tools and every Museum system.": "गेमप्ले, संग्रह, समुदाय टूल और Museum के सभी सिस्टम के लिए नौ संक्षिप्त श्रेणियाँ।",
+    "Play four skill games, track daily and weekly scores, earn Astral Points and collect seasonal cosmetics.": "चार कौशल गेम खेलें, दैनिक और साप्ताहिक स्कोर देखें, Astral Points कमाएँ और सीज़नल कॉस्मेटिक्स इकट्ठा करें।",
+    "Open the private ASTRAL ARCADE: choose Memory, Cipher, Geode Expedition or Astral Raid, then Easy / Medium / Hard / Impossible. Each game has one reward-eligible attempt per day; unlimited Practice Mode gives no rewards. Use /arcade for a private session.": "निजी ASTRAL ARCADE खोलें: Memory, Cipher, Geode Expedition या Astral Raid चुनें, फिर Easy / Medium / Hard / Impossible चुनें। हर गेम में प्रतिदिन एक ही प्रयास पर पुरस्कार मिल सकता है; Practice Mode असीमित है लेकिन कोई पुरस्कार नहीं देता। निजी सत्र के लिए /arcade उपयोग करें।",
+    "View the lifetime Astral Activities Hall of Explorers leaderboard.": "Astral Activities के Hall of Explorers की कुल स्कोर रैंकिंग देखें।",
+    "View this week's Astral Activities leaderboard.": "इस सप्ताह की Astral Activities रैंकिंग देखें।",
+    "Usage: a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — exchange spendable AP for limited weekly resources. Fragment exchanges require an exact Index entry name; weekly AP and resource caps apply.": "उपयोग: a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — खर्च योग्य AP को सीमित साप्ताहिक संसाधनों में बदलें। Fragment एक्सचेंज के लिए Index में मौजूद सटीक एंट्री नाम चाहिए; साप्ताहिक AP और संसाधन सीमाएँ लागू हैं।",
+    "Browse the Arcade cosmetic shop and preview available frames, badges and titles.": "Arcade कॉस्मेटिक शॉप देखें और उपलब्ध फ्रेम, बैज व टाइटल का प्रीव्यू करें।",
+    "Usage: a arcade cosmetic_buy <item_id> — purchase an available cosmetic with spendable AP.": "उपयोग: a arcade cosmetic_buy <item_id> — खर्च योग्य AP से कॉस्मेटिक खरीदें।",
+    "Usage: a arcade cosmetic_equip <item_id> — equip an owned frame, badge or title.": "उपयोग: a arcade cosmetic_equip <item_id> — अपना फ्रेम, बैज या टाइटल लगाएँ।",
+    "Usage: a arcade cosmetic_unequip <frame|badge|title> — remove the equipped cosmetic of that type.": "उपयोग: a arcade cosmetic_unequip <frame|badge|title> — उस प्रकार का लगा हुआ कॉस्मेटिक हटाएँ।",
+    "View your current four-week Arcade season, Season Score and reward milestones.": "अपना मौजूदा चार-सप्ताह का Arcade सीज़न, Season Score और पुरस्कार माइलस्टोन देखें।",
+    "Usage: a arcade season claim — claim reached season reward milestones.": "उपयोग: a arcade season claim — हासिल किए गए सीज़न पुरस्कार माइलस्टोन प्राप्त करें।",
+    "Usage: a arcade season top — view the current season ranking.": "उपयोग: a arcade season top — मौजूदा सीज़न रैंकिंग देखें।",
+    "Review your recent AP exchanges and cosmetic purchases.": "अपने हाल के AP एक्सचेंज और कॉस्मेटिक खरीद इतिहास देखें।",
+})
+
+HELP_PHRASES.setdefault("ko", {}).update({
+    "Nine short categories for gameplay, collection, community tools and every Museum system.": "게임플레이, 컬렉션, 커뮤니티 도구와 모든 Museum 시스템을 9개 카테고리로 안내합니다.",
+    "Play four skill games, track daily and weekly scores, earn Astral Points and collect seasonal cosmetics.": "네 가지 실력 게임을 플레이하고 일일·주간 점수를 확인하며 Astral Points와 시즌 코스메틱을 획득하세요.",
+    "Open the private ASTRAL ARCADE: choose Memory, Cipher, Geode Expedition or Astral Raid, then Easy / Medium / Hard / Impossible. Each game has one reward-eligible attempt per day; unlimited Practice Mode gives no rewards. Use /arcade for a private session.": "비공개 ASTRAL ARCADE를 엽니다. Memory, Cipher, Geode Expedition, Astral Raid 중 하나를 고른 뒤 Easy / Medium / Hard / Impossible을 선택하세요. 각 게임은 하루 한 번 보상 대상 도전을 할 수 있으며 Practice Mode는 보상 없이 무제한 이용할 수 있습니다. 비공개 세션은 /arcade를 사용하세요.",
+    "View the lifetime Astral Activities Hall of Explorers leaderboard.": "Astral Activities 명예의 전당 누적 순위를 확인합니다.",
+    "View this week's Astral Activities leaderboard.": "이번 주 Astral Activities 순위를 확인합니다.",
+    "Usage: a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — exchange spendable AP for limited weekly resources. Fragment exchanges require an exact Index entry name; weekly AP and resource caps apply.": "사용법: a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — 사용 가능한 AP를 주간 한도 내 자원으로 교환합니다. Fragment 교환에는 Index의 정확한 항목명이 필요하며 주간 AP·자원 한도가 적용됩니다.",
+    "Browse the Arcade cosmetic shop and preview available frames, badges and titles.": "Arcade 코스메틱 상점에서 프레임, 배지, 칭호를 미리 확인합니다.",
+    "Usage: a arcade cosmetic_buy <item_id> — purchase an available cosmetic with spendable AP.": "사용법: a arcade cosmetic_buy <item_id> — 사용 가능한 AP로 코스메틱을 구매합니다.",
+    "Usage: a arcade cosmetic_equip <item_id> — equip an owned frame, badge or title.": "사용법: a arcade cosmetic_equip <item_id> — 보유한 프레임, 배지 또는 칭호를 장착합니다.",
+    "Usage: a arcade cosmetic_unequip <frame|badge|title> — remove the equipped cosmetic of that type.": "사용법: a arcade cosmetic_unequip <frame|badge|title> — 해당 유형의 장착된 코스메틱을 해제합니다.",
+    "View your current four-week Arcade season, Season Score and reward milestones.": "현재 진행 중인 4주 Arcade 시즌, Season Score와 보상 마일스톤을 확인합니다.",
+    "Usage: a arcade season claim — claim reached season reward milestones.": "사용법: a arcade season claim — 달성한 시즌 보상 마일스톤을 수령합니다.",
+    "Usage: a arcade season top — view the current season ranking.": "사용법: a arcade season top — 현재 시즌 순위를 확인합니다.",
+    "Review your recent AP exchanges and cosmetic purchases.": "최근 AP 교환 및 코스메틱 구매 내역을 확인합니다.",
+})
+
 def help_text(language: str, value: str, fallback=None) -> str:
     """Translate Help Center copy before it is combined into a text component."""
     locale = str(language or "en")
