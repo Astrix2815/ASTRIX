@@ -385,8 +385,13 @@ class ArcadeSessionView(discord.ui.View):
             )
             selector.callback = self._select_answer
             self.add_item(selector)
+            # Inspect is essential evidence on both layouts; Undo remains a
+            # desktop convenience so Phone keeps a compact row.
+            self._add_button(
+                "Inspect Crystal", self._inspect_selected, row=1,
+                disabled=self.fracture_selected_index is None,
+            )
             if not self.phone_mode:
-                self._add_button("Inspect Crystal", self._inspect_selected, row=1)
                 self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
             self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
             self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
