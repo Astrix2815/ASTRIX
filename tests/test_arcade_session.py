@@ -1279,6 +1279,16 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 })
                 self.assertEqual(set(encounter.metadata["solution"]), {"CHARGE", "GUARD", "CHANNEL"})
                 self.assertEqual(list(encounter.metadata["solution"].values()).count("skill"), 1)
+                if tuple(DIFFICULTY_ENCOUNTERS).index(tier) >= 2:
+                    pair = encounter.metadata["response_override"]
+                    self.assertEqual(len(pair), 2)
+                    adjusted = dict(encounter.metadata["base_solution"])
+                    adjusted[pair[0]], adjusted[pair[1]] = adjusted[pair[1]], adjusted[pair[0]]
+                    self.assertEqual(adjusted, encounter.metadata["solution"])
+                    self.assertEqual(encounter.metadata["rule_modifier"], "response_exchange")
+                else:
+                    self.assertIsNone(encounter.metadata["response_override"])
+                    self.assertEqual(encounter.metadata["base_solution"], encounter.metadata["solution"])
 
     def test_every_raid_phase_has_a_valid_three_turn_winning_strategy(self):
         for tier in DIFFICULTY_ENCOUNTERS:
@@ -2113,6 +2123,77 @@ class ArcadeDiscordViewMethodCollisionTests(unittest.TestCase):
         # interactions. Keep ASTRIX's async message editor under a distinct name.
         self.assertIs(ArcadeSessionView._refresh, discord.ui.View._refresh)
         self.assertTrue(inspect.iscoroutinefunction(ArcadeSessionView._refresh_message))
+
+
+class ArcadeCompactRuleMixTests(unittest.TestCase):
+    def test_paradox_relay_windows_are_weighted_and_certificate_checked(self):
+        for tier in ("expert", "master", "nightmare", "impossible"):
+            with self.subTest(tier=tier):
+                encounter = generate_paradox_encounter("relay-window-audit", 0, tier)
+                metadata = encounter.metadata
+                self.assertEqual(metadata["rule_modifier"], "bounded_relay_window")
+                self.assertIsNotNone(metadata["relay_window"])
+                start, end = metadata["proof_path"][0], metadata["proof_path"][-1]
+                path = _weighted_causal_path(
+                    metadata["graph"], metadata["relay_delays"], start, end,
+                    max_cost=metadata["relay_window"],
+                )
+                self.assertIsNotNone(path)
+                self.assertLessEqual(path[1], metadata["relay_window"])
+                certificate = "PATH: " + " > ".join(metadata["proof_path"])
+                self.assertEqual(
+                    _paradox_certificate_path(encounter, certificate),
+                    metadata["proof_path"],
+                )
+                reverse = _weighted_causal_path(
+                    metadata["graph"], metadata["relay_delays"], end, start,
+                    max_cost=metadata["relay_window"],
+                )
+                self.assertIsNone(reverse)
+
+    def test_raid_response_exchange_is_applied_before_impossible_encoding(self):
+        for tier in ("expert", "master", "nightmare", "impossible"):
+            encounter = generate_raid_encounter("response-exchange", 3, tier)
+            metadata = encounter.metadata
+            pair = metadata["response_override"]
+            adjusted = dict(metadata["base_solution"])
+            adjusted[pair[0]], adjusted[pair[1]] = adjusted[pair[1]], adjusted[pair[0]]
+            self.assertEqual(adjusted, metadata["solution"])
+            if tier == "impossible":
+                action_names = {0: "attack", 1: "defend", 2: "skill", 3: "interrupt"}
+                multiplier = metadata["protocol_multiplier"]
+                offset = metadata["protocol_offset"]
+                decoded = {
+                    intent: action_names[(multiplier * (value - offset)) % 4]
+                    for intent, value in metadata["encoded_protocol"].items()
+                }
+                self.assertEqual(decoded, adjusted)
+
+    def test_question_pages_stay_compact_and_translate_all_five_non_english_locales(self):
+        encounters = (
+            generate_paradox_encounter("compact-pages", 0, "impossible"),
+            generate_fracture_encounter("compact-pages", 0, "impossible"),
+            generate_cipher_encounter("compact-pages", 0, "impossible"),
+            generate_raid_encounter("compact-pages", 0, "impossible"),
+        )
+        for encounter in encounters:
+            self.assertLessEqual(len(encounter.prompt), 2600, encounter.game)
+            self.assertLessEqual(len(encounter.prompt.splitlines()), 24, encounter.game)
+            for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+                with self.subTest(game=encounter.game, locale=locale):
+                    localized = build_text(locale, encounter.prompt)
+                    self.assertLessEqual(len(localized), 3200)
+                    self.assertLessEqual(len(localized.splitlines()), 24)
+                    for untranslated in (
+                        "RELAY WINDOW:", "RESPONSE OVERRIDE:", "ACTIVE LINK TELEMETRY",
+                        "Safe iff", "Effective =", "Find the reversed claim",
+                        "Explain in ", "Reverse Vigenere first",
+                        "Match each intent to the adjusted response",
+                        "IMPOSSIBLE: add ",
+                    ):
+                        self.assertNotIn(untranslated, localized)
+
+
 
 
 if __name__ == "__main__":
