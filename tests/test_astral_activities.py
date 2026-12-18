@@ -1666,6 +1666,41 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("requires 40000 Season Score", confirm.edited["embed"].description)
         self.assertEqual(confirm.edited["embed"].description.count("requires 40000 Season Score"), 1)
 
+    def test_phone_shop_stacks_actions_while_pc_keeps_them_side_by_side(self):
+        pc, _game, _cog = self._view()
+        pc_rows = {
+            item.label: item.row
+            for item in pc.children
+            if getattr(item, "label", None)
+        }
+        self.assertEqual(pc_rows["Purchase"], 2)
+        self.assertEqual(pc_rows["Equip"], 2)
+        self.assertEqual(pc_rows["Back to Arcade"], 2)
+
+        phone, _game, _cog = self._view({"astral_activity_spendable_ap": 200, "phone_mode": True})
+        phone.phone_mode = True
+        phone._build_controls()
+        phone_rows = {
+            item.label: item.row
+            for item in phone.children
+            if getattr(item, "label", None)
+        }
+        self.assertEqual(phone_rows["Purchase"], 2)
+        self.assertEqual(phone_rows["Equip"], 3)
+        self.assertEqual(phone_rows["Back to Arcade"], 4)
+        self.assertLessEqual(max(phone_rows.values()), 4)
+
+        phone.confirming = True
+        phone._build_controls()
+        confirm_rows = {
+            item.label: item.row
+            for item in phone.children
+            if getattr(item, "label", None)
+        }
+        self.assertEqual(confirm_rows["Confirm Purchase"], 2)
+        self.assertEqual(confirm_rows["Cancel"], 3)
+        self.assertEqual(confirm_rows["Back to Arcade"], 4)
+
     async def test_shop_category_selection_filters_the_cosmetic_selector(self):
         view, _game, _cog = self._view()
         interaction = self._Interaction(values=["Badges"])
