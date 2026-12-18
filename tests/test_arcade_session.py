@@ -392,6 +392,28 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             self.assertIn(f"\n{row}\n", restored.current.prompt)
         self.assertNotEqual(restored.current.prompt, legacy_prompts[0])
 
+    def test_ai_hint_allowance_is_two_per_session_one_per_encounter_and_checkpointed(self):
+        encounters = tuple(
+            generate_cipher_encounter("ai-hint-budget", index, "expert")
+            for index in range(5)
+        )
+        session = ArcadeSession("cipher", "expert", "ai-hint-budget", encounters)
+        self.assertTrue(session.claim_ai_assist())
+        self.assertFalse(session.claim_ai_assist())
+
+        checkpoint = session.to_checkpoint()
+        restored = ArcadeSession.from_checkpoint(checkpoint)
+        self.assertEqual(restored.ai_assist_count, 1)
+        self.assertEqual(restored.ai_assist_encounters, [0])
+        self.assertFalse(restored.claim_ai_assist())
+
+        self.assertTrue(restored.submit(restored.current.answer)["correct"])
+        self.assertTrue(restored.claim_ai_assist())
+        self.assertFalse(restored.claim_ai_assist())
+        self.assertEqual(restored.ai_assist_count, 2)
+        second_checkpoint = ArcadeSession.from_checkpoint(restored.to_checkpoint())
+        self.assertFalse(second_checkpoint.claim_ai_assist())
+
     def test_rule_mix_profiles_are_explicit_and_fracture_sessions_cover_both_families(self):
         paradox = generate_paradox_encounter("rule-mix-profile", 0, "expert")
         fracture = generate_fracture_encounter("rule-mix-profile", 0, "expert")
