@@ -23,6 +23,14 @@ def build_report() -> dict:
         "catalog_versions": {"AE": "1.7"},
         "total_entries": len(entries),
         "counts": dict(sorted(counts.items())),
+        "entry_names": {
+            key: sorted(
+                str(entry.get("name") or "")
+                for entry in entries
+                if f"{str(entry.get('game') or 'UNKNOWN').upper()}/{normalize_section(str(entry.get('section') or 'Characters'))}" == key
+            )
+            for key in sorted(counts)
+        },
         "integrity_issues": validate_catalog_entries(entries),
         "missing_artwork": sorted(missing_artwork, key=lambda row: (row["game"], row["section"], row["name"].casefold())),
     }
