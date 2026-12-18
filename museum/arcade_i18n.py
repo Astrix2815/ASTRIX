@@ -841,6 +841,44 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             lambda m: dynamic_locale_templates["override"].format(left=m.group(1), right=m.group(2)),
             source,
         )
+        claim_templates = {
+            "es": "{left} ocurrió antes que {right}",
+            "fr": "{left} s’est produit avant {right}",
+            "de": "{left} trat vor {right} auf",
+        }
+        source = re.sub(
+            r"(?m)^(E-\d+) occurred before (E-\d+)$",
+            lambda m: claim_templates[locale].format(left=m.group(1), right=m.group(2)),
+            source,
+        )
+        telemetry_templates = {
+            "es": "LINK {left} → {right} · CARGA {load} / LÍMITE BUS {cap}" + (" · FASE {phase}" if True else ""),
+            "fr": "LINK {left} → {right} · CHARGE {load} / LIMITE BUS {cap}" + (" · PHASE {phase}" if True else ""),
+            "de": "LINK {left} → {right} · LAST {load} / BUS-GRENZE {cap}" + (" · PHASE {phase}" if True else ""),
+        }
+        def translate_telemetry(match):
+            template = telemetry_templates[locale]
+            values = {"left": match.group(1), "right": match.group(2), "load": match.group(3), "cap": match.group(4), "phase": match.group(5) or ""}
+            rendered = template.format(**values)
+            return rendered.replace(" · FASE {phase}", "").replace(" · PHASE {phase}", "") if not values["phase"] else rendered
+        source = re.sub(
+            r"(?m)^LINK ([A-Z]) → ([A-Z]) · LOAD (\d+) / BUS CAP (\d+)(?: · PHASE ([A-C]))?$",
+            translate_telemetry,
+            source,
+        )
+        protocol_templates = {
+            "es": "Protocolo de doctrina codificado: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Decodifica cada valor con x = {multiplier} × (y - {offset}) mod 4. Clave de acciones: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT",
+            "fr": "Protocole de doctrine codé : CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Décodez chaque valeur avec x = {multiplier} × (y - {offset}) mod 4. Clé d’action : 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT",
+            "de": "Codiertes Doktrinprotokoll: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Dekodiere jeden Wert mit x = {multiplier} × (y - {offset}) mod 4. Aktionsschlüssel: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT",
+        }
+        source = re.sub(
+            r"Encoded doctrine protocol: CHARGE=(\d+), GUARD=(\d+), CHANNEL=(\d+)\. Decode each value with x = (\d+) × \(y - (\d+)\) mod 4\. Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT",
+            lambda m: protocol_templates[locale].format(
+                charge=m.group(1), guard=m.group(2), channel=m.group(3),
+                multiplier=m.group(4), offset=m.group(5),
+            ),
+            source,
+        )
     cipher_first_line = _CIPHER_FIRST_LINE_COPY.get(locale)
     if cipher_first_line:
         source = source.replace("First line must contain only the exact decoded archive phrase.", cipher_first_line)
