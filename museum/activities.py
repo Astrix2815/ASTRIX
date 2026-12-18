@@ -1674,7 +1674,7 @@ class CosmeticShopView(discord.ui.View):
                     cost=int(item.get("cost", 0)),
                 ),
             ))
-        elif state["owned"]:
+        elif state["owned"] and not str(self.notice or "").startswith("Purchased "):
             lines.extend(("", ui_text(self.language, "You already own this cosmetic.")))
         elif state["season_locked"]:
             lines.extend(("", _tr(
