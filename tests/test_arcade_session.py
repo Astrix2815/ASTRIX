@@ -2229,5 +2229,30 @@ class ArcadeCompactRuleMixTests(unittest.TestCase):
 
 
 
+class ArcadeNineLocaleCompactnessTests(unittest.TestCase):
+    def test_generated_pages_stay_readable_in_every_account_language(self):
+        generators = (
+            generate_paradox_encounter,
+            generate_fracture_encounter,
+            generate_cipher_encounter,
+            generate_raid_encounter,
+        )
+        locales = ("en", "vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
+        for tier in DIFFICULTY_ENCOUNTERS:
+            for generator in generators:
+                encounter = generator(f"nine-locale-compact-{tier}", 0, tier)
+                for locale in locales:
+                    with self.subTest(game=encounter.game, tier=tier, locale=locale):
+                        prompt = build_text(locale, encounter.prompt)
+                        self.assertLessEqual(len(prompt), 4200)
+                        self.assertLessEqual(len(prompt.splitlines()), 24)
+                        self.assertNotIn("Explain in", prompt)
+                        self.assertNotIn("Write a ", prompt)
+                        self.assertNotIn("required proof", prompt.lower())
+                        if encounter.game in {"paradox", "fracture", "cipher"}:
+                            self.assertNotIn("Enter the answer only.", build_text(locale, "Enter the answer only."))
+
+
+
 if __name__ == "__main__":
     unittest.main()
