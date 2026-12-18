@@ -1172,9 +1172,9 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
             f"Environmental anomaly: {anomaly}.\n"
             f"Telegraphed sequence: {sequence}.\n"
-            f"Doctrine: {doctrine_name}. {doctrine_directive}.\n"
-            "Build a three-turn response plan by applying the doctrine to each "
-            "telegraphed intent. Coordinate and spend skill energy deliberately."
+            f"Doctrine: {doctrine_name} — {doctrine_directive}.\\n"
+            + (f"{override_line}\\n" if override_line else "")
+            + "Match each intent to the adjusted response; plan all three turns and conserve energy."
         ),
         answer="TACTICAL VICTORY",
         options=("TACTICAL VICTORY", "TACTICAL FAILURE"),
@@ -1197,6 +1197,9 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "anomaly": anomaly,
             "doctrine": doctrine_name,
             "solution": solution,
+            "base_solution": base_solution,
+            "response_override": response_override,
+            "rule_modifier": "response_exchange" if response_override else None,
             "boss_hp": boss_hp,
             "player_hp": player_hp,
             "energy": energy,
