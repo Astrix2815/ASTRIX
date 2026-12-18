@@ -2009,7 +2009,7 @@ class HelpMenuView(AstrixLayoutView):
       ("museum_events", "06 / Events & Community", "🎉", "View events, timers, rankings, surveys and community support."),
       ("museum_controls", "07 / Interactive & Accessibility", "🎛️", "Open the Hub, choose language, set your timezone and configure accessible screens."),
       ("museum_community", "08 / Community Assistant & Privacy", "🤖", "Chat with ASTRIX, manage optional saved AI memory and review knowledge controls."),
-      ("museum_activities", "09 / Astral Activities", "🎮", "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard."),
+      ("museum_activities", "09 / Astral Activities", "🎮", "Play four skill games, track daily and weekly scores, earn Astral Points and collect seasonal cosmetics."),
   )
 
   MUSEUM_COMMANDS = {
@@ -2069,10 +2069,18 @@ class HelpMenuView(AstrixLayoutView):
           ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
       ),
       "museum_activities": (
-          ("a arcade (a ar)", "Open the private Astral Arcade: choose a game, then Easy / Medium / Hard. Memory has eight recall mechanics, Cipher has four puzzle formats, Geode Expedition has four scanner encounters, and Astral Raid is a three-turn solo encounter. One scored attempt per game each day; unlimited zero-reward Practice Mode afterwards. Use /arcade for a private session.", "activities", True),
-          ("a arcade top", "Usage: a arcade top — view the Astral Activities Hall of Explorers leaderboard.", "activities", False),
-          ("a arcade weekly", "Usage: a arcade weekly — view the weekly Astral Activities leaderboard.", "activities", False),
-    ("a arcade exchange", "Usage: a arcade exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.", "activities", False),
+          ("a arcade (a ar)", "Open the private ASTRAL ARCADE: choose Memory, Cipher, Geode Expedition or Astral Raid, then Easy / Medium / Hard / Impossible. Each game has one reward-eligible attempt per day; unlimited Practice Mode gives no rewards. Use /arcade for a private session.", "arcade", True),
+          ("a arcade top", "View the lifetime Astral Activities Hall of Explorers leaderboard.", "arcade top", True),
+          ("a arcade weekly", "View this week's Astral Activities leaderboard.", "arcade weekly", True),
+          ("a arcade exchange", "Usage: a arcade exchange <coins|fragments|shards|rough|astral|mythic> [amount] [target] — exchange spendable AP for limited weekly resources. Fragment exchanges require an exact Index entry name; weekly AP and resource caps apply.", "arcade exchange", False),
+          ("a arcade cosmetics", "Browse the Arcade cosmetic shop and preview available frames, badges and titles.", "arcade cosmetics", True),
+          ("a arcade cosmetic_buy", "Usage: a arcade cosmetic_buy <item_id> — purchase an available cosmetic with spendable AP.", "arcade cosmetic_buy", False),
+          ("a arcade cosmetic_equip", "Usage: a arcade cosmetic_equip <item_id> — equip an owned frame, badge or title.", "arcade cosmetic_equip", False),
+          ("a arcade cosmetic_unequip", "Usage: a arcade cosmetic_unequip <frame|badge|title> — remove the equipped cosmetic of that type.", "arcade cosmetic_unequip", False),
+          ("a arcade season", "View your current four-week Arcade season, Season Score and reward milestones.", "arcade season", True),
+          ("a arcade season claim", "Usage: a arcade season claim — claim reached season reward milestones.", "arcade season", False),
+          ("a arcade season top", "Usage: a arcade season top — view the current season ranking.", "arcade season", False),
+          ("a arcade history", "Review your recent AP exchanges and cosmetic purchases.", "arcade history", True),
       ),
       "museum_community": (
           ("a community", "Open the server setup, role menu, AI memory and knowledge command guide.", "community", True),
@@ -2200,7 +2208,7 @@ class HelpMenuView(AstrixLayoutView):
     if self.mode == "home":
       self._header("✦ ASTRIX | Help Center", "Choose a module. Each row explains what it does; use the button on the right to open it.")
       self._section("🗂️ Per-game Build Data", "Look up character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. Separate from the Museum Build feature.", "Open", lambda i: self._switch(i, "build"), "🗂️", discord.ButtonStyle.primary)
-      self._section("🏛️ Museum Guide", "Eight short categories for gameplay, collection, community tools and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
+      self._section("🏛️ Museum Guide", "Nine short categories for gameplay, collection, community tools and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
       self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
       self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX and control optional long-term AI memory and provider sharing.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
       self._section("🌐 Language", "Change the language used by ASTRIX interfaces and messages.", "Open", self._open_language, "🌐")
