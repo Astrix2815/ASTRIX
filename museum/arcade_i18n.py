@@ -857,6 +857,28 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             ),
             source,
         )
+    short_proof_templates = {
+        "vi": "Giải thích trong {minimum}–70 tiếng (tách bằng dấu cách).",
+        "ja": "{minimum_chars}～175文字で説明してください。",
+        "zh-CN": "请在 {minimum_chars}–210 字内说明。",
+        "hi": "{minimum}–70 शब्दों में समझाएँ।",
+        "ko": "{minimum}~70단어로 설명하세요.",
+    }
+    if locale in short_proof_templates:
+        source = re.sub(
+            r"Explain in (\\d+)–70 words\\.",
+            lambda match: short_proof_templates[locale].format(
+                minimum=match.group(1), minimum_chars=int(match.group(1)) * 2
+            ),
+            source,
+        )
+        source = re.sub(
+            r"Explain the key, intermediate text and final reversal in (\\d+)–70 words\\.",
+            lambda match: short_proof_templates[locale].format(
+                minimum=match.group(1), minimum_chars=int(match.group(1)) * 2
+            ),
+            source,
+        )
     return source
 
 
