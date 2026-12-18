@@ -369,9 +369,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             encounter["metadata"].pop("question_type_tags", None)
             encounter["metadata"].pop("required_first_line", None)
             telemetry = (
-                "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
+                "ACTIVE LINK TELEMETRY\n"
                 + "\n".join(encounter["options"])
-                + "\n\n"
+                + "\n"
             )
             encounter["prompt"] = encounter["prompt"].replace(telemetry, "")
             legacy_prompts.append(encounter["prompt"])
@@ -422,11 +422,11 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         ))
 
         localized_header = {
-            "vi": "NHIỄU PHA: PHA KÍCH HOẠT",
-            "ja": "位相干渉：アクティブ位相",
-            "zh-CN": "相位干扰：当前相位",
-            "hi": "चरण हस्तक्षेप: सक्रिय चरण",
-            "ko": "위상 간섭: 활성 위상",
+            "vi": "PHA:",
+            "ja": "位相：",
+            "zh-CN": "相位：",
+            "hi": "चरण:",
+            "ko": "위상:",
         }
         localized_rows = {
             "vi": "PHA",
@@ -436,11 +436,11 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             "ko": "위상",
         }
         localized_proof = {
-            "vi": "Viết phần chứng minh",
-            "ja": "元の負荷",
-            "zh-CN": "写出",
-            "hi": "साथ ही मूल लोड",
-            "ko": "기본 부하",
+            "vi": "Giải thích trong",
+            "ja": "文字で説明してください",
+            "zh-CN": "字内说明",
+            "hi": "शब्दों में समझाएँ",
+            "ko": "단어로 설명하세요",
         }
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
@@ -1104,9 +1104,9 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             encounter = generate_paradox_encounter(seed, seed % 8)
             encounter.validate()
             self.assertEqual(len(encounter.options), 4)
-            self.assertIn("\nEVENT INDEX:", encounter.prompt)
-            event_index = encounter.prompt.split("EVENT INDEX: ", 1)[1].splitlines()[0].split(", ")
-            self.assertEqual(set(event_index), set(encounter.metadata["events"]))
+            self.assertNotIn("\nEVENT INDEX:", encounter.prompt)
+            for event in encounter.metadata["events"]:
+                self.assertIn(event, encounter.prompt)
             graph = encounter.metadata["graph"]
             involved = set(graph)
             for targets in graph.values():
