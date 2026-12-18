@@ -553,13 +553,19 @@ class ArcadeSessionView(discord.ui.View):
             metadata = encounter.metadata
             load = metadata["loads"][index]
             capacity = metadata["capacity"]
+            bus_caps = metadata.get("bus_caps", [capacity] * len(metadata["loads"]))
+            bus_cap = int(bus_caps[index])
+            governing_limit = min(int(capacity), bus_cap)
             angle = self.fracture_angles[index]
             status = "ISOLATED" if self.fracture_isolated_index == index else (
                 "CONNECTED" if index in self.fracture_connected else "UNCONNECTED"
             )
             message = (
                 f"**LINK {index + 1} DIAGNOSTIC**\n"
-                f"Load: {load} / {capacity}\n"
+                f"Load: {load}\n"
+                f"Global reactor limit: {capacity}\n"
+                f"Local bus cap: {bus_cap}\n"
+                f"Governing threshold: {governing_limit}\n"
                 f"Orientation: {angle}° / {metadata['target_angle']}°\n"
                 f"Connection: {status}"
             )
