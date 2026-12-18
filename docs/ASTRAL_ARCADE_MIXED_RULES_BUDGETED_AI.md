@@ -1,8 +1,8 @@
 # ASTRAL ARCADE — Mixed Rules and Budgeted AI Assist
 
-Status: implementation plan for branch `feat/arcade-mixed-rules-budgeted-assist-20261219`.
+Status: partial implementation on branch `feat/arcade-mixed-rules-budgeted-assist-20261219`.
 Base: PR #377 head `c919f63ccfe310d552f35490ca4e3d82d8d36bda`.
-This document does not claim the runtime changes below are implemented.
+Implemented in this branch: Paradox source-reliability decoys, Cipher Rail Fence transposition, Raid Interrupt energy refund, versioned mix metadata, advanced-session profile balancing, locale copy, Phone Mode decoding and deterministic regression coverage. AI review runtime and full solver/diversity telemetry remain planned; do not treat them as implemented.
 
 ## Audit: what already exists
 
@@ -10,12 +10,21 @@ The current generators already contain meaningful mixed mechanics:
 
 | Engine | Existing core | Existing modifier(s) | Gap |
 |---|---|---|---|
-| Paradox | branching causal DAG | weighted edges / bounded relay window | most encounters still ask for one reversed claim; needs more varied inference tasks and optional evidence constraints |
+| Paradox | branching causal DAG | weighted edges / bounded relay window; optional unverified reversed reports that conflict with verified paths | evidence provenance now creates a second reasoning layer; still needs more task archetypes than reversed-claim identification |
 | Fracture | reactor + local bus limits | dual-capacity variant + phase surcharge | phase and bus-cap can interact, but routing/dependency/fault-isolation families are not yet mixed |
-| Cipher | Vigenere then Caesar | key offset; higher-tier numeric suffix | same transform order and answer shape dominate; needs transposition/checksum/known-plaintext variants with verified inverse |
-| Raid | three-turn doctrine | response exchange; Impossible encoded doctrine | anomalies mostly flavor text; resource, timing, carry-over and state-changing effects need to become real rules |
+| Cipher | Vigenere then Caesar | key offset; higher-tier numeric suffix; seeded 3-rail Rail Fence applied last and reversed first | transform order now varies; checksum and known-plaintext reasoning remain future compatible families |
+| Raid | three-turn doctrine | response exchange; Impossible encoded doctrine; optional successful-Interrupt energy refund | a stateful resource rule now changes the next-turn budget; turn-order and environmental carry-over remain future families |
 
-This is not yet a full mixed-rule engine. Several features are tier-gated, and variety often comes from different values rather than a different reasoning structure. The previous continuation checklist explicitly leaves multi-family Fracture, distinct Cipher variants, Raid state transitions and solver-effort evaluation open.
+This is not yet a full mixed-rule engine. Several features are tier-gated, and variety often comes from different values rather than a different reasoning structure. The current branch additionally balances both sides of each new optional profile across Adept+ Paradox/Cipher and Expert+ Fracture/Raid sessions, so a run cannot accidentally repeat one profile in every encounter. The previous continuation checklist explicitly leaves multi-family Fracture, distinct Cipher variants, Raid state transitions and solver-effort evaluation open.
+
+## Implemented rule variants in this branch
+
+- **Paradox — source reliability:** some Adept+ encounters include one or two reversed claims explicitly marked unverified. Each conflicts with an opposite direction supported by the verified causal graph. The intended deduction is to evaluate provenance before using a report as an edge.
+- **Cipher — transform-order inversion:** some Adept+ signals receive a 3-rail Rail Fence transposition after the Vigenere/Caesar layers. Players must undo Rail Fence first, then Vigenere, then Caesar. The inverse is used by deterministic validation, Impossible certificates, and Phone Mode Key Lab.
+- **Raid — resource feedback:** some Expert+ encounters refund one skill-energy point after a successful Interrupt, up to the initial cap. This changes resource planning on later turns.
+- **Session-level mixing:** the deterministic seeded session builder requires both sides of the available profile in sessions of at least two encounters: verified-only/source-filter Paradox, classic/transposed Cipher, both Fracture capacity families, and standard/refund Raid.
+
+These additions are intentionally optional and seeded. The next expansion should focus on genuinely different task archetypes (e.g. causal intervention, minimum cut, evidence selection, checksum verification and multi-turn state prediction), but each must have an independent validator/solver witness before it is placed in the compatibility matrix.
 
 ## Target rule-composition model
 
