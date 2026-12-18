@@ -824,7 +824,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "boundary_limits": [reactor_limit, reactor_limit],
             "overloaded_governing_limit": overloaded_governing_limit,
             "variant": variant,
-            "rule_mix_version": 1,
+            "rule_mix_version": 2,
             "rule_mix": [variant, *(["phase_interference"] if phase_surcharge else [])],
             "proof_contract_version": ARCADE_FRACTURE_PROOF_CONTRACT_VERSION,
         },
@@ -1197,10 +1197,12 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
     if game == "raid":
         protocol_variants = (3 * 2 * 4) if rank == 5 else (3 if rank >= 2 else 1)
         boss_health_variants = 3
+        energy_rule_variants = 2 if rank >= 2 else 1
         return (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
             * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
             * math.factorial(3) * boss_health_variants * protocol_variants
+            * energy_rule_variants
         )
     raise ValueError(f"Unknown Arcade game: {game}")
 
@@ -1223,6 +1225,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     anomaly = rng.choice(_RAID_ANOMALIES)
     sequence = " → ".join(intents)
     doctrine_name, base_solution, directive = rng.choice(_RAID_DOCTRINES)
+    energy_rule = "interrupt_refund" if rank >= 2 and rng.choice((True, False)) else "standard"
     solution = dict(base_solution)
     response_override = None
     override_line = ""
@@ -1258,6 +1261,10 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             f"Telegraphed sequence: {sequence}.\n"
             f"Doctrine: {doctrine_name} — {doctrine_directive}.\n"
             + (f"{override_line}\n" if override_line else "")
+            + (
+                "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).\n"
+                if energy_rule == "interrupt_refund" else ""
+            )
             + "Match each intent to the adjusted response; plan all three turns and conserve energy."
         ),
         answer="TACTICAL VICTORY",
@@ -1284,8 +1291,13 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "base_solution": base_solution,
             "response_override": response_override,
             "rule_modifier": "response_exchange" if response_override else None,
-            "rule_mix_version": 1,
-            "rule_mix": [*(["response_exchange"] if response_override else ["base_doctrine"]), *(["encoded_doctrine"] if encoded_protocol else ["direct_doctrine"])],
+            "energy_rule": energy_rule,
+            "rule_mix_version": 2,
+            "rule_mix": [
+                *(["response_exchange"] if response_override else ["base_doctrine"]),
+                *(["encoded_doctrine"] if encoded_protocol else ["direct_doctrine"]),
+                *(["interrupt_energy_refund"] if energy_rule == "interrupt_refund" else []),
+            ],
             "boss_hp": boss_hp,
             "player_hp": player_hp,
             "energy": energy,
@@ -1340,6 +1352,12 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
         current["log"].append(
             line + f" Doctrine matched. Warden integrity -{strike_damage}."
         )
+        if action == "interrupt" and encounter.metadata.get("energy_rule") == "interrupt_refund":
+            energy_cap = int(encounter.metadata.get("energy", current.get("energy", 0)))
+            previous_energy = int(current.get("energy", 0))
+            current["energy"] = min(energy_cap, previous_energy + 1)
+            if current["energy"] > previous_energy:
+                current["log"].append("Successful interrupt restored 1 skill energy.")
     elif intent == "CHARGE":
         current["player_hp"] -= charge_damage
         current["log"].append(line + f" Charge resolved; party integrity -{charge_damage}.")
