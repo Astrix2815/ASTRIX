@@ -57,6 +57,31 @@ class FakeView:
 
 
 class LocalizationTests(unittest.TestCase):
+    def test_index_and_museum_controls_are_localized_in_all_active_languages(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "Search Museum Index by Name",
+            "Search your exhibition",
+            "Sort: A–Z",
+            "Sort: Z–A",
+            "Exhibit Type / Alphabetical Sort...",
+            "Choose Index category...",
+            "Show all games",
+            "Filter by Rarity...",
+            "Clear Search",
+            "Clear Filters",
+            "Select an entry on this page to inspect...",
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    translated = ui_text(locale, phrase)
+                    self.assertTrue(translated.strip())
+                    self.assertNotEqual(translated, phrase)
+
     def test_all_weapon_catalog_descriptions_exist_in_all_locales(self):
         source = json.loads(
             (Path(__file__).resolve().parents[1] / "museum" / "data" / "weapon_descriptions.json")
