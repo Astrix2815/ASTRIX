@@ -968,9 +968,10 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     prompt = (
         "CIPHER WORKBENCH / LAYERED SIGNAL\\n"
         f"Ciphertext: {ciphertext}\\n"
-        f"Key: {key_length} letters"
-        + (f" · alignment {key_offset + 1}" if tier_rank >= 2 else "")
-        + f"\\nClue: {key_clues[key]}. Caesar layer: {shift}.\\n"
+        f"Key length: {key_length} letters.\\n"
+        + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\\n" if tier_rank >= 2 else "")
+        + f"Key clue: {key_clues[key]}.\\n"
+        f"Second layer: Caesar shift by {shift}.\\n"
         "Reverse Vigenere first, then Caesar; submit the exact phrase."
         + (f" Explain the key, intermediate text and final reversal in {4 + tier_rank * 10 if tier_rank < 5 else 35}–70 words."
            if tier_rank >= 3 else "")
