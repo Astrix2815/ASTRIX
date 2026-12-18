@@ -37,6 +37,64 @@ from museum.arcade_i18n import (
 )
 
 
+def _valid_submission(encounter):
+    """Produce a deterministic answer that satisfies the encounter's own rubric."""
+    metadata = encounter.metadata
+    first_line = metadata.get("required_first_line") or encounter.answer
+    if not metadata.get("requires_explanation"):
+        return first_line
+
+    minimum = int(metadata.get("minimum_explanation_words", 4))
+    tier_rank = int(metadata.get("tier_rank", 0))
+    certificate = ""
+
+    if encounter.game == "paradox":
+        path = metadata.get("proof_path", ())
+        body = (
+            "The verified archive establishes the opposite causal direction through "
+            + " ".join(path)
+            + ". Each adjacent record supports the next event in the chain."
+        )
+        body += " " + " ".join(["reasoning"] * max(0, minimum - len(body.split()) + 2))
+        if tier_rank >= 5:
+            certificate = "PATH: " + " > ".join(path)
+
+    elif encounter.game == "fracture":
+        load, global_limit, bus_cap = metadata["required_evidence"]
+        threshold = min(int(global_limit), int(bus_cap))
+        body = (
+            f"The observed load {load} is above the governing threshold {threshold}. "
+            f"The global reactor limit is {global_limit} and the local bus cap is {bus_cap}. "
+            "Every other link remains at or below both limits, so this is the sole overload."
+        )
+        body += " " + " ".join(["therefore"] * max(0, minimum - len(body.split()) + 2))
+        if tier_rank >= 5:
+            audit = "AUDIT: " + "; ".join(
+                f"{label}={value}/{metadata['proof_limits'][label]}"
+                for label, value in sorted(metadata["proof_loads"].items())
+            )
+            certificate = audit + "\nOVERLOAD: " + first_line.split()[1]
+
+    elif encounter.game == "cipher":
+        key, shift = metadata.get("required_evidence", (metadata["key"], metadata["caesar_shift"]))
+        body = (
+            f"The recovered key {key} reverses the Vigenere layer, then Caesar shift {shift} "
+            f"produces intermediate text {metadata['intermediate']} and plaintext {metadata['plaintext']}."
+        )
+        body += " " + " ".join(["derivation"] * max(0, minimum - len(body.split()) + 2))
+        if tier_rank >= 5:
+            certificate = (
+                f"DECRYPTION: KEY={key}; SHIFT={shift}; "
+                f"INTERMEDIATE={metadata['intermediate']}; PLAINTEXT={metadata['plaintext']}"
+            )
+    else:
+        return first_line
+
+    return first_line + "\n" + body + (("\n" + certificate) if certificate else "")
+
+
+
+
 class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
     def test_session_checkpoint_round_trips_all_generated_games(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
@@ -353,10 +411,10 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )
         session = ArcadeSession("paradox", "initiate", "written-alias", encounters)
         filler = " ".join(["verified"] * 16)
-        alias_with_proof = f"{first} precedes {second}\\nThe archive establishes a causal path through the verified records. {filler}"
+        alias_with_proof = f"{first} precedes {second}\nThe archive establishes a causal path through the verified records. {filler}"
         self.assertFalse(session.submit(alias_with_proof)["correct"])
-        self.assertFalse(session.submit(encounter.answer)["correct"])
-        proof = f"{encounter.answer}\\nThe archive establishes a causal path through the verified records. {filler}"
+        self.assertFalse(session.submit(_valid_submission(encounter))["correct"])
+        proof = f"{encounter.answer}\nThe archive establishes a causal path through the verified records. {filler}"
         self.assertTrue(session.submit(proof)["correct"])
 
     def test_fracture_requires_a_written_diagnosis_even_after_a_correct_core_answer(self):
@@ -373,12 +431,12 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         load, global_limit, bus_cap = encounter.metadata["required_evidence"]
         filler = " ".join(["therefore"] * 20)
         wrong_first_line = (
-            f"LINK {letter}\\nLINK {letter} IS OVERLOADED because load {load} exceeds "
+            f"LINK {letter}\nLINK {letter} IS OVERLOADED because load {load} exceeds "
             f"local bus cap {bus_cap}; the global reactor limit is {global_limit}. {filler}"
         )
         self.assertFalse(session.submit(wrong_first_line)["correct"])
         proof = (
-            f"LINK {letter} IS OVERLOADED\\nThe load {load} exceeds the local bus cap {bus_cap} "
+            f"LINK {letter} IS OVERLOADED\nThe load {load} exceeds the local bus cap {bus_cap} "
             f"while the global reactor limit is {global_limit}. "
             f"The lower threshold is {min(int(global_limit), int(bus_cap))}. {filler}"
         )
@@ -400,7 +458,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         intermediate = encounter.metadata["required_intermediate_events"][0]
         filler = " ".join(["because"] * 45)
         proof = (
-            f"{encounter.answer}\\nThe verified chain passes through {intermediate}, "
+            f"{encounter.answer}\nThe verified chain passes through {intermediate}, "
             f"which establishes the opposite causal direction. {filler}"
         )
         self.assertTrue(session.submit(proof, require_explanation=False)["correct"])
@@ -416,14 +474,14 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )
         session = ArcadeSession("paradox", "impossible", "complete-proof", encounters)
         filler = " ".join(f"reasoning{index}" for index in range(80))
-        incomplete = f"{encounter.answer}\\nThe proof only mentions {events[0]}. {filler}"
+        incomplete = f"{encounter.answer}\nThe proof only mentions {events[0]}. {filler}"
         self.assertFalse(session.submit(incomplete, require_explanation=True)["correct"])
         certificate = "PATH: " + " > ".join(encounter.metadata["proof_path"])
         tampered = certificate.replace(encounter.metadata["proof_path"][0], "E-99")
         self.assertFalse(session.submit(
             f"{encounter.answer}\n{tampered}\n{filler}", require_explanation=True
         )["correct"])
-        complete = f"{encounter.answer} because every adjacent constraint establishes the causal order through {' '.join(events)}.\n{certificate}\n{filler}"
+        complete = f"{encounter.answer}\nEvery adjacent constraint establishes the causal order through {' '.join(events)}. {filler}\n{certificate}"
         self.assertTrue(session.submit(complete, require_explanation=True)["correct"])
 
     def test_cjk_locales_use_character_budgets_for_written_proofs(self):
@@ -514,7 +572,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             require_explanation=True,
         )["correct"])
         self.assertTrue(session.submit(
-            f"{encounter.answer} because recovered key {key} and Caesar shift {shift} reverse each layer independently.\n{certificate}\n{filler}",
+            f"{encounter.answer}\nThe recovered key {key} and Caesar shift {shift} reverse each layer independently. {filler}\n{certificate}",
             require_explanation=True,
         )["correct"])
 
@@ -533,7 +591,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("fracture", "expert", "fracture-evidence", encounters)
         filler = " ".join(["therefore"] * 30)
         result = session.submit(
-            f"LINK {letter} IS OVERLOADED\\nThe load {load}, global reactor limit "
+            f"LINK {letter} IS OVERLOADED\nThe load {load}, global reactor limit "
             f"{global_limit}, and local bus cap {bus_cap} establish the governing "
             f"threshold {min(global_limit, bus_cap)}. {filler}",
             require_explanation=False,
@@ -1218,7 +1276,7 @@ class ArcadeSessionStateTests(unittest.TestCase):
         self.assertEqual(session.current_index, 0)
         self.assertEqual(session.wrong_answers, 1)
 
-        result = session.submit(first.answer)
+        result = session.submit(_valid_submission(first))
         self.assertTrue(result["correct"])
         self.assertEqual(session.current_index, 1)
         self.assertFalse(session.finished)
@@ -1246,7 +1304,7 @@ class ArcadeSessionStateTests(unittest.TestCase):
         first = session.use_hint("observation")
         self.assertTrue(first["accepted"])
         self.assertEqual(session.use_hint("observation")["reason"], "hint_already_used")
-        session.submit(session.current.answer)
+        session.submit(_valid_submission(session.current))
         second = session.use_hint("observation")
         self.assertTrue(second["accepted"])
         self.assertEqual(session.summary()["hints_used"], 2)
