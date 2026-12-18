@@ -146,6 +146,9 @@ class ArcadeResumeIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(restored.session.difficulty, tier)
                 self.assertEqual(restored.session.current_index, 1)
                 self.assertEqual(restored.session.attempts, 2)
+                self.assertEqual(restored.session.current.prompt, original.session.current.prompt)
+                self.assertTrue(restored.reward_eligible)
+                self.assertEqual(restored.reward, 35)
                 self.assertEqual(restored.phone_mode, True)
                 self.assertEqual(
                     player["astral_arcade_active_session"]["resume_process_id"],
