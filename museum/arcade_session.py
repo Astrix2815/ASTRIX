@@ -459,9 +459,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     proof_loads = {chr(65 + pos): load for pos, load in enumerate(loads)}
     proof_limits = {chr(65 + pos): cap for pos, cap in enumerate(bus_caps)}
     overloaded_governing_limit = min(reactor_limit, overloaded_bus_cap)
-    evidence = list(dict.fromkeys((
-        str(overloaded_load), str(reactor_limit), str(overloaded_bus_cap),
-    )))
+    # Keep the three evidence slots stable even when both caps have the same
+    # numeric value in the global-limit variant.
+    evidence = [str(overloaded_load), str(reactor_limit), str(overloaded_bus_cap)]
     reason = (
         f"{answer} exceeds its local bus cap of {overloaded_bus_cap} while remaining "
         f"under the global reactor limit of {reactor_limit}; every other link is "
