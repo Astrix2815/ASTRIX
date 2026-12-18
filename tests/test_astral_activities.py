@@ -1745,6 +1745,55 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("astral_activity_transactions", player)
         self.assertIn("Not enough spendable AP", confirm.edited["embed"].description)
 
+    def _expired_seasonal_frame_player(self):
+        return {
+            "astral_activity_spendable_ap": 500,
+            "astral_arcade_frames": ["Nebula Halo Frame"],
+            "astral_arcade_equipped_frame": "seasonal_nebula_frame",
+            "astral_arcade_seasonal_equipped_frame": "seasonal_nebula_frame",
+            "astral_arcade_seasonal_equipped_season_frame": "expired-season",
+            "astral_arcade_seasonal_previous_frame": "nebula_frame",
+            "astral_arcade_seasonal_cosmetics": {
+                "expired-season": ["seasonal_nebula_frame"],
+            },
+        }
+
+    async def test_failed_expired_seasonal_equip_still_saves_permanent_restore(self):
+        view, game, _cog = self._view(self._expired_seasonal_frame_player())
+        view.selected_item_id = "seasonal_nebula_frame"
+        view._build_controls()
+
+        interaction = self._Interaction()
+        await view._equip_selected(interaction)
+
+        saved = game.data["42"]
+        self.assertTrue(game.saved)
+        self.assertEqual(saved["astral_arcade_equipped_frame"], "nebula_frame")
+        self.assertNotIn("astral_arcade_seasonal_equipped_frame", saved)
+        self.assertNotIn("astral_arcade_seasonal_equipped_season_frame", saved)
+        self.assertNotIn("astral_arcade_seasonal_previous_frame", saved)
+        self.assertIn("Nebula Halo Frame", saved["astral_arcade_frames"])
+        self.assertIn("You do not own that cosmetic yet", interaction.edited["embed"].description)
+
+    async def test_failed_expired_seasonal_purchase_still_saves_permanent_restore(self):
+        view, game, _cog = self._view(self._expired_seasonal_frame_player())
+        view.selected_item_id = "seasonal_nebula_frame"
+        view.confirming = True
+        view._build_controls()
+
+        interaction = self._Interaction()
+        await view._confirm_purchase(interaction)
+
+        saved = game.data["42"]
+        self.assertTrue(game.saved)
+        self.assertEqual(saved["astral_activity_spendable_ap"], 500)
+        self.assertEqual(saved["astral_arcade_equipped_frame"], "nebula_frame")
+        self.assertNotIn("astral_arcade_seasonal_equipped_frame", saved)
+        self.assertNotIn("astral_arcade_seasonal_equipped_season_frame", saved)
+        self.assertNotIn("astral_arcade_seasonal_previous_frame", saved)
+        self.assertIn("Nebula Halo Frame", saved["astral_arcade_frames"])
+        self.assertEqual(saved.get("astral_activity_transactions", []), [])
+
     async def test_seasonal_purchase_rechecks_season_score_at_confirmation(self):
         season = activities.season_for_week(activities._week())
         player = {
