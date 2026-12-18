@@ -1028,6 +1028,9 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
             intent: action_names[(multiplier * (value - offset)) % 4]
             for intent, value in raid.metadata["encoded_protocol"].items()
         }
+        self.assertEqual(decoded, raid.metadata["base_solution"])
+        override = raid.metadata["response_override"]
+        decoded[override[0]], decoded[override[1]] = decoded[override[1]], decoded[override[0]]
         self.assertEqual(decoded, raid.metadata["solution"])
         self.assertIsNotNone(raid.metadata["incident_code"])
 
@@ -2167,6 +2170,8 @@ class ArcadeCompactRuleMixTests(unittest.TestCase):
                     intent: action_names[(multiplier * (value - offset)) % 4]
                     for intent, value in metadata["encoded_protocol"].items()
                 }
+                self.assertEqual(decoded, metadata["base_solution"])
+                decoded[pair[0]], decoded[pair[1]] = decoded[pair[1]], decoded[pair[0]]
                 self.assertEqual(decoded, adjusted)
 
     def test_question_pages_stay_compact_and_translate_all_five_non_english_locales(self):
