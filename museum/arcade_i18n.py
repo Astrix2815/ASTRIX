@@ -625,12 +625,68 @@ _COMPACT_RULE_COPY = {
     },
 }
 
+
+# Answer-first copy is intentionally short. Arcade supports all nine account
+# locales; these strings are translated independently from optional proof copy.
+_ANSWER_MODE_COPY = {
+    "vi": {
+        "Enter the answer only.": "Chỉ cần nhập đáp án.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Tìm mệnh đề bị đảo chiều duy nhất. Chỉ nhập: E-XX xảy ra trước E-YY. Đường nhân quả phải nằm trong giới hạn độ trễ; sự kiện không liên quan không có thứ tự cố định.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Chỉ nhập liên kết quá tải (ví dụ: LINK C). Dùng nút điều khiển để cô lập liên kết đó, nối các liên kết an toàn và căn chỉnh nút.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Đảo ngược Vigenère trước, sau đó Caesar; chỉ nhập chính xác cụm từ đã giải mã.",
+    },
+    "ja": {
+        "Enter the answer only.": "答えのみを入力してください。",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "逆転した主張を1つ特定してください。回答のみ入力：E-XX occurred before E-YY。因果経路は遅延上限内である必要があり、無関係なイベントに固定順序はありません。",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "過負荷リンクのみ入力してください（例：LINK C）。操作ボタンで隔離し、安全なリンクを接続してノードを調整してください。",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "最初にヴィジュネルを逆変換し、次にシーザーを戻してください。復号した語句のみを正確に入力してください。",
+    },
+    "zh-CN": {
+        "Enter the answer only.": "只需填写答案。",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "找出唯一被颠倒的命题。只填写答案：E-XX occurred before E-YY。因果路径必须符合延迟窗口；无关事件没有固定顺序。",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "只填写过载链路（例如 LINK C）。使用控制按钮隔离该链路、连接安全链路并校准节点。",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "先逆向维吉尼亚，再撤销凯撒位移；只需准确填写解出的短语。",
+    },
+    "hi": {
+        "Enter the answer only.": "केवल उत्तर दर्ज करें।",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "एकमात्र उलटे दावे को पहचानें। केवल उत्तर दें: E-XX occurred before E-YY। कारण-पथ रिले समय-सीमा में होना चाहिए; असंबंधित घटनाओं का निश्चित क्रम नहीं है।",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "केवल ओवरलोड लिंक लिखें (उदाहरण: LINK C)। नियंत्रणों से उसे अलग करें, सुरक्षित लिंक जोड़ें और नोड संरेखित करें।",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "पहले Vigenere को उलटें, फिर Caesar शिफ्ट हटाएँ; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
+    },
+    "ko": {
+        "Enter the answer only.": "정답만 입력하세요.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "방향이 뒤집힌 주장 하나를 찾으세요. 답만 입력하세요: E-XX occurred before E-YY. 인과 경로는 지연 한도 안에 있어야 하며 무관한 사건에는 고정된 순서가 없습니다.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "과부하 링크만 입력하세요(예: LINK C). 컨트롤로 해당 링크를 격리하고 안전한 링크를 연결한 뒤 노드를 정렬하세요.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "먼저 비제네르를 역변환한 다음 카이사르를 되돌리세요. 복호화된 문구만 정확히 입력하세요.",
+    },
+    "es": {
+        "Enter the answer only.": "Introduce solo la respuesta.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Encuentra la única afirmación invertida. Escribe solo la respuesta: E-XX ocurrió antes que E-YY. La ruta causal debe respetar el límite de demora; los eventos no relacionados no tienen un orden fijo.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Indica solo el enlace sobrecargado (por ejemplo, LINK C). Usa los controles para aislarlo, conectar los enlaces seguros y alinear el nodo.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Invierte primero Vigenère y después César; introduce únicamente la frase descifrada exacta.",
+    },
+    "fr": {
+        "Enter the answer only.": "Saisissez uniquement la réponse.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Repérez l’unique affirmation inversée. Saisissez uniquement la réponse : E-XX s’est produit avant E-YY. Le chemin causal doit respecter la fenêtre de délai ; les événements sans lien n’ont pas d’ordre fixe.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Indiquez uniquement la liaison en surcharge (ex. : LINK C). Utilisez les commandes pour l’isoler, connecter les liaisons sûres et aligner le nœud.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Inversez d’abord Vigenère, puis César ; saisissez uniquement la phrase déchiffrée exacte.",
+    },
+    "de": {
+        "Enter the answer only.": "Gib nur die Antwort ein.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Finde die einzige umgekehrte Behauptung. Gib nur die Antwort ein: E-XX trat vor E-YY auf. Der Kausalpfad muss innerhalb des Verzögerungsfensters liegen; unabhängige Ereignisse haben keine feste Reihenfolge.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Gib nur die überlastete Verbindung an (z. B. LINK C). Nutze die Steuerelemente, um sie zu isolieren, sichere Verbindungen herzustellen und den Knoten auszurichten.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Kehre zuerst Vigenère und danach Caesar um; gib nur die exakt entschlüsselte Phrase ein.",
+    },
+}
+
 def localize_arcade_prompt(language: str, value: object) -> str:
     """Translate generated prompt prose while preserving exact puzzle tokens."""
     locale = str(language or "en")
     source = str(value or "")
     if locale == "en":
         return source
+    for original, translated in _ANSWER_MODE_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
     cipher_first_line = _CIPHER_FIRST_LINE_COPY.get(locale)
     if cipher_first_line:
         source = source.replace("First line must contain only the exact decoded archive phrase.", cipher_first_line)
