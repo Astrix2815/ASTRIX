@@ -547,19 +547,19 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     edge_count = sum(len(targets) for targets in graph.values())
     min_words = 50 if rank == 5 else (20 + rank * 6 if rank >= 2 else 12 + rank * 4)
     prompt = (
-        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\\n"
-        f"{event_count} events · {edge_count} records · 4 claims (1 false)\\n"
-        + "\\n".join(edge_lines)
-        + (f"\\nRELAY WINDOW: ≤ {relay_window} cycles; sum edge delays along a path. "
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\n"
+        f"{event_count} events · {edge_count} records · 4 claims (1 false)\n"
+        + "\n".join(edge_lines)
+        + (f"\nRELAY WINDOW: ≤ {relay_window} cycles; sum edge delays along a path. "
            "Only paths within the window count."
            if relay_window is not None else "")
-        + "\\nDISPUTED CLAIMS:\\n"
-        + "\\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
-        + "\\nFind the reversed claim. First line: E-XX occurred before E-YY. "
+        + "\nDISPUTED CLAIMS:\n"
+        + "\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
+        + "\nFind the reversed claim. First line: E-XX occurred before E-YY. "
         "Prove the opposite with a continuous path; unconnected events have no fixed order."
         + (f" Explain in {min_words}–70 words; name each relay."
            if rank >= 2 else " Give a brief path-based reason.")
-        + ("\\nDIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX"
+        + ("\nDIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX"
            if rank == 5 else "")
     )
     encounter = Encounter(
@@ -732,21 +732,21 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
         prompt=(
-            "FRACTURE / DUAL-LIMIT ROUTING\\n"
-            f"{link_count} links · Reactor {reactor_limit}\\n"
-            "ACTIVE LINK TELEMETRY\\n"
-            + "\\n".join(options) + "\\n"
+            "FRACTURE / DUAL-LIMIT ROUTING\n"
+            f"{link_count} links · Reactor {reactor_limit}\n"
+            "ACTIVE LINK TELEMETRY\n"
+            + "\n".join(options) + "\n"
             + (
-                f"PHASE: {active_phase}; matching links gain +{phase_surcharge}.\\n"
-                "Effective = LOAD + phase bonus only when phases match.\\n"
-                if phase_surcharge else "Effective load = LOAD.\\n"
+                f"PHASE: {active_phase}; matching links gain +{phase_surcharge}.\n"
+                "Effective = LOAD + phase bonus only when phases match.\n"
+                if phase_surcharge else "Effective load = LOAD.\n"
             )
-            + "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\\n"
-            "Isolate the sole overload, connect every safe link, and align the node.\\n"
+            + "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\n"
+            "Isolate the sole overload, connect every safe link, and align the node.\n"
             "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits."
             + (f" Explain in {18 + rank * 8 if rank < 5 else 35}–70 words."
                if rank >= 2 else " Give a brief reason.")
-            + ("\\nIMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X."
+            + ("\nIMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X."
                if rank == 5 else "")
         ),
         answer=answer,
@@ -966,16 +966,16 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     rng.shuffle(options)
     answer = plaintext
     prompt = (
-        "CIPHER WORKBENCH / LAYERED SIGNAL\\n"
-        f"Ciphertext: {ciphertext}\\n"
-        f"Key length: {key_length} letters.\\n"
-        + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\\n" if tier_rank >= 2 else "")
-        + f"Key clue: {key_clues[key]}.\\n"
-        f"Second layer: Caesar shift by {shift}.\\n"
+        "CIPHER WORKBENCH / LAYERED SIGNAL\n"
+        f"Ciphertext: {ciphertext}\n"
+        f"Key length: {key_length} letters.\n"
+        + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\n" if tier_rank >= 2 else "")
+        + f"Key clue: {key_clues[key]}.\n"
+        f"Second layer: Caesar shift by {shift}.\n"
         "Reverse Vigenere first, then Caesar; submit the exact phrase."
         + (f" Explain the key, intermediate text and final reversal in {4 + tier_rank * 10 if tier_rank < 5 else 50}–70 words."
            if tier_rank >= 3 else "")
-        + ("\\nIMPOSSIBLE: add DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; INTERMEDIATE=...; PLAINTEXT=..."
+        + ("\nIMPOSSIBLE: add DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; INTERMEDIATE=...; PLAINTEXT=..."
            if tier_rank == 5 else "")
     )
     encounter = Encounter(
@@ -1159,8 +1159,8 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
             f"Environmental anomaly: {anomaly}.\n"
             f"Telegraphed sequence: {sequence}.\n"
-            f"Doctrine: {doctrine_name} — {doctrine_directive}.\\n"
-            + (f"{override_line}\\n" if override_line else "")
+            f"Doctrine: {doctrine_name} — {doctrine_directive}.\n"
+            + (f"{override_line}\n" if override_line else "")
             + "Match each intent to the adjusted response; plan all three turns and conserve energy."
         ),
         answer="TACTICAL VICTORY",
