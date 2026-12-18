@@ -745,23 +745,48 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertTrue(set(path[1:-1]).issubset(set(encounter.metadata["required_intermediate_events"])))
             self.assertEqual(encounter.metadata["variant"], "branching_dag")
 
-    def test_fracture_has_exactly_one_overloaded_link(self):
-        for seed in range(250):
-            encounter = generate_fracture_encounter(seed, seed % 8)
+    def test_fracture_has_exactly_one_overload_across_both_limit_variants(self):
+        seen_variants = set()
+        for seed in range(500):
+            encounter = generate_fracture_encounter(seed, seed % 8, "expert")
             encounter.validate()
-            capacity = encounter.metadata["capacity"]
-            loads = encounter.metadata["loads"]
-            self.assertEqual(sum(value > capacity for value in loads), 1)
+            metadata = encounter.metadata
+            capacity = int(metadata["capacity"])
+            loads = metadata["loads"]
+            bus_caps = metadata["bus_caps"]
+            effective_limits = [
+                min(capacity, int(bus_cap)) for bus_cap in bus_caps
+            ]
+            self.assertEqual(
+                sum(load > limit for load, limit in zip(loads, effective_limits)),
+                1,
+            )
             self.assertEqual(len(encounter.options), 6)
             self.assertEqual(len(loads), 6)
-            self.assertIn(capacity, loads, "exactly-at-limit link must be a safe boundary trap")
-            self.assertIn(capacity - 1, loads, "one-below-limit link must remain safe")
-            self.assertEqual(encounter.metadata["variant"], "strict_capacity_boundary")
+            self.assertEqual(len(bus_caps), 6)
+            self.assertIn(capacity, loads, "global-limit equality must be a safe boundary trap")
+            self.assertIn(capacity - 1, loads, "one-below-global must remain safe")
+            self.assertIn(metadata["variant"], {"dual_capacity_bus", "global_reactor_limit"})
+            self.assertEqual(metadata["proof_contract_version"], 3)
+            seen_variants.add(metadata["variant"])
+
+            overload = int(metadata["overloaded_index"])
+            if metadata["variant"] == "dual_capacity_bus":
+                self.assertGreater(loads[overload], bus_caps[overload])
+                self.assertLessEqual(loads[overload], capacity)
+                self.assertTrue(any(
+                    int(bus_caps[pos]) < capacity
+                    for pos in range(len(bus_caps)) if pos != overload
+                ))
+            else:
+                self.assertGreater(loads[overload], capacity)
+                self.assertEqual(bus_caps[overload], capacity)
+
             self.assertEqual(
                 sum(option == encounter.answer for option in encounter.options),
                 1,
             )
-
+        self.assertEqual(seen_variants, {"dual_capacity_bus", "global_reactor_limit"})
     def test_paradox_and_fracture_complexity_scale_with_all_six_tiers(self):
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             paradox = generate_paradox_encounter("tier-scale", rank, tier)
