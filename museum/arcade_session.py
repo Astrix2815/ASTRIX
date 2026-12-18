@@ -557,8 +557,9 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         + "\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
         + "\nFind the reversed claim. First line: E-XX occurred before E-YY. "
         "Prove the opposite with a continuous path; unconnected events have no fixed order."
-        + (f" Explain in {min_words}–70 words; name each relay."
-           if rank >= 2 else " Give a brief path-based reason.")
+        + (f" Explain in {min_words}–70 words"
+           + ("; name each relay." if rank >= 2 else "."))
+
         + ("\nDIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX"
            if rank == 5 else "")
     )
@@ -744,8 +745,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             + "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\n"
             "Isolate the sole overload, connect every safe link, and align the node.\n"
             "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits."
-            + (f" Explain in {18 + rank * 8 if rank < 5 else 58}–70 words."
-               if rank >= 2 else " Give a brief reason.")
+            + f" Explain in {18 + rank * 8 if rank < 5 else 58}–70 words."
             + ("\nIMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X."
                if rank == 5 else "")
         ),
