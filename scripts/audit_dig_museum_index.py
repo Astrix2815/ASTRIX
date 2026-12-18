@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter
-from museum.catalog import build_registry, find_local_artwork, normalize_section
+from museum.catalog import build_registry, find_local_artwork, normalize_section, load_game_rosters
 from museum.catalog_integrity import validate_catalog_entries
 
 
@@ -20,7 +20,7 @@ def build_report() -> dict:
             missing_artwork.append({"game": game, "section": section, "name": name})
     return {
         "supported_games": ["HSR", "GI", "WUWA", "ZZZ", "AE"],
-        "catalog_versions": {"AE": "1.7"},
+        "catalog_versions": {game: roster.get("version", "") for game, roster in load_game_rosters().items()},
         "total_entries": len(entries),
         "counts": dict(sorted(counts.items())),
         "entry_names": {
