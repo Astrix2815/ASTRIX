@@ -9,7 +9,7 @@ import discord
 
 from museum.build_i18n import build_text
 from museum.arcade_session import ArcadeSession, decrypt_cipher_signal, resolve_raid_turn
-from museum.arcade_i18n import normalize_localized_arcade_answer
+from museum.arcade_i18n import (normalize_localized_arcade_answer, question_type_guide, question_type_summary)
 from museum.i18n import localize_view, ui_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 
@@ -1002,39 +1002,41 @@ class ArcadeSessionView(discord.ui.View):
         if encounter is None:
             return ""
         tr = lambda key: ui_text(self.language, key)
+        game_state = ""
         if self.record_key == "memory":
             evidence_count = len(encounter.metadata.get("verified_pairs", ()))
-            return (
+            game_state = (
                 f"{tr('Verified evidence')}: {evidence_count} · "
                 f"{tr('Mode')}: {tr('Written investigation')}"
             )
-        if self.record_key == "expedition":
+        elif self.record_key == "expedition":
             selected = (
                 f"{tr('Link')} {self.fracture_selected_index + 1}"
                 if self.fracture_selected_index is not None else tr("None")
             )
-            return (
+            game_state = (
                 f"{tr('Selected node')}: {selected} · "
                 f"{tr('Connected')}: {len(self.fracture_connected)}/{max(0, len(encounter.metadata['loads']) - 1)} · "
                 f"{tr('Isolated')}: {tr('Yes') if self.fracture_isolated_index is not None else tr('No')} · "
                 f"{tr('Simulation')}: {tr('Passed') if self.fracture_simulation_passed else tr('Pending')}"
             )
-        if self.record_key == "cipher":
-            return (
+        elif self.record_key == "cipher":
+            game_state = (
                 f"{tr('Key Lab')}: {tr('Accepted') if self.cipher_candidate_key == encounter.metadata['key'] else tr('Pending')} · "
                 f"{tr('Transform')}: {tr('Ready') if self.cipher_transform_ready else tr('Pending')} · "
                 f"{tr('Checksum')}: {tr('Verified') if self.cipher_validated else tr('Pending')}"
             )
-        if self.record_key == "raid":
+        elif self.record_key == "raid":
             intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
             order = tr(self.raid_action.title()) if self.raid_action else tr("Unselected")
-            return (
+            game_state = (
                 f"{tr('Warden')}: {max(0, self.raid_boss_hp)} · {tr('Party')}: {max(0, self.raid_player_hp)} · "
                 f"{tr('Energy')}: {self.raid_energy} · {tr('Phase')}: {min(self.raid_turn + 1, 3)}/3 · "
                 f"{tr('Intent')}: {intent} · {tr('Order')}: {order} · "
                 f"{tr('Coordinate')}: {tr('Ready') if self.raid_coordinate_bonus else tr('Off')}"
             )
-        return ""
+        type_detail = question_type_summary(self.language, encounter.metadata)
+        return f"{type_detail}\n{game_state}".strip()
 
     def _embed(self, state_label: str | None = None):
         encounter = self.session.current
@@ -1314,8 +1316,15 @@ class ArcadeSessionView(discord.ui.View):
     async def _show_rules(self, interaction: discord.Interaction):
         if not await self._authorized(interaction):
             return
+        rules = build_text(
+            self.language, GAME_RULES.get(self.record_key, "Solve the current encounter.")
+        )
+        guide = question_type_guide(
+            self.language,
+            self.session.current.metadata if self.session.current is not None else None,
+        )
         await interaction.response.send_message(
-            build_text(self.language, GAME_RULES.get(self.record_key, "Solve the current encounter.")),
+            f"{rules}\n\n{guide}",
             ephemeral=True,
         )
 
