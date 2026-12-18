@@ -422,17 +422,15 @@ class ArcadeSessionView(discord.ui.View):
                     self._add_button("Scout", self._raid_scout, row=0)
                 if intent == "GUARD":
                     self._add_button("Target", self._raid_target, row=0)
-                solution = encounter.metadata.get("solution", {
-                    "CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill",
-                })
+                # Keep the same candidate action set visible for every doctrine.
+                # Hiding Interrupt based on the generated solution leaks the key.
                 self._add_button(
                     "Attack", self._raid_action_callback("attack"), row=1,
                     disabled=intent != "GUARD",
                 )
                 self._add_button("Defend", self._raid_action_callback("defend"), row=1)
                 self._add_button("Skill", self._raid_action_callback("skill"), row=1)
-                if self.session.difficulty == "impossible" or intent == "CHANNEL" or solution[intent] == "interrupt":
-                    self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
+                self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
                 self._add_button(
                     "Coordinate",
                     self._raid_coordinate,
@@ -780,11 +778,13 @@ class ArcadeSessionView(discord.ui.View):
     async def _raid_scout(self, interaction):
         if not await self._authorized(interaction):
             return
-        intent = self.session.current.metadata["intents"][min(self.raid_turn, 2)]
+        metadata = self.session.current.metadata
+        intent = metadata["intents"][min(self.raid_turn, 2)]
         await interaction.response.send_message(
             f"**WARDEN TELEGRAPH · TURN {self.raid_turn + 1}**\n"
             f"Next intent: **{intent}**\n"
-            "CHARGE → Defend · CHANNEL → Interrupt or Skill · GUARD → Attack",
+            f"Doctrine: **{metadata['doctrine']}**\n"
+            "Apply the doctrine directive from the briefing. The response mapping is doctrine-specific.",
             ephemeral=True,
         )
 
