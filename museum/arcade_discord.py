@@ -426,7 +426,7 @@ class ArcadeSessionView(discord.ui.View):
             self._add_button("Submit", self._open_answer_modal, row=1 if not self.phone_mode else 0,
                              disabled=not self.cipher_validated, style=discord.ButtonStyle.success)
         elif self.record_key == "raid":
-            intent = tr(encounter.metadata["intents"][min(self.raid_turn, 2)])
+            intent = ui_text(self.language, encounter.metadata["intents"][min(self.raid_turn, 2)])
             if not self.phone_mode:
                 if self.raid_turn == 0 and self.session.difficulty != "impossible":
                     self._add_button("Scout", self._raid_scout, row=0)
