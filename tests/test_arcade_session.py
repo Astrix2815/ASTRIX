@@ -390,6 +390,30 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             self.assertIn(f"\n{row}\n", restored.current.prompt)
         self.assertNotEqual(restored.current.prompt, legacy_prompts[0])
 
+    def test_rule_mix_profiles_are_explicit_and_fracture_sessions_cover_both_families(self):
+        paradox = generate_paradox_encounter("rule-mix-profile", 0, "expert")
+        fracture = generate_fracture_encounter("rule-mix-profile", 0, "expert")
+        cipher = generate_cipher_encounter("rule-mix-profile", 0, "impossible")
+        raid = generate_raid_encounter("rule-mix-profile", 0, "impossible")
+
+        for encounter in (paradox, fracture, cipher, raid):
+            self.assertEqual(encounter.metadata.get("rule_mix_version"), 1)
+            self.assertTrue(encounter.metadata.get("rule_mix"))
+
+        self.assertIn("branching_causal_graph", paradox.metadata["rule_mix"])
+        self.assertIn("weighted_relay_window", paradox.metadata["rule_mix"])
+        self.assertIn("phase_interference", fracture.metadata["rule_mix"])
+        self.assertIn("vigenere", cipher.metadata["rule_mix"])
+        self.assertIn("caesar", cipher.metadata["rule_mix"])
+        self.assertIn("key_alignment", cipher.metadata["rule_mix"])
+        self.assertIn("numeric_suffix", cipher.metadata["rule_mix"])
+        self.assertIn("response_exchange", raid.metadata["rule_mix"])
+        self.assertIn("encoded_doctrine", raid.metadata["rule_mix"])
+
+        session = build_session("fracture", "expert", "fracture-mix-profile-coverage")
+        profiles = {item.metadata["variant"] for item in session.encounters}
+        self.assertEqual(profiles, {"global_reactor_limit", "dual_capacity_bus"})
+
     def test_phase_interference_is_solvable_and_localized_in_all_five_languages(self):
         encounter = generate_fracture_encounter("phase-interference-proof", 0, "expert")
         metadata = encounter.metadata
