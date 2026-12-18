@@ -388,6 +388,81 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             self.assertIn(f"\n{row}\n", restored.current.prompt)
         self.assertNotEqual(restored.current.prompt, legacy_prompts[0])
 
+    def test_phase_interference_is_solvable_and_localized_in_all_five_languages(self):
+        encounter = generate_fracture_encounter("phase-interference-proof", 0, "expert")
+        metadata = encounter.metadata
+        self.assertGreater(metadata["phase_surcharge"], 0)
+        self.assertIn(metadata["active_phase"], {"A", "B", "C"})
+        self.assertEqual(len(metadata["phases"]), len(metadata["loads"]))
+        self.assertEqual(
+            metadata["effective_loads"],
+            [
+                raw + (
+                    metadata["phase_surcharge"]
+                    if phase == metadata["active_phase"] else 0
+                )
+                for raw, phase in zip(metadata["loads"], metadata["phases"])
+            ],
+        )
+        self.assertEqual(
+            sum(
+                effective > min(metadata["capacity"], cap)
+                for effective, cap in zip(metadata["effective_loads"], metadata["bus_caps"])
+            ),
+            1,
+        )
+        self.assertEqual(metadata["boundary_effective_loads"], [
+            metadata["capacity"], metadata["capacity"] - 1,
+        ])
+        self.assertTrue(all(
+            f" · PHASE {phase}" in option
+            for option, phase in zip(encounter.options, metadata["phases"])
+        ))
+
+        localized_header = {
+            "vi": "NHIỄU PHA: PHA KÍCH HOẠT",
+            "ja": "位相干渉：アクティブ位相",
+            "zh-CN": "相位干扰：当前相位",
+            "hi": "चरण हस्तक्षेप: सक्रिय चरण",
+            "ko": "위상 간섭: 활성 위상",
+        }
+        localized_rows = {
+            "vi": "PHA",
+            "ja": "位相",
+            "zh-CN": "相位",
+            "hi": "चरण",
+            "ko": "위상",
+        }
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                prompt = localize_arcade_prompt(locale, encounter.prompt)
+                option = localize_arcade_prompt(locale, encounter.options[0])
+                self.assertIn(localized_header[locale], prompt)
+                self.assertIn(localized_rows[locale], option)
+                for untranslated in (
+                    "PHASE INTERFERENCE", "ACTIVE PHASE", "BUS CAP",
+                    "Effective load =", "matching links gain",
+                ):
+                    self.assertNotIn(untranslated, prompt)
+                for number in re.findall(r"\\d+", encounter.options[0]):
+                    self.assertIn(number, option)
+
+        diagnostic_labels = {
+            "vi": ("Tải gốc:", "Pha kích hoạt:", "Pha liên kết:", "Tải hiệu dụng:"),
+            "ja": ("元の負荷：", "アクティブ位相：", "リンク位相：", "実効負荷："),
+            "zh-CN": ("原始负载：", "当前相位：", "链路相位：", "有效负载："),
+            "hi": ("मूल लोड:", "सक्रिय चरण:", "लिंक चरण:", "प्रभावी लोड:"),
+            "ko": ("기본 부하:", "활성 위상:", "링크 위상:", "유효 부하:"),
+        }
+        for locale, labels in diagnostic_labels.items():
+            rendered = build_text(
+                locale,
+                "Raw load: 82\\nActive phase: B\\nLink phase: B\\n"
+                "Phase surcharge: 7\\nEffective load: 89",
+            )
+            for label in labels:
+                self.assertIn(label, rendered)
+
     def test_fracture_telemetry_rows_localize_without_losing_values(self):
         encounter = generate_fracture_encounter("localized-visible-fracture", 0, "nightmare")
         heading = {
@@ -1058,14 +1133,14 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
 
             overload = int(metadata["overloaded_index"])
             if metadata["variant"] == "dual_capacity_bus":
-                self.assertGreater(loads[overload], bus_caps[overload])
-                self.assertLessEqual(loads[overload], capacity)
+                self.assertGreater(effective_loads[overload], bus_caps[overload])
+                self.assertLessEqual(effective_loads[overload], capacity)
                 self.assertTrue(any(
                     int(bus_caps[pos]) < capacity
                     for pos in range(len(bus_caps)) if pos != overload
                 ))
             else:
-                self.assertGreater(loads[overload], capacity)
+                self.assertGreater(effective_loads[overload], capacity)
                 self.assertEqual(bus_caps[overload], capacity)
 
             self.assertEqual(
