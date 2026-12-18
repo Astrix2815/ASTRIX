@@ -2389,10 +2389,16 @@ def _images_dir_signature(base_images: str) -> tuple[str, ...]:
 
   # Include data files as well as directory timestamps: overwriting an existing
   # JSON file does not reliably change its parent directory's mtime.
+  project_root = os.path.dirname(os.path.dirname(__file__))
+  ignored_json = {"museum_save.json", "museum_saves.json", "package.json", "tsconfig.json"}
+  root_catalog_json = [
+      path for path in glob.glob(os.path.join(project_root, "*.json"))
+      if os.path.basename(path).lower() not in ignored_json
+  ]
   data_files = [
       os.path.join(os.path.dirname(__file__), "data", "game_rosters.json"),
       os.path.join(os.path.dirname(__file__), "data", "weapon_descriptions.json"),
-      *glob.glob(os.path.join(os.path.dirname(os.path.dirname(__file__)), "*.json")),
+      *root_catalog_json,
   ]
   for path in sorted(set(data_files)):
     try:
