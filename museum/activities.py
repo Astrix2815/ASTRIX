@@ -1829,20 +1829,10 @@ class CosmeticShopView(discord.ui.View):
                     cost=result["cost"],
                     balance=result["balance"],
                 )
-            elif result.get("reason") == "already_owned":
-                self.notice = ui_text(self.language, "You already own this cosmetic.")
-            elif result.get("reason") == "insufficient_ap":
-                self.notice = _tr(
-                    self.language,
-                    "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
-                    cost=result.get("cost"), balance=result.get("balance"),
-                )
-            elif result.get("reason") == "season_rank_required":
-                self.notice = _tr(
-                    self.language,
-                    "This seasonal cosmetic requires {required} Season Score. Your current score is {score}.",
-                    required=result.get("required"), score=result.get("score"),
-                )
+            elif result.get("reason") in {"already_owned", "insufficient_ap", "season_rank_required"}:
+                # build_embed() already renders the refreshed live status and
+                # the precise reason; do not duplicate the same message below it.
+                self.notice = None
             else:
                 self.notice = ui_text(
                     self.language,
