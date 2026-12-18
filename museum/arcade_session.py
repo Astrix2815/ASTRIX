@@ -46,11 +46,28 @@ def normalize_answer(value: object) -> str:
     return " ".join(text.split())
 
 
-def question_fingerprint(encounter: "Encounter") -> str:
-    """Compact stable identity for a generated question and its expected solution."""
+def legacy_question_fingerprint(encounter: "Encounter") -> str:
+    """Return the pre-v2 digest so existing player anti-repeat history remains valid."""
     material = "\\0".join((
         encounter.game, encounter.mechanic, normalize_answer(encounter.prompt),
         normalize_answer(encounter.answer),
+    )).encode("utf-8")
+    return hashlib.sha256(material).digest()[:8].hex()
+
+
+def question_fingerprint(encounter: "Encounter") -> str:
+    """Compact v2 identity for the prompt, expected answer and full choice set.
+
+    Choice sets are sorted before hashing: presenting the same evidence/options
+    in a different UI order must not disguise a repeated question.
+    """
+    normalized_options = sorted(normalize_answer(value) for value in encounter.options)
+    material = "\\0".join((
+        encounter.game,
+        encounter.mechanic,
+        normalize_answer(encounter.prompt),
+        normalize_answer(encounter.answer),
+        "\\0".join(normalized_options),
     )).encode("utf-8")
     return hashlib.sha256(material).digest()[:8].hex()
 
@@ -1213,9 +1230,11 @@ def build_session(game: str, difficulty: str, seed: int | str,
             candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
             candidate = generator(candidate_seed, index, tier)
             fingerprint = question_fingerprint(candidate)
-            if fingerprint not in seen and fingerprint not in session_seen:
+            legacy_fingerprint = legacy_question_fingerprint(candidate)
+            candidate_fingerprints = {fingerprint, legacy_fingerprint}
+            if not (candidate_fingerprints & seen) and not (candidate_fingerprints & session_seen):
                 encounter = candidate
-                session_seen.add(fingerprint)
+                session_seen.update(candidate_fingerprints)
                 break
         if encounter is None:
             raise RuntimeError(
