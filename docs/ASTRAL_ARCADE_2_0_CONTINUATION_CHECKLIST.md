@@ -1,23 +1,28 @@
 # ASTRAL ARCADE 2.0 — Continuation Checklist
 
 Last audited: 2026-12-18
-Production baseline audited: `fddbefd23822a0fa05f49a26d746c25ecc8bbe3e`
-Latest verified branch head: `46ae8264ae4dc62a96e1e2a468c708244ea55335`
+Production baseline before the Dig/Museum/Index mainline update: `fddbefd23822a0fa05f49a26d746c25ecc8bbe3e`
+Current production commit (main): `754aa296dcc70d639c075b142afbc7a6d4def56f`
 Working branch: `fix/arcade-fairness-resume-validation-20261218`
+Integrated branch head before this checklist refresh: `6fe1d4557dd4537e3a678ff3e91b223d9b39caff`
 Draft PR: [#368](https://github.com/Astrix2815/ASTRIX/pull/368)
-Base branch: `main`
+Base branch: `main` (`754aa296dcc70d639c075b142afbc7a6d4def56f`)
 
 ## Latest verification
 
-- [x] ASTRIX CI passed on `46ae8264`: **1,419 unit tests passed** in 53.399 seconds; the workflow completed successfully.
-- [x] ASTRIX performance benchmarks passed on `46ae8264`, including player-save read/write and Pillow artwork-renderer benchmark jobs.
-- [x] Community benchmark passed. It measures the offline Community Assistant, not Arcade question-generation latency.
-- [x] The CI multilingual repository retrieval evaluation passed and its JSON artifact was uploaded.
-- [x] The final branch-head CI is green; earlier failures on older commits were investigated and fixed before this verification.
-- [x] Production remains on `fddbefd23822a0fa05f49a26d746c25ecc8bbe3e`, deployment `67cfeb67`; Railway reports the ASTRIX service online with 1/1 replica and no recent failures.
-- [x] No Railway deployment was triggered from this branch.
-- [ ] PR #368 remains Draft. Reconcile its renderer work with open PR #363 before marking it ready to merge.
-- [ ] Branch is 3 commits behind current `main` (`754aa296`), which adds Dig/Museum/Index catalog search and integrity work; sync and rerun CI after PR #363 is resolved.
+- [x] Historical full verification passed on source head `46ae8264ae4dc62a96e1e2a468c708244ea55335`: **1,419 unit tests passed** in 53.399 seconds.
+- [x] Historical performance benchmarks passed on `46ae8264`, including player-save read/write and Pillow artwork-renderer jobs.
+- [x] The historical community benchmark and multilingual repository retrieval evaluation passed. The community benchmark measures the offline Community Assistant, not Arcade question-generation latency.
+- [x] Ported all presentation fixes from PR #363 into this branch: nested banner locale preservation, complete wrapping for long/unbroken text, dynamic panel fitting, long title wrapping and removal of duplicate embed descriptions.
+- [x] Added banner regression coverage for Vietnamese prompt localization and text wrapping; existing tests cover long PC/Phone prompts and unbroken ciphertext.
+- [x] Added an integration regression test that times out a resumed Arcade view, verifies its process claim is released without deleting the run or changing reward eligibility, then resumes the same run again in the same process.
+- [x] Synced current `main` `754aa296dcc70d639c075b142afbc7a6d4def56f` with a two-parent merge commit `62706631711d1ee4eacb212f07f5c7e7bf921bcc`. Branch comparison was **92 commits ahead, 0 behind** before this documentation-only refresh.
+- [x] Preserved mainline Dig/Museum/Index fuzzy search, stable catalog identities, permissive metadata/artwork policy, Endfield 1.7 data and catalog integrity CI. Combined the two independent additions to `tests/test_i18n.py` without dropping either.
+- [x] PR #363 was closed as superseded (not merged) after its full code and tests were ported into PR #368. Its overlap is resolved in the active branch.
+- [x] GitHub reports PR #368 as mergeable and still Draft. It has not been merged.
+- [x] Railway production deployment `fc92695d-7b38-4870-84f3-62a80bac9023` completed SUCCESS on main commit `754aa296`. The ASTRIX service is Online with **1/1 replica**, zero recent failures and no warnings/criticals.
+- [x] No Railway deployment was triggered from this Arcade branch.
+- [ ] Fresh ASTRIX CI and performance benchmarks must pass on the current integrated head, including this checklist refresh; do not reuse the historical `46ae8264` result as final-head verification.
 
 ## Working rules for future sessions
 
@@ -87,9 +92,10 @@ Before doing more ASTRAL ARCADE work:
 ### P1 — Live reliability and deployment confidence
 
 - [ ] Run a live-like Discord end-to-end test against an actual bot instance: slash and prefix entry, ephemeral/DM visibility, component ACK timing, timeout, process restart and successful resume.
-- [ ] Test two or more bot replicas against the same production-like save backend. The current resume claim is process-aware and protected by the per-process player lock; cross-replica coordination still needs a distributed lock/lease or a verified single-replica deployment constraint.
+- [x] Verified Railway production currently runs exactly one ASTRIX replica. This is the safe supported configuration for the current process-aware Resume claim.
+- [ ] Before scaling above one replica, implement and test a shared distributed lease/lock against the same production-like save backend; the current claim is not cross-process.
 - [ ] Verify interaction-token expiry/recovery and Discord message-edit failures in a running bot, not only mocked unit tests.
-- [ ] Review PR #363 and reconcile its changes before merging #368. The overlap is in `museum/activities.py`, `museum/stitch_renderers.py` and `tests/test_stitch_renderers.py`.
+- [x] Reconciled PR #363's overlapping renderer changes into #368 and closed #363 as superseded. Review the integrated files in #368; do not revive the old duplicate branch.
 
 ### P1 — Puzzle quality and difficulty depth
 
@@ -121,8 +127,8 @@ Before doing more ASTRAL ARCADE work:
 
 ## Merge/deploy acceptance gates
 
-- [ ] Final branch head has all CI jobs green.
-- [ ] PR #363 renderer changes are reconciled with this branch and the final diff is reviewed against the latest `main`.
+- [ ] Final integrated branch head (including the checklist refresh) has all CI jobs green.
+- [x] PR #363 renderer changes are integrated; final branch diff is based on current `main` with 0 commits behind.
 - [ ] Live Discord E2E and restart/resume checks pass.
 - [ ] No duplicate AP reward or cosmetic purchase can result from retries, concurrent interactions or resume.
 - [ ] Every accepted Impossible certificate is validated against generated ground truth.
