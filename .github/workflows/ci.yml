@@ -38,7 +38,9 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
       - name: Compile Python modules
-        run: python -m compileall -q bot.py museum tests tools
+        run: python -m compileall -q bot.py museum tests tools scripts
+      - name: Audit Dig / Museum / Index catalog integrity
+        run: PYTHONPATH=. python scripts/audit_dig_museum_index.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Evaluate multilingual repository retrieval
