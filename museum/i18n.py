@@ -38613,3 +38613,55 @@ UPGRADE_ACTION_LABELS = {
 }
 for _locale, _phrases in UPGRADE_ACTION_LABELS.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_CIPHER_OUTPUT_COPY = {
+    "vi": {
+        "CIPHER TRANSFORM OUTPUT": "KẾT QUẢ GIẢI MÃ",
+        "Vigenere intermediate": "Văn bản trung gian Vigenère",
+        "Recovered phrase": "Cụm từ đã giải mã",
+        "Word pattern": "Mẫu từ",
+        "MATCH": "KHỚP",
+        "MISMATCH": "KHÔNG KHỚP",
+        "Use Validate to check the recovered phrase.": "Nhấn Xác thực để kiểm tra cụm từ đã giải mã.",
+    },
+    "ja": {
+        "CIPHER TRANSFORM OUTPUT": "暗号変換結果",
+        "Vigenere intermediate": "ヴィジュネル逆変換後の中間テキスト",
+        "Recovered phrase": "復号されたフレーズ",
+        "Word pattern": "単語パターン",
+        "MATCH": "一致",
+        "MISMATCH": "不一致",
+        "Use Validate to check the recovered phrase.": "「検証」を押して復号結果を確認してください。",
+    },
+    "zh-CN": {
+        "CIPHER TRANSFORM OUTPUT": "密码变换结果",
+        "Vigenere intermediate": "维吉尼亚逆变换后的中间文本",
+        "Recovered phrase": "解出的短语",
+        "Word pattern": "词形模式",
+        "MATCH": "匹配",
+        "MISMATCH": "不匹配",
+        "Use Validate to check the recovered phrase.": "点击“验证”检查解出的短语。",
+    },
+    "hi": {
+        "CIPHER TRANSFORM OUTPUT": "कूट रूपांतरण परिणाम",
+        "Vigenere intermediate": "Vigenere उलटने के बाद का मध्यवर्ती पाठ",
+        "Recovered phrase": "प्राप्त वाक्यांश",
+        "Word pattern": "शब्द पैटर्न",
+        "MATCH": "मेल खाता है",
+        "MISMATCH": "मेल नहीं खाता",
+        "Use Validate to check the recovered phrase.": "प्राप्त वाक्यांश जाँचने के लिए Validate दबाएँ।",
+    },
+    "ko": {
+        "CIPHER TRANSFORM OUTPUT": "암호 변환 결과",
+        "Vigenere intermediate": "비제네르 역변환 후 중간 텍스트",
+        "Recovered phrase": "복호화된 문구",
+        "Word pattern": "단어 패턴",
+        "MATCH": "일치",
+        "MISMATCH": "불일치",
+        "Use Validate to check the recovered phrase.": "복호화된 문구를 확인하려면 검증을 누르세요.",
+    },
+}
+for _locale, _phrases in _CIPHER_OUTPUT_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
