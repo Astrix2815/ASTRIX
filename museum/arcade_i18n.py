@@ -544,8 +544,8 @@ _COMPACT_RULE_COPY = {
         "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "CẤP BẤT KHẢ THI · ĐƯỜNG DẪN BẮT BUỘC: PATH: E-XX > ... > E-XX",
         "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / ĐIỀU PHỐI HAI NGƯỠNG",
         "ACTIVE LINK TELEMETRY": "SỐ LIỆU TỪNG LIÊN KẾT",
-        "Effective = LOAD + phase bonus only when phases match.": "Tải hiệu dụng = LOAD + phụ tải pha chỉ khi pha trùng khớp.",
-        "Effective load = LOAD.": "Tải hiệu dụng = LOAD.",
+        "Effective = LOAD + phase bonus only when phases match.": "Tải hiệu dụng = tải gốc + phụ tải pha chỉ khi pha trùng khớp.",
+        "Effective load = LOAD.": "Tải hiệu dụng = tải gốc.",
         "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "An toàn khi tải hiệu dụng ≤ giới hạn lò phản ứng VÀ bus cap cục bộ; bằng ngưỡng vẫn an toàn.",
         "Isolate the sole overload, connect every safe link, and align the node.": "Cô lập liên kết quá tải duy nhất, nối mọi liên kết an toàn và căn chỉnh nút.",
         "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits.": "Nộp LINK X IS OVERLOADED; giải thích tải gốc/tải hiệu dụng và cả hai giới hạn.",
@@ -561,8 +561,8 @@ _COMPACT_RULE_COPY = {
         "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "難易度：不可能 · 必須経路：PATH: E-XX > ... > E-XX",
         "FRACTURE / DUAL-LIMIT ROUTING": "フラクチャー / 二重上限エネルギー経路",
         "ACTIVE LINK TELEMETRY": "各リンクの計測値",
-        "Effective = LOAD + phase bonus only when phases match.": "実効負荷 = LOAD + 位相が一致する場合のみ位相加算値。",
-        "Effective load = LOAD.": "実効負荷 = LOAD。",
+        "Effective = LOAD + phase bonus only when phases match.": "実効負荷 = 元の負荷 + 位相が一致する場合のみ位相加算値。",
+        "Effective load = LOAD.": "実効負荷 = 元の負荷。",
         "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "実効負荷がリアクター上限とローカルバス上限の両方以下なら安全です。上限と等しい場合も安全です。",
         "Isolate the sole overload, connect every safe link, and align the node.": "唯一の過負荷リンクを隔離し、安全なリンクをすべて接続してノードを調整してください。",
         "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits.": "LINK X IS OVERLOADED を提出し、元の負荷・実効負荷・両方の上限を説明してください。",
@@ -578,8 +578,8 @@ _COMPACT_RULE_COPY = {
         "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "难度：不可能 · 必需路径：PATH: E-XX > ... > E-XX",
         "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / 双重阈值路由",
         "ACTIVE LINK TELEMETRY": "各链路遥测数据",
-        "Effective = LOAD + phase bonus only when phases match.": "有效负载 = LOAD + 仅在相位匹配时增加的相位负载。",
-        "Effective load = LOAD.": "有效负载 = LOAD。",
+        "Effective = LOAD + phase bonus only when phases match.": "有效负载 = 原始负载 + 仅在相位匹配时增加的相位负载。",
+        "Effective load = LOAD.": "有效负载 = 原始负载。",
         "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "仅当有效负载同时不超过反应堆上限和本地母线容量时才安全；等于上限仍安全。",
         "Isolate the sole overload, connect every safe link, and align the node.": "隔离唯一过载链路，连接所有安全链路，并校准节点。",
         "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits.": "提交 LINK X IS OVERLOADED，并说明原始负载、有效负载及两个上限。",
@@ -595,8 +595,8 @@ _COMPACT_RULE_COPY = {
         "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "कठिनाई: असंभव · आवश्यक मार्ग: PATH: E-XX > ... > E-XX",
         "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / दोहरी सीमा रूटिंग",
         "ACTIVE LINK TELEMETRY": "हर लिंक का टेलीमेट्री डेटा",
-        "Effective = LOAD + phase bonus only when phases match.": "प्रभावी लोड = LOAD + केवल समान चरण होने पर चरण अधिभार।",
-        "Effective load = LOAD.": "प्रभावी लोड = LOAD।",
+        "Effective = LOAD + phase bonus only when phases match.": "प्रभावी लोड = मूल लोड + केवल समान चरण होने पर चरण अधिभार।",
+        "Effective load = LOAD.": "प्रभावी लोड = मूल लोड।",
         "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "सुरक्षित तभी जब प्रभावी लोड रिएक्टर सीमा और स्थानीय बस कैप दोनों से अधिक न हो; बराबर होना सुरक्षित है।",
         "Isolate the sole overload, connect every safe link, and align the node.": "एकमात्र ओवरलोड लिंक अलग करें, सभी सुरक्षित लिंक जोड़ें और नोड संरेखित करें।",
         "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits.": "LINK X IS OVERLOADED जमा करें; मूल/प्रभावी लोड और दोनों सीमाओं का कारण दें।",
@@ -612,8 +612,8 @@ _COMPACT_RULE_COPY = {
         "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "난이도: 불가능 · 필수 경로: PATH: E-XX > ... > E-XX",
         "FRACTURE / DUAL-LIMIT ROUTING": "프랙처 / 이중 한도 라우팅",
         "ACTIVE LINK TELEMETRY": "링크별 계측 데이터",
-        "Effective = LOAD + phase bonus only when phases match.": "유효 부하 = LOAD + 위상이 일치할 때만 위상 추가 부하.",
-        "Effective load = LOAD.": "유효 부하 = LOAD.",
+        "Effective = LOAD + phase bonus only when phases match.": "유효 부하 = 기본 부하 + 위상이 일치할 때만 위상 추가 부하.",
+        "Effective load = LOAD.": "유효 부하 = 기본 부하.",
         "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "유효 부하가 원자로 한도와 로컬 버스 용량 모두 이하일 때만 안전하며, 한도와 같아도 안전합니다.",
         "Isolate the sole overload, connect every safe link, and align the node.": "유일한 과부하 링크를 격리하고 모든 안전 링크를 연결한 뒤 노드를 정렬하세요.",
         "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits.": "LINK X IS OVERLOADED를 제출하고 원래/유효 부하와 두 한도를 설명하세요.",
@@ -789,6 +789,19 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     for original, translated in _COMPACT_RULE_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
 
+    submit_templates = {
+        "vi": "Nộp {claim}; giải thích tải gốc, tải hiệu dụng và cả hai giới hạn.",
+        "ja": "{claim} を提出し、元の負荷・実効負荷・両方の上限を説明してください。",
+        "zh-CN": "提交 {claim}，并说明原始负载、有效负载和两个上限。",
+        "hi": "{claim} जमा करें; मूल और प्रभावी लोड तथा दोनों सीमाएँ समझाएँ।",
+        "ko": "{claim}를 제출하고 원래 부하, 유효 부하 및 두 한도를 설명하세요.",
+    }
+    if locale in submit_templates:
+        source = re.sub(
+            r"(?m)^Submit (.+); justify raw/effective load and both limits\\.$",
+            lambda match: submit_templates[locale].format(claim=match.group(1)),
+            source,
+        )
     compact_count = {
         "vi": "{events} sự kiện · {records} bản ghi · 4 mệnh đề (1 sai)",
         "ja": "イベント {events} 件 · 記録 {records} 件 · 主張4件（誤りは1件）",
