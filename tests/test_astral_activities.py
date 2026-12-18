@@ -1551,6 +1551,28 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Celestial Display Frame", player["astral_arcade_frames"])
         self.assertEqual(len(second.response.sent), 1)
 
+    def test_cosmetic_shop_copy_is_translated_for_all_core_locales(self):
+        phrases = (
+            "All Items",
+            "Select a category",
+            "Select a cosmetic",
+            "Choose a category and an item to inspect its details.",
+            "Confirm Purchase",
+            "Confirm this purchase?",
+            "This will spend {cost} AP. Your balance will be checked again before payment.",
+            "Seasonal Cosmetics",
+            "Season Score",
+            "Active season only",
+            "Seasonal Nebula Frame",
+            "Seasonal Champion Insignia",
+            "Seasonal Vanguard",
+            "Recent transactions",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(activities.ui_text(locale, phrase), phrase)
+
     def test_shop_overview_shows_current_balance_and_recent_transactions(self):
         player = {
             "astral_activity_spendable_ap": 345,
