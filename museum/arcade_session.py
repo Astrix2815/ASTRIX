@@ -733,7 +733,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         game="fracture",
         prompt=(
             "FRACTURE / DUAL-LIMIT ROUTING\n"
-            f"{link_count} links · Reactor {reactor_limit}\n"
+            f"Active links: {link_count} · Reactor limit: {reactor_limit}\n"
             "ACTIVE LINK TELEMETRY\n"
             + "\n".join(options) + "\n"
             + (
