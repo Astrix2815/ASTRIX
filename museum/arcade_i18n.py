@@ -706,7 +706,7 @@ _ADDITIONAL_LOCALE_PROMPT_COPY = {
         "Caesar shift by": "Desplazamiento César:",
         "Incident ": "Incidente ",
         " · Hostile:": " · Enemigo:",
-        " Arena:": " Arena:",
+        " Arena:": " Escenario:",
         "Party integrity:": "Integridad del equipo:",
         "Warden integrity:": "Integridad del Guardián:",
         "Skill energy:": "Energía de habilidad:",
@@ -861,9 +861,9 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             source,
         )
         protocol_templates = {
-            "es": "Protocolo de doctrina codificado: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Decodifica cada valor con x = {multiplier} × (y - {offset}) mod 4. Clave de acciones: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT",
-            "fr": "Protocole de doctrine codé : CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Décodez chaque valeur avec x = {multiplier} × (y - {offset}) mod 4. Clé d’action : 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT",
-            "de": "Codiertes Doktrinprotokoll: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Dekodiere jeden Wert mit x = {multiplier} × (y - {offset}) mod 4. Aktionsschlüssel: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT",
+            "es": "Protocolo de doctrina codificado: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Decodifica cada valor con x = {multiplier} × (y - {offset}) mod 4. Clave de acciones: 0=ATACAR, 1=DEFENDER, 2=HABILIDAD, 3=INTERRUMPIR",
+            "fr": "Protocole de doctrine codé : CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Décodez chaque valeur avec x = {multiplier} × (y - {offset}) mod 4. Clé d’action : 0=ATTAQUER, 1=DÉFENDRE, 2=COMPÉTENCE, 3=INTERROMPRE",
+            "de": "Codiertes Doktrinprotokoll: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Dekodiere jeden Wert mit x = {multiplier} × (y - {offset}) mod 4. Aktionsschlüssel: 0=ANGRIFF, 1=VERTEIDIGEN, 2=FÄHIGKEIT, 3=UNTERBRECHEN",
         }
         source = re.sub(
             r"Encoded doctrine protocol: CHARGE=(\d+), GUARD=(\d+), CHANNEL=(\d+)\. Decode each value with x = (\d+) × \(y - (\d+)\) mod 4\. Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT",
