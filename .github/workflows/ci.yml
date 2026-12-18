@@ -40,7 +40,13 @@ jobs:
       - name: Compile Python modules
         run: python -m compileall -q bot.py museum tests tools scripts
       - name: Audit Dig / Museum / Index catalog integrity
-        run: PYTHONPATH=. python scripts/audit_dig_museum_index.py
+        run: PYTHONPATH=. python scripts/audit_dig_museum_index.py --output catalog-audit.json
+      - name: Upload catalog audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: dig-museum-index-catalog-audit
+          path: catalog-audit.json
+          retention-days: 14
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Evaluate multilingual repository retrieval
