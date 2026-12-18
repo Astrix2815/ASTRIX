@@ -10825,6 +10825,18 @@ _PARADOX_INVESTIGATION_CONTROLS = {
 for _locale, _phrases in _PARADOX_INVESTIGATION_CONTROLS.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+_PARADOX_COMPARE_FEEDBACK_COPY = {
+    "vi": "Hai mệnh đề đã ghim chưa giải quyết được mâu thuẫn. Hãy bỏ ghim một mục và kiểm tra mệnh đề khác.",
+    "ja": "固定した2つの主張では矛盾を解消できません。1つの固定を解除し、別の主張を調べてください。",
+    "zh-CN": "已固定的两条说法无法解决矛盾。请取消固定其中一条并检查其他说法。",
+    "hi": "पिन किए गए दो दावों से विरोधाभास हल नहीं हुआ। एक दावा अनपिन करें और दूसरा जाँचें。",
+    "ko": "고정한 두 주장으로는 모순을 해결할 수 없습니다. 하나를 해제하고 다른 주장을 확인하세요.",
+}
+for _locale, _message in _PARADOX_COMPARE_FEEDBACK_COPY.items():
+    PHRASES.setdefault(_locale, {})[
+        "Neither pinned claim resolves the contradiction. Unpin one and inspect another claim."
+    ] = _message
+
 
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
