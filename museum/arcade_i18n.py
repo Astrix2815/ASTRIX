@@ -316,26 +316,31 @@ _WORD_LIMIT_TEMPLATES = {
     "vi": {
         "paradox": "Viết phần giải thích dài {minimum}–140 tiếng (tách bằng dấu cách), tập trung vào đường chứng minh và không kể lại toàn bộ dữ kiện.",
         "fracture": "Viết phần chứng minh dài {minimum}–140 tiếng (tách bằng dấu cách), nêu chính xác tải của liên kết quá tải và giới hạn lò phản ứng, đồng thời giải thích vì sao mọi liên kết khác đều an toàn.",
+        "fracture_dual": "Viết phần chứng minh dài {minimum}–140 tiếng (tách bằng dấu cách), nêu chính xác tải, giới hạn lò phản ứng toàn cục và bus cap cục bộ của liên kết quá tải; giải thích vì sao các liên kết còn lại thỏa cả hai ngưỡng.",
         "cipher": "Sau đó viết phần chứng minh dài {minimum}–140 tiếng (tách bằng dấu cách), giải thích khóa đã tìm được, văn bản trung gian sau khi đảo ngược Vigenère và bước giải mã Caesar cuối cùng.",
     },
     "ja": {
         "paradox": "{minimum_chars}～350文字で証明の説明を書き、因果経路に焦点を当ててください。",
         "fracture": "過負荷リンクの正確な負荷値とリアクター上限を示し、他のすべてのリンクが安全な理由を{minimum_chars}～350文字で証明してください。",
+        "fracture_dual": "過負荷リンクの負荷、リアクター全体上限、ローカルバス上限を正確に示し、他のリンクが両方の条件を満たす理由を{minimum_chars}～350文字で説明してください。",
         "cipher": "続けて、判明した鍵、ヴィジュネル逆変換後の中間テキスト、最後のシーザー復号を{minimum_chars}～350文字で説明してください。",
     },
     "zh-CN": {
         "paradox": "请用{minimum_chars}–420字撰写证明说明，重点解释因果路径，不要复述全部资料。",
         "fracture": "写出{minimum_chars}–420字的证明，列明过载链路的准确负载和反应堆上限，并解释其他所有链路为何安全。",
+        "fracture_dual": "写出{minimum_chars}–420字的证明，列明过载链路的准确负载、全局反应堆上限和本地母线容量，并解释其他链路为何同时满足两项限制。",
         "cipher": "然后用{minimum_chars}–420字证明你的解法，说明找到的密钥、逆转维吉尼亚层后的中间文本，以及最后撤销凯撒位移的过程。",
     },
     "hi": {
         "paradox": "{minimum}–140 शब्दों में प्रमाण की व्याख्या लिखें और कारणात्मक मार्ग पर ध्यान दें।",
         "fracture": "ओवरलोड लिंक का सटीक लोड और रिएक्टर सीमा बताते हुए {minimum}–140 शब्दों का प्रमाण दें और समझाएँ कि बाकी सभी लिंक सुरक्षित क्यों हैं।",
+        "fracture_dual": "ओवरलोड लिंक का सटीक लोड, वैश्विक रिएक्टर सीमा और स्थानीय बस कैप बताते हुए {minimum}–140 शब्दों का प्रमाण दें और समझाएँ कि बाकी सभी लिंक दोनों सीमाएँ क्यों पूरी करते हैं।",
         "cipher": "फिर प्राप्त कुंजी, Vigenère उलटने के बाद के मध्यवर्ती पाठ और अंतिम Caesar उलटाव को समझाते हुए {minimum}–140 शब्दों का प्रमाण दें।",
     },
     "ko": {
         "paradox": "{minimum}~140단어로 증명 설명을 작성하고 인과 경로에 집중하세요.",
         "fracture": "과부하 링크의 정확한 부하량과 반응로 한계를 제시하고 다른 모든 링크가 안전한 이유를 {minimum}~140단어로 증명하세요.",
+        "fracture_dual": "과부하 링크의 정확한 부하, 전역 원자로 한도와 로컬 버스 용량을 제시하고 다른 링크가 두 한도를 모두 만족하는 이유를 {minimum}~140단어로 증명하세요.",
         "cipher": "그런 다음 복구한 키, 비제네르 역변환 후의 중간 텍스트, 마지막 카이사르 역변환을 설명하는 {minimum}~140단어의 증명을 작성하세요.",
     },
 }
@@ -508,7 +513,12 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             lambda match: format_word_template("fracture", match),
             source,
         )
+
         source = re.sub(
+            r"Write a ([0-9]+)–140-word proof citing the exact load, global reactor limit and local bus cap, and explaining why every other link is within both limits\\.",
+            lambda match: format_word_template("fracture_dual", match),
+            source,
+        )        source = re.sub(
             r"Then write a ([0-9]+)–140-word proof explaining the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal\.",
             lambda match: format_word_template("cipher", match),
             source,
@@ -559,6 +569,21 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             lambda match: link_template.format(
                 left=match.group(1), right=match.group(2),
                 load=match.group(3), limit=match.group(4),
+            ),
+            source,
+        )
+        bus_link_templates = {
+            "vi": "LIÊN KẾT {left} → {right} · TẢI {load} / GIỚI HẠN BUS {bus_cap}",
+            "ja": "リンク {left} → {right} · 負荷 {load} / バス上限 {bus_cap}",
+            "zh-CN": "链路 {left} → {right} · 负载 {load} / 母线容量 {bus_cap}",
+            "hi": "लिंक {left} → {right} · लोड {load} / बस कैप {bus_cap}",
+            "ko": "링크 {left} → {right} · 부하 {load} / 버스 용량 {bus_cap}",
+        }
+        source = re.sub(
+            r"(?m)^LINK ([A-Z]) → ([A-Z]) · LOAD ([0-9]+) / BUS CAP ([0-9]+)$",
+            lambda match: bus_link_templates[locale].format(
+                left=match.group(1), right=match.group(2),
+                load=match.group(3), bus_cap=match.group(4),
             ),
             source,
         )
