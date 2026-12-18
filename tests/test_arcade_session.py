@@ -1362,6 +1362,18 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertEqual(len(interaction.response.sent), 1)
         self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
 
+    async def test_paradox_server_rejects_stale_or_uncompared_written_submissions(self):
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory",
+            build_session("paradox", "initiate", "paradox-server-proof-gate"),
+            reward=30, reward_eligible=True, phone_mode=True,
+        )
+        interaction = self._interaction(123)
+        await view.submit_answer(interaction, _valid_submission(view.session.current))
+        self.assertEqual(view.session.attempts, 0)
+        self.assertEqual(len(interaction.response.sent), 1)
+        self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
+
     async def test_stale_answer_modal_cannot_submit_into_a_new_run(self):
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "cipher",
@@ -1389,7 +1401,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertEqual(view.session.attempts, 0)
         self.assertEqual(len(interaction.response.sent), 1)
 
-    def test_normal_session_uses_real_select_and_contextual_buttons(self):
+    def test_normal_session_uses_claim_inspection_and_written_proof_controls(self):
         session = build_session("paradox", "expert", "discord-view")
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "memory", session, reward=30,
@@ -1397,11 +1409,18 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         )
         selects = [item for item in view.children if isinstance(item, discord.ui.Select)]
         buttons = [item for item in view.children if isinstance(item, discord.ui.Button)]
-        self.assertEqual(len(selects), 0)
+        self.assertEqual(len(selects), 1)
+        self.assertEqual(selects[0].placeholder, "Select Disputed Claim")
+        self.assertEqual(len(selects[0].options), 4)
         self.assertEqual(
             {item.label for item in buttons},
-            {"Written Answer", "Timeline", "Hint", "Rules", "Back to Hub"},
+            {"Written Answer", "Timeline", "Inspect Claim", "Pin Claim",
+             "Compare Pinned", "Hint", "Rules", "Back to Hub"},
         )
+        by_label = {item.label: item for item in buttons}
+        self.assertTrue(by_label["Written Answer"].disabled)
+        self.assertTrue(by_label["Pin Claim"].disabled)
+        self.assertTrue(by_label["Compare Pinned"].disabled)
         row_counts = {}
         for item in view.children:
             row_counts[item.row] = row_counts.get(item.row, 0) + 1
@@ -1468,15 +1487,20 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
             self.assertIn("Hint", labels)
 
-    def test_pc_paradox_is_written_response_without_answer_choices(self):
+    def test_pc_paradox_selects_claims_but_never_submits_them_as_answers(self):
         session = build_session("paradox", "expert", "paradox-pc-gate")
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "memory", session, reward=30,
             reward_eligible=True, phone_mode=False,
         )
-        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        labels = {item.label: item for item in view.children if isinstance(item, discord.ui.Button)}
+        selects = [item for item in view.children if isinstance(item, discord.ui.Select)]
+        self.assertEqual(len(selects), 1)
+        self.assertEqual(selects[0].placeholder, "Select Disputed Claim")
         self.assertIn("Written Answer", labels)
-        self.assertFalse(any(isinstance(item, discord.ui.Select) for item in view.children))
+        self.assertTrue(labels["Written Answer"].disabled)
+        self.assertIn("Inspect Claim", labels)
+        self.assertIn("Compare Pinned", labels)
         self.assertNotIn(session.current.answer, view._embed().description)
 
     def test_cipher_view_exposes_a_workbench_not_a_multiple_choice_answer(self):
