@@ -858,7 +858,12 @@ def localize_arcade_prompt(language: str, value: object) -> str:
         source = re.sub(
             r"Explain in (\d+)–70 words; name each relay\.",
             lambda match: explain_templates[locale].format(
-                minimum=match.group(1), minimum_chars=int(match.group(1)) * 2
+                minimum=match.group(1),
+                minimum_chars=(
+                    (int(match.group(1)) * 5 + 1) // 2 if locale == "ja"
+                    else int(match.group(1)) * 3 if locale == "zh-CN"
+                    else match.group(1)
+                ),
             ),
             source,
         )
