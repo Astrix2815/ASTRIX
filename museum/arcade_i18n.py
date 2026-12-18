@@ -1096,6 +1096,9 @@ def normalize_localized_arcade_answer(language: str, value: object) -> str:
         "zh-CN": r"^(E-\d+)\s+发生在\s+(E-\d+)\s+之前[。.]?$",
         "hi": r"^(E-\d+),\s*(E-\d+)\s*से पहले घटित हुआ[।.]?$",
         "ko": r"^(E-\d+)(?:은|는)\s*(E-\d+)\s*보다 먼저 발생[.!]?$",
+        "es": r"^(E-\d+)\s+ocurrió antes que\s+(E-\d+)[.!]?$",
+        "fr": r"^(E-\d+)\s+s’est produit avant\s+(E-\d+)[.!]?$",
+        "de": r"^(E-\d+)\s+trat vor\s+(E-\d+) auf[.!]?$",
     }
     fracture_patterns = {
         "vi": r"^LIÊN KẾT ([A-Z]) BỊ QUÁ TẢI[.!]?$",
