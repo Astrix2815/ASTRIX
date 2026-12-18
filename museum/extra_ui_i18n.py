@@ -67,6 +67,9 @@ EXTRA_UI_PHRASES = {
         "📚 ASTRIX · Knowledge Intelligence": "📚 ASTRIX · Phân tích tri thức",
         "🛠️ ASTRIX · Maintenance Audit": "🛠️ ASTRIX · Kiểm tra bảo trì",
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · Tình trạng hoạt động",
+        "The private cosmetic shop was sent to your DMs.": "Đã gửi cửa hàng trang trí riêng qua tin nhắn trực tiếp của bạn.",
+        "Open the cosmetic shop with the slash command so your balance and collection stay private.": "Hãy mở cửa hàng trang trí bằng lệnh slash để giữ riêng tư số dư và bộ sưu tập.",
+
     },
     "ja": {
         "Resume Session": "セッションを再開",
@@ -130,6 +133,9 @@ EXTRA_UI_PHRASES = {
         "📚 ASTRIX · Knowledge Intelligence": "📚 ASTRIX · ナレッジ分析",
         "🛠️ ASTRIX · Maintenance Audit": "🛠️ ASTRIX · メンテナンス監査",
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · 稼働状況",
+        "The private cosmetic shop was sent to your DMs.": "コスメショップをDMに送信しました。",
+        "Open the cosmetic shop with the slash command so your balance and collection stay private.": "残高とコレクションを非公開にするため、スラッシュコマンドからコスメショップを開いてください。",
+
     },
     "zh-CN": {
         "Resume Session": "继续当前会话",
@@ -193,6 +199,9 @@ EXTRA_UI_PHRASES = {
         "📚 ASTRIX · Knowledge Intelligence": "📚 ASTRIX · 知识分析",
         "🛠️ ASTRIX · Maintenance Audit": "🛠️ ASTRIX · 维护审计",
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · 运行状态",
+        "The private cosmetic shop was sent to your DMs.": "已通过私信向你发送外观商店。",
+        "Open the cosmetic shop with the slash command so your balance and collection stay private.": "请使用斜杠命令打开外观商店，以保护余额和收藏信息的隐私。",
+
     },
     "hi": {
         "Resume Session": "सत्र फिर से शुरू करें",
@@ -256,6 +265,9 @@ EXTRA_UI_PHRASES = {
         "📚 ASTRIX · Knowledge Intelligence": "📚 ASTRIX · ज्ञान विश्लेषण",
         "🛠️ ASTRIX · Maintenance Audit": "🛠️ ASTRIX · रखरखाव जाँच",
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · रनटाइम स्थिति",
+        "The private cosmetic shop was sent to your DMs.": "निजी कॉस्मेटिक शॉप आपको DM में भेज दी गई है।",
+        "Open the cosmetic shop with the slash command so your balance and collection stay private.": "अपना बैलेंस और संग्रह निजी रखने के लिए स्लैश कमांड से कॉस्मेटिक शॉप खोलें।",
+
     },
     "ko": {
         "Resume Session": "세션 재개",
@@ -319,6 +331,9 @@ EXTRA_UI_PHRASES = {
         "📚 ASTRIX · Knowledge Intelligence": "📚 ASTRIX · 지식 분석",
         "🛠️ ASTRIX · Maintenance Audit": "🛠️ ASTRIX · 유지보수 점검",
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · 런타임 상태",
+        "The private cosmetic shop was sent to your DMs.": "비공개 코스메틱 상점을 DM으로 보냈습니다.",
+        "Open the cosmetic shop with the slash command so your balance and collection stay private.": "잔액과 컬렉션을 비공개로 유지하려면 슬래시 명령으로 코스메틱 상점을 여세요.",
+
     },
 }
 
