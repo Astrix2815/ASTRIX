@@ -96,6 +96,30 @@ def _valid_submission(encounter):
 
 
 class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
+    def test_fracture_telemetry_migration_preserves_anti_repeat_fingerprints(self):
+        current = generate_fracture_encounter("fingerprint-legacy-bridge", 0, "nightmare")
+        legacy_prompt, count = re.subn(
+            r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
+            r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+\n)+\n?",
+            "",
+            current.prompt,
+        )
+        self.assertEqual(count, 1)
+        legacy_prompt = legacy_prompt.replace(
+            "Every row includes a separate local capacity reading.",
+            "Each link also displays its own BUS CAP.",
+        )
+        legacy = replace(current, prompt=legacy_prompt)
+
+        self.assertEqual(
+            legacy_question_fingerprint(current),
+            legacy_question_fingerprint(legacy),
+        )
+        self.assertEqual(
+            question_fingerprint(current),
+            question_fingerprint(legacy),
+        )
+
     def test_session_checkpoint_round_trips_all_generated_games(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
             with self.subTest(game=game):
