@@ -80,8 +80,9 @@ def _valid_submission(encounter):
     elif encounter.game == "cipher":
         key, shift = metadata["key"], metadata["caesar_shift"]
         body = (
-            f"The recovered key {key} reverses the Vigenere layer, then Caesar shift {shift} "
-            f"produces intermediate text {metadata['intermediate']} and plaintext {metadata['plaintext']}."
+            f"The recovered key {key} starts at alignment position {int(metadata.get('key_offset', 0)) + 1}, "
+            f"reverses the Vigenere layer, then Caesar shift {shift} produces intermediate text "
+            f"{metadata['intermediate']} and plaintext {metadata['plaintext']}."
         )
         body += " " + " ".join(["derivation"] * max(0, minimum - len(body.split()) + 2))
         if tier_rank >= 5:
@@ -627,7 +628,8 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             require_explanation=True,
         )["correct"])
         self.assertTrue(session.submit(
-            f"{encounter.answer}\nThe recovered key {key} and Caesar shift {shift} reverse each layer independently. {filler}\n{certificate}",
+            f"{encounter.answer}\nThe recovered key {key} starts at alignment position {int(encounter.metadata['key_offset']) + 1}; "
+            f"Caesar shift {shift} reverses the final layer. {filler}\n{certificate}",
             require_explanation=True,
         )["correct"])
 
