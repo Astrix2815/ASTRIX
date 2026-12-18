@@ -53,8 +53,9 @@ class EndfieldWeaponCatalogTests(unittest.TestCase):
         entry["name"] for entry in entries
         if entry.get("game") == "AE" and entry.get("section") == "Armaments"
     }
-    self.assertEqual(operators, set(catalog.ENDFIELD_OPERATOR_ROSTER_V17))
+    self.assertEqual(operators, set(catalog.load_game_rosters()["AE"]["characters"]))
     self.assertEqual(len(operators), 36)
+    self.assertEqual(catalog.load_game_rosters()["AE"]["version"], "1.7")
     self.assertEqual(len(armaments), 87)
     self.assertIn("Star of Tomorrow", armaments)
     self.assertFalse(any(entry.get("game") == "HI3" for entry in entries))
