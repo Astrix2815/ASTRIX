@@ -109,7 +109,9 @@ class ArcadeResumeClaimTests(unittest.TestCase):
         now = 1_800_000_000
         checkpoint = self._checkpoint(now)
 
+        self.assertTrue(activities._arcade_checkpoint_can_resume(checkpoint, "process-a", now=now))
         self.assertTrue(activities._claim_arcade_resume(checkpoint, "process-a", now=now))
+        self.assertFalse(activities._arcade_checkpoint_can_resume(checkpoint, "process-a", now=now))
         self.assertFalse(activities._claim_arcade_resume(checkpoint, "process-a", now=now))
         self.assertEqual(checkpoint["resume_process_id"], "process-a")
 
