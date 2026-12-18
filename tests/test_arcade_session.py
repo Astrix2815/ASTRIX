@@ -1313,7 +1313,7 @@ class ArcadeSessionStateTests(unittest.TestCase):
         session = build_session("paradox", "initiate", "finish")
         for _ in range(3):
             self.assertIsNotNone(session.current)
-            session.submit(session.current.answer)
+            session.submit(_valid_submission(session.current))
         self.assertTrue(session.finished)
         self.assertIsNone(session.current)
         self.assertEqual(
@@ -1698,7 +1698,7 @@ class ArcadeResultRewardSeparationTests(unittest.IsolatedAsyncioTestCase):
         )
         session.use_hint("observation")
         for encounter in session.encounters:
-            session.submit(encounter.answer)
+            session.submit(_valid_submission(encounter))
 
         interaction = SimpleNamespace(
             user=SimpleNamespace(id=123),
