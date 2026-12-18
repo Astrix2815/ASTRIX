@@ -782,3 +782,16 @@ QUESTION_TYPE_IDS = (
     "open_ended", "logical_reasoning", "scenario_analysis", "mathematics",
     "cryptography", "investigation", "strategy", "constraint_challenge",
 )
+
+
+_ACTIVE_LINK_TELEMETRY_COPY = {
+    "vi": "SỐ LIỆU TỪNG LIÊN KẾT (dùng các chỉ số này để chẩn đoán):",
+    "ja": "各リンクの計測値（すべての診断にこの数値を使用）：",
+    "zh-CN": "各链路遥测数据（请使用这些读数进行判断）：",
+    "hi": "हर लिंक का टेलीमेट्री डेटा (निष्कर्ष के लिए इन्हीं मानों का उपयोग करें):",
+    "ko": "링크별 계측 데이터(진단 시 아래 수치를 사용하세요):",
+}
+_ACTIVE_LINK_TELEMETRY_SOURCE = "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):"
+for _locale, _translation in _ACTIVE_LINK_TELEMETRY_COPY.items():
+    _PROMPT_COPY[_locale][_ACTIVE_LINK_TELEMETRY_SOURCE] = _translation
+
