@@ -166,6 +166,8 @@ class ArcadeSessionView(discord.ui.View):
             "language": self.language,
             "record_key": self.record_key,
             "difficulty": self.session.difficulty,
+            "generator_version": self.session.generator_version,
+            "answer_contract_version": self.session.answer_contract_version,
             "reward": self.reward,
             "reward_eligible": self.reward_eligible,
             "phone_mode": self.phone_mode,
@@ -213,6 +215,13 @@ class ArcadeSessionView(discord.ui.View):
         if not isinstance(payload, dict) or int(payload.get("version", 0)) != 1:
             raise ValueError("Unsupported Arcade view checkpoint")
         session = ArcadeSession.from_checkpoint(payload.get("session"))
+        for key, actual in (
+            ("generator_version", session.generator_version),
+            ("answer_contract_version", session.answer_contract_version),
+        ):
+            declared = payload.get(key)
+            if declared is not None and int(declared) != actual:
+                raise ValueError(f"Arcade view/session {key} mismatch")
         view = cls(
             cog,
             int(payload.get("owner_id", 0)),
