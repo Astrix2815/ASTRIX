@@ -2,19 +2,22 @@
 
 Last audited: 2026-12-18
 Production baseline audited: `fddbefd23822a0fa05f49a26d746c25ecc8bbe3e`
-Latest verified branch head: `fe652357855cf69f3ecaab700e997552697145a2`
+Latest verified branch head: `46ae8264ae4dc62a96e1e2a468c708244ea55335`
 Working branch: `fix/arcade-fairness-resume-validation-20261218`
 Draft PR: [#368](https://github.com/Astrix2815/ASTRIX/pull/368)
 Base branch: `main`
 
 ## Latest verification
 
-- [x] ASTRIX CI passed on `fe652357`: **1,400 unit tests passed**.
-- [x] ASTRIX performance benchmarks passed on `fe652357`, including player-save read/write and Pillow artwork-renderer benchmark jobs.
+- [x] ASTRIX CI passed on `46ae8264`: **1,419 unit tests passed** in 53.399 seconds; the workflow completed successfully.
+- [x] ASTRIX performance benchmarks passed on `46ae8264`, including player-save read/write and Pillow artwork-renderer benchmark jobs.
 - [x] Community benchmark passed. It measures the offline Community Assistant, not Arcade question-generation latency.
-- [x] Python compilation and the repository's normal CI test pipeline completed successfully.
-- [x] Production was not changed. PR #368 remains a Draft and no Railway deployment was triggered.
-- [ ] Reconcile the renderer work with the open PR #363 before marking PR #368 ready to merge.
+- [x] The CI multilingual repository retrieval evaluation passed and its JSON artifact was uploaded.
+- [x] The final branch-head CI is green; earlier failures on older commits were investigated and fixed before this verification.
+- [x] Production remains on `fddbefd23822a0fa05f49a26d746c25ecc8bbe3e`, deployment `67cfeb67`; Railway reports the ASTRIX service online with 1/1 replica and no recent failures.
+- [x] No Railway deployment was triggered from this branch.
+- [ ] PR #368 remains Draft. Reconcile its renderer work with open PR #363 before marking it ready to merge.
+- [ ] Branch is 3 commits behind current `main` (`754aa296`), which adds Dig/Museum/Index catalog search and integrity work; sync and rerun CI after PR #363 is resolved.
 
 ## Working rules for future sessions
 
