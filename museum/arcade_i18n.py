@@ -871,16 +871,26 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     }
     if locale in short_proof_templates:
         source = re.sub(
-            r"Explain in (\\d+)–70 words\\.",
+            r"Explain in (\d+)–70 words\.",
             lambda match: short_proof_templates[locale].format(
-                minimum=match.group(1), minimum_chars=int(match.group(1)) * 2
+                minimum=match.group(1),
+                minimum_chars=(
+                    (int(match.group(1)) * 5 + 1) // 2 if locale == "ja"
+                    else int(match.group(1)) * 3 if locale == "zh-CN"
+                    else match.group(1)
+                ),
             ),
             source,
         )
         source = re.sub(
-            r"Explain the key, intermediate text and final reversal in (\\d+)–70 words\\.",
+            r"Explain the key, intermediate text and final reversal in (\d+)–70 words\.",
             lambda match: short_proof_templates[locale].format(
-                minimum=match.group(1), minimum_chars=int(match.group(1)) * 2
+                minimum=match.group(1),
+                minimum_chars=(
+                    (int(match.group(1)) * 5 + 1) // 2 if locale == "ja"
+                    else int(match.group(1)) * 3 if locale == "zh-CN"
+                    else match.group(1)
+                ),
             ),
             source,
         )
