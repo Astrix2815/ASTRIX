@@ -710,9 +710,6 @@ _ADDITIONAL_LOCALE_PROMPT_COPY = {
         "Party integrity:": "Integridad del equipo:",
         "Warden integrity:": "Integridad del Guardián:",
         "Skill energy:": "Energía de habilidad:",
-        " · PHASE ": " · FASE ",
-        " · LOAD ": " · CARGA ",
-        " / BUS CAP ": " / LÍMITE BUS ",
     },
     "fr": {
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / ENQUÊTE SUR LE GRAPHE CAUSAL",
@@ -743,9 +740,6 @@ _ADDITIONAL_LOCALE_PROMPT_COPY = {
         "Party integrity:": "Intégrité de l’équipe :",
         "Warden integrity:": "Intégrité du Gardien :",
         "Skill energy:": "Énergie de compétence :",
-        " · PHASE ": " · PHASE ",
-        " · LOAD ": " · CHARGE ",
-        " / BUS CAP ": " / LIMITE BUS ",
     },
     "de": {
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / UNTERSUCHUNG DES KAUSALGRAPHEN",
@@ -777,8 +771,6 @@ _ADDITIONAL_LOCALE_PROMPT_COPY = {
         "Warden integrity:": "Wächterzustand:",
         "Skill energy:": "Fertigkeitsenergie:",
         " · PHASE ": " · PHASE ",
-        " · LOAD ": " · LAST ",
-        " / BUS CAP ": " / BUS-GRENZE ",
     },
 }
 
