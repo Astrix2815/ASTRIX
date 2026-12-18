@@ -446,6 +446,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
                 f"{false_pair[0]} precedes {false_pair[1]}",
                 f"{false_pair[0]} happened before {false_pair[1]}",
             ],
+            "required_first_line": answer,
             "required_intermediate_events": witness_path[1:-1],
             "proof_path": witness_path,
             "requires_explanation": True,
@@ -592,6 +593,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "proof_loads": proof_loads,
             "proof_limits": proof_limits,
             "overloaded_index": answer_index,
+            "required_first_line": f"LINK {overloaded_letter} IS OVERLOADED",
             "accepted_answers": [
                 overloaded_letter,
                 f"LINK {overloaded_letter}",
@@ -803,6 +805,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         metadata={
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
             "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
+            "required_first_line": plaintext if tier_rank >= 3 else None,
             "variant": "signed_caesar_after_vigenere",
             "requires_explanation": tier_rank >= 3,
             "minimum_explanation_words": 80 if tier_rank == 5 else 4 + tier_rank * 15,
@@ -1264,9 +1267,9 @@ class ArcadeSession:
             )
         else:
             explanation = ""
-        requires_explanation = (
-            require_explanation and bool(self.current.metadata.get("requires_explanation"))
-        )
+        # A caller may request proof for a legacy/custom encounter, but it
+        # may never turn off proof required by the generated encounter itself.
+        requires_explanation = bool(self.current.metadata.get("requires_explanation"))
         minimum_words = max(4, int(self.current.metadata.get("minimum_explanation_words", 4)))
         # Certificate lines are machine-checkable evidence, not prose. Keep
         # them out of the word count so players cannot satisfy the proof limit
@@ -1331,7 +1334,15 @@ class ArcadeSession:
                 explanation_valid
                 and validate_impossible_proof(self.current, explanation)
             )
-        correct = matched_core is not None and (
+        required_first_line = self.current.metadata.get("required_first_line")
+        first_line_valid = True
+        if requires_explanation and required_first_line:
+            first_line = str(answer or "").strip().splitlines()[0].strip()
+            # Localized first lines are normalized by the Discord adapter
+            # before reaching the engine. Permit only harmless terminal marks.
+            first_line = first_line.rstrip(" .!?。！？")
+            first_line_valid = normalize_answer(first_line) == normalize_answer(required_first_line)
+        correct = matched_core is not None and first_line_valid and (
             not requires_explanation or explanation_valid
         )
         if not correct:
