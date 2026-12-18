@@ -54,6 +54,12 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                             for encounter in session.encounters
                         ]
                         self.assertEqual(len(fingerprints), len(set(fingerprints)))
+                        if seed_index in (0, self.SEED_COUNT - 1):
+                            repeated = build_session(game, tier, seed)
+                            self.assertEqual(
+                                fingerprints,
+                                [question_fingerprint(item) for item in repeated.encounters],
+                            )
 
                         for encounter, fingerprint in zip(session.encounters, fingerprints):
                             encounter.validate()
