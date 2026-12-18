@@ -133,10 +133,11 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
 
         elif encounter.game == "fracture":
             loads = metadata["proof_loads"]
+            effective_loads = metadata["proof_effective_loads"]
             bus_caps = metadata["proof_limits"]
             capacity = int(metadata["capacity"])
             overloaded = [
-                label for label, load in loads.items()
+                label for label, load in effective_loads.items()
                 if int(load) > min(capacity, int(bus_caps[label]))
             ]
             expected_label = chr(65 + metadata["overloaded_index"])
@@ -145,18 +146,18 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
             self.assertEqual(metadata["boundary_limits"], [capacity, capacity])
             self.assertEqual(metadata["tier_rank"], rank)
-            self.assertEqual(metadata["proof_contract_version"], 4)
+            self.assertEqual(metadata["proof_contract_version"], 5)
 
             if metadata["variant"] == "dual_capacity_bus":
-                self.assertGreater(int(loads[expected_label]), int(bus_caps[expected_label]))
-                self.assertLessEqual(int(loads[expected_label]), capacity)
+                self.assertGreater(int(effective_loads[expected_label]), int(bus_caps[expected_label]))
+                self.assertLessEqual(int(effective_loads[expected_label]), capacity)
                 self.assertTrue(any(
                     int(bus_caps[label]) < capacity
                     for label in loads if label != expected_label
                 ))
             else:
                 self.assertEqual(metadata["variant"], "global_reactor_limit")
-                self.assertGreater(int(loads[expected_label]), capacity)
+                self.assertGreater(int(effective_loads[expected_label]), capacity)
                 self.assertEqual(int(bus_caps[expected_label]), capacity)
 
             if rank == 5:

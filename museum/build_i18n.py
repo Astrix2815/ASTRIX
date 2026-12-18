@@ -1352,6 +1352,11 @@ def build_text(language, value):
     # Translate generated Arcade prompt fragments as well as fixed UI labels.
     _ARCADE_PROMPT_TRANSLATIONS = {"vi":{"TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION":"KIỂM TRA TRÌNH TỰ THỜI GIAN · ĐIỀU TRA BẰNG LẬP LUẬN","Reconstruct the event order. Identify the contradictory relation and":"Hãy tái dựng thứ tự sự kiện. Xác định quan hệ mâu thuẫn và","write it as":"viết theo dạng","Prove the direction using the complete chain; no answer choices are provided.":"Chứng minh chiều quan hệ bằng toàn bộ chuỗi; không có đáp án lựa chọn.","Include a short justification naming an intermediate event.":"Hãy giải thích ngắn gọn và nêu tên một sự kiện trung gian.","FRACTURE / ENERGY ROUTING":"FRACTURE / ĐIỀU PHỐI NĂNG LƯỢNG","Active links:":"Liên kết đang hoạt động:","Reactor limit:":"Giới hạn lò phản ứng:","units per link.":"đơn vị mỗi liên kết.","Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.":"Kiểm tra mọi kết nối, cô lập liên kết duy nhất bị quá tải, nối các liên kết ổn định và căn chỉnh nút tinh thể sai hướng.","Write the overloaded link identifier and explain why its load violates the reactor limit.":"Ghi mã liên kết quá tải và giải thích vì sao tải của nó vượt giới hạn lò phản ứng.","You may inspect the crystal controls to validate your diagnosis.":"Bạn có thể kiểm tra bộ điều khiển tinh thể để xác nhận kết luận.","Ciphertext:":"Bản mã:","Key length:":"Độ dài khóa:","letters.":"chữ cái.","Key clue:":"Gợi ý khóa:","Second layer:":"Lớp thứ hai:","Caesar shift by":"Dịch Caesar:","Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.":"Tìm khóa trong Phòng Thí nghiệm Khóa, đảo ngược lớp Vigenère, sau đó hoàn tác phép dịch Caesar. Gửi chính xác cụm từ lưu trữ đã giải mã.","ASTRAL RAID / TACTICAL INCIDENT":"ASTRAL RAID / SỰ CỐ CHIẾN THUẬT","Incident":"Sự cố","Hostile:":"Đối thủ:","Arena:":"Đấu trường:","Party integrity:":"Sinh lực đội:","Warden integrity:":"Sinh lực Hộ vệ:","Skill energy:":"Năng lượng kỹ năng:","Environmental anomaly:":"Dị thường môi trường:","Telegraphed sequence:":"Chuỗi đòn được báo trước:","Doctrine:":"Học thuyết:","Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.":"Lập kế hoạch phản ứng trong ba lượt bằng cách áp dụng chiến thuật cho từng đòn được báo trước. Phối hợp và sử dụng năng lượng kỹ năng có tính toán."}}
     _ARCADE_PROMPT_TRANSLATIONS.setdefault("vi", {}).update({
+        "Raw load:": "Tải gốc:",
+        "Active phase:": "Pha kích hoạt:",
+        "Link phase:": "Pha liên kết:",
+        "Phase surcharge:": "Phụ tải cộng thêm theo pha:",
+        "Effective load:": "Tải hiệu dụng:",
         "Load:": "Tải:",
         "Orientation:": "Hướng tinh thể:",
         "Connection:": "Kết nối:",
@@ -1363,6 +1368,11 @@ def build_text(language, value):
         "Governing threshold:": "Ngưỡng áp dụng:",
     })
     _ARCADE_PROMPT_TRANSLATIONS.setdefault("ja", {}).update({
+        "Raw load:": "元の負荷：",
+        "Active phase:": "アクティブ位相：",
+        "Link phase:": "リンク位相：",
+        "Phase surcharge:": "位相加算負荷：",
+        "Effective load:": "実効負荷：",
         "Load:": "負荷：",
         "Orientation:": "結晶の向き：",
         "Connection:": "接続状態：",
@@ -1374,6 +1384,11 @@ def build_text(language, value):
         "Governing threshold:": "適用上限：",
     })
     _ARCADE_PROMPT_TRANSLATIONS.setdefault("zh-CN", {}).update({
+        "Raw load:": "原始负载：",
+        "Active phase:": "当前相位：",
+        "Link phase:": "链路相位：",
+        "Phase surcharge:": "相位附加负载：",
+        "Effective load:": "有效负载：",
         "Load:": "负载：",
         "Orientation:": "晶体方向：",
         "Connection:": "连接状态：",
@@ -1385,6 +1400,11 @@ def build_text(language, value):
         "Governing threshold:": "适用阈值：",
     })
     _ARCADE_PROMPT_TRANSLATIONS.setdefault("hi", {}).update({
+        "Raw load:": "मूल लोड:",
+        "Active phase:": "सक्रिय चरण:",
+        "Link phase:": "लिंक चरण:",
+        "Phase surcharge:": "चरण अधिभार:",
+        "Effective load:": "प्रभावी लोड:",
         "Load:": "लोड:",
         "Orientation:": "क्रिस्टल दिशा:",
         "Connection:": "कनेक्शन:",
@@ -1396,6 +1416,11 @@ def build_text(language, value):
         "Governing threshold:": "लागू सीमा:",
     })
     _ARCADE_PROMPT_TRANSLATIONS.setdefault("ko", {}).update({
+        "Raw load:": "기본 부하:",
+        "Active phase:": "활성 위상:",
+        "Link phase:": "링크 위상:",
+        "Phase surcharge:": "위상 추가 부하:",
+        "Effective load:": "유효 부하:",
         "Load:": "부하:",
         "Orientation:": "결정 방향:",
         "Connection:": "연결 상태:",

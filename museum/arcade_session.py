@@ -18,9 +18,9 @@ from typing import Callable, Iterable
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 5
+ARCADE_GENERATOR_VERSION = 6
 ARCADE_ANSWER_CONTRACT_VERSION = 5
-ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 4
+ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 5
 
 
 # The eight question types describe the cognitive task, not eight separate
@@ -123,7 +123,7 @@ def _fingerprint_prompt(encounter: "Encounter") -> str:
     if encounter.game == "fracture":
         prompt = re.sub(
             r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
-            r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+\n)+\n?",
+            r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+(?: · PHASE [A-C])?\n)+\n?",
             "",
             prompt,
         )
@@ -332,8 +332,14 @@ def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
                 f"{label}={int(load)}/{int(bus_caps[label])}"
                 for label, load in sorted(loads.items())
             )
+            measured_loads = (
+                encounter.metadata.get("proof_effective_loads", {})
+                if proof_contract_version >= 5 else loads
+            )
+            if set(measured_loads) != set(loads):
+                return False
             actual = [
-                label for label, load in loads.items()
+                label for label, load in measured_loads.items()
                 if int(load) > min(capacity, int(bus_caps[label]))
             ]
         return (
@@ -579,6 +585,16 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         else "global_reactor_limit"
     )
 
+    # Expert+ adds a compact phase-interference rule. The generator constructs
+    # effective loads first, then derives displayed raw loads, so exactly one
+    # link violates a constraint and the boundary cases remain provably safe.
+    phase_surcharge = rng.randint(4, 9) if rank >= 2 else 0
+    active_phase = rng.choice(("A", "B", "C")) if phase_surcharge else None
+    neutral_phase = (
+        next((phase for phase in ("A", "B", "C") if phase != active_phase), None)
+        if active_phase else None
+    )
+
     safe_records = []
     for link_index in range(link_count - 1):
         if variant == "dual_capacity_bus":
@@ -591,30 +607,45 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 bus_cap = reactor_limit - rng.randint(4, 10)
         else:
             bus_cap = reactor_limit
+        phase = rng.choice(("A", "B", "C")) if phase_surcharge else None
         governing_limit = min(reactor_limit, bus_cap)
-        load = rng.randint(max(20, governing_limit - 42), governing_limit - 2)
-        safe_records.append((load, bus_cap, False))
+        surcharge = phase_surcharge if phase == active_phase else 0
+        max_raw_load = governing_limit - surcharge
+        load = rng.randint(max(20, max_raw_load - 42), max_raw_load - 2)
+        safe_records.append((load, bus_cap, False, phase))
 
-    # Deliberate global-boundary traps: equality is safe and one below is safe.
-    safe_records[0] = (reactor_limit, reactor_limit, False)
-    safe_records[1] = (reactor_limit - 1, reactor_limit, False)
+    # Deliberate global-boundary traps: equality and one-below are safe.
+    # They are assigned a non-active phase so the displayed boundary values
+    # remain exact and exercise the strict-greater-than rule.
+    safe_records[0] = (reactor_limit, reactor_limit, False, neutral_phase)
+    safe_records[1] = (reactor_limit - 1, reactor_limit, False, neutral_phase)
 
+    overloaded_phase = rng.choice(("A", "B", "C")) if phase_surcharge else None
+    overload_surcharge = phase_surcharge if overloaded_phase == active_phase else 0
     if variant == "dual_capacity_bus":
-        # The failing link violates its local bus cap while remaining under
-        # the global reactor limit. This forces players to evaluate both.
+        # The effective load breaches only the local bus cap, not the reactor.
         overloaded_bus_cap = reactor_limit - rng.randint(4, 12)
-        overloaded_load = rng.randint(overloaded_bus_cap + 1, reactor_limit)
+        effective_overloaded_load = rng.randint(overloaded_bus_cap + 1, reactor_limit)
     else:
         overloaded_bus_cap = reactor_limit
-        overloaded_load = rng.randint(reactor_limit + 4, reactor_limit + 35)
-    records = safe_records + [(overloaded_load, overloaded_bus_cap, True)]
+        effective_overloaded_load = rng.randint(reactor_limit + 4, reactor_limit + 35)
+    overloaded_load = effective_overloaded_load - overload_surcharge
+    records = safe_records + [
+        (overloaded_load, overloaded_bus_cap, True, overloaded_phase)
+    ]
     rng.shuffle(records)
 
     loads = [record[0] for record in records]
     bus_caps = [record[1] for record in records]
+    phases = [record[3] for record in records]
+    effective_loads = [
+        load + (phase_surcharge if phase == active_phase else 0)
+        for load, phase in zip(loads, phases)
+    ]
     options = tuple(
         f"LINK {chr(65 + pos)} → {chr(70 + pos)} · LOAD {load} / BUS CAP {bus_cap}"
-        for pos, (load, bus_cap, _is_overloaded) in enumerate(records)
+        + (f" · PHASE {phase}" if phase_surcharge else "")
+        for pos, (load, bus_cap, _is_overloaded, phase) in enumerate(records)
     )
     answer_index = next(pos for pos, record in enumerate(records) if record[2])
     answer = options[answer_index]
@@ -625,17 +656,26 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     proof_loads = {chr(65 + pos): load for pos, load in enumerate(loads)}
     proof_limits = {chr(65 + pos): cap for pos, cap in enumerate(bus_caps)}
     overloaded_governing_limit = min(reactor_limit, overloaded_bus_cap)
-    # Keep the three evidence slots stable even when both caps have the same
-    # numeric value in the global-limit variant.
-    evidence = [str(overloaded_load), str(reactor_limit), str(overloaded_bus_cap)]
-    reason = (
-        f"{answer} exceeds its local bus cap of {overloaded_bus_cap} while remaining "
-        f"under the global reactor limit of {reactor_limit}; every other link is "
-        "within both limits."
-        if variant == "dual_capacity_bus"
-        else f"{answer} exceeds the global reactor and bus limit of {reactor_limit}; "
-             "every other link remains within both limits."
+    overloaded_effective_load = effective_loads[answer_index]
+    # Required evidence order: displayed load, adjusted load, global limit, bus cap.
+    evidence = [
+        str(overloaded_load), str(overloaded_effective_load),
+        str(reactor_limit), str(overloaded_bus_cap),
+    ]
+    phase_explanation = (
+        f" Its raw load {overloaded_load} receives a phase surcharge of "
+        f"{overload_surcharge}, producing effective load {overloaded_effective_load}."
+        if phase_surcharge else ""
     )
+    reason = (
+        f"{answer} has effective load {overloaded_effective_load} and exceeds its "
+        f"local bus cap of {overloaded_bus_cap} while remaining under the global "
+        f"reactor limit of {reactor_limit}; every other link is within both limits."
+        if variant == "dual_capacity_bus"
+        else f"{answer} has effective load {overloaded_effective_load} and exceeds "
+             f"the global reactor and bus limit of {reactor_limit}; every other link "
+             "remains within both limits."
+    ) + phase_explanation
     encounter = Encounter(
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
@@ -645,19 +685,27 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "Every row includes a separate local capacity reading.\n"
             "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
             + "\n".join(options) + "\n\n"
-            + "A link is safe only when its load is at or below both the global reactor "
-            "limit and its local bus cap; exceeding either limit overloads it.\n"
+            + (
+                f"PHASE INTERFERENCE: ACTIVE PHASE {active_phase}; matching links gain "
+                f"+{phase_surcharge} load.\n"
+                "Effective load = displayed LOAD + surcharge only when PHASE matches "
+                "the active phase; otherwise it is unchanged.\n"
+                if phase_surcharge else ""
+            )
+            + "A link is safe only when its effective load is at or below both the "
+            "global reactor limit and its local bus cap; exceeding either limit overloads it.\n"
             "Inspect every active connection, isolate the only overloaded link, "
             "connect all stable links, and align the misdirected crystal node.\n"
             "Boundary rule: equality with either limit is safe; only a strictly "
-            "greater load violates that limit.\n"
+            "greater effective load violates that limit.\n"
             "First line must be exactly: LINK X IS OVERLOADED. Then explain the "
-            "overloaded link's exact load, global limit and local bus cap, and why "
-            "every other link satisfies both constraints. You may inspect the "
-            "crystal controls to validate your diagnosis."
-            + (f" Write a {18 + rank * 10 if rank < 5 else 80}–140-word proof "
-               "citing the exact load, global reactor limit and local bus cap, and "
-               "explaining why every other link is within both limits.")
+            "overloaded link's raw load, applicable phase surcharge, effective load, "
+            "global limit and local bus cap, and why every other link satisfies both "
+            "constraints. You may inspect the crystal controls to validate your diagnosis."
+            + (f" Write a {18 + rank * 10 if rank < 5 else 80}–140-word proof citing "
+               "the exact load, global reactor limit and local bus cap, and explaining "
+               "why every other link is within both limits. "
+               "Also show the raw load, phase surcharge and effective load.")
             + (" IMPOSSIBLE: On separate lines, add the exact certificates: "
                "AUDIT: A=load/buscap; B=load/buscap; ... (include every link in "
                "alphabetical order and replace both values with their displayed "
@@ -686,7 +734,16 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "loads": loads,
             "bus_caps": bus_caps,
             "proof_loads": proof_loads,
+            "proof_effective_loads": {
+                chr(65 + pos): load for pos, load in enumerate(effective_loads)
+            },
             "proof_limits": proof_limits,
+            "effective_loads": effective_loads,
+            "phases": phases,
+            "active_phase": active_phase,
+            "phase_surcharge": phase_surcharge,
+            "overload_phase_surcharge": overload_surcharge,
+            "overloaded_effective_load": overloaded_effective_load,
             "overloaded_index": answer_index,
             "required_first_line": f"LINK {overloaded_letter} IS OVERLOADED",
             "accepted_answers": [
@@ -705,6 +762,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "target_angle": 120,
             "tier_rank": rank,
             "boundary_loads": [reactor_limit, reactor_limit - 1],
+            "boundary_effective_loads": [reactor_limit, reactor_limit - 1],
             "boundary_limits": [reactor_limit, reactor_limit],
             "overloaded_governing_limit": overloaded_governing_limit,
             "variant": variant,
@@ -713,8 +771,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     )
     encounter.validate()
     actual_overloads = [
-        pos for pos, (load, bus_cap, _is_overloaded) in enumerate(records)
-        if load > min(reactor_limit, bus_cap)
+        pos for pos, (load, bus_cap, _is_overloaded, phase) in enumerate(records)
+        if load + (phase_surcharge if phase == active_phase else 0)
+        > min(reactor_limit, bus_cap)
     ]
     if actual_overloads != [answer_index]:
         raise RuntimeError("Generated Fracture does not have exactly one dual-limit overload")

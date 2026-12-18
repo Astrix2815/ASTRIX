@@ -601,9 +601,26 @@ class ArcadeSessionView(discord.ui.View):
             status = "ISOLATED" if self.fracture_isolated_index == index else (
                 "CONNECTED" if index in self.fracture_connected else "UNCONNECTED"
             )
+            if int(metadata.get("phase_surcharge", 0)):
+                link_phase = metadata.get("phases", [None] * len(metadata["loads"]))[index]
+                active_phase = metadata.get("active_phase")
+                surcharge = (
+                    int(metadata["phase_surcharge"])
+                    if link_phase == active_phase else 0
+                )
+                effective_load = int(metadata.get("effective_loads", metadata["loads"])[index])
+                load_detail = (
+                    f"Raw load: {load}\n"
+                    f"Active phase: {active_phase}\n"
+                    f"Link phase: {link_phase}\n"
+                    f"Phase surcharge: {surcharge}\n"
+                    f"Effective load: {effective_load}\n"
+                )
+            else:
+                load_detail = f"Load: {load}\n"
             message = (
                 f"**LINK {index + 1} DIAGNOSTIC**\n"
-                f"Load: {load}\n"
+                f"{load_detail}"
                 f"Global reactor limit: {capacity}\n"
                 f"Local bus cap: {bus_cap}\n"
                 f"Governing threshold: {governing_limit}\n"

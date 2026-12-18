@@ -38665,3 +38665,44 @@ _CIPHER_OUTPUT_COPY = {
 for _locale, _phrases in _CIPHER_OUTPUT_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+
+# Advanced Fracture phase-interference diagnostics.
+_PHASE_DIAGNOSTIC_COPY = {
+    "vi": {
+        "Raw load:": "Tải gốc:",
+        "Active phase:": "Pha kích hoạt:",
+        "Link phase:": "Pha liên kết:",
+        "Phase surcharge:": "Phụ tải cộng thêm theo pha:",
+        "Effective load:": "Tải hiệu dụng:",
+    },
+    "ja": {
+        "Raw load:": "元の負荷：",
+        "Active phase:": "アクティブ位相：",
+        "Link phase:": "リンク位相：",
+        "Phase surcharge:": "位相加算負荷：",
+        "Effective load:": "実効負荷：",
+    },
+    "zh-CN": {
+        "Raw load:": "原始负载：",
+        "Active phase:": "当前相位：",
+        "Link phase:": "链路相位：",
+        "Phase surcharge:": "相位附加负载：",
+        "Effective load:": "有效负载：",
+    },
+    "hi": {
+        "Raw load:": "मूल लोड:",
+        "Active phase:": "सक्रिय चरण:",
+        "Link phase:": "लिंक चरण:",
+        "Phase surcharge:": "चरण अधिभार:",
+        "Effective load:": "प्रभावी लोड:",
+    },
+    "ko": {
+        "Raw load:": "기본 부하:",
+        "Active phase:": "활성 위상:",
+        "Link phase:": "링크 위상:",
+        "Phase surcharge:": "위상 추가 부하:",
+        "Effective load:": "유효 부하:",
+    },
+}
+for _locale, _entries in _PHASE_DIAGNOSTIC_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
