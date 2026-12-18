@@ -433,26 +433,35 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             "hi": "चरण",
             "ko": "위상",
         }
+        localized_proof = {
+            "vi": "Viết chứng minh",
+            "ja": "元の負荷",
+            "zh-CN": "写出",
+            "hi": "प्रमाण लिखें",
+            "ko": "기본 부하",
+        }
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 prompt = localize_arcade_prompt(locale, encounter.prompt)
                 option = localize_arcade_prompt(locale, encounter.options[0])
                 self.assertIn(localized_header[locale], prompt)
                 self.assertIn(localized_rows[locale], option)
+                self.assertIn(localized_proof[locale], prompt)
                 for untranslated in (
                     "PHASE INTERFERENCE", "ACTIVE PHASE", "BUS CAP",
-                    "Effective load =", "matching links gain",
+                    "Effective load =", "matching links gain", "Write a ",
+                    "raw load", "phase surcharge",
                 ):
                     self.assertNotIn(untranslated, prompt)
                 for number in re.findall(r"\d+", encounter.options[0]):
                     self.assertIn(number, option)
 
         diagnostic_labels = {
-            "vi": ("Tải gốc:", "Pha kích hoạt:", "Pha liên kết:", "Tải hiệu dụng:"),
-            "ja": ("元の負荷：", "アクティブ位相：", "リンク位相：", "実効負荷："),
-            "zh-CN": ("原始负载：", "当前相位：", "链路相位：", "有效负载："),
-            "hi": ("मूल लोड:", "सक्रिय चरण:", "लिंक चरण:", "प्रभावी लोड:"),
-            "ko": ("기본 부하:", "활성 위상:", "링크 위상:", "유효 부하:"),
+            "vi": ("Tải gốc:", "Pha kích hoạt:", "Pha liên kết:", "Phụ tải cộng thêm theo pha:", "Tải hiệu dụng:"),
+            "ja": ("元の負荷：", "アクティブ位相：", "リンク位相：", "位相加算負荷：", "実効負荷："),
+            "zh-CN": ("原始负载：", "当前相位：", "链路相位：", "相位附加负载：", "有效负载："),
+            "hi": ("मूल लोड:", "सक्रिय चरण:", "लिंक चरण:", "चरण अधिभार:", "प्रभावी लोड:"),
+            "ko": ("기본 부하:", "활성 위상:", "링크 위상:", "위상 추가 부하:", "유효 부하:"),
         }
         for locale, labels in diagnostic_labels.items():
             rendered = build_text(
