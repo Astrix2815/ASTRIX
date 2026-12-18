@@ -82,6 +82,9 @@ EXTRA_UI_PHRASES = {
         "Availability": "Tình trạng khả dụng",
         "Available for purchase.": "Có thể mua.",
 
+        "Resource Exchange AP Remaining": "AP còn lại cho đổi tài nguyên",
+        "Cosmetic purchases do not consume the weekly resource AP cap.": "Mua vật phẩm trang trí không sử dụng hạn mức AP đổi tài nguyên hằng tuần.",
+
     },
     "ja": {
         "Resume Session": "セッションを再開",
@@ -159,6 +162,9 @@ EXTRA_UI_PHRASES = {
         "Active season only": "開催中のシーズン限定",
         "Availability": "利用状況",
         "Available for purchase.": "購入可能です。",
+
+        "Resource Exchange AP Remaining": "資源交換用AP残量",
+        "Cosmetic purchases do not consume the weekly resource AP cap.": "コスメティックの購入では週間資源交換AP上限を消費しません。",
 
     },
     "zh-CN": {
@@ -238,6 +244,9 @@ EXTRA_UI_PHRASES = {
         "Availability": "可用状态",
         "Available for purchase.": "可以购买。",
 
+        "Resource Exchange AP Remaining": "剩余资源兑换 AP",
+        "Cosmetic purchases do not consume the weekly resource AP cap.": "购买外观不会占用每周资源兑换 AP 上限。",
+
     },
     "hi": {
         "Resume Session": "सत्र फिर से शुरू करें",
@@ -316,6 +325,9 @@ EXTRA_UI_PHRASES = {
         "Availability": "उपलब्धता",
         "Available for purchase.": "खरीद के लिए उपलब्ध।",
 
+        "Resource Exchange AP Remaining": "संसाधन विनिमय के लिए शेष AP",
+        "Cosmetic purchases do not consume the weekly resource AP cap.": "कॉस्मेटिक खरीदने से साप्ताहिक संसाधन-विनिमय AP सीमा खर्च नहीं होती।",
+
     },
     "ko": {
         "Resume Session": "세션 재개",
@@ -393,6 +405,9 @@ EXTRA_UI_PHRASES = {
         "Active season only": "현재 시즌 한정",
         "Availability": "이용 가능 여부",
         "Available for purchase.": "구매할 수 있습니다.",
+
+        "Resource Exchange AP Remaining": "자원 교환 잔여 AP",
+        "Cosmetic purchases do not consume the weekly resource AP cap.": "코스메틱 구매는 주간 자원 교환 AP 한도를 소모하지 않습니다.",
 
     },
 }
