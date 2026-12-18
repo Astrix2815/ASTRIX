@@ -10825,6 +10825,67 @@ _PARADOX_INVESTIGATION_CONTROLS = {
 for _locale, _phrases in _PARADOX_INVESTIGATION_CONTROLS.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+# Complete the core answer and investigation controls for the remaining
+# account locales so the nine-language setting is consistent in Arcade.
+_ADDITIONAL_ARCADE_UI_COPY = {
+    "es": {
+        "Select Disputed Claim": "Seleccionar afirmación en disputa",
+        "Inspect Claim": "Inspeccionar afirmación",
+        "Pin Claim": "Fijar afirmación",
+        "Compare Pinned": "Comparar elementos fijados",
+        "DISPUTED CLAIM": "AFIRMACIÓN EN DISPUTA",
+        "Written Diagnosis": "Diagnóstico escrito",
+        "Written Answer": "Respuesta escrita",
+        "Submit Answer": "Enviar respuesta",
+        "Your answer": "Tu respuesta",
+        "Enter Answer": "Introducir respuesta",
+        "Select a disputed claim first.": "Selecciona primero una afirmación en disputa.",
+        "Only two claims can be pinned for comparison.": "Solo se pueden fijar dos afirmaciones para compararlas.",
+        "Pin two claims before comparing them.": "Fija dos afirmaciones antes de compararlas.",
+        "Compare two pinned claims before submitting.": "Compara las dos afirmaciones fijadas antes de responder.",
+        "Run a successful crystal simulation before submitting the written diagnosis.": "Completa una simulación de cristal antes de enviar el diagnóstico escrito.",
+        "Enter the answer only.": "Introduce solo la respuesta.",
+    },
+    "fr": {
+        "Select Disputed Claim": "Choisir l’affirmation contestée",
+        "Inspect Claim": "Examiner l’affirmation",
+        "Pin Claim": "Épingler l’affirmation",
+        "Compare Pinned": "Comparer les éléments épinglés",
+        "DISPUTED CLAIM": "AFFIRMATION CONTESTÉE",
+        "Written Diagnosis": "Diagnostic écrit",
+        "Written Answer": "Réponse écrite",
+        "Submit Answer": "Envoyer la réponse",
+        "Your answer": "Votre réponse",
+        "Enter Answer": "Saisir la réponse",
+        "Select a disputed claim first.": "Choisissez d’abord une affirmation contestée.",
+        "Only two claims can be pinned for comparison.": "Deux affirmations au maximum peuvent être épinglées pour comparaison.",
+        "Pin two claims before comparing them.": "Épinglez deux affirmations avant de les comparer.",
+        "Compare two pinned claims before submitting.": "Comparez les deux affirmations épinglées avant de répondre.",
+        "Run a successful crystal simulation before submitting the written diagnosis.": "Réussissez une simulation du cristal avant d’envoyer le diagnostic écrit.",
+        "Enter the answer only.": "Saisissez uniquement la réponse.",
+    },
+    "de": {
+        "Select Disputed Claim": "Strittige Aussage auswählen",
+        "Inspect Claim": "Aussage prüfen",
+        "Pin Claim": "Aussage anheften",
+        "Compare Pinned": "Angeheftete Einträge vergleichen",
+        "DISPUTED CLAIM": "STRITTIGE AUSSAGE",
+        "Written Diagnosis": "Schriftliche Diagnose",
+        "Written Answer": "Schriftliche Antwort",
+        "Submit Answer": "Antwort senden",
+        "Your answer": "Deine Antwort",
+        "Enter Answer": "Antwort eingeben",
+        "Select a disputed claim first.": "Wähle zuerst eine strittige Aussage aus.",
+        "Only two claims can be pinned for comparison.": "Zum Vergleich können nur zwei Aussagen angeheftet werden.",
+        "Pin two claims before comparing them.": "Heften Sie vor dem Vergleich zwei Aussagen an.",
+        "Compare two pinned claims before submitting.": "Vergleiche die beiden angehefteten Aussagen vor dem Absenden.",
+        "Run a successful crystal simulation before submitting the written diagnosis.": "Führe eine erfolgreiche Kristallsimulation aus, bevor du die schriftliche Diagnose sendest.",
+        "Enter the answer only.": "Gib nur die Antwort ein.",
+    },
+}
+for _locale, _phrases in _ADDITIONAL_ARCADE_UI_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
 _PARADOX_COMPARE_FEEDBACK_COPY = {
     "vi": "Hai mệnh đề đã ghim chưa giải quyết được mâu thuẫn. Hãy bỏ ghim một mục và kiểm tra mệnh đề khác.",
     "ja": "固定した2つの主張では矛盾を解消できません。1つの固定を解除し、別の主張を調べてください。",
