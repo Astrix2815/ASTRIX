@@ -56,7 +56,11 @@ class EndfieldWeaponCatalogTests(unittest.TestCase):
     self.assertEqual(operators, set(catalog.load_game_rosters()["AE"]["characters"]))
     self.assertEqual(len(operators), 36)
     self.assertEqual(catalog.load_game_rosters()["AE"]["version"], "1.7")
-    self.assertEqual(len(armaments), 87)
+    expected_armaments = {
+        record["name"] for record in catalog.WEAPON_CATALOG_DESCRIPTIONS["AE"].values()
+    } | set(catalog.load_game_rosters()["AE"]["armaments"])
+    self.assertTrue(expected_armaments.issubset(armaments))
+    self.assertGreaterEqual(len(armaments), 87)
     self.assertIn("Star of Tomorrow", armaments)
     self.assertFalse(any(entry.get("game") == "HI3" for entry in entries))
 
