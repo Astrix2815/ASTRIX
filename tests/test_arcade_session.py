@@ -867,6 +867,24 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                     result = session.submit(session.current.answer)
                     self.assertTrue(result["correct"], result)
 
+    def test_answer_only_contract_ignores_optional_proof_wording_and_meta(self):
+        generators = (
+            ("paradox", generate_paradox_encounter),
+            ("fracture", generate_fracture_encounter),
+            ("cipher", generate_cipher_encounter),
+        )
+        for game, generator in generators:
+            for tier in DIFFICULTY_ENCOUNTERS:
+                with self.subTest(game=game, tier=tier):
+                    encounter = generator(f"answer-only-proof-{game}-{tier}", 0, tier)
+                    self.assertEqual(encounter.metadata.get("answer_mode"), "answer_only")
+                    session = ArcadeSession(game, tier, f"answer-only-proof-{game}-{tier}", [encounter])
+                    # Natural-language explanations may use different wording.
+                    # The answer-first contract grades the conclusion only and
+                    # never requires PATH/AUDIT/DECRYPTION or a fixed proof template.
+                    result = session.submit(encounter.answer + ": because the supplied evidence supports this conclusion.")
+                    self.assertTrue(result["correct"], result)
+
     def test_spanish_french_german_generated_prompts_translate_core_instructions(self):
         generators = {
             "paradox": (generate_paradox_encounter, (
