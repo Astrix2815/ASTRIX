@@ -1058,7 +1058,8 @@ class ArcadeCausalGraphLocalizationTests(unittest.TestCase):
                 self.assertNotIn("TASK: Identify the single claim", prompt)
                 self.assertNotIn("Find the single reversed claim", prompt)
                 self.assertIn("E-", prompt)
-                self.assertEqual(prompt.count("E-"), encounter.prompt.count("E-"))
+                for event in encounter.metadata["events"]:
+                    self.assertIn(event, prompt)
                 self.assertNotIn("archive events", prompt)
                 self.assertNotIn("DISPUTED CLAIMS:", prompt)
 
