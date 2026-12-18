@@ -637,7 +637,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     }
     if locale in compact_count:
         source = re.sub(
-            r"(?m)^(\\d+) events · (\\d+) records · 4 claims \\(1 false\\)$",
+            r"(?m)^(\d+) events · (\d+) records · 4 claims \(1 false\)$",
             lambda match: compact_count[locale].format(
                 events=match.group(1), records=match.group(2)
             ),
@@ -652,7 +652,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     }
     if locale in relay_templates:
         source = re.sub(
-            r"(?m)^RELAY WINDOW: ≤ (\\d+) cycles; sum edge delays along a path\\. Only paths within the window count\\.$",
+            r"(?m)^RELAY WINDOW: ≤ (\d+) cycles; sum edge delays along a path\. Only paths within the window count\.$",
             lambda match: relay_templates[locale].format(window=match.group(1)),
             source,
         )
@@ -665,7 +665,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     }
     if locale in phase_templates:
         source = re.sub(
-            r"(?m)^PHASE: ([A-C]); matching links gain \\+(\\d+)\\.$",
+            r"(?m)^PHASE: ([A-C]); matching links gain \+(\d+)\.$",
             lambda match: phase_templates[locale].format(
                 phase=match.group(1), bonus=match.group(2)
             ),
@@ -680,7 +680,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     }
     if locale in override_templates:
         source = re.sub(
-            r"(?m)^RESPONSE OVERRIDE: exchange the responses for (CHARGE|GUARD|CHANNEL) and (CHARGE|GUARD|CHANNEL)\\.$",
+            r"(?m)^RESPONSE OVERRIDE: exchange the responses for (CHARGE|GUARD|CHANNEL) and (CHARGE|GUARD|CHANNEL)\.$",
             lambda match: override_templates[locale].format(
                 left=match.group(1), right=match.group(2)
             ),
@@ -695,7 +695,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     }
     if locale in explain_templates:
         source = re.sub(
-            r"Explain in (\\d+)–70 words; name each relay\\.",
+            r"Explain in (\d+)–70 words; name each relay\.",
             lambda match: explain_templates[locale].format(
                 minimum=match.group(1), minimum_chars=int(match.group(1)) * 2
             ),
