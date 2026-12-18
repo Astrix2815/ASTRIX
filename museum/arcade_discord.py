@@ -99,6 +99,11 @@ class CipherKeyModal(discord.ui.Modal):
             interaction,
             "KEY ACCEPTED" if candidate == expected else "KEY REJECTED",
         )
+        if candidate == expected and view.phone_mode:
+            await interaction.followup.send(
+                view._cipher_output_message(),
+                ephemeral=True,
+            )
 
 
 class ArcadeSessionView(discord.ui.View):
@@ -723,6 +728,26 @@ class ArcadeSessionView(discord.ui.View):
         grouped = " ".join(" ".join(pattern[pos:pos + 5]) for pos in range(0, len(pattern), 5))
         await interaction.response.send_message(f"**REPEATING-LETTER MAP**\n{grouped}", ephemeral=True)
 
+    def _cipher_output_message(self, *, include_checksum: bool = False) -> str:
+        metadata = self.session.current.metadata
+        intermediate = metadata.get("intermediate", "")
+        plaintext = self.cipher_transformed_text
+        lines = [
+            f"**{ui_text(self.language, 'CIPHER TRANSFORM OUTPUT')}**",
+            f"**{ui_text(self.language, 'Vigenere intermediate')}:** {intermediate}",
+            f"**{ui_text(self.language, 'Recovered phrase')}:** {plaintext}",
+        ]
+        if include_checksum:
+            matched = plaintext == metadata.get("plaintext")
+            status = ui_text(self.language, "MATCH" if matched else "MISMATCH")
+            lines.extend((
+                f"**{ui_text(self.language, 'Word pattern')}:** "
+                f"{len(plaintext.split())} · {sum(map(len, plaintext.split()))}",
+                f"**{ui_text(self.language, 'Checksum')}:** {status}",
+            ))
+        lines.append(ui_text(self.language, "Use Validate to check the recovered phrase."))
+        return "\n".join(lines)
+
     async def _cipher_transform(self, interaction):
         if not await self._authorized(interaction):
             return
@@ -741,7 +766,7 @@ class ArcadeSessionView(discord.ui.View):
         self._build_controls()
         await self._refresh(interaction, "SIGNAL TRANSFORMED")
         await interaction.followup.send(
-            f"**TRANSFORM OUTPUT**\n{self.cipher_transformed_text}\nUse Validate to check the recovered phrase.",
+            self._cipher_output_message(),
             ephemeral=True,
         )
 
@@ -753,12 +778,8 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Transform the signal before comparing layers."),
                 ephemeral=True,
             )
-        expected = self.session.current.metadata["plaintext"]
-        actual = self.cipher_transformed_text
         await interaction.response.send_message(
-            f"**LAYER COMPARISON**\nRecovered: {actual}\n"
-            f"Word pattern: {len(actual.split())} tokens · {sum(map(len, actual.split()))} letters\n"
-            f"Checksum: {'MATCH' if actual == expected else 'MISMATCH'}",
+            self._cipher_output_message(include_checksum=True),
             ephemeral=True,
         )
 
