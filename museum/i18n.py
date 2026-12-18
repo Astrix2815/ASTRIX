@@ -10750,6 +10750,81 @@ _ACTIVITY_STATUS_COPY = {
 for _locale, _phrases in _ACTIVITY_STATUS_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+_PARADOX_INVESTIGATION_CONTROLS = {
+    "vi": {
+        "Select Disputed Claim": "Chọn mệnh đề cần kiểm tra",
+        "Inspect Claim": "Xem mệnh đề",
+        "Pin Claim": "Ghim mệnh đề",
+        "Compare Pinned": "So sánh mục đã ghim",
+        "DISPUTED CLAIM": "MỆNH ĐỀ CẦN KIỂM TRA",
+        "Written Diagnosis": "Chẩn đoán bằng văn bản",
+        "Written Answer": "Trả lời bằng văn bản",
+        "Select a disputed claim first.": "Trước tiên hãy chọn một mệnh đề cần kiểm tra.",
+        "Only two claims can be pinned for comparison.": "Chỉ có thể ghim hai mệnh đề để so sánh.",
+        "Pin two claims before comparing them.": "Hãy ghim hai mệnh đề trước khi so sánh.",
+        "Compare two pinned claims before submitting.": "Hãy so sánh hai mệnh đề đã ghim trước khi gửi đáp án.",
+        "Run a successful crystal simulation before submitting the written diagnosis.": "Hãy mô phỏng tinh thể thành công trước khi gửi chẩn đoán bằng văn bản.",
+    },
+    "ja": {
+        "Select Disputed Claim": "検証する主張を選択",
+        "Inspect Claim": "主張を確認",
+        "Pin Claim": "主張をピン留め",
+        "Compare Pinned": "ピン留めを比較",
+        "DISPUTED CLAIM": "検証対象の主張",
+        "Written Diagnosis": "記述式診断",
+        "Written Answer": "記述式回答",
+        "Select a disputed claim first.": "先に検証する主張を選択してください。",
+        "Only two claims can be pinned for comparison.": "比較用にピン留めできる主張は2つまでです。",
+        "Pin two claims before comparing them.": "比較する前に主張を2つピン留めしてください。",
+        "Compare two pinned claims before submitting.": "回答を送信する前に、ピン留めした2つの主張を比較してください。",
+        "Run a successful crystal simulation before submitting the written diagnosis.": "記述式診断を送信する前に、結晶シミュレーションを成功させてください。",
+    },
+    "zh-CN": {
+        "Select Disputed Claim": "选择待核查的说法",
+        "Inspect Claim": "查看说法",
+        "Pin Claim": "固定说法",
+        "Compare Pinned": "比较已固定项",
+        "DISPUTED CLAIM": "待核查说法",
+        "Written Diagnosis": "书面诊断",
+        "Written Answer": "书面作答",
+        "Select a disputed claim first.": "请先选择一条待核查的说法。",
+        "Only two claims can be pinned for comparison.": "最多只能固定两条说法进行比较。",
+        "Pin two claims before comparing them.": "请先固定两条说法再进行比较。",
+        "Compare two pinned claims before submitting.": "提交答案前，请先比较已固定的两条说法。",
+        "Run a successful crystal simulation before submitting the written diagnosis.": "提交书面诊断前，请先成功运行晶体模拟。",
+    },
+    "hi": {
+        "Select Disputed Claim": "विवादित दावे का चयन करें",
+        "Inspect Claim": "दावे की जाँच करें",
+        "Pin Claim": "दावा पिन करें",
+        "Compare Pinned": "पिन किए गए दावों की तुलना करें",
+        "DISPUTED CLAIM": "विवादित दावा",
+        "Written Diagnosis": "लिखित निदान",
+        "Written Answer": "लिखित उत्तर",
+        "Select a disputed claim first.": "पहले किसी विवादित दावे का चयन करें।",
+        "Only two claims can be pinned for comparison.": "तुलना के लिए केवल दो दावे पिन किए जा सकते हैं।",
+        "Pin two claims before comparing them.": "तुलना करने से पहले दो दावे पिन करें।",
+        "Compare two pinned claims before submitting.": "उत्तर जमा करने से पहले पिन किए गए दो दावों की तुलना करें।",
+        "Run a successful crystal simulation before submitting the written diagnosis.": "लिखित निदान जमा करने से पहले क्रिस्टल सिमुलेशन सफलतापूर्वक चलाएँ।",
+    },
+    "ko": {
+        "Select Disputed Claim": "검토할 주장 선택",
+        "Inspect Claim": "주장 확인",
+        "Pin Claim": "주장 고정",
+        "Compare Pinned": "고정 항목 비교",
+        "DISPUTED CLAIM": "검토할 주장",
+        "Written Diagnosis": "서면 진단",
+        "Written Answer": "서면 답변",
+        "Select a disputed claim first.": "먼저 검토할 주장을 선택하세요.",
+        "Only two claims can be pinned for comparison.": "비교를 위해 최대 두 개의 주장만 고정할 수 있습니다.",
+        "Pin two claims before comparing them.": "비교하기 전에 주장 두 개를 고정하세요.",
+        "Compare two pinned claims before submitting.": "답변을 제출하기 전에 고정한 두 주장을 비교하세요.",
+        "Run a successful crystal simulation before submitting the written diagnosis.": "서면 진단을 제출하기 전에 수정 시뮬레이션을 성공적으로 실행하세요.",
+    },
+}
+for _locale, _phrases in _PARADOX_INVESTIGATION_CONTROLS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
 
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
