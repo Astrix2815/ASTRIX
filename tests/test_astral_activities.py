@@ -1,3 +1,4 @@
+import asyncio
 import random
 import re
 import unittest
@@ -1446,6 +1447,29 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(args[1:], ("cipher", 0, False))
         self.assertEqual(kwargs, {"guild_id": 7})
         self.assertIn("+0", interaction.kwargs["embed"].description)
+
+    async def test_concurrent_duplicate_arcade_results_award_daily_ap_only_once(self):
+        game = self._Game()
+        lock = asyncio.Lock()
+        game._user_lock = lambda _uid: lock
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: game))
+
+        results = await asyncio.gather(
+            cog.record_result(42, "memory", 30, True),
+            cog.record_result(42, "memory", 30, True),
+        )
+
+        player = game.data["42"]
+        self.assertEqual(player["astral_activity_points"], 30)
+        self.assertEqual(player["astral_activity_spendable_ap"], 30)
+        self.assertEqual(player["astral_activities"]["points"], 30)
+        self.assertEqual(player["astral_activities"]["played"], ["memory"])
+        self.assertEqual(player["arcade_game_stats"]["memory"]["wins"], 1)
+        self.assertEqual(sum("+30 Astral Points" in result for result in results), 1)
+        self.assertEqual(
+            sum("already been claimed" in result for result in results),
+            1,
+        )
 
     async def test_arcade_result_tracks_lifetime_and_spendable_ap_separately(self):
         game = self._Game()
