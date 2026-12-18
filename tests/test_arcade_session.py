@@ -630,7 +630,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
     def test_cjk_locales_use_character_budgets_for_written_proofs(self):
         for locale, body in (
-            ("ja", "因果関係を記録から検証し、各リンクが示す順序を確認する。" * 5),
+            ("ja", "因果関係を記録から検証し、各リンクが示す順序を確認する。" * 4),
             ("zh-CN", "根据档案记录核对因果顺序，逐一验证每条连接所证明的关系。" * 5),
         ):
             with self.subTest(locale=locale):
