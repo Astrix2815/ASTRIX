@@ -603,7 +603,7 @@ class ArcadeLocalizationTests(unittest.TestCase):
 
         fracture = generate_fracture_encounter("locale-fracture", 0, "expert")
         translated_fracture = build_text("ja", fracture.prompt)
-        self.assertIn("エネルギー経路制御", translated_fracture)
+        self.assertIn("二重上限エネルギー経路", translated_fracture)
         self.assertNotIn("ENERGY ROUTING", translated_fracture)
 
     def test_impossible_proof_prompts_and_raid_incident_code_are_localized(self):
@@ -792,9 +792,9 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 sum(load > limit for load, limit in zip(loads, effective_limits)),
                 1,
             )
-            self.assertEqual(len(encounter.options), 6)
-            self.assertEqual(len(loads), 6)
-            self.assertEqual(len(bus_caps), 6)
+            self.assertEqual(len(encounter.options), 8)
+            self.assertEqual(len(loads), 8)
+            self.assertEqual(len(bus_caps), 8)
             self.assertIn(capacity, loads, "global-limit equality must be a safe boundary trap")
             self.assertIn(capacity - 1, loads, "one-below-global must remain safe")
             self.assertIn(metadata["variant"], {"dual_capacity_bus", "global_reactor_limit"})
