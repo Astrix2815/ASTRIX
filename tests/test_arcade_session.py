@@ -1118,6 +1118,39 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     encounter,
                 )
 
+    def test_cipher_alignment_modifier_scales_and_localizes_in_all_six_languages(self):
+        locales = {
+            "vi": "Khóa bắt đầu tại vị trí",
+            "ja": "鍵の開始位置：",
+            "zh-CN": "密钥起始位置：",
+            "hi": "कुंजी का आरंभिक स्थान:",
+            "ko": "키 시작 위치:",
+        }
+        for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
+            encounter = generate_cipher_encounter("alignment-locale-sweep", rank, tier)
+            offset = int(encounter.metadata["key_offset"])
+            self.assertEqual(offset, 0 if rank < 2 else offset % len(encounter.metadata["key"]))
+            self.assertEqual(
+                decrypt_cipher_signal(
+                    encounter.metadata["ciphertext"], encounter.metadata["key"],
+                    encounter.metadata["caesar_shift"], offset,
+                ),
+                encounter.answer,
+            )
+            if rank >= 2:
+                self.assertIn(f"position {offset + 1}", encounter.prompt)
+                for locale, translated_label in locales.items():
+                    localized = localize_arcade_prompt(locale, encounter.prompt)
+                    self.assertIn(translated_label, localized)
+                    self.assertIn(str(offset + 1), localized)
+                    self.assertNotIn("Key alignment", localized)
+                    self.assertNotIn("wrap through the key", localized)
+        impossible = generate_cipher_encounter("alignment-certificate-locale", 0, "impossible")
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            localized = localize_arcade_prompt(locale, impossible.prompt)
+            self.assertIn("KEY_OFFSET=...", localized)
+            self.assertNotIn("On a separate line", localized)
+
     def test_raid_question_seeds_cover_multiple_doctrine_families(self):
         doctrines = {
             generate_raid_encounter(seed, seed % 8, "expert").metadata["doctrine"]
