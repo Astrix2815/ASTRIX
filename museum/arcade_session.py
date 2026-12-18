@@ -258,7 +258,7 @@ class Encounter:
                         anchor, anchor + telemetry + "\n\n", 1
                     )
                 else:
-                    migrated_prompt = self.prompt.rstrip() + "\n\n" + telemetry
+                    migrated_prompt = self.prompt.rstrip() + "\n\n" + telemetry + "\n"
                 object.__setattr__(self, "prompt", migrated_prompt)
 
 
