@@ -133,6 +133,25 @@ def _fingerprint_prompt(encounter: "Encounter") -> str:
     return normalize_answer(prompt)
 
 
+def _contains_required_evidence(body: str, value: object) -> bool:
+    """Match numeric evidence as a whole number, not as a substring.
+
+    A required load of 7 must not be satisfied by mentioning 17. Non-numeric
+    evidence (event IDs, cipher keys, named tokens) keeps normalized matching
+    because those identifiers can be adjacent to non-Latin text.
+    """
+    normalized_body = normalize_answer(body)
+    token = normalize_answer(value)
+    if not token:
+        return False
+    if re.fullmatch(r"-?\d+(?:\.\d+)?", token):
+        return re.search(
+            r"(?<!\d)" + re.escape(token) + r"(?!\d)",
+            normalized_body,
+        ) is not None
+    return token in normalized_body
+
+
 def legacy_question_fingerprint(encounter: "Encounter") -> str:
     """Return the pre-v2 digest so existing player anti-repeat history remains valid."""
     material = "\\0".join((
@@ -1382,18 +1401,22 @@ class ArcadeSession:
             if int(self.current.metadata.get("tier_rank", 0)) >= 5 and self.current.game == "paradox":
                 submitted_path = _paradox_certificate_path(self.current, explanation)
                 evidence_check = bool(submitted_path) and all(
-                    normalize_answer(event) in proof_body
+                    _contains_required_evidence(proof_body, event)
                     for event in submitted_path[1:-1]
                 )
             elif int(self.current.metadata.get("tier_rank", 0)) >= 5:
-                evidence_check = all(normalize_answer(event) in proof_body for event in required_events)
+                evidence_check = all(
+                    _contains_required_evidence(proof_body, event) for event in required_events
+                )
             else:
-                evidence_check = any(normalize_answer(event) in proof_body for event in required_events)
+                evidence_check = any(
+                    _contains_required_evidence(proof_body, event) for event in required_events
+                )
             explanation_valid = explanation_valid and evidence_check
         required_evidence = self.current.metadata.get("required_evidence", ())
         if required_evidence:
             explanation_valid = explanation_valid and all(
-                normalize_answer(item) in proof_body for item in required_evidence
+                _contains_required_evidence(proof_body, item) for item in required_evidence
             )
         if int(self.current.metadata.get("tier_rank", 0)) >= 5:
             explanation_valid = (
