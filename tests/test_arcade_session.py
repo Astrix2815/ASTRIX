@@ -172,7 +172,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
         cjk_cases = {
             "ja": ("これは証明の文章です", "これは証明の文章です追加文字列です", "証明"),
-            "zh-CN": ("这是一个简短的证明文本", "这是一个简短的证明文本并且内容更多", "这是证明"),
+            "zh-CN": ("这是一个简短的证明文本内容", "这是一个简短的证明文本内容并且内容更多", "这是证明"),
         }
         for locale, (valid_body, long_body, short_body) in cjk_cases.items():
             with self.subTest(locale=locale):
