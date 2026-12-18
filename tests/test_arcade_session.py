@@ -1084,7 +1084,7 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
         pair_count = sum(events - gap for gap in range(minimum_gap, events))
         expected_paradox = (
             math.perm(99, events) * math.perm(pair_count, 3)
-            * math.factorial(4) * 3 ** (3 * events + 2 * rank)
+            * math.factorial(4) * 3 ** (3 * events + 2 * rank) * 2
         )
         self.assertEqual(question_space_estimate("paradox", "impossible"), expected_paradox)
 
