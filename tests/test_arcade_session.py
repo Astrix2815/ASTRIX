@@ -886,18 +886,22 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             witness = candidate.metadata["proof_path"]
             found = []
 
-            def walk(node, path):
+            delays = candidate.metadata["relay_delays"]
+            window = candidate.metadata["relay_window"]
+
+            def walk(node, path, total_delay):
                 if node == witness[-1]:
-                    if path != witness:
+                    if path != witness and total_delay <= window:
                         found.append(path)
                     return
                 for neighbor in sorted(graph.get(node, ())):
-                    if neighbor not in path:
-                        walk(neighbor, [*path, neighbor])
+                    next_delay = total_delay + delays[node][neighbor]
+                    if neighbor not in path and next_delay <= window:
+                        walk(neighbor, [*path, neighbor], next_delay)
                         if found:
                             return
 
-            walk(witness[0], [witness[0]])
+            walk(witness[0], [witness[0]], 0)
             if found:
                 encounter = candidate
                 alternate = found[0]
@@ -912,7 +916,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )
         session = ArcadeSession("paradox", "impossible", "alternate-proof-route", sessions)
         prose = "The verified archive links establish the complete causal direction through " + " ".join(alternate[1:-1]) + "."
-        prose += " " + " ".join(f"evidence{index}" for index in range(80))
+        prose += " " + " ".join(f"evidence{index}" for index in range(50))
         answer = (
             encounter.answer + "\n" + prose
             + "\nPATH: " + " > ".join(alternate)
