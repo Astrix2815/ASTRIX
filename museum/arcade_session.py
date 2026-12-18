@@ -1098,7 +1098,7 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         alignment_variants = sum(len(key) for key in keys) if rank >= 2 else len(keys)
         return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants
     if game == "raid":
-        protocol_variants = 2 * 4 if rank == 5 else 1
+        protocol_variants = (3 * 2 * 4) if rank == 5 else (3 if rank >= 2 else 1)
         boss_health_variants = 3
         return (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
