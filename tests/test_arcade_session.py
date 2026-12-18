@@ -105,7 +105,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         current = generate_fracture_encounter("fingerprint-legacy-bridge", 0, "nightmare")
         legacy_prompt, count = re.subn(
             r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
-            r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+\n)+\n?",
+            r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+(?: · PHASE [A-C])?\n)+\n?",
             "",
             current.prompt,
         )
@@ -466,8 +466,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         for locale, labels in diagnostic_labels.items():
             rendered = build_text(
                 locale,
-                "Raw load: 82\\nActive phase: B\\nLink phase: B\\n"
-                "Phase surcharge: 7\\nEffective load: 89",
+                "Raw load: 82" + chr(10) + "Active phase: B" + chr(10)
+                + "Link phase: B" + chr(10) + "Phase surcharge: 7" + chr(10)
+                + "Effective load: 89",
             )
             for label in labels:
                 self.assertIn(label, rendered)
