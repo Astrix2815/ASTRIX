@@ -2,8 +2,18 @@
 
 Last audited: 2026-12-18
 Production baseline audited: `fddbefd23822a0fa05f49a26d746c25ecc8bbe3e`
+Verified branch head: `45b4d3f56d8483945a12795ba156b69206e6672f`
 Working branch: `fix/arcade-fairness-resume-validation-20261218`
+Draft PR: `#368`
 Base branch: `main`
+
+## Latest branch verification
+
+- [x] ASTRIX CI passed on `45b4d3f`: 1,365 unit tests passed in 33.979 seconds; Python module compilation passed; multilingual repository retrieval evaluation passed.
+- [x] ASTRIX performance benchmarks passed on `45b4d3f`: player-save read/write and Pillow artwork-renderer benchmark steps completed successfully.
+- [x] Community benchmark workflow passed. This benchmark covers the offline community assistant, not Arcade question-generation latency.
+- [x] Production was not changed; the PR remains a draft and no deployment was triggered.
+- [ ] Reconcile the renderer diff with the still-open PR #363 before marking #368 ready to merge.
 
 ## Working rules for future sessions
 
@@ -17,7 +27,7 @@ Before making any further Arcade changes:
 6. Keep gameplay, player-save, economy and UI changes covered by focused regression tests.
 7. Do not push directly to `main`, merge, or deploy production as part of branch-only work.
 
-## Implemented on this branch — awaiting CI verification
+## Implemented and CI-verified on this branch — not merged
 
 - [x] Raid Phone no longer reveals the generated doctrine answer by showing only the correct action. Phone keeps the same meaningful tactical choices as PC; Attack remains unavailable outside GUARD.
 - [x] Paradox Impossible accepts any submitted PATH whose endpoints and adjacent directed edges are valid in the generated graph, rather than requiring the single generator witness path.
@@ -38,7 +48,7 @@ Before making any further Arcade changes:
 
 ### P1 — Reliability and correctness
 
-- [ ] Run CI on this branch and fix every failing test or syntax/type/runtime issue before requesting review.
+- [x] Run CI on this branch and fix the stale Phone Raid expectation. The current head passes all 1,365 tests and all CI jobs.
 - [ ] Add an integration-style test that saves a real player checkpoint, reconstructs the view after a simulated bot restart, and verifies the same encounter, score eligibility, state and reward outcome.
 - [ ] Exercise restart/resume for all four games, including a partially completed Raid and a Fracture state with undo history.
 - [ ] Verify simultaneous button/modal submissions and simultaneous resume attempts cannot overwrite a checkpoint or issue duplicate rewards.
