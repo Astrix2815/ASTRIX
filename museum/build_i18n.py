@@ -1352,26 +1352,56 @@ def build_text(language, value):
     # Translate generated Arcade prompt fragments as well as fixed UI labels.
     _ARCADE_PROMPT_TRANSLATIONS = {"vi":{"TEMPORAL ORDER AUDIT · WRITTEN INVESTIGATION":"KIỂM TRA TRÌNH TỰ THỜI GIAN · ĐIỀU TRA BẰNG LẬP LUẬN","Reconstruct the event order. Identify the contradictory relation and":"Hãy tái dựng thứ tự sự kiện. Xác định quan hệ mâu thuẫn và","write it as":"viết theo dạng","Prove the direction using the complete chain; no answer choices are provided.":"Chứng minh chiều quan hệ bằng toàn bộ chuỗi; không có đáp án lựa chọn.","Include a short justification naming an intermediate event.":"Hãy giải thích ngắn gọn và nêu tên một sự kiện trung gian.","FRACTURE / ENERGY ROUTING":"FRACTURE / ĐIỀU PHỐI NĂNG LƯỢNG","Active links:":"Liên kết đang hoạt động:","Reactor limit:":"Giới hạn lò phản ứng:","units per link.":"đơn vị mỗi liên kết.","Inspect every active connection, isolate the only overloaded link, connect all stable links, and align the misdirected crystal node.":"Kiểm tra mọi kết nối, cô lập liên kết duy nhất bị quá tải, nối các liên kết ổn định và căn chỉnh nút tinh thể sai hướng.","Write the overloaded link identifier and explain why its load violates the reactor limit.":"Ghi mã liên kết quá tải và giải thích vì sao tải của nó vượt giới hạn lò phản ứng.","You may inspect the crystal controls to validate your diagnosis.":"Bạn có thể kiểm tra bộ điều khiển tinh thể để xác nhận kết luận.","Ciphertext:":"Bản mã:","Key length:":"Độ dài khóa:","letters.":"chữ cái.","Key clue:":"Gợi ý khóa:","Second layer:":"Lớp thứ hai:","Caesar shift by":"Dịch Caesar:","Recover the key in Key Lab, reverse the Vigenere layer, then undo the Caesar shift. Submit the exact archive phrase.":"Tìm khóa trong Phòng Thí nghiệm Khóa, đảo ngược lớp Vigenère, sau đó hoàn tác phép dịch Caesar. Gửi chính xác cụm từ lưu trữ đã giải mã.","ASTRAL RAID / TACTICAL INCIDENT":"ASTRAL RAID / SỰ CỐ CHIẾN THUẬT","Incident":"Sự cố","Hostile:":"Đối thủ:","Arena:":"Đấu trường:","Party integrity:":"Sinh lực đội:","Warden integrity:":"Sinh lực Hộ vệ:","Skill energy:":"Năng lượng kỹ năng:","Environmental anomaly:":"Dị thường môi trường:","Telegraphed sequence:":"Chuỗi đòn được báo trước:","Doctrine:":"Học thuyết:","Build a three-turn response plan by applying the doctrine to each telegraphed intent. Coordinate and spend skill energy deliberately.":"Lập kế hoạch phản ứng trong ba lượt bằng cách áp dụng chiến thuật cho từng đòn được báo trước. Phối hợp và sử dụng năng lượng kỹ năng có tính toán."}}
     _ARCADE_PROMPT_TRANSLATIONS.setdefault("vi", {}).update({
+        "Load:": "Tải:",
+        "Orientation:": "Hướng tinh thể:",
+        "Connection:": "Kết nối:",
+        "ISOLATED": "ĐÃ CÔ LẬP",
+        "CONNECTED": "ĐÃ KẾT NỐI",
+        "UNCONNECTED": "CHƯA KẾT NỐI",
         "Global reactor limit:": "Giới hạn lò phản ứng toàn cục:",
         "Local bus cap:": "Giới hạn bus cục bộ:",
         "Governing threshold:": "Ngưỡng áp dụng:",
     })
     _ARCADE_PROMPT_TRANSLATIONS.setdefault("ja", {}).update({
+        "Load:": "負荷：",
+        "Orientation:": "結晶の向き：",
+        "Connection:": "接続状態：",
+        "ISOLATED": "隔離済み",
+        "CONNECTED": "接続済み",
+        "UNCONNECTED": "未接続",
         "Global reactor limit:": "リアクター全体上限：",
         "Local bus cap:": "ローカルバス上限：",
         "Governing threshold:": "適用上限：",
     })
     _ARCADE_PROMPT_TRANSLATIONS.setdefault("zh-CN", {}).update({
+        "Load:": "负载：",
+        "Orientation:": "晶体方向：",
+        "Connection:": "连接状态：",
+        "ISOLATED": "已隔离",
+        "CONNECTED": "已连接",
+        "UNCONNECTED": "未连接",
         "Global reactor limit:": "全局反应堆上限：",
         "Local bus cap:": "本地母线容量：",
         "Governing threshold:": "适用阈值：",
     })
     _ARCADE_PROMPT_TRANSLATIONS.setdefault("hi", {}).update({
+        "Load:": "लोड:",
+        "Orientation:": "क्रिस्टल दिशा:",
+        "Connection:": "कनेक्शन:",
+        "ISOLATED": "अलग किया गया",
+        "CONNECTED": "जुड़ा हुआ",
+        "UNCONNECTED": "कनेक्ट नहीं है",
         "Global reactor limit:": "वैश्विक रिएक्टर सीमा:",
         "Local bus cap:": "स्थानीय बस कैप:",
         "Governing threshold:": "लागू सीमा:",
     })
     _ARCADE_PROMPT_TRANSLATIONS.setdefault("ko", {}).update({
+        "Load:": "부하:",
+        "Orientation:": "결정 방향:",
+        "Connection:": "연결 상태:",
+        "ISOLATED": "격리됨",
+        "CONNECTED": "연결됨",
+        "UNCONNECTED": "연결되지 않음",
         "Global reactor limit:": "전역 원자로 한도:",
         "Local bus cap:": "로컬 버스 용량:",
         "Governing threshold:": "적용 한도:",
