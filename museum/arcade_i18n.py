@@ -312,10 +312,7 @@ for _locale, _copy in _DUAL_LIMIT_FRACTURE_COPY.items():
     _PROMPT_COPY[_locale].update(_copy)
 
 _FRACTURE_TELEMETRY_INTRO_COPY = {
-    "vi": "Every row includes a separate local capacity reading.".replace(
-        "Every row includes a separate local capacity reading.",
-        "Mỗi dòng đều hiển thị chỉ số giới hạn riêng của liên kết.",
-    ),
+    "vi": "Mỗi dòng đều hiển thị chỉ số giới hạn riêng của liên kết.",
     "ja": "各行にはリンクごとのローカル上限値が表示されています。",
     "zh-CN": "每一行都包含该链路独立的本地容量读数。",
     "hi": "हर पंक्ति में उस लिंक की अलग स्थानीय सीमा का मान दिया गया है।",
