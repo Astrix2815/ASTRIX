@@ -43,6 +43,22 @@ class EndfieldWeaponCatalogTests(unittest.TestCase):
       # Endfield lore may be intentionally condensed to 1–2 lines.
       self.assertGreaterEqual(len(description), 20)
 
+  def test_version_1_7_operator_and_armament_rosters_are_in_the_index(self):
+    _pool, entries = catalog.build_registry()
+    operators = {
+        entry["name"] for entry in entries
+        if entry.get("game") == "AE" and entry.get("section") == "Characters"
+    }
+    armaments = {
+        entry["name"] for entry in entries
+        if entry.get("game") == "AE" and entry.get("section") == "Armaments"
+    }
+    self.assertEqual(operators, set(catalog.ENDFIELD_OPERATOR_ROSTER_V17))
+    self.assertEqual(len(operators), 36)
+    self.assertEqual(len(armaments), 87)
+    self.assertIn("Star of Tomorrow", armaments)
+    self.assertFalse(any(entry.get("game") == "HI3" for entry in entries))
+
   def test_artwork_stem_preserves_the_in_game_weapon_name(self):
     name, owners = catalog._parse_weapon_asset_stem("Florescent-Roc", "AE")
     self.assertEqual(name, "Florescent Roc")
