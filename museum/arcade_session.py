@@ -15,6 +15,13 @@ import re
 import unicodedata
 from typing import Callable, Iterable
 
+# Version the generator and accepted-answer/proof contract independently.
+# Legacy checkpoints without these fields are treated as v1 and keep their
+# serialized encounters; new sessions use the current v2 contracts.
+ARCADE_GENERATOR_VERSION = 2
+ARCADE_ANSWER_CONTRACT_VERSION = 2
+
+
 DIFFICULTY_ENCOUNTERS = {
     "initiate": 3,
     "adept": 4,
@@ -936,8 +943,16 @@ class ArcadeSession:
     action_count: int = 0
     results: list[bool] = field(default_factory=list)
     finished: bool = False
+    generator_version: int = ARCADE_GENERATOR_VERSION
+    answer_contract_version: int = ARCADE_ANSWER_CONTRACT_VERSION
 
     def __post_init__(self) -> None:
+        self.generator_version = int(self.generator_version)
+        self.answer_contract_version = int(self.answer_contract_version)
+        if self.generator_version < 1 or self.generator_version > ARCADE_GENERATOR_VERSION:
+            raise ValueError("Unsupported Arcade generator version")
+        if self.answer_contract_version < 1 or self.answer_contract_version > ARCADE_ANSWER_CONTRACT_VERSION:
+            raise ValueError("Unsupported Arcade answer contract version")
         self.difficulty = normalize_difficulty(self.difficulty)
         if len(self.encounters) != encounter_count(self.difficulty):
             raise ValueError("Session encounter count does not match its difficulty")
@@ -964,6 +979,8 @@ class ArcadeSession:
             "game": self.game,
             "difficulty": self.difficulty,
             "seed": self.seed,
+            "generator_version": self.generator_version,
+            "answer_contract_version": self.answer_contract_version,
             "encounters": [
                 {
                     "encounter_id": item.encounter_id,
@@ -1014,11 +1031,21 @@ class ArcadeSession:
             )
             encounter.validate()
             encounters.append(encounter)
+        # Pre-versioned player saves are legacy v1. Never regenerate their
+        # already-serialized encounters using today's generator.
+        generator_version = int(payload.get("generator_version", 1))
+        answer_contract_version = int(payload.get("answer_contract_version", 1))
+        if generator_version < 1 or generator_version > ARCADE_GENERATOR_VERSION:
+            raise ValueError("Unsupported Arcade generator version")
+        if answer_contract_version < 1 or answer_contract_version > ARCADE_ANSWER_CONTRACT_VERSION:
+            raise ValueError("Unsupported Arcade answer contract version")
         session = cls(
             game=str(payload.get("game", "")),
             difficulty=str(payload.get("difficulty", "adept")),
             seed=str(payload.get("seed", "")),
             encounters=tuple(encounters),
+            generator_version=generator_version,
+            answer_contract_version=answer_contract_version,
         )
         session.current_index = int(payload.get("current_index", 0))
         if not 0 <= session.current_index <= len(session.encounters):
