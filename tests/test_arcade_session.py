@@ -8,6 +8,8 @@ import discord
 from museum.arcade_session import (
     DIFFICULTY_ENCOUNTERS,
     ArcadeSession,
+    ARCADE_GENERATOR_VERSION,
+    ARCADE_ANSWER_CONTRACT_VERSION,
     Encounter,
     build_session,
     encounter_count,
@@ -922,6 +924,77 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             generate_fracture_encounter("stable", 2),
             generate_fracture_encounter("stable", 2),
         )
+
+
+class ArcadeCheckpointContractVersionTests(unittest.TestCase):
+    def test_new_sessions_checkpoint_both_contract_versions(self):
+        session = build_session("fracture", "expert", "contract-version-current")
+        checkpoint = session.to_checkpoint()
+
+        self.assertEqual(session.generator_version, ARCADE_GENERATOR_VERSION)
+        self.assertEqual(session.answer_contract_version, ARCADE_ANSWER_CONTRACT_VERSION)
+        self.assertEqual(checkpoint["generator_version"], ARCADE_GENERATOR_VERSION)
+        self.assertEqual(checkpoint["answer_contract_version"], ARCADE_ANSWER_CONTRACT_VERSION)
+
+    def test_legacy_session_checkpoint_defaults_to_v1_without_regenerating_encounters(self):
+        session = build_session("cipher", "master", "contract-version-legacy")
+        checkpoint = session.to_checkpoint()
+        expected_prompts = [item.prompt for item in session.encounters]
+        checkpoint.pop("generator_version")
+        checkpoint.pop("answer_contract_version")
+
+        restored = ArcadeSession.from_checkpoint(checkpoint)
+
+        self.assertEqual(restored.generator_version, 1)
+        self.assertEqual(restored.answer_contract_version, 1)
+        self.assertEqual([item.prompt for item in restored.encounters], expected_prompts)
+        self.assertEqual(restored.to_checkpoint()["generator_version"], 1)
+        self.assertEqual(restored.to_checkpoint()["answer_contract_version"], 1)
+
+    def test_unknown_future_contract_versions_fail_closed(self):
+        session = build_session("raid", "expert", "contract-version-future")
+        checkpoint = session.to_checkpoint()
+        checkpoint["generator_version"] = ARCADE_GENERATOR_VERSION + 1
+        with self.assertRaisesRegex(ValueError, "generator version"):
+            ArcadeSession.from_checkpoint(checkpoint)
+
+        checkpoint = session.to_checkpoint()
+        checkpoint["answer_contract_version"] = ARCADE_ANSWER_CONTRACT_VERSION + 1
+        with self.assertRaisesRegex(ValueError, "answer contract version"):
+            ArcadeSession.from_checkpoint(checkpoint)
+
+    def test_view_checkpoint_carries_contract_versions_and_rejects_mismatches(self):
+        view = ArcadeSessionView(
+            SimpleNamespace(), 123, "en", "raid",
+            build_session("raid", "expert", "view-contract-version"),
+            reward=30, reward_eligible=True,
+        )
+        checkpoint = view.to_checkpoint()
+        self.assertEqual(checkpoint["generator_version"], ARCADE_GENERATOR_VERSION)
+        self.assertEqual(checkpoint["answer_contract_version"], ARCADE_ANSWER_CONTRACT_VERSION)
+
+        mismatched = dict(checkpoint)
+        mismatched["answer_contract_version"] = 1
+        with self.assertRaisesRegex(ValueError, "answer_contract_version mismatch"):
+            ArcadeSessionView.from_checkpoint(SimpleNamespace(), mismatched)
+
+    def test_legacy_view_checkpoint_without_version_fields_remains_resumable(self):
+        view = ArcadeSessionView(
+            SimpleNamespace(), 123, "en", "raid",
+            build_session("raid", "expert", "view-contract-version-legacy"),
+            reward=30, reward_eligible=True,
+        )
+        checkpoint = view.to_checkpoint()
+        checkpoint.pop("generator_version")
+        checkpoint.pop("answer_contract_version")
+        checkpoint["session"].pop("generator_version")
+        checkpoint["session"].pop("answer_contract_version")
+
+        restored = ArcadeSessionView.from_checkpoint(SimpleNamespace(), checkpoint)
+
+        self.assertEqual(restored.session.generator_version, 1)
+        self.assertEqual(restored.session.answer_contract_version, 1)
+        self.assertEqual(restored.session.current.prompt, view.session.current.prompt)
 
 
 class ArcadeSessionStateTests(unittest.TestCase):
