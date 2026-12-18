@@ -62,11 +62,13 @@ def _valid_submission(encounter):
             certificate = "PATH: " + " > ".join(path)
 
     elif encounter.game == "fracture":
-        load, global_limit, bus_cap = metadata["required_evidence"]
+        load, effective_load, global_limit, bus_cap = metadata["required_evidence"]
         threshold = min(int(global_limit), int(bus_cap))
+        surcharge = int(effective_load) - int(load)
         body = (
-            f"The observed load {load} is above the governing threshold {threshold}. "
-            f"The global reactor limit is {global_limit} and the local bus cap is {bus_cap}. "
+            f"The raw load {load} receives a phase surcharge of {surcharge}, producing "
+            f"effective load {effective_load}. The governing threshold is {threshold}; "
+            f"the global reactor limit is {global_limit} and the local bus cap is {bus_cap}. "
             "Every other link remains at or below both limits, so this is the sole overload."
         )
         body += " " + " ".join(["therefore"] * max(0, minimum - len(body.split()) + 2))
@@ -481,16 +483,19 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )
         session = ArcadeSession("fracture", "initiate", "written-fracture", encounters)
         self.assertFalse(session.submit(f"LINK {letter} IS OVERLOADED", require_explanation=False)["correct"])
-        load, global_limit, bus_cap = encounter.metadata["required_evidence"]
+        load, effective_load, global_limit, bus_cap = encounter.metadata["required_evidence"]
         filler = " ".join(["therefore"] * 20)
         wrong_first_line = (
-            f"LINK {letter}\nLINK {letter} IS OVERLOADED because load {load} exceeds "
-            f"local bus cap {bus_cap}; the global reactor limit is {global_limit}. {filler}"
+            f"LINK {letter}\nLINK {letter} IS OVERLOADED because raw load {load} plus "
+            f"phase surcharge {int(effective_load) - int(load)} gives effective load "
+            f"{effective_load}, which exceeds local bus cap {bus_cap}; global limit "
+            f"{global_limit}. {filler}"
         )
         self.assertFalse(session.submit(wrong_first_line)["correct"])
         proof = (
-            f"LINK {letter} IS OVERLOADED\nThe load {load} exceeds the local bus cap {bus_cap} "
-            f"while the global reactor limit is {global_limit}. "
+            f"LINK {letter} IS OVERLOADED\nRaw load {load} plus phase surcharge "
+            f"{int(effective_load) - int(load)} gives effective load {effective_load}, "
+            f"above the local bus cap {bus_cap}; global reactor limit {global_limit}. "
             f"The lower threshold is {min(int(global_limit), int(bus_cap))}. {filler}"
         )
         self.assertTrue(session.submit(proof)["correct"])
@@ -563,7 +568,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
     def test_impossible_fracture_requires_all_dual_limit_evidence_and_audit(self):
         encounter = generate_fracture_encounter("complete-fracture-proof", 0, "impossible")
         letter = chr(65 + encounter.metadata["overloaded_index"])
-        load, global_limit, bus_cap = encounter.metadata["required_evidence"]
+        load, effective_load, global_limit, bus_cap = encounter.metadata["required_evidence"]
         encounters = (
             encounter,
             *(generate_fracture_encounter("complete-fracture-proof", index, "impossible")
@@ -573,8 +578,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         filler = " ".join(["analysis"] * 70)
         incomplete_explanation = (
             f"LINK {letter} IS OVERLOADED\n"
-            f"The load {load} violates the global reactor limit {global_limit}, "
-            f"but this proof omits the local bus cap. {filler}"
+            f"Raw load {load} plus phase surcharge {int(effective_load) - int(load)} "
+            f"gives effective load {effective_load}, violating global reactor limit "
+            f"{global_limit}; this proof omits the local bus cap. {filler}"
         )
         self.assertFalse(session.submit(
             incomplete_explanation, require_explanation=True,
@@ -594,8 +600,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )["correct"])
         explanation = (
             f"LINK {letter} IS OVERLOADED\n"
-            f"The load {load} exceeds its local bus cap {bus_cap} while the global "
-            f"reactor limit is {global_limit}. "
+            f"Raw load {load} plus phase surcharge {int(effective_load) - int(load)} "
+            f"gives effective load {effective_load}, exceeding local bus cap {bus_cap}; "
+            f"global reactor limit {global_limit}. "
             f"The effective threshold is {min(int(global_limit), int(bus_cap))}. "
             f"{filler}"
         )
@@ -642,6 +649,8 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         index = int(encounter.metadata["overloaded_index"])
         letter = chr(65 + index)
         load = int(encounter.metadata["loads"][index])
+        effective_load = int(encounter.metadata["effective_loads"][index])
+        surcharge = effective_load - load
         global_limit = int(encounter.metadata["capacity"])
         bus_cap = int(encounter.metadata["bus_caps"][index])
         encounters = (
@@ -652,8 +661,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("fracture", "expert", "fracture-evidence", encounters)
         filler = " ".join(["therefore"] * 30)
         result = session.submit(
-            f"LINK {letter} IS OVERLOADED\nThe load {load}, global reactor limit "
-            f"{global_limit}, and local bus cap {bus_cap} establish the governing "
+            f"LINK {letter} IS OVERLOADED\nRaw load {load} plus phase surcharge "
+            f"{surcharge} gives effective load {effective_load}; global reactor limit "
+            f"{global_limit} and local bus cap {bus_cap} establish the governing "
             f"threshold {min(global_limit, bus_cap)}. {filler}",
             require_explanation=False,
         )
@@ -1032,8 +1042,9 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             effective_limits = [
                 min(capacity, int(bus_cap)) for bus_cap in bus_caps
             ]
+            effective_loads = metadata["effective_loads"]
             self.assertEqual(
-                sum(load > limit for load, limit in zip(loads, effective_limits)),
+                sum(load > limit for load, limit in zip(effective_loads, effective_limits)),
                 1,
             )
             self.assertEqual(len(encounter.options), 8)
@@ -1042,7 +1053,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertIn(capacity, loads, "global-limit equality must be a safe boundary trap")
             self.assertIn(capacity - 1, loads, "one-below-global must remain safe")
             self.assertIn(metadata["variant"], {"dual_capacity_bus", "global_reactor_limit"})
-            self.assertEqual(metadata["proof_contract_version"], 4)
+            self.assertEqual(metadata["proof_contract_version"], 5)
             seen_variants.add(metadata["variant"])
 
             overload = int(metadata["overloaded_index"])
@@ -1076,12 +1087,12 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 sum(
                     load > min(fracture.metadata["capacity"], bus_cap)
                     for load, bus_cap in zip(
-                        fracture.metadata["loads"], fracture.metadata["bus_caps"],
+                        fracture.metadata["effective_loads"], fracture.metadata["bus_caps"],
                     )
                 ),
                 1,
             )
-            self.assertEqual(fracture.metadata["proof_contract_version"], 4)
+            self.assertEqual(fracture.metadata["proof_contract_version"], 5)
 
     def test_cipher_varies_shift_direction_without_breaking_reversibility(self):
         signs = set()
