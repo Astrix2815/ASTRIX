@@ -552,6 +552,7 @@ _COMPACT_RULE_COPY = {
         "Give a brief reason.": "Nêu lý do ngắn gọn.",
         "IMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X.": "BẤT KHẢ THI: thêm AUDIT: A=load/bus; B=load/bus; ... và OVERLOAD: X.",
         "Reverse Vigenere first, then Caesar; submit the exact phrase.": "Đảo ngược Vigenère trước, sau đó Caesar; nộp chính xác cụm từ.",
+        "IMPOSSIBLE: add ": "BẤT KHẢ THI: thêm ",
         "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Ghép từng ý đồ với phản ứng đã điều chỉnh; lập kế hoạch đủ ba lượt và tiết kiệm năng lượng.",
     },
     "ja": {
@@ -568,6 +569,7 @@ _COMPACT_RULE_COPY = {
         "Give a brief reason.": "理由を簡潔に述べてください。",
         "IMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X.": "不可能：AUDIT: A=load/bus; B=load/bus; ... と OVERLOAD: X を追加してください。",
         "Reverse Vigenere first, then Caesar; submit the exact phrase.": "最初にヴィジュネルを逆変換し、次にシーザーを戻して、正確な語句を提出してください。",
+        "IMPOSSIBLE: add ": "不可能：追加：",
         "Match each intent to the adjusted response; plan all three turns and conserve energy.": "各インテントを調整後の対応に結び付け、3ターンすべてを計画してエネルギーを節約してください。",
     },
     "zh-CN": {
@@ -584,6 +586,7 @@ _COMPACT_RULE_COPY = {
         "Give a brief reason.": "简要说明理由。",
         "IMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X.": "不可能：补充 AUDIT: A=load/bus; B=load/bus; ... 和 OVERLOAD: X。",
         "Reverse Vigenere first, then Caesar; submit the exact phrase.": "先逆转维吉尼亚层，再撤销凯撒位移；提交准确短语。",
+        "IMPOSSIBLE: add ": "不可能：添加：",
         "Match each intent to the adjusted response; plan all three turns and conserve energy.": "将每个意图与调整后的应对匹配，规划全部三回合并节省能量。",
     },
     "hi": {
@@ -600,6 +603,7 @@ _COMPACT_RULE_COPY = {
         "Give a brief reason.": "संक्षिप्त कारण दें।",
         "IMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X.": "असंभव: AUDIT: A=load/bus; B=load/bus; ... और OVERLOAD: X जोड़ें।",
         "Reverse Vigenere first, then Caesar; submit the exact phrase.": "पहले Vigenere उलटें, फिर Caesar हटाएँ; सटीक वाक्यांश जमा करें।",
+        "IMPOSSIBLE: add ": "असंभव: जोड़ें: ",
         "Match each intent to the adjusted response; plan all three turns and conserve energy.": "हर इरादे को संशोधित प्रतिक्रिया से मिलाएँ; तीनों चालों की योजना बनाएँ और ऊर्जा बचाएँ।",
     },
     "ko": {
@@ -616,6 +620,7 @@ _COMPACT_RULE_COPY = {
         "Give a brief reason.": "간단히 이유를 설명하세요.",
         "IMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X.": "불가능: AUDIT: A=load/bus; B=load/bus; ... 및 OVERLOAD: X를 추가하세요.",
         "Reverse Vigenere first, then Caesar; submit the exact phrase.": "먼저 비제네르를 역변환한 다음 카이사르를 되돌리고 정확한 문구를 제출하세요.",
+        "IMPOSSIBLE: add ": "불가능: 추가: ",
         "Match each intent to the adjusted response; plan all three turns and conserve energy.": "각 의도를 조정된 대응과 연결하고 세 턴을 모두 계획해 에너지를 아끼세요.",
     },
 }
