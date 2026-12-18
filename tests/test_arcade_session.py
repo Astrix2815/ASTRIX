@@ -275,6 +275,25 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertEqual(restored.current.metadata["question_type"], "constraint_challenge")
         self.assertIn("mathematics", restored.current.metadata["question_type_tags"])
 
+    def test_fracture_telemetry_rows_localize_without_losing_values(self):
+        encounter = generate_fracture_encounter("localized-visible-fracture", 0, "nightmare")
+        heading = {
+            "vi": "SỐ LIỆU TỪNG LIÊN KẾT",
+            "ja": "各リンクの計測値",
+            "zh-CN": "各链路遥测数据",
+            "hi": "हर लिंक का टेलीमेट्री डेटा",
+            "ko": "링크별 계측 데이터",
+        }
+        for locale, expected_heading in heading.items():
+            with self.subTest(locale=locale):
+                localized = localize_arcade_prompt(locale, encounter.prompt)
+                self.assertIn(expected_heading, localized)
+                self.assertEqual(localized.count("→"), 12)
+                self.assertNotIn("ACTIVE LINK TELEMETRY", localized)
+                self.assertNotIn("BUS CAP", localized)
+                self.assertNotIn("LOAD", localized)
+                self.assertIn("104", localized) if "104" in encounter.prompt else None
+
     def test_dual_limit_fracture_prompt_options_and_proof_budgets_are_localized(self):
         encounter = next(
             generate_fracture_encounter(seed, 0, "expert")
