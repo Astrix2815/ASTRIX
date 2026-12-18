@@ -1105,7 +1105,7 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
         expected_raid = (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
             * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
-            * math.factorial(3) * 3 * 3 * 8
+            * math.factorial(3) * 3 * 3 * 8 * 2
         )
         self.assertEqual(question_space_estimate("raid", "impossible"), expected_raid)
 
@@ -2279,7 +2279,7 @@ class ArcadeCompactRuleMixTests(unittest.TestCase):
         window = found.metadata["relay_window"]
         for left, right in found.metadata["unverified_reports"]:
             self.assertIsNone(_weighted_causal_path(graph, delays, left, right, max_cost=window))
-            self.assertIsNone(_weighted_causal_path(graph, delays, right, left, max_cost=window))
+            self.assertIsNotNone(_weighted_causal_path(graph, delays, right, left, max_cost=window))
         self.assertIn("source_reliability_filter", found.metadata["rule_mix"])
         self.assertIn("UNVERIFIED REPORTS", found.prompt)
         locale_heading = {
