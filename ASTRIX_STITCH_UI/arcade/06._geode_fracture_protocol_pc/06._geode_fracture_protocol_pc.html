@@ -167,6 +167,94 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </div>
 
+      <!-- Full evidence is part of the prompt, not hidden inside a select menu. Sample values only. -->
+      <section class="bg-surface-low border border-outline rounded-md p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+          <div><div class="font-mono text-mono-xs text-secondary uppercase">ACTIVE LINK TELEMETRY</div><h2 class="font-title text-title-sm text-on-surface">12-link evidence table</h2></div>
+          <div class="font-mono text-mono-xs text-primary">GLOBAL REACTOR LIMIT: 104 UNITS</div>
+        </div>
+        <p class="text-body-sm text-on-muted">Illustrative artboard data only. Runtime values are generated for each encounter. Every row is visible before the player submits a diagnosis.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left font-body text-body-sm">
+            <thead><tr class="text-on-muted font-mono text-mono-xs"><th class="px-3 py-2">LINK</th><th class="px-3 py-2">LOAD</th><th class="px-3 py-2">BUS CAP</th><th class="px-3 py-2">STATUS</th></tr></thead>
+            <tbody>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK A → F</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">104</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">104</td>
+                <td class="px-3 py-1.5 font-mono text-success">SAFE</td>
+              </tr>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK B → G</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">103</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">104</td>
+                <td class="px-3 py-1.5 font-mono text-success">SAFE</td>
+              </tr>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK C → H</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">88</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">94</td>
+                <td class="px-3 py-1.5 font-mono text-success">SAFE</td>
+              </tr>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK D → I</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">97</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">104</td>
+                <td class="px-3 py-1.5 font-mono text-success">SAFE</td>
+              </tr>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK E → J</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">90</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">98</td>
+                <td class="px-3 py-1.5 font-mono text-success">SAFE</td>
+              </tr>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK F → K</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">102</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">106</td>
+                <td class="px-3 py-1.5 font-mono text-success">SAFE</td>
+              </tr>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK G → L</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">89</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">92</td>
+                <td class="px-3 py-1.5 font-mono text-success">SAFE</td>
+              </tr>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK H → M</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">99</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">100</td>
+                <td class="px-3 py-1.5 font-mono text-success">SAFE</td>
+              </tr>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK I → N</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">85</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">91</td>
+                <td class="px-3 py-1.5 font-mono text-success">SAFE</td>
+              </tr>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK J → O</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">101</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">96</td>
+                <td class="px-3 py-1.5 font-mono text-error">OVERLOAD</td>
+              </tr>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK K → P</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">98</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">105</td>
+                <td class="px-3 py-1.5 font-mono text-success">SAFE</td>
+              </tr>
+              <tr class="border-t border-outline-subtle">
+                <td class="px-3 py-1.5 font-mono text-on-surface">LINK L → Q</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">94</td>
+                <td class="px-3 py-1.5 font-mono tabular-nums">104</td>
+                <td class="px-3 py-1.5 font-mono text-success">SAFE</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- LAYER C: ONLY VALID CONTROLS FOR STRUCTURAL EDITING STATE (NEVER ALL 8) -->
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" class="px-3.5 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Rotate</button>
