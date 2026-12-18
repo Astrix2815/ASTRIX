@@ -1760,4 +1760,3 @@ _STITCH_REMAINING_COPY = {
 }
 for _locale, _entries in _STITCH_REMAINING_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
-
