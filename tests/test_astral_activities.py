@@ -1587,7 +1587,8 @@ class ConstellationMemoryTests(unittest.TestCase):
         ):
             self.assertNotIn(legacy_generator, preview_source)
         self.assertIn("required_first_line", preview_source)
-        self.assertIn("proof_contract_version", preview_source)
+        self.assertIn("QUESTION_TYPE_CATALOG", preview_source)
+        self.assertIn("answer_contract_version", preview_source)
         self.assertIn('qualified.startswith("activities admin")', source)
         self.assertIn('daily["played"] = []', source)
         self.assertIn("Lifetime AP, spendable AP and weekly leaderboard scores were not changed.", source)
