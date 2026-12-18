@@ -516,20 +516,20 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             )
             if path:
                 reachable.append((left, right))
-    # Optional source-reliability modifier. These plausible reports are
-    # explicitly unverified and therefore cannot establish causal edges.
+    # Optional source-reliability modifier. Use a plausible but reversed
+    # report that conflicts with a verified path; players must weigh evidence
+    # provenance, not merely search for disconnected nodes.
     unverified_reports = []
     if rank >= 1 and rng.choice((True, False)):
-        incomparable_pairs = [
-            (left, right)
-            for left in events
-            for right in events
-            if left != right
-            and _weighted_causal_path(graph, relay_delays, left, right, max_cost=relay_window) is None
-            and _weighted_causal_path(graph, relay_delays, right, left, max_cost=relay_window) is None
+        witness_pair = (witness_path[0], witness_path[-1])
+        contradicted_pairs = [
+            (right, left)
+            for left, right in reachable
+            if (left, right) != witness_pair
+            and (right, left) != (witness_path[-1], witness_path[0])
         ]
-        rng.shuffle(incomparable_pairs)
-        unverified_reports = incomparable_pairs[:2]
+        rng.shuffle(contradicted_pairs)
+        unverified_reports = contradicted_pairs[:2]
 
     witness_start, witness_end = witness_path[0], witness_path[-1]
     false_pair = (witness_end, witness_start)
