@@ -1371,7 +1371,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         impossible = generate_cipher_encounter("alignment-certificate-locale", 0, "impossible")
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             localized = localize_arcade_prompt(locale, impossible.prompt)
-            self.assertIn("KEY_OFFSET=...", localized)
+            self.assertNotIn("KEY_OFFSET=...", localized)
             self.assertNotIn("On a separate line", localized)
 
     def test_raid_question_seeds_cover_multiple_doctrine_families(self):
