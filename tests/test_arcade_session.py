@@ -1358,7 +1358,13 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 "coordinate_bonus": False,
                 "log": [],
             }
-            result = resolve_raid_turn(encounter, state, "attack", targeted=True)
+            wrong_action = next(
+                action for action in ("attack", "defend", "skill", "interrupt")
+                if action != encounter.metadata["solution"]["CHARGE"]
+            )
+            result = resolve_raid_turn(
+                encounter, state, wrong_action, targeted=(wrong_action == "attack"),
+            )
             self.assertEqual(result["player_hp"], 100 - (25 + rank * 4))
 
     def test_raid_coordinate_bonus_applies_once_to_the_next_strike(self):
