@@ -630,8 +630,8 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
     def test_cjk_locales_use_character_budgets_for_written_proofs(self):
         for locale, body in (
-            ("ja", "因果関係を記録から検証し、各リンクが示す順序を確認する。" * 9),
-            ("zh-CN", "根据档案记录核对因果顺序，逐一验证每条连接所证明的关系。" * 10),
+            ("ja", "因果関係を記録から検証し、各リンクが示す順序を確認する。" * 5),
+            ("zh-CN", "根据档案记录核对因果顺序，逐一验证每条连接所证明的关系。" * 5),
         ):
             with self.subTest(locale=locale):
                 encounter = generate_paradox_encounter(f"cjk-proof-{locale}", 0, "impossible")
@@ -850,7 +850,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             "58–70 words",
             fracture.prompt,
         )
-        self.assertIn("AUDIT: A=load/buscap; B=load/buscap", fracture.prompt)
+        self.assertIn("AUDIT: A=load/bus; B=load/bus", fracture.prompt)
         cipher = generate_cipher_encounter("answer-format", 0, "impossible")
         self.assertIn("submit the exact phrase", cipher.prompt)
         self.assertIn("50–70 words", cipher.prompt)
