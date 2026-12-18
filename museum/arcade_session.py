@@ -1138,7 +1138,15 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     arena = rng.choice(_RAID_ARENAS)
     anomaly = rng.choice(_RAID_ANOMALIES)
     sequence = " → ".join(intents)
-    doctrine_name, solution, directive = rng.choice(_RAID_DOCTRINES)
+    doctrine_name, base_solution, directive = rng.choice(_RAID_DOCTRINES)
+    solution = dict(base_solution)
+    response_override = None
+    override_line = ""
+    if rank >= 2:
+        response_override = tuple(rng.sample(_RAID_INTENTS, 2))
+        left, right = response_override
+        solution[left], solution[right] = solution[right], solution[left]
+        override_line = f"RESPONSE OVERRIDE: exchange the responses for {left} and {right}."
     doctrine_directive = directive
     encoded_protocol = None
     if rank == 5:
