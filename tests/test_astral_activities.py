@@ -177,6 +177,51 @@ class ArcadeResumeIntegrationTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(restored.raid_action, "defend")
                     self.assertEqual(len(restored.raid_log), 1)
 
+    async def test_concurrent_resume_clicks_claim_only_one_view_for_a_run(self):
+        player = {"language": "en", "phone_mode": False}
+        started_at = time.time() - 90
+        record_activity_event(
+            player, "started", "raid", difficulty="expert",
+            reward_eligible=True, now=started_at,
+        )
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: None))
+        game = self._Game({"42": player})
+        cog._game = lambda: game
+
+        original = ArcadeSessionView(
+            cog, 42, "en", "raid",
+            build_session("raid", "expert", "concurrent-resume-raid"),
+            reward=35, reward_eligible=True,
+        )
+        original.run_id = "concurrent-run-raid"
+        checkpoint = original.to_checkpoint()
+        checkpoint["updated_at"] = time.time()
+        player["astral_arcade_active_session"] = checkpoint
+
+        restored_views = []
+
+        async def fake_start(view, _interaction):
+            await asyncio.sleep(0)
+            restored_views.append(view)
+
+        interactions = (self._Interaction(), self._Interaction())
+        with patch.object(ArcadeSessionView, "start", new=fake_start):
+            await asyncio.gather(*(cog.resume_session(item) for item in interactions))
+
+        self.assertEqual(len(restored_views), 1)
+        self.assertEqual(restored_views[0].run_id, "concurrent-run-raid")
+        rejected = [
+            item for item in interactions
+            if item.edited and "already have an active Arcade run" in item.edited.get("content", "")
+        ]
+        self.assertEqual(len(rejected), 1)
+        self.assertEqual(
+            player["astral_arcade_active_session"]["resume_process_id"],
+            activities.ARCADE_RESUME_PROCESS_ID,
+        )
+        telemetry = player["astral_activity_telemetry"]["games"]["raid"]
+        self.assertEqual(telemetry["resumes"], 1)
+
 
 class ActivityNavigationLayoutTests(unittest.TestCase):
     def test_activity_views_use_selectors_instead_of_button_grids(self):
@@ -1732,6 +1777,33 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(game.saved)
         self.assertIn("Equipped Celestial Display Frame", equip.edited["embed"].description)
+
+    async def test_separate_shop_views_cannot_purchase_the_same_item_twice(self):
+        player = {"astral_activity_spendable_ap": 200}
+        game = self._Game(player)
+        cog = self._Cog(game)
+        views = [
+            activities.CosmeticShopView(cog, 42, "en", player=player),
+            activities.CosmeticShopView(cog, 42, "en", player=player),
+        ]
+        for view in views:
+            view.selected_item_id = "celestial_frame"
+            view.confirming = True
+            view._build_controls()
+
+        interactions = (self._Interaction(), self._Interaction())
+        await asyncio.gather(*(
+            view._confirm_purchase(interaction)
+            for view, interaction in zip(views, interactions)
+        ))
+
+        saved = game.data["42"]
+        self.assertEqual(saved["astral_activity_spendable_ap"], 80)
+        self.assertEqual(len(saved["astral_activity_transactions"]), 1)
+        self.assertEqual(saved["astral_arcade_frames"].count("Celestial Display Frame"), 1)
+        descriptions = [item.edited["embed"].description for item in interactions]
+        self.assertEqual(sum("Purchased" in value for value in descriptions), 1)
+        self.assertEqual(sum("already own" in value for value in descriptions), 1)
 
     async def test_concurrent_confirm_clicks_cannot_charge_cosmetic_twice(self):
         view, game, _cog = self._view()
