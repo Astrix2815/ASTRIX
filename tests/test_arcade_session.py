@@ -320,19 +320,37 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertTrue(summary.strip())
                 self.assertIn("mathematics", summary.lower()) if locale == "en" else None
 
-    def test_legacy_checkpoint_is_enriched_with_question_types_without_regenerating(self):
+    def test_legacy_checkpoint_migrates_fracture_evidence_and_question_taxonomy_without_regeneration(self):
         session = build_session("fracture", "adept", "legacy-question-taxonomy")
         checkpoint = session.to_checkpoint()
         checkpoint["generator_version"] = 3
-        original_prompt = checkpoint["encounters"][0]["prompt"]
+        checkpoint["answer_contract_version"] = 3
+        legacy_prompts = []
         for encounter in checkpoint["encounters"]:
             encounter["metadata"].pop("question_type", None)
             encounter["metadata"].pop("question_type_tags", None)
+            encounter["metadata"].pop("required_first_line", None)
+            telemetry = (
+                "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
+                + "\n".join(encounter["options"])
+                + "\n\n"
+            )
+            encounter["prompt"] = encounter["prompt"].replace(telemetry, "")
+            legacy_prompts.append(encounter["prompt"])
+            self.assertNotIn("ACTIVE LINK TELEMETRY", encounter["prompt"])
+
         restored = ArcadeSession.from_checkpoint(checkpoint)
         self.assertEqual(restored.generator_version, 3)
-        self.assertEqual(restored.current.prompt, original_prompt)
+        self.assertEqual(restored.answer_contract_version, 3)
+        self.assertEqual(restored.current.answer, checkpoint["encounters"][0]["answer"])
+        self.assertIn("constraint_challenge", restored.current.metadata["question_type_tags"])
         self.assertEqual(restored.current.metadata["question_type"], "constraint_challenge")
-        self.assertIn("mathematics", restored.current.metadata["question_type_tags"])
+        letter = chr(65 + restored.current.metadata["overloaded_index"])
+        self.assertEqual(restored.current.metadata["required_first_line"], f"LINK {letter} IS OVERLOADED")
+        self.assertIn("ACTIVE LINK TELEMETRY", restored.current.prompt)
+        for row in restored.current.options:
+            self.assertIn(f"\n{row}\n", restored.current.prompt)
+        self.assertNotEqual(restored.current.prompt, legacy_prompts[0])
 
     def test_fracture_telemetry_rows_localize_without_losing_values(self):
         encounter = generate_fracture_encounter("localized-visible-fracture", 0, "nightmare")
@@ -519,8 +537,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("fracture", "impossible", "complete-fracture-proof", encounters)
         filler = " ".join(["analysis"] * 70)
         incomplete_explanation = (
-            f"LINK {letter} IS OVERLOADED because load {load} violates a limit "
-            f"of {global_limit}. {filler}"
+            f"LINK {letter} IS OVERLOADED
+The load {load} violates the global reactor "
+            f"limit {global_limit}, but this proof omits the local bus cap. {filler}"
         )
         self.assertFalse(session.submit(
             incomplete_explanation, require_explanation=True,
@@ -766,7 +785,8 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         events = encounter.metadata["required_intermediate_events"]
         certificate = "PATH: " + " > ".join(encounter.metadata["proof_path"])
         proof = (
-            f"{encounter.answer} because the complete chain proves the direction "
+            f"{encounter.answer}
+The complete chain proves the direction "
             f"through {' '.join(events)}. "
             + " ".join(f"reasoning{index}" for index in range(150))
         )
