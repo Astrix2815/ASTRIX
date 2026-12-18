@@ -7,7 +7,7 @@ The canonical catalog covers **HSR, GI, WUWA, ZZZ and AE**. Honkai Impact 3rd is
 ## Data ownership and storage
 
 - Player progression and player saves remain in the existing Neon-backed save layer.
-- The cross-game catalog remains version-controlled source data and bundled artwork. Do not migrate it into the player-save database or introduce a second catalog store without a separate architecture review.
+- The cross-game catalog remains version-controlled source data and bundled artwork. Updating the JSON roster/description files or adding artwork under the supported asset folders is picked up on the next Railway deployment/restart; the shared registry is rebuilt from those files. Do not migrate it into the player-save database or introduce a second catalog store without a separate architecture review.
 - Catalog IDs are metadata for stable cross-game references. Existing player-save dictionary keys and explicit ASTRIX Curio IDs remain unchanged.
 - A catalog update must not rewrite ownership, fragments, displayed exhibits, pity, currencies or reward history.
 
@@ -16,7 +16,8 @@ The canonical catalog covers **HSR, GI, WUWA, ZZZ and AE**. Honkai Impact 3rd is
 1. Update the relevant curated catalog data and artwork in a dedicated branch.
 2. Give every new entry a game code, canonical display name, category, rarity where applicable, concise verified description and artwork path.
 3. Add known aliases and localized names as data fields; do not replace canonical display names with translations.
-4. Preserve existing CUR-### IDs. For game entries, the registry derives a game/category-scoped canonical_id.
+4. For game rosters, update `museum/data/game_rosters.json` with the game's version, character names and armament names. For verified weapon descriptions, update `museum/data/weapon_descriptions.json`. Missing descriptions, rarity and artwork are allowed while the names are known.
+5. Preserve existing CUR-### IDs. For game entries, the registry derives a game/category-scoped canonical_id.
 5. Run the complete test suite and the offline catalog audit: python scripts/audit_dig_museum_index.py
 6. Review duplicate IDs/names and entry counts. Missing artwork and optional descriptive metadata are reported for later enrichment but do not block CI. Use --strict-artwork only when every item in the changed scope is expected to have local artwork.
 7. Verify Index and Museum on desktop and saved Phone Mode, including long names, localized text, search aliases, no-result states and artwork fallbacks.
