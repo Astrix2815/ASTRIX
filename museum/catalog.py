@@ -204,7 +204,60 @@ GAME_BY_SLUG = {
     "antal": "AE",
     "catcher": "AE",
     "dapan": "AE",
+    "arcane": "AE",
+    "argentflow": "AE",
+    "camille": "AE",
+    "kay": "AE",
+    "liino": "AE",
+    "mifu": "AE",
+    "mimino": "AE",
+    "purrchena": "AE",
+    "rossi": "AE",
+    "si": "AE",
+    "tangtang": "AE",
+    "typhoeus": "AE",
+    "zhuangfangyi": "AE",
 }
+
+# Fallback for installations that predate the data-driven roster file.
+ENDFIELD_OPERATOR_ROSTER_V17 = (
+    "Akekuri", "Alesh", "Antal", "Arcane", "Arclight", "Ardelia",
+    "Argent Flow", "Avywenna", "Camille", "Catcher", "Chen Qianyu",
+    "Da Pan", "Ember", "Endministrator", "Estella", "Fluorite",
+    "Gilberta", "Kay", "Laevatain", "Last Rite", "Lifeng", "Liino",
+    "Mi Fu", "Mimino", "Perlica", "Pogranichnik", "Purrchena",
+    "Rossi", "Si", "Snowshine", "Tangtang", "Typhoeus", "Wulfgard",
+    "Xaihi", "Yvonne", "Zhuang Fangyi",
+)
+
+
+def load_game_rosters() -> dict:
+  """Load versioned game rosters from JSON so future catalog updates need no code edit."""
+  path = os.path.join(os.path.dirname(__file__), "data", "game_rosters.json")
+  try:
+    with open(path, "r", encoding="utf-8") as handle:
+      raw = json.load(handle)
+  except (OSError, ValueError, TypeError):
+    raw = {}
+  games = raw.get("games", {}) if isinstance(raw, dict) else {}
+  result = {}
+  for game_code, data in games.items():
+    if not isinstance(data, dict):
+      continue
+    result[str(game_code).upper()] = {
+        "version": str(data.get("version") or ""),
+        "characters": [str(name).strip() for name in data.get("characters", []) if str(name).strip()],
+        "armaments": [str(name).strip() for name in data.get("armaments", []) if str(name).strip()],
+        "roster_source": str(data.get("roster_source") or ""),
+        "patch_source": str(data.get("patch_source") or ""),
+    }
+  if "AE" not in result:
+    result["AE"] = {
+        "version": "1.7",
+        "characters": list(ENDFIELD_OPERATOR_ROSTER_V17),
+        "armaments": ["Star of Tomorrow"],
+    }
+  return result
 
 POPULARITY_TIERS = {
     "Mythic": {
@@ -2323,18 +2376,36 @@ def _image_search_roots(base_images: str | None = None) -> list[tuple[str, str |
 
 
 def _images_dir_signature(base_images: str) -> tuple[str, ...]:
-  """Invalidate the shared image map when files are added to any asset folder."""
+  """Invalidate registry caches when artwork or versioned catalog JSON changes."""
   signature: list[str] = []
   for root, _ in _image_search_roots(base_images):
     for current, dirs, _files in os.walk(root):
       dirs.sort()
       try:
         stat = os.stat(current)
-        signature.append(
-            f"{current}|{stat.st_mtime_ns}|{len(dirs)}"
-        )
+        signature.append(f"{current}|{stat.st_mtime_ns}|{len(dirs)}")
       except OSError:
         signature.append(f"{current}|missing")
+
+  # Include data files as well as directory timestamps: overwriting an existing
+  # JSON file does not reliably change its parent directory's mtime.
+  project_root = os.path.dirname(os.path.dirname(__file__))
+  ignored_json = {"museum_save.json", "museum_saves.json", "package.json", "tsconfig.json"}
+  root_catalog_json = [
+      path for path in glob.glob(os.path.join(project_root, "*.json"))
+      if os.path.basename(path).lower() not in ignored_json
+  ]
+  data_files = [
+      os.path.join(os.path.dirname(__file__), "data", "game_rosters.json"),
+      os.path.join(os.path.dirname(__file__), "data", "weapon_descriptions.json"),
+      *root_catalog_json,
+  ]
+  for path in sorted(set(data_files)):
+    try:
+      stat = os.stat(path)
+      signature.append(f"{path}|{stat.st_mtime_ns}|{stat.st_size}")
+    except OSError:
+      signature.append(f"{path}|missing")
   return tuple(signature)
 
 
@@ -3161,11 +3232,15 @@ def _parse_weapon_asset_stem(
 
 
 def build_registry() -> tuple[dict[str, dict], list[dict]]:
-  global _REGISTRY_CACHE
+  global _REGISTRY_CACHE, WEAPON_CATALOG_DESCRIPTIONS
   base_images = _images_root_dir()
   sig = _images_dir_signature(base_images)
   if _REGISTRY_CACHE is not None and _REGISTRY_CACHE[0] == sig:
     return _REGISTRY_CACHE[1]
+
+  # Reload description data after its file signature changes, so JSON-only
+  # catalog updates are picked up without requiring a Python code edit.
+  WEAPON_CATALOG_DESCRIPTIONS = _load_weapon_description_catalog()
 
   artifact_pool: dict[str, dict] = {}
   index_entries: list[dict] = []
@@ -3433,6 +3508,72 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
               if o not in weapons_seen[w_key]["owners"]:
                 weapons_seen[w_key]["owners"].append(o)
 
+  # Versioned roster data is intentionally externalized to JSON. Future
+  # operator/armament name updates can be made by updating game_rosters.json.
+  game_rosters = load_game_rosters()
+  for game_code, roster in game_rosters.items():
+    version = roster.get("version") or ""
+    existing_characters = {
+        str(entry.get("name") or "").casefold()
+        for entry in index_entries
+        if str(entry.get("game") or "").upper() == game_code
+        and normalize_section(str(entry.get("section") or "")) == "Characters"
+    }
+    for operator_name in roster.get("characters", []):
+      if operator_name.casefold() in existing_characters:
+        continue
+      index_entries.append({
+          "name": operator_name,
+          "game": game_code,
+          "section": "Characters",
+          "rarity": "Unrated",
+          "subtitle": f"{game_code} · Version {version}" if version else game_code,
+          "lore": "",
+          "source_version": version,
+      })
+
+  for record in WEAPON_CATALOG_DESCRIPTIONS.get("AE", {}).values():
+    if not isinstance(record, dict):
+      continue
+    weapon_name = str(record.get("name") or "").strip()
+    if not weapon_name:
+      continue
+    weapon_key = ("AE", weapon_name)
+    if weapon_key not in weapons_seen:
+      weapons_seen[weapon_key] = {
+          "name": weapon_name,
+          "game": "AE",
+          "section": _weapon_section_for_game("AE"),
+          "rarity": "Unrated",
+          "owners": [],
+          "source_description": str(record.get("description") or "").strip(),
+          "local_image": find_local_image(
+              img_map, "AE", weapon_name, folder_hint="lightcone"
+          ),
+          "source_version": "1.7",
+      }
+    elif record.get("description") and not weapons_seen[weapon_key].get("source_description"):
+      weapons_seen[weapon_key]["source_description"] = str(record.get("description") or "").strip()
+
+  # Additional name-only armaments from the versioned roster file are indexed
+  # even before optional lore, rarity and artwork are supplied.
+  for game_code, roster in game_rosters.items():
+    for weapon_name in roster.get("armaments", []):
+      weapon_key = (game_code, weapon_name)
+      if weapon_key not in weapons_seen:
+        weapons_seen[weapon_key] = {
+            "name": weapon_name,
+            "game": game_code,
+            "section": _weapon_section_for_game(game_code),
+            "rarity": "Unrated",
+            "owners": [],
+            "source_description": "",
+            "local_image": find_local_image(
+                img_map, game_code, weapon_name, folder_hint="lightcone"
+            ),
+            "source_version": roster.get("version") or "",
+        }
+
   for (_, wname), info in weapons_seen.items():
     info["subtitle"] = (
         ", ".join(info["owners"])
@@ -3464,6 +3605,22 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
     index_entries.append(info)
     artifact_pool[sname] = info
 
+  # Add stable game/category-scoped identities and searchable aliases while
+  # preserving legacy display names and player-save keys.
+  from museum.catalog_integrity import canonical_catalog_id
+  for entry in index_entries:
+    entry["canonical_id"] = canonical_catalog_id(entry)
+    entry.setdefault("canonical_name", entry.get("name", ""))
+    if normalize_section(str(entry.get("section") or "")) == "Characters":
+      slug = next((key for key, record in KNOWN_CHAR_DATA.items()
+                   if record and norm_key(str(record[0])) == norm_key(str(entry.get("name") or ""))), "")
+      aliases = [alias for alias, target in SLUG_ALIASES.items()
+                 if target == slug and alias]
+      if aliases:
+        entry.setdefault("aliases", aliases)
+  for name, info in artifact_pool.items():
+    if isinstance(info, dict):
+      info.setdefault("canonical_id", canonical_catalog_id({**info, "name": name}))
   result = (artifact_pool, index_entries)
   _REGISTRY_CACHE = (sig, result)
   return result

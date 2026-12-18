@@ -57,6 +57,31 @@ class FakeView:
 
 
 class LocalizationTests(unittest.TestCase):
+    def test_index_and_museum_controls_are_localized_in_all_active_languages(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "Search Museum Index by Name",
+            "Search your exhibition",
+            "Sort: A–Z",
+            "Sort: Z–A",
+            "Exhibit Type / Alphabetical Sort...",
+            "Choose Index category...",
+            "Show all games",
+            "Filter by Rarity...",
+            "Clear Search",
+            "Clear Filters",
+            "Select an entry on this page to inspect...",
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    translated = ui_text(locale, phrase)
+                    self.assertTrue(translated.strip())
+                    self.assertNotEqual(translated, phrase)
+
     def test_all_weapon_catalog_descriptions_exist_in_all_locales(self):
         source = json.loads(
             (Path(__file__).resolve().parents[1] / "museum" / "data" / "weapon_descriptions.json")
@@ -112,18 +137,6 @@ class LocalizationTests(unittest.TestCase):
                     with self.subTest(locale=locale, item=entry.get("name")):
                         self.assertTrue(pack.get(lore), "Missing translated fallback lore")
 
-
-    def test_arcade_resume_label_is_translated_in_all_active_locales(self):
-        expected = {
-            "vi": "Tiếp tục phiên",
-            "ja": "セッションを再開",
-            "zh-CN": "继续当前会话",
-            "hi": "सत्र फिर से शुरू करें",
-            "ko": "세션 재개",
-        }
-        for locale, translated in expected.items():
-            with self.subTest(locale=locale):
-                self.assertEqual(ui_text(locale, "Resume Session"), translated)
 
     def test_player_language_selector_exposes_all_recognized_locales(self):
         expected = {"en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"}
@@ -496,6 +509,18 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("Nhận phần thưởng hằng ngày", localized._fields[0]["value"])
         self.assertIn("Create your Curator profile", embed._fields[0]["value"])
 
+
+    def test_arcade_resume_label_is_translated_in_all_active_locales(self):
+        expected = {
+            "vi": "Tiếp tục phiên",
+            "ja": "セッションを再開",
+            "zh-CN": "继续当前会话",
+            "hi": "सत्र फिर से शुरू करें",
+            "ko": "세션 재개",
+        }
+        for locale, translated in expected.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(ui_text(locale, "Resume Session"), translated)
 
 if __name__ == "__main__":
     unittest.main()
