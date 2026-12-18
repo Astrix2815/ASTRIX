@@ -798,7 +798,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     }
     if locale in submit_templates:
         source = re.sub(
-            r"(?m)^Submit (.+); justify raw/effective load and both limits\\.$",
+            r"(?m)^Submit (.+); justify raw/effective load and both limits\.$",
             lambda match: submit_templates[locale].format(claim=match.group(1)),
             source,
         )
