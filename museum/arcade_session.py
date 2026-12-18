@@ -18,8 +18,8 @@ from typing import Callable, Iterable
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 4
-ARCADE_ANSWER_CONTRACT_VERSION = 4
+ARCADE_GENERATOR_VERSION = 5
+ARCADE_ANSWER_CONTRACT_VERSION = 5
 
 
 # The eight question types describe the cognitive task, not eight separate
@@ -345,7 +345,7 @@ def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
         shift = int(encounter.metadata.get("caesar_shift", -1))
         ciphertext = str(encounter.metadata.get("ciphertext", ""))
         intermediate = []
-        cursor = 0
+        cursor = int(encounter.metadata.get("key_offset", 0)) % len(key)
         for char in ciphertext:
             if "A" <= char.upper() <= "Z":
                 key_shift = ord(key[cursor % len(key)].upper()) - 65
@@ -357,8 +357,9 @@ def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
         plaintext = decrypt_cipher_signal(ciphertext, key, shift)
         if plaintext != str(encounter.metadata.get("plaintext", "")):
             return False
+        key_offset = int(encounter.metadata.get("key_offset", 0))
         expected = (
-            f"DECRYPTION: KEY={key}; SHIFT={shift}; "
+            f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={key_offset + 1}; "
             f"INTERMEDIATE={intermediate_text}; PLAINTEXT={plaintext}"
         )
         return _has_exact_certificate_line(explanation, expected)
@@ -768,10 +769,10 @@ def _letters_only(value: str) -> str:
     return "".join(char for char in value.upper() if "A" <= char <= "Z")
 
 
-def _vigenere_encrypt(text: str, key: str) -> str:
+def _vigenere_encrypt(text: str, key: str, key_offset: int = 0) -> str:
     output = []
     key = _letters_only(key)
-    cursor = 0
+    cursor = int(key_offset) % len(key)
     for char in text:
         if "A" <= char <= "Z":
             shift = ord(key[cursor % len(key)]) - 65
@@ -789,13 +790,13 @@ def _caesar_encrypt(text: str, shift: int) -> str:
     )
 
 
-def decrypt_cipher_signal(ciphertext: str, key: str, shift: int) -> str:
+def decrypt_cipher_signal(ciphertext: str, key: str, shift: int, key_offset: int = 0) -> str:
     """Reverse the Vigenere layer followed by the Caesar layer."""
     normalized_key = _letters_only(key)
     if not normalized_key:
         raise ValueError("Cipher key must contain at least one letter")
     output = []
-    cursor = 0
+    cursor = int(key_offset) % len(normalized_key)
     for char in str(ciphertext):
         if "A" <= char.upper() <= "Z":
             key_shift = ord(normalized_key[cursor % len(normalized_key)]) - 65
@@ -828,11 +829,12 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     key = rng.choice(key_pool or list(_CIPHER_KEYS))
     shift_magnitude = rng.randint(2 + tier_rank, 9 + tier_rank)
     shift = shift_magnitude if rng.choice((True, False)) else -shift_magnitude
+    key_offset = rng.randrange(len(key)) if tier_rank >= 2 else 0
     plaintext = phrase.upper()
     if tier_rank >= 3:
         plaintext += f"-{rng.randint(0, 99999):05d}"
     intermediate = _caesar_encrypt(plaintext, shift)
-    ciphertext = _vigenere_encrypt(intermediate, key)
+    ciphertext = _vigenere_encrypt(intermediate, key, key_offset)
     key_clues = {
         "ORION": "the hunter constellation",
         "LYRA": "the constellation that contains Vega",
@@ -863,7 +865,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         "CIPHER WORKBENCH / LAYERED SIGNAL\n"
         f"Ciphertext: {ciphertext}\n"
         f"Key length: {key_length} letters.\n"
-        f"Key clue: {key_clues[key]}.\n"
+        + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\n" if tier_rank >= 2 else "")
+        + f"Key clue: {key_clues[key]}.\n"
         f"Second layer: Caesar shift by {shift}.\n"
         "Recover the key in Key Lab, reverse the Vigenere layer, then undo "
         "the Caesar shift. Submit the exact archive phrase."
@@ -871,7 +874,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
            f"Then write a {4 + tier_rank * 15 if tier_rank < 5 else 80}–140-word proof explaining "
            "the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal."
            if tier_rank >= 3 else "")
-        + (" IMPOSSIBLE: On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; "
+        + (" IMPOSSIBLE: On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; "
            "INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; "
            "no trailing punctuation)."
            if tier_rank == 5 else "")
@@ -889,6 +892,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         mechanic="layered_vigenere_caesar",
         metadata={
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
+            "key_offset": key_offset,
             "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
             "required_first_line": plaintext if tier_rank >= 3 else None,
             "variant": "signed_caesar_after_vigenere",
