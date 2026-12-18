@@ -1093,6 +1093,45 @@ _QUESTION_TYPE_COPY = {
     },
 }
 
+# The language selector exposes nine locales. Keep the question taxonomy complete
+# in Spanish, French and German as well as the five original Arcade locales.
+_QUESTION_TYPE_COPY.update({
+    "es": {
+        "title": "TIPOS DE PREGUNTAS · CÓMO JUGAR", "type": "Tipo", "how": "Cómo resolver", "current": "Desafío actual",
+        "open_ended": ("Respuesta abierta", "Introduce la respuesta; añade pruebas solo si se solicitan."),
+        "logical_reasoning": ("Razonamiento lógico", "Combina pistas y sigue las implicaciones válidas."),
+        "scenario_analysis": ("Análisis de escenarios", "Evalúa la situación y elige una respuesta viable según los datos."),
+        "mathematics": ("Matemáticas", "Calcula o identifica el patrón que conecta los valores con el resultado."),
+        "cryptography": ("Criptografía", "Identifica las capas del cifrado y revierte cada transformación en orden."),
+        "investigation": ("Investigación", "Contrasta las pruebas e identifica la afirmación incompatible con los registros."),
+        "strategy": ("Estrategia", "Planifica los turnos equilibrando acciones, tiempos y recursos."),
+        "constraint_challenge": ("Desafío de restricciones", "Encuentra una solución que respete todos los límites y recursos."),
+    },
+    "fr": {
+        "title": "TYPES DE QUESTIONS · COMMENT JOUER", "type": "Type", "how": "Méthode", "current": "Défi actuel",
+        "open_ended": ("Réponse libre", "Saisissez la réponse ; ajoutez des preuves uniquement si elles sont demandées."),
+        "logical_reasoning": ("Raisonnement logique", "Combinez les indices et suivez les implications valides."),
+        "scenario_analysis": ("Analyse de situation", "Évaluez la situation et choisissez une réponse viable selon les faits."),
+        "mathematics": ("Mathématiques", "Effectuez le calcul ou trouvez le motif reliant les valeurs au résultat."),
+        "cryptography": ("Cryptographie", "Identifiez les couches du chiffrement et inversez chaque transformation dans l’ordre."),
+        "investigation": ("Enquête", "Comparez les preuves et trouvez l’affirmation contredite par les archives."),
+        "strategy": ("Stratégie", "Planifiez les tours en équilibrant actions, timing et ressources."),
+        "constraint_challenge": ("Défi sous contraintes", "Trouvez une solution respectant toutes les limites et ressources."),
+    },
+    "de": {
+        "title": "FRAGETYPEN · SPIELANLEITUNG", "type": "Typ", "how": "Vorgehen", "current": "Aktuelle Herausforderung",
+        "open_ended": ("Freie Antwort", "Gib die Antwort ein; Belege nur, wenn sie ausdrücklich verlangt werden."),
+        "logical_reasoning": ("Logisches Denken", "Kombiniere Hinweise und folge gültigen Schlussfolgerungen."),
+        "scenario_analysis": ("Situationsanalyse", "Bewerte die Lage und wähle anhand der Fakten eine umsetzbare Reaktion."),
+        "mathematics": ("Mathematik", "Berechne das Ergebnis oder erkenne das Muster zwischen den Werten."),
+        "cryptography": ("Kryptografie", "Erkenne die Verschlüsselungsebenen und kehre jede Umwandlung in der richtigen Reihenfolge um."),
+        "investigation": ("Ermittlung", "Prüfe die Belege und finde die Aussage, die den Aufzeichnungen widerspricht."),
+        "strategy": ("Strategie", "Plane alle Runden und stimme Aktionen, Timing und begrenzte Ressourcen ab."),
+        "constraint_challenge": ("Nebenbedingungen", "Finde eine Lösung, die alle Grenzwerte und Ressourcen einhält."),
+    },
+})
+
+
 
 def _question_type_locale(language: str) -> dict:
     locale = str(language or "en")
