@@ -1460,6 +1460,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
                     item.label: item for item in view.children
                     if isinstance(item, discord.ui.Button)
                 }
+                self.assertIn("Inspect Crystal", buttons)
                 self.assertIn("Written Diagnosis", buttons)
                 self.assertTrue(buttons["Written Diagnosis"].disabled)
                 self.assertNotIn("Execute", buttons)
