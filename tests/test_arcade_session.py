@@ -93,7 +93,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
     def test_vietnamese_proof_budget_counts_space_delimited_syllables(self):
         def make_session():
-            session = build_session("paradox", "initiate", "vietnamese-proof-units")
+            session = build_session("raid", "initiate", "vietnamese-proof-units")
             updated = []
             for encounter in session.encounters:
                 metadata = dict(encounter.metadata)
