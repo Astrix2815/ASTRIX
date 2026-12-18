@@ -492,6 +492,37 @@ _DYNAMIC_ARCADE_COPY = {
  },
 }
 
+_PROMPT_COPY.setdefault("vi", {}).update({
+    "A link is safe only when its effective load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "Một liên kết chỉ an toàn khi tải hiệu dụng không vượt giới hạn lò phản ứng toàn cục lẫn giới hạn bus cục bộ; vượt một trong hai ngưỡng sẽ gây quá tải.",
+    "Effective load = displayed LOAD + surcharge only when PHASE matches the active phase; otherwise it is unchanged.": "Tải hiệu dụng = TẢI hiển thị + phụ tải cộng thêm chỉ khi PHA của liên kết trùng pha kích hoạt; nếu không thì giữ nguyên.",
+    "Boundary rule: equality with either limit is safe; only a strictly greater effective load violates that limit.": "Quy tắc biên: tải hiệu dụng bằng một trong hai giới hạn vẫn an toàn; chỉ khi lớn hơn nghiêm ngặt mới vi phạm.",
+    "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's raw load, applicable phase surcharge, effective load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "Dòng đầu phải chính xác là: LINK X IS OVERLOADED. Sau đó giải thích tải gốc, phụ tải cộng thêm theo pha, tải hiệu dụng, giới hạn toàn cục và giới hạn bus cục bộ của liên kết quá tải; đồng thời nêu vì sao các liên kết khác thỏa cả hai ràng buộc. Bạn có thể kiểm tra bộ điều khiển tinh thể để xác nhận kết luận.",
+});
+_PROMPT_COPY.setdefault("ja", {}).update({
+    "A link is safe only when its effective load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "リンクは実効負荷がリアクター全体上限とローカルバス上限の両方以下の場合のみ安全です。どちらかを超えると過負荷になります。",
+    "Effective load = displayed LOAD + surcharge only when PHASE matches the active phase; otherwise it is unchanged.": "実効負荷 = 表示負荷 + 位相加算負荷（リンク位相がアクティブ位相と一致する場合のみ）。一致しなければ加算しません。",
+    "Boundary rule: equality with either limit is safe; only a strictly greater effective load violates that limit.": "境界ルール：実効負荷がいずれかの上限と等しい場合は安全です。厳密に超えた場合のみ違反です。",
+    "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's raw load, applicable phase surcharge, effective load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "1行目には正確に「LINK X IS OVERLOADED」と記入してください。過負荷リンクの元の負荷、該当する位相加算負荷、実効負荷、全体上限、ローカルバス上限、および他のリンクが両方の制約を満たす理由を説明してください。クリスタル操作を確認して診断を検証できます。",
+});
+_PROMPT_COPY.setdefault("zh-CN", {}).update({
+    "A link is safe only when its effective load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "只有当链路有效负载同时不超过全局反应堆上限和本地母线容量时才安全；超过任一上限都会导致过载。",
+    "Effective load = displayed LOAD + surcharge only when PHASE matches the active phase; otherwise it is unchanged.": "有效负载 = 显示负载 + 相位附加负载（仅当链路相位与当前相位一致时）；否则不变。",
+    "Boundary rule: equality with either limit is safe; only a strictly greater effective load violates that limit.": "边界规则：有效负载等于任一上限仍然安全；只有严格超过上限才算违规。",
+    "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's raw load, applicable phase surcharge, effective load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "第一行必须准确填写：LINK X IS OVERLOADED。然后说明过载链路的原始负载、适用的相位附加负载、有效负载、全局上限和本地母线容量，并解释其他链路为何同时满足两项限制。你可以检查晶体控制装置来验证判断。",
+});
+_PROMPT_COPY.setdefault("hi", {}).update({
+    "A link is safe only when its effective load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "लिंक तभी सुरक्षित है जब उसका प्रभावी लोड वैश्विक रिएक्टर सीमा और स्थानीय बस कैप—दोनों के बराबर या कम हो; किसी भी सीमा को पार करने पर ओवरलोड होगा।",
+    "Effective load = displayed LOAD + surcharge only when PHASE matches the active phase; otherwise it is unchanged.": "प्रभावी लोड = दिखाया गया लोड + चरण अधिभार, केवल तभी जब लिंक का चरण सक्रिय चरण से मेल खाए; अन्यथा लोड अपरिवर्तित रहेगा।",
+    "Boundary rule: equality with either limit is safe; only a strictly greater effective load violates that limit.": "सीमा नियम: प्रभावी लोड किसी भी सीमा के बराबर हो तो सुरक्षित है; केवल उससे अधिक होने पर उल्लंघन होगा।",
+    "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's raw load, applicable phase surcharge, effective load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "पहली पंक्ति बिल्कुल यह होनी चाहिए: LINK X IS OVERLOADED। फिर ओवरलोड लिंक का मूल लोड, लागू चरण अधिभार, प्रभावी लोड, वैश्विक सीमा और स्थानीय बस कैप समझाएँ, और बताएँ कि बाकी सभी लिंक दोनों शर्तें क्यों पूरी करते हैं। जाँच की पुष्टि के लिए क्रिस्टल नियंत्रण देख सकते हैं।",
+});
+_PROMPT_COPY.setdefault("ko", {}).update({
+    "A link is safe only when its effective load is at or below both the global reactor limit and its local bus cap; exceeding either limit overloads it.": "링크의 유효 부하가 전역 원자로 한도와 로컬 버스 용량 모두 이하일 때만 안전합니다. 어느 한도라도 초과하면 과부하입니다.",
+    "Effective load = displayed LOAD + surcharge only when PHASE matches the active phase; otherwise it is unchanged.": "유효 부하 = 표시 부하 + 위상 추가 부하(링크 위상이 활성 위상과 일치할 때만 적용). 일치하지 않으면 그대로입니다.",
+    "Boundary rule: equality with either limit is safe; only a strictly greater effective load violates that limit.": "경계 규칙: 유효 부하가 어느 한도와 같으면 안전합니다. 한도를 엄격히 초과할 때만 위반입니다.",
+    "First line must be exactly: LINK X IS OVERLOADED. Then explain the overloaded link's raw load, applicable phase surcharge, effective load, global limit and local bus cap, and why every other link satisfies both constraints. You may inspect the crystal controls to validate your diagnosis.": "첫 줄은 정확히 LINK X IS OVERLOADED 여야 합니다. 과부하 링크의 기본 부하, 적용되는 위상 추가 부하, 유효 부하, 전역 한도와 로컬 버스 용량을 설명하고 다른 모든 링크가 두 제약을 만족하는 이유를 밝히세요. 진단을 확인하려면 크리스탈 제어를 살펴볼 수 있습니다.",
+});
+
 _RELATION_TEMPLATES = {
     "vi": "{left} xảy ra trước {right}",
     "ja": "{left} は {right} より前に発生",
@@ -579,6 +610,52 @@ def localize_arcade_prompt(language: str, value: object) -> str:
         source = re.sub(
             r"(?m)^(\d+) events · (\d+) verified links$",
             lambda match: count_template.format(events=match.group(1), links=match.group(2)),
+            source,
+        )
+    phase_header_templates = {
+        "vi": "NHIỄU PHA: PHA KÍCH HOẠT {phase}; liên kết cùng pha tăng tải +{surcharge}.",
+        "ja": "位相干渉：アクティブ位相 {phase}；同位相リンクの負荷 +{surcharge}。",
+        "zh-CN": "相位干扰：当前相位 {phase}；同相链路负载增加 +{surcharge}。",
+        "hi": "चरण हस्तक्षेप: सक्रिय चरण {phase}; समान चरण वाले लिंक का लोड +{surcharge}।",
+        "ko": "위상 간섭: 활성 위상 {phase}; 같은 위상 링크 부하 +{surcharge}.",
+    }
+    phase_header = re.compile(
+        r"(?m)^PHASE INTERFERENCE: ACTIVE PHASE ([A-C]); matching links gain \\+([0-9]+) load\\.$"
+    )
+    if locale in phase_header_templates:
+        source = phase_header.sub(
+            lambda match: phase_header_templates[locale].format(
+                phase=match.group(1), surcharge=match.group(2)
+            ),
+            source,
+        )
+    phase_row_templates = {
+        "vi": "LIÊN KẾT {left} → {right} · TẢI {load} / GIỚI HẠN BUS {bus_cap} · PHA {phase}",
+        "ja": "リンク {left} → {right} · 負荷 {load} / バス上限 {bus_cap} · 位相 {phase}",
+        "zh-CN": "链路 {left} → {right} · 负载 {load} / 母线容量 {bus_cap} · 相位 {phase}",
+        "hi": "लिंक {left} → {right} · लोड {load} / बस कैप {bus_cap} · चरण {phase}",
+        "ko": "링크 {left} → {right} · 부하 {load} / 버스 용량 {bus_cap} · 위상 {phase}",
+    }
+    if locale in phase_row_templates:
+        source = re.sub(
+            r"(?m)^LINK ([A-Z]) → ([A-Z]) · LOAD ([0-9]+) / BUS CAP ([0-9]+) · PHASE ([A-C])$",
+            lambda match: phase_row_templates[locale].format(
+                left=match.group(1), right=match.group(2),
+                load=match.group(3), bus_cap=match.group(4), phase=match.group(5),
+            ),
+            source,
+        )
+    phase_proof_templates = {
+        "vi": "Viết chứng minh {minimum}–140 từ, nêu tải gốc, phụ tải cộng thêm theo pha, tải hiệu dụng, giới hạn lò phản ứng toàn cục và giới hạn bus cục bộ; giải thích vì sao mọi liên kết khác đều nằm trong cả hai giới hạn.",
+        "ja": "元の負荷、位相加算負荷、実効負荷、リアクター全体上限、ローカルバス上限を示し、他のリンクが両方の上限内にある理由を説明する{minimum}～140語相当の証明を書いてください。",
+        "zh-CN": "写出 {minimum}–140 词的证明，列明原始负载、相位附加负载、有效负载、全局反应堆上限和本地母线容量，并解释其他链路为何均未超过两项限制。",
+        "hi": "{minimum}–140 शब्दों का प्रमाण लिखें। मूल लोड, चरण अधिभार, प्रभावी लोड, वैश्विक रिएक्टर सीमा और स्थानीय बस कैप बताएँ तथा समझाएँ कि बाकी लिंक दोनों सीमाओं के भीतर क्यों हैं।",
+        "ko": "기본 부하, 위상 추가 부하, 유효 부하, 전역 원자로 한도와 로컬 버스 용량을 제시하고 다른 링크가 두 한도 이내인 이유를 설명하는 {minimum}~140단어 분량의 증명을 작성하세요.",
+    }
+    if locale in phase_proof_templates:
+        source = re.sub(
+            r"Write a ([0-9]+)–140-word proof citing the exact raw load, phase surcharge, effective load, global reactor limit and local bus cap, and explaining why every other link is within both limits\\.",
+            lambda match: phase_proof_templates[locale].format(minimum=match.group(1)),
             source,
         )
     link_templates = {
