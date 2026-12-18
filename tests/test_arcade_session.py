@@ -1353,6 +1353,50 @@ class ArcadeCheckpointWriteFailureTests(unittest.IsolatedAsyncioTestCase):
             SimpleNamespace(cog=SimpleNamespace())
         ))
 
+    async def test_checkpoint_failure_pauses_view_and_releases_resume_claim(self):
+        class FakeCog:
+            def __init__(self):
+                self.released_run = None
+
+            async def release_arcade_resume_claim(self, view):
+                self.released_run = view.run_id
+
+        class FakeMessage:
+            def __init__(self):
+                self.updated_view = None
+
+            async def edit(self, **kwargs):
+                self.updated_view = kwargs.get("view")
+
+        class FakeFollowup:
+            def __init__(self):
+                self.sent = []
+
+            async def send(self, content, **kwargs):
+                self.sent.append((content, kwargs))
+
+        cog = FakeCog()
+        view = ArcadeSessionView(
+            cog, 42, "vi", "raid",
+            build_session("raid", "initiate", "checkpoint-failure-pause"),
+            reward=20,
+        )
+        message = FakeMessage()
+        view.message = message
+        followup = FakeFollowup()
+        interaction = SimpleNamespace(followup=followup)
+
+        await view._pause_after_checkpoint_failure(interaction)
+
+        self.assertTrue(view.finished)
+        self.assertTrue(view.is_finished())
+        self.assertEqual(cog.released_run, view.run_id)
+        self.assertIs(message.updated_view, view)
+        self.assertTrue(all(item.disabled for item in view.children))
+        self.assertEqual(len(followup.sent), 1)
+        self.assertIn("Không thể lưu tiến trình Arcade", followup.sent[0][0])
+        self.assertTrue(followup.sent[0][1]["ephemeral"])
+
     def test_checkpoint_failure_notice_is_localized_for_all_core_locales(self):
         source = (
             "Arcade progress could not be saved. This challenge has been paused; "
