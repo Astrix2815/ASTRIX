@@ -1499,6 +1499,75 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("astral_activity_transactions", saved)
         self.assertIn("requires 40,000 Season Score", confirm.edited["embed"].description)
 
+    async def test_shop_category_selection_filters_the_cosmetic_selector(self):
+        view, _game, _cog = self._view()
+        interaction = self._Interaction(values=["Badges"])
+
+        await view._select_category(interaction)
+
+        self.assertEqual(view.category, "Badges")
+        self.assertIsNone(view.selected_item_id)
+        item_select = view.children[1]
+        self.assertEqual(
+            {option.value for option in item_select.options},
+            {"astral_badge", "cipher_badge", "memory_badge", "arcade_champion_badge"},
+        )
+        self.assertIn("Choose a category", interaction.response.edited["embed"].description)
+
+    async def test_equip_action_rechecks_live_ownership_and_saves_equipped_state(self):
+        player = {
+            "astral_activity_spendable_ap": 200,
+            "astral_arcade_frames": ["Celestial Display Frame"],
+        }
+        view, game, _cog = self._view(player)
+        equip = self._Interaction()
+
+        await view._equip_selected(equip)
+
+        self.assertEqual(
+            game.data["42"]["astral_arcade_equipped_frame"],
+            "celestial_frame",
+        )
+        self.assertTrue(game.saved)
+        self.assertIn("Equipped Celestial Display Frame", equip.edited["embed"].description)
+
+    async def test_concurrent_confirm_clicks_cannot_charge_cosmetic_twice(self):
+        view, game, _cog = self._view()
+        await view._request_purchase(self._Interaction())
+
+        first = self._Interaction()
+        second = self._Interaction()
+        await asyncio.gather(
+            view._confirm_purchase(first),
+            view._confirm_purchase(second),
+        )
+
+        player = game.data["42"]
+        self.assertEqual(player["astral_activity_spendable_ap"], 80)
+        self.assertEqual(len(player["astral_activity_transactions"]), 1)
+        self.assertIn("Celestial Display Frame", player["astral_arcade_frames"])
+        self.assertEqual(len(second.response.sent), 1)
+
+    def test_shop_overview_shows_current_balance_and_recent_transactions(self):
+        player = {
+            "astral_activity_spendable_ap": 345,
+            "astral_activity_transactions": [{
+                "item": "celestial_frame",
+                "amount": 1,
+                "ap_spent": 120,
+                "at": "2026-12-18T09:00:00+00:00",
+            }],
+        }
+        view = activities.CosmeticShopView(
+            self._Cog(self._Game(player)), 42, "en", player=player,
+        )
+        description = view.build_embed().description
+        self.assertIn("Spendable AP", description)
+        self.assertIn("345", description)
+        self.assertIn("Recent transactions", description)
+        self.assertIn("Celestial Display Frame", description)
+        self.assertIn("120 AP", description)
+
     async def test_shop_rejects_non_owner_and_exposes_category_filters(self):
         view, game, _cog = self._view()
         self.assertEqual(
