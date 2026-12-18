@@ -1498,6 +1498,7 @@ class CosmeticShopView(discord.ui.View):
             "owned": owned,
             "equipped": equipped,
             "balance": balance,
+            "weekly_ap_remaining": weekly_ap_remaining(player, _week()),
             "season_score": season_score,
             "season_gate": season_gate,
             "season_locked": season_locked,
@@ -1655,6 +1656,8 @@ class CosmeticShopView(discord.ui.View):
             f"**{ui_text(self.language, item.get('rarity', 'Rare'))}** · {ui_text(self.language, item.get('category', 'Cosmetics'))}",
             f"**{ui_text(self.language, 'Price')}:** {int(item.get('cost', 0)):,} AP",
             f"**{ui_text(self.language, 'Spendable AP')}:** {state['balance']:,} AP",
+            f"**{ui_text(self.language, 'Resource Exchange AP Remaining')}:** {state['weekly_ap_remaining']:,} / {WEEKLY_RESOURCE_AP_CAP:,}",
+            ui_text(self.language, "Cosmetic purchases do not consume the weekly resource AP cap."),
             f"**{ui_text(self.language, 'Ownership')}:** {ui_text(self.language, 'OWNED' if state['owned'] else 'Not Owned')}",
             f"**{ui_text(self.language, 'Equipment')}:** {ui_text(self.language, 'EQUIPPED' if state['equipped'] else 'Not Equipped')}",
         ]
