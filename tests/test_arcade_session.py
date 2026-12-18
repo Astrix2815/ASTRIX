@@ -191,6 +191,34 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertFalse(too_long["correct"])
                 self.assertFalse(too_short["correct"])
 
+    def test_dual_limit_fracture_prompt_options_and_proof_budgets_are_localized(self):
+        encounter = next(
+            generate_fracture_encounter(seed, 0, "expert")
+            for seed in range(1000)
+            if generate_fracture_encounter(seed, 0, "expert").metadata["variant"] == "dual_capacity_bus"
+        )
+        source_option = encounter.options[0]
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                prompt = localize_arcade_prompt(locale, encounter.prompt)
+                option = localize_arcade_prompt(locale, source_option)
+
+                self.assertNotIn("DUAL-LIMIT", prompt)
+                self.assertNotIn("Global reactor limit:", prompt)
+                self.assertNotIn("Each link also displays its own BUS CAP.", prompt)
+                self.assertNotIn("BUS CAP", option)
+                self.assertIn("LOAD", option) if locale == "en" else self.assertNotIn("LOAD", option)
+
+                proof_phrases = {
+                    "vi": "bus cap cục bộ",
+                    "ja": "ローカルバス上限",
+                    "zh-CN": "本地母线容量",
+                    "hi": "स्थानीय बस कैप",
+                    "ko": "로컬 버스 용량",
+                }
+                self.assertIn(proof_phrases[locale], prompt)
+                self.assertNotIn("Write a ", prompt)
+
     def test_vietnamese_arcade_prompts_explain_the_proof_counting_unit(self):
         paradox = localize_arcade_prompt(
             "vi", generate_paradox_encounter("vi-proof-copy", 0, "impossible").prompt,
