@@ -4050,6 +4050,14 @@ class AstralActivities(commands.Cog):
             view.language = language
             view.phone_mode = phone_mode
             view._build_controls()
+            record_key = str(checkpoint.get("record_key") or checkpoint.get("game") or "")
+            if record_key in LABELS:
+                await self._record_activity_event(
+                    interaction.user.id, "resumed", record_key,
+                    difficulty=checkpoint.get("difficulty", "adept"),
+                    phone_mode=phone_mode,
+                    reward_eligible=bool(checkpoint.get("reward_eligible", False)),
+                )
             await view.start(interaction)
         except Exception as exc:
             await self.clear_arcade_checkpoint(interaction.user.id)
