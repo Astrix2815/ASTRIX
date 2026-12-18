@@ -76,6 +76,12 @@ EXTRA_UI_PHRASES = {
         "Seasonal Champion Insignia": "Huy Hiệu Nhà Vô Địch Mùa Giải",
         "Seasonal Vanguard": "Tiên Phong Mùa Giải",
 
+        "Seasonal Cosmetics": "Mỹ phẩm mùa giải",
+        "Season Score": "Điểm mùa giải",
+        "Active season only": "Chỉ trong mùa giải hiện tại",
+        "Availability": "Tình trạng khả dụng",
+        "Available for purchase.": "Có thể mua.",
+
     },
     "ja": {
         "Resume Session": "セッションを再開",
@@ -147,6 +153,12 @@ EXTRA_UI_PHRASES = {
         "Seasonal Nebula Frame": "シーズン限定ネビュラフレーム",
         "Seasonal Champion Insignia": "シーズン王者の勲章",
         "Seasonal Vanguard": "シーズン先鋒",
+
+        "Seasonal Cosmetics": "シーズン限定コスメ",
+        "Season Score": "シーズンスコア",
+        "Active season only": "開催中のシーズン限定",
+        "Availability": "利用状況",
+        "Available for purchase.": "購入可能です。",
 
     },
     "zh-CN": {
@@ -220,6 +232,12 @@ EXTRA_UI_PHRASES = {
         "Seasonal Champion Insignia": "赛季冠军徽章",
         "Seasonal Vanguard": "赛季先锋",
 
+        "Seasonal Cosmetics": "赛季限定外观",
+        "Season Score": "赛季积分",
+        "Active season only": "仅限当前赛季",
+        "Availability": "可用状态",
+        "Available for purchase.": "可以购买。",
+
     },
     "hi": {
         "Resume Session": "सत्र फिर से शुरू करें",
@@ -292,6 +310,12 @@ EXTRA_UI_PHRASES = {
         "Seasonal Champion Insignia": "मौसमी चैंपियन प्रतीक चिन्ह",
         "Seasonal Vanguard": "मौसमी अग्रदूत",
 
+        "Seasonal Cosmetics": "मौसमी कॉस्मेटिक्स",
+        "Season Score": "सीज़न स्कोर",
+        "Active season only": "केवल सक्रिय सीज़न में",
+        "Availability": "उपलब्धता",
+        "Available for purchase.": "खरीद के लिए उपलब्ध।",
+
     },
     "ko": {
         "Resume Session": "세션 재개",
@@ -363,6 +387,12 @@ EXTRA_UI_PHRASES = {
         "Seasonal Nebula Frame": "시즌 네뷸라 프레임",
         "Seasonal Champion Insignia": "시즌 챔피언 휘장",
         "Seasonal Vanguard": "시즌 선봉장",
+
+        "Seasonal Cosmetics": "시즌 한정 코스메틱",
+        "Season Score": "시즌 점수",
+        "Active season only": "현재 시즌 한정",
+        "Availability": "이용 가능 여부",
+        "Available for purchase.": "구매할 수 있습니다.",
 
     },
 }
