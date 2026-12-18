@@ -1181,7 +1181,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 ),
                 1,
             )
-            self.assertEqual(fracture.metadata["proof_contract_version"], 5)
+            self.assertEqual(fracture.metadata["proof_contract_version"], 6)
 
     def test_cipher_varies_shift_direction_without_breaking_reversibility(self):
         signs = set()
