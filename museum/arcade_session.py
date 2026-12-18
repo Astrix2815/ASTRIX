@@ -882,6 +882,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
            f"Then write a {4 + tier_rank * 15 if tier_rank < 5 else 80}–140-word proof explaining "
            "the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal."
            if tier_rank >= 3 else "")
+        + (" State the key alignment position in your proof." if tier_rank >= 3 else "")
         + (" IMPOSSIBLE: On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; "
            "INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; "
            "no trailing punctuation)."
@@ -907,7 +908,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             "requires_explanation": tier_rank >= 3,
             "minimum_explanation_words": 80 if tier_rank == 5 else 4 + tier_rank * 15,
             "max_explanation_words": 140 if tier_rank >= 3 else None,
-            "required_evidence": [key, str(shift)] if tier_rank >= 3 else [],
+            "required_evidence": [key, str(shift), str(key_offset + 1)] if tier_rank >= 3 else [],
             "tier_rank": tier_rank,
         },
     )
