@@ -1619,9 +1619,13 @@ class CosmeticShopView(discord.ui.View):
         balance = max(0, int(self.player.get("astral_activity_spendable_ap", 0) or 0))
         if self.selected_item_id is None:
             available = len(COSMETIC_CATALOG)
+            weekly_remaining = weekly_ap_remaining(self.player, _week())
             description = (
                 f"{ui_text(self.language, 'Choose a category and an item to inspect its details.')}\n\n"
                 f"**{ui_text(self.language, 'Spendable AP')}:** {balance:,}\n"
+                f"**{ui_text(self.language, 'Resource Exchange AP Remaining')}:** "
+                f"{weekly_remaining:,} / {WEEKLY_RESOURCE_AP_CAP:,}\n"
+                f"{ui_text(self.language, 'Cosmetic purchases do not consume the weekly resource AP cap.')}\n"
                 f"**{ui_text(self.language, 'Cosmetics available')}:** {available}"
             )
             history = self.player.get("astral_activity_transactions")
