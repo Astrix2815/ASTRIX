@@ -30,6 +30,7 @@ from museum.arcade_session import (
     question_space_estimate,
     _contains_required_evidence,
     _weighted_causal_path,
+    _paradox_certificate_path,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
