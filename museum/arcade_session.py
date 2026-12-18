@@ -19,9 +19,9 @@ from typing import Callable, Iterable
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 6
-ARCADE_ANSWER_CONTRACT_VERSION = 5
-ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 5
+ARCADE_GENERATOR_VERSION = 7
+ARCADE_ANSWER_CONTRACT_VERSION = 6
+ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
 
 # The eight question types describe the cognitive task, not eight separate
@@ -1074,7 +1074,8 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         pair_count = sum(events - gap for gap in range(minimum_gap, events))
         # One ordered event chain, three sampled true relations, then a
         # shuffle of the four displayed statements.
-        relay_variants = 3 ** (events + rank * 2) if rank >= 2 else 1
+        relay_edge_bound = 3 * events + 2 * rank if rank >= 2 else 0
+        relay_variants = 3 ** relay_edge_bound if rank >= 2 else 1
         return math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4) * relay_variants
     if game == "fracture":
         links = 4 + rank * 2
