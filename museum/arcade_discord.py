@@ -5,7 +5,9 @@ import asyncio
 import os
 import re
 import secrets
+import threading
 import time
+from collections import deque
 
 import discord
 
@@ -14,6 +16,23 @@ from museum.arcade_session import ArcadeSession, decrypt_cipher_signal, resolve_
 from museum.arcade_i18n import (normalize_localized_arcade_answer, question_type_guide, question_type_summary)
 from museum.i18n import localize_view, ui_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
+
+
+_ARCADE_AI_HINT_CALLS = deque()
+_ARCADE_AI_HINT_LOCK = threading.Lock()
+_ARCADE_AI_HINT_MAX_PER_HOUR = 12
+
+
+def _claim_arcade_ai_hint_global_budget(now: float | None = None) -> bool:
+    """Keep optional free-provider hint polishing below a small process-wide budget."""
+    current = time.monotonic() if now is None else float(now)
+    with _ARCADE_AI_HINT_LOCK:
+        while _ARCADE_AI_HINT_CALLS and current - _ARCADE_AI_HINT_CALLS[0] >= 3600:
+            _ARCADE_AI_HINT_CALLS.popleft()
+        if len(_ARCADE_AI_HINT_CALLS) >= _ARCADE_AI_HINT_MAX_PER_HOUR:
+            return False
+        _ARCADE_AI_HINT_CALLS.append(current)
+        return True
 
 
 GAME_RULES = {
@@ -138,6 +157,7 @@ class ArcadeSessionView(discord.ui.View):
         self.message = None
         self.finished = False
         self._resolving = False
+        self._ai_hint_lock = asyncio.Lock()
         self._reset_encounter_state()
         self._build_controls()
 
@@ -1393,11 +1413,19 @@ class ArcadeSessionView(discord.ui.View):
 
     async def _polish_hint_with_ai(self, engine, hint_text: str) -> str | None:
         """Rephrase a deterministic hint; AI never sees the answer key or scores the attempt."""
-        if not self.session.claim_ai_assist():
-            return None
         safe_hint = str(hint_text or "").strip()
         if not safe_hint:
             return None
+        async with self._ai_hint_lock:
+            if (
+                self.session.ai_assist_count >= 2
+                or self.session.current_index in self.session.ai_assist_encounters
+            ):
+                return None
+            if not _claim_arcade_ai_hint_global_budget():
+                return None
+            if not self.session.claim_ai_assist():
+                return None
         request = (
             "Rewrite the authoritative hint below in one or two short, clear sentences "
             "for a player. Preserve its meaning, every identifier and every number. "
