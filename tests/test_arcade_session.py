@@ -1304,6 +1304,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                         encounter.metadata["key"],
                         encounter.metadata["caesar_shift"],
                         encounter.metadata.get("key_offset", 0),
+                        encounter.metadata.get("rail_fence_rails", 0),
                     ),
                     encounter.answer,
                 )
