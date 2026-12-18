@@ -30,7 +30,7 @@ ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 QUESTION_TYPE_CATALOG = {
     "open_ended": {
         "label": "Open-ended",
-        "how_to_play": "Enter the answer manually and include the requested evidence; no answer choices are shown.",
+        "how_to_play": "Enter the answer manually; add evidence only when the prompt asks for it.",
     },
     "logical_reasoning": {
         "label": "Logical reasoning",
