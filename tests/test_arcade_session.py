@@ -7,6 +7,9 @@ import discord
 
 from museum.arcade_session import (
     DIFFICULTY_ENCOUNTERS,
+    QUESTION_TYPE_CATALOG,
+    GAME_QUESTION_TYPES,
+    question_taxonomy,
     ArcadeSession,
     ARCADE_GENERATOR_VERSION,
     ARCADE_ANSWER_CONTRACT_VERSION,
@@ -27,7 +30,10 @@ from museum.arcade_session import (
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
 from museum.i18n import ui_text
-from museum.arcade_i18n import normalize_localized_arcade_answer, localize_arcade_prompt
+from museum.arcade_i18n import (
+    normalize_localized_arcade_answer, localize_arcade_prompt,
+    question_type_guide, question_type_summary,
+)
 
 
 class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
@@ -190,6 +196,84 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertTrue(valid["correct"])
                 self.assertFalse(too_long["correct"])
                 self.assertFalse(too_short["correct"])
+
+    def test_fracture_prompt_contains_all_load_and_bus_cap_readings_at_every_tier(self):
+        for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
+            with self.subTest(tier=tier):
+                encounter = generate_fracture_encounter(
+                    f"visible-fracture-evidence-{tier}", 0, tier
+                )
+                self.assertEqual(len(encounter.options), 4 + rank * 2)
+                self.assertIn("ACTIVE LINK TELEMETRY", encounter.prompt)
+                for row in encounter.options:
+                    self.assertIn(f"\n{row}\n", encounter.prompt)
+                self.assertEqual(
+                    encounter.prompt.count(" · LOAD "),
+                    len(encounter.options),
+                    "Every generated link must appear exactly once in the player-facing prompt.",
+                )
+                if tier == "nightmare":
+                    self.assertEqual(len(encounter.options), 12)
+                if tier == "impossible":
+                    self.assertEqual(len(encounter.options), 14)
+
+    def test_eight_question_types_are_assigned_and_localized_for_all_games(self):
+        all_types = set()
+        sessions = {}
+        for game in ("paradox", "fracture", "cipher", "raid"):
+            encounter = build_session(game, "initiate", f"question-taxonomy-{game}").current
+            expected = question_taxonomy(game)
+            self.assertEqual(encounter.metadata["question_type"], expected["question_type"])
+            self.assertEqual(encounter.metadata["question_type_tags"], expected["question_type_tags"])
+            self.assertIn(encounter.metadata["question_type"], QUESTION_TYPE_CATALOG)
+            all_types.update(encounter.metadata["question_type_tags"])
+            sessions[game] = encounter
+        self.assertEqual(all_types, set(QUESTION_TYPE_CATALOG))
+        self.assertEqual(set(GAME_QUESTION_TYPES), {"paradox", "fracture", "cipher", "raid"})
+
+        locale_headings = {
+            "en": "QUESTION TYPES · HOW TO PLAY",
+            "vi": "CÁC DẠNG CÂU HỎI · CÁCH CHƠI",
+            "ja": "問題形式・プレイ方法",
+            "zh-CN": "题目类型 · 玩法说明",
+            "hi": "प्रश्न के प्रकार · खेलने का तरीका",
+            "ko": "문제 유형 · 풀이 방법",
+        }
+        locale_open_ended = {
+            "en": "Open-ended",
+            "vi": "Tự luận",
+            "ja": "自由記述",
+            "zh-CN": "开放作答",
+            "hi": "खुला उत्तर",
+            "ko": "서술형",
+        }
+        for locale in locale_headings:
+            with self.subTest(locale=locale):
+                guide = question_type_guide(locale, sessions["fracture"].metadata)
+                self.assertIn(locale_headings[locale], guide)
+                self.assertIn(locale_open_ended[locale], guide)
+                self.assertEqual(
+                    sum(" — " in line for line in guide.splitlines()),
+                    8,
+                    "The Rules guide must show all eight types, each with a how-to-play cue.",
+                )
+                summary = question_type_summary(locale, sessions["fracture"].metadata)
+                self.assertTrue(summary.strip())
+                self.assertIn("mathematics", summary.lower()) if locale == "en" else None
+
+    def test_legacy_checkpoint_is_enriched_with_question_types_without_regenerating(self):
+        session = build_session("fracture", "adept", "legacy-question-taxonomy")
+        checkpoint = session.to_checkpoint()
+        checkpoint["generator_version"] = 3
+        original_prompt = checkpoint["encounters"][0]["prompt"]
+        for encounter in checkpoint["encounters"]:
+            encounter["metadata"].pop("question_type", None)
+            encounter["metadata"].pop("question_type_tags", None)
+        restored = ArcadeSession.from_checkpoint(checkpoint)
+        self.assertEqual(restored.generator_version, 3)
+        self.assertEqual(restored.current.prompt, original_prompt)
+        self.assertEqual(restored.current.metadata["question_type"], "constraint_challenge")
+        self.assertIn("mathematics", restored.current.metadata["question_type_tags"])
 
     def test_dual_limit_fracture_prompt_options_and_proof_budgets_are_localized(self):
         encounter = next(
