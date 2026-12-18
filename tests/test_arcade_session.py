@@ -1630,6 +1630,28 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
         self.assertTrue({"Key Lab", "Validate", "Submit"} <= labels)
         self.assertFalse({"Frequency", "Pattern", "Transform", "Compare"} & labels)
+        view.cipher_transformed_text = session.current.metadata["plaintext"]
+        output = view._cipher_output_message(include_checksum=True)
+        self.assertIn(session.current.metadata["intermediate"], output)
+        self.assertIn(session.current.metadata["plaintext"], output)
+        self.assertIn("MATCH", output)
+
+    def test_cipher_output_labels_are_localized_in_all_six_languages(self):
+        translations = {
+            "vi": ("KẾT QUẢ GIẢI MÃ", "Văn bản trung gian Vigenère", "Cụm từ đã giải mã"),
+            "ja": ("暗号変換結果", "ヴィジュネル逆変換後の中間テキスト", "復号されたフレーズ"),
+            "zh-CN": ("密码变换结果", "维吉尼亚逆变换后的中间文本", "解出的短语"),
+            "hi": ("कूट रूपांतरण परिणाम", "Vigenere उलटने के बाद का मध्यवर्ती पाठ", "प्राप्त वाक्यांश"),
+            "ko": ("암호 변환 결과", "비제네르 역변환 후 중간 텍스트", "복호화된 문구"),
+        }
+        for locale, expected in translations.items():
+            with self.subTest(locale=locale):
+                actual = (
+                    ui_text(locale, "CIPHER TRANSFORM OUTPUT"),
+                    ui_text(locale, "Vigenere intermediate"),
+                    ui_text(locale, "Recovered phrase"),
+                )
+                self.assertEqual(actual, expected)
 
     def test_phone_raid_preserves_all_tactical_choices_without_revealing_the_answer(self):
         session = build_session("raid", "expert", "raid-phone-ui")
