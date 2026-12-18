@@ -2582,14 +2582,16 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             height = max(770, measure_top + max(first_h, second_h) + 34)
         else:
             left_w = int((measure_inner_w - measure_gap) * .57)
+            # Measure at the smallest permitted PC font so the later fitted
+            # block can never need more vertical space than this canvas reserves.
             prompt_lines_measure = _wrap_preserving_lines(
-                measure_draw, prompt, _font(11, True), left_w - 36, 10000
+                measure_draw, prompt, _font(12, True), left_w - 36, 10000
             )
             second_w = measure_inner_w - left_w - measure_gap
             detail_lines_measure = _wrap_preserving_lines(
-                measure_draw, detail, _font(17), second_w - 36, 10000
+                measure_draw, detail, _font(12), second_w - 36, 10000
             )
-            prompt_h = max(558, 170 + len(prompt_lines_measure) * 15 + 16)
+            prompt_h = max(558, 170 + len(prompt_lines_measure) * 16 + 16)
             detail_h = max(558, 50 + len(detail_lines_measure) * 23 + 24)
             height = max(770, measure_top + max(prompt_h, detail_h) + 34)
     metric_values = [str(x) for x in (metrics or []) if str(x).strip()]
