@@ -598,6 +598,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "requires_explanation": True,
             "minimum_explanation_words": min_words,
             "max_explanation_words": 70,
+            "answer_mode": "answer_only",
             "tier_rank": rank,
             "variant": "branching_dag",
             "witness_depth": len(witness_path) - 1,
@@ -988,6 +989,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             "minimum_explanation_words": 50 if tier_rank == 5 else 4 + tier_rank * 10,
             "max_explanation_words": 70 if tier_rank >= 3 else None,
             "required_evidence": [key, str(shift), str(key_offset + 1)] if tier_rank >= 3 else [],
+            "answer_mode": "answer_only",
             "tier_rank": tier_rank,
         },
     )
@@ -1461,8 +1463,14 @@ class ArcadeSession:
         # A one-line answer is sufficient. If a player voluntarily appends
         # proof text to a legacy/custom encounter, retain its existing
         # machine-checked rubric without requiring that prose by default.
+        # New Arcade encounters are answer-first: free-form proof is never
+        # required and must never become a hidden formatting/meta requirement.
+        # Keep the legacy rubric only for saved encounters without this contract.
+        answer_only = self.current.metadata.get("answer_mode") == "answer_only"
         requires_explanation = bool(
-            self.current.metadata.get("requires_explanation") and explanation.strip()
+            not answer_only
+            and self.current.metadata.get("requires_explanation")
+            and explanation.strip()
         )
         minimum_words = max(4, int(self.current.metadata.get("minimum_explanation_words", 4)))
         # Certificate lines are machine-checkable evidence, not prose. Keep
