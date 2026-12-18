@@ -620,7 +620,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
         "ko": "위상 간섭: 활성 위상 {phase}; 같은 위상 링크 부하 +{surcharge}.",
     }
     phase_header = re.compile(
-        r"(?m)^PHASE INTERFERENCE: ACTIVE PHASE ([A-C]); matching links gain \\+([0-9]+) load\\.$"
+        r"(?m)^PHASE INTERFERENCE: ACTIVE PHASE ([A-C]); matching links gain \+([0-9]+) load\.$"
     )
     if locale in phase_header_templates:
         source = phase_header.sub(
@@ -654,7 +654,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     }
     if locale in phase_proof_templates:
         source = re.sub(
-            r"Write a ([0-9]+)–140-word proof citing the exact raw load, phase surcharge, effective load, global reactor limit and local bus cap, and explaining why every other link is within both limits\\.",
+            r"Write a ([0-9]+)–140-word proof citing the exact raw load, phase surcharge, effective load, global reactor limit and local bus cap, and explaining why every other link is within both limits\.",
             lambda match: phase_proof_templates[locale].format(minimum=match.group(1)),
             source,
         )
