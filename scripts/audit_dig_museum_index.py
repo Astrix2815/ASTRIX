@@ -31,9 +31,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--strict-artwork", action="store_true",
                         help="return a non-zero status when any catalog entry lacks local artwork")
+    parser.add_argument("--output", help="also write the JSON report to this path")
     args = parser.parse_args()
     report = build_report()
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    rendered = json.dumps(report, ensure_ascii=False, indent=2)
+    print(rendered)
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as handle:
+            handle.write(rendered + "\\n")
     has_integrity_errors = any(
         issue.get("code") in {"duplicate_id", "duplicate_entry", "missing_name", "missing_game"}
         for issue in report["integrity_issues"]
