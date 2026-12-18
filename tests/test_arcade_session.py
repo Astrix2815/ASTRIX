@@ -867,6 +867,19 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                     result = session.submit(session.current.answer)
                     self.assertTrue(result["correct"], result)
 
+    def test_spanish_french_german_paradox_answers_normalize_to_canonical_ids(self):
+        cases = {
+            "es": "E-12 ocurrió antes que E-04",
+            "fr": "E-12 s’est produit avant E-04",
+            "de": "E-12 trat vor E-04 auf",
+        }
+        for locale, answer in cases.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(
+                    normalize_localized_arcade_answer(locale, answer),
+                    "E-12 occurred before E-04",
+                )
+
     def test_answer_only_instruction_and_question_guide_cover_all_nine_locales(self):
         source = "Enter the answer only."
         expected = {"en": source}
