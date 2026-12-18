@@ -539,7 +539,7 @@ _RELATION_TEMPLATES = {
 
 _COMPACT_RULE_COPY = {
     "vi": {
-        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "Tìm mệnh đề đảo chiều. Dòng đầu: E-XX occurred before E-YY. Chứng minh chiều ngược lại bằng một đường đi liên tục; sự kiện không nối với nhau không có thứ tự cố định.",
+        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "Tìm mệnh đề đảo chiều. Dòng đầu ghi: E-XX xảy ra trước E-YY. Chứng minh chiều ngược lại bằng một đường đi liên tục; sự kiện không nối với nhau không có thứ tự cố định.",
         "Give a brief path-based reason.": "Nêu ngắn gọn lý do dựa trên đường đi.",
         "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "CẤP BẤT KHẢ THI · ĐƯỜNG DẪN BẮT BUỘC: PATH: E-XX > ... > E-XX",
         "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / ĐIỀU PHỐI HAI NGƯỠNG",
@@ -556,7 +556,7 @@ _COMPACT_RULE_COPY = {
         "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Ghép từng ý đồ với phản ứng đã điều chỉnh; lập kế hoạch đủ ba lượt và tiết kiệm năng lượng.",
     },
     "ja": {
-        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "逆転した主張を特定してください。1行目に E-XX occurred before E-YY と記入し、連続経路で逆方向を証明してください。未接続のイベントに順序はありません。",
+        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "逆転した主張を特定してください。1行目は「E-XX は E-YY より前に発生」とし、連続経路で逆方向を証明してください。未接続のイベントに順序はありません。",
         "Give a brief path-based reason.": "経路に基づく理由を簡潔に示してください。",
         "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "難易度：不可能 · 必須経路：PATH: E-XX > ... > E-XX",
         "FRACTURE / DUAL-LIMIT ROUTING": "フラクチャー / 二重上限ルーティング",
@@ -573,7 +573,7 @@ _COMPACT_RULE_COPY = {
         "Match each intent to the adjusted response; plan all three turns and conserve energy.": "各インテントを調整後の対応に結び付け、3ターンすべてを計画してエネルギーを節約してください。",
     },
     "zh-CN": {
-        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "找出方向颠倒的命题。第一行写 E-XX occurred before E-YY，并用连续路径证明相反方向；未连接的事件没有固定顺序。",
+        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "找出方向颠倒的命题。第一行写“E-XX 发生在 E-YY 之前”，并用连续路径证明相反方向；未连接的事件没有固定顺序。",
         "Give a brief path-based reason.": "简要说明路径依据。",
         "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "难度：不可能 · 必需路径：PATH: E-XX > ... > E-XX",
         "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / 双重阈值路由",
@@ -590,7 +590,7 @@ _COMPACT_RULE_COPY = {
         "Match each intent to the adjusted response; plan all three turns and conserve energy.": "将每个意图与调整后的应对匹配，规划全部三回合并节省能量。",
     },
     "hi": {
-        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "उलटे दावे को पहचानें। पहली पंक्ति में E-XX occurred before E-YY लिखें और सतत मार्ग से विपरीत दिशा सिद्ध करें; असंबद्ध घटनाओं का निश्चित क्रम नहीं होता।",
+        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "उलटे दावे को पहचानें। पहली पंक्ति में लिखें: E-XX, E-YY से पहले घटित हुआ। सतत मार्ग से विपरीत दिशा सिद्ध करें; असंबद्ध घटनाओं का निश्चित क्रम नहीं होता।",
         "Give a brief path-based reason.": "मार्ग के आधार पर संक्षिप्त कारण दें।",
         "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "कठिनाई: असंभव · आवश्यक मार्ग: PATH: E-XX > ... > E-XX",
         "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / दोहरी सीमा रूटिंग",
@@ -607,7 +607,7 @@ _COMPACT_RULE_COPY = {
         "Match each intent to the adjusted response; plan all three turns and conserve energy.": "हर इरादे को संशोधित प्रतिक्रिया से मिलाएँ; तीनों चालों की योजना बनाएँ और ऊर्जा बचाएँ।",
     },
     "ko": {
-        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "방향이 뒤집힌 주장을 찾으세요. 첫 줄에 E-XX occurred before E-YY를 쓰고 연속 경로로 반대 방향을 증명하세요. 연결되지 않은 사건에는 고정 순서가 없습니다.",
+        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "방향이 뒤집힌 주장을 찾으세요. 첫 줄에는 E-XX는 E-YY보다 먼저 발생이라고 쓰고 연속 경로로 반대 방향을 증명하세요. 연결되지 않은 사건에는 고정 순서가 없습니다.",
         "Give a brief path-based reason.": "경로를 근거로 간단히 설명하세요.",
         "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "난이도: 불가능 · 필수 경로: PATH: E-XX > ... > E-XX",
         "FRACTURE / DUAL-LIMIT ROUTING": "프랙처 / 이중 한도 라우팅",
