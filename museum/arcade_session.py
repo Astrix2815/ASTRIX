@@ -761,7 +761,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "target_angle": 120,
             "tier_rank": rank,
             "boundary_loads": [reactor_limit, reactor_limit - 1],
-            "boundary_effective_loads": [effective_loads[0], effective_loads[1]],
+            "boundary_effective_loads": [reactor_limit, reactor_limit - 1],
             "boundary_limits": [reactor_limit, reactor_limit],
             "overloaded_governing_limit": overloaded_governing_limit,
             "variant": variant,
