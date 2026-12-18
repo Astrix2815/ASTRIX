@@ -9,7 +9,11 @@ from typing import Iterable
 def normalize_search_text(value: object) -> str:
     raw = unicodedata.normalize("NFKD", str(value or ""))
     raw = "".join(char for char in raw if not unicodedata.combining(char))
-    return " ".join(re.findall(r"[a-z0-9]+", raw.casefold()))
+    raw = raw.replace("đ", "d").replace("Đ", "D").casefold()
+    # Preserve CJK/Hangul and other Unicode letters so localized aliases are
+    # searchable even when the writing system does not use whitespace tokens.
+    normalized = "".join(char if char.isalnum() else " " for char in raw)
+    return " ".join(normalized.split())
 
 
 def _entry_terms(entry: dict) -> list[str]:
