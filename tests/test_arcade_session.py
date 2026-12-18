@@ -863,9 +863,8 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         for game, generator in generators:
             for tier in DIFFICULTY_ENCOUNTERS:
                 with self.subTest(game=game, tier=tier):
-                    encounter = generator(f"answer-only-{game}-{tier}", 0, tier)
-                    session = ArcadeSession(game, tier, f"answer-only-{game}-{tier}", [encounter])
-                    result = session.submit(encounter.answer)
+                    session = build_session(game, tier, f"answer-only-{game}-{tier}")
+                    result = session.submit(session.current.answer)
                     self.assertTrue(result["correct"], result)
 
     def test_answer_only_instruction_and_question_guide_cover_all_nine_locales(self):
