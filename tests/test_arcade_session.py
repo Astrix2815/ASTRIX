@@ -1,5 +1,6 @@
 """Tests for the Discord-independent ASTRAL ARCADE session engine."""
 import unittest
+import inspect
 import re
 from dataclasses import replace
 from types import SimpleNamespace
@@ -1962,6 +1963,15 @@ class ArcadeCheckpointWriteFailureTests(unittest.IsolatedAsyncioTestCase):
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 self.assertNotEqual(ui_text(locale, source), source)
+
+
+
+class ArcadeDiscordViewMethodCollisionTests(unittest.TestCase):
+    def test_custom_message_refresh_does_not_override_discord_view_refresh(self):
+        # discord.py calls View._refresh internally while dispatching component
+        # interactions. Keep ASTRIX's async message editor under a distinct name.
+        self.assertIs(ArcadeSessionView._refresh, discord.ui.View._refresh)
+        self.assertTrue(inspect.iscoroutinefunction(ArcadeSessionView._refresh_message))
 
 
 if __name__ == "__main__":
