@@ -18,8 +18,8 @@ from typing import Callable, Iterable
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 2
-ARCADE_ANSWER_CONTRACT_VERSION = 2
+ARCADE_GENERATOR_VERSION = 3
+ARCADE_ANSWER_CONTRACT_VERSION = 3
 
 
 DIFFICULTY_ENCOUNTERS = {
@@ -160,10 +160,26 @@ def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
         loads = encounter.metadata.get("proof_loads", {})
         capacity = int(encounter.metadata.get("capacity", 0))
         overloaded = chr(65 + int(encounter.metadata.get("overloaded_index", -1)))
-        audit = "AUDIT: " + "; ".join(
-            f"{label}={int(load)}" for label, load in sorted(loads.items())
-        )
-        actual = [label for label, load in loads.items() if int(load) > capacity]
+        proof_contract_version = int(encounter.metadata.get("proof_contract_version", 1))
+        if proof_contract_version < 3:
+            # Legacy checkpoints used a single global capacity and a load-only
+            # AUDIT line. Preserve that exact answer contract for saved runs.
+            audit = "AUDIT: " + "; ".join(
+                f"{label}={int(load)}" for label, load in sorted(loads.items())
+            )
+            actual = [label for label, load in loads.items() if int(load) > capacity]
+        else:
+            bus_caps = encounter.metadata.get("proof_limits", {})
+            if set(bus_caps) != set(loads) or not loads:
+                return False
+            audit = "AUDIT: " + "; ".join(
+                f"{label}={int(load)}/{int(bus_caps[label])}"
+                for label, load in sorted(loads.items())
+            )
+            actual = [
+                label for label, load in loads.items()
+                if int(load) > min(capacity, int(bus_caps[label]))
+            ]
         return (
             bool(loads) and actual == [overloaded]
             and _has_exact_certificate_line(explanation, audit)
@@ -385,86 +401,154 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     return encounter
 
 def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
-    """Build an energy-routing puzzle with more links and operations at higher tiers."""
+    """Build a dual-threshold routing puzzle with interacting reactor and bus limits."""
     rng = _stable_rng(seed, "fracture", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     link_count = 4 + rank * 2
-    limit = rng.randint(84, 112)
-    safe_loads = [rng.randint(max(20, limit - 42), limit - 2) for _ in range(link_count - 1)]
-    # Deliberate boundary traps: equality is safe, one below is safe, and
-    # only a strict greater-than comparison is an overload.
-    safe_loads[0] = limit
-    if len(safe_loads) > 1:
-        safe_loads[1] = limit - 1
-    overloaded = rng.randint(limit + 4, limit + 35)
-    values = safe_loads + [overloaded]
-    rng.shuffle(values)
-    options = tuple(
-        f"LINK {chr(65 + pos)} → {chr(70 + pos)} · LOAD {load} / LIMIT {limit}"
-        for pos, load in enumerate(values)
+    reactor_limit = rng.randint(84, 112)
+    variant = (
+        "dual_capacity_bus"
+        if rank >= 2 and rng.choice((True, False))
+        else "global_reactor_limit"
     )
-    answer_index = next(pos for pos, load in enumerate(values) if load == overloaded)
+
+    safe_records = []
+    for link_index in range(link_count - 1):
+        if variant == "dual_capacity_bus":
+            bus_cap = rng.randint(reactor_limit - 12, reactor_limit + 12)
+            if link_index == 0 or link_index == 1:
+                bus_cap = reactor_limit
+            elif link_index == 2:
+                # Guarantee that at least one safe link is governed by its
+                # local bus cap rather than the global reactor limit.
+                bus_cap = reactor_limit - rng.randint(4, 10)
+        else:
+            bus_cap = reactor_limit
+        governing_limit = min(reactor_limit, bus_cap)
+        load = rng.randint(max(20, governing_limit - 42), governing_limit - 2)
+        safe_records.append((load, bus_cap, False))
+
+    # Deliberate global-boundary traps: equality is safe and one below is safe.
+    safe_records[0] = (reactor_limit, reactor_limit, False)
+    safe_records[1] = (reactor_limit - 1, reactor_limit, False)
+
+    if variant == "dual_capacity_bus":
+        # The failing link violates its local bus cap while remaining under
+        # the global reactor limit. This forces players to evaluate both.
+        overloaded_bus_cap = reactor_limit - rng.randint(4, 12)
+        overloaded_load = rng.randint(overloaded_bus_cap + 1, reactor_limit)
+    else:
+        overloaded_bus_cap = reactor_limit
+        overloaded_load = rng.randint(reactor_limit + 4, reactor_limit + 35)
+    records = safe_records + [(overloaded_load, overloaded_bus_cap, True)]
+    rng.shuffle(records)
+
+    loads = [record[0] for record in records]
+    bus_caps = [record[1] for record in records]
+    options = tuple(
+        f"LINK {chr(65 + pos)} → {chr(70 + pos)} · LOAD {load} / BUS CAP {bus_cap}"
+        for pos, (load, bus_cap, _is_overloaded) in enumerate(records)
+    )
+    answer_index = next(pos for pos, record in enumerate(records) if record[2])
     answer = options[answer_index]
     rotate_index = next(pos for pos in range(link_count) if pos != answer_index)
     initial_angles = [120] * link_count
     initial_angles[rotate_index] = 90
     overloaded_letter = chr(65 + answer_index)
+    proof_loads = {chr(65 + pos): load for pos, load in enumerate(loads)}
+    proof_limits = {chr(65 + pos): cap for pos, cap in enumerate(bus_caps)}
+    overloaded_governing_limit = min(reactor_limit, overloaded_bus_cap)
+    evidence = list(dict.fromkeys((
+        str(overloaded_load), str(reactor_limit), str(overloaded_bus_cap),
+    )))
+    reason = (
+        f"{answer} exceeds its local bus cap of {overloaded_bus_cap} while remaining "
+        f"under the global reactor limit of {reactor_limit}; every other link is "
+        "within both limits."
+        if variant == "dual_capacity_bus"
+        else f"{answer} exceeds the global reactor and bus limit of {reactor_limit}; "
+             "every other link remains within both limits."
+    )
     encounter = Encounter(
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
         prompt=(
-            "FRACTURE / ENERGY ROUTING\n"
-            f"Active links: {link_count} · Reactor limit: {limit} units per link.\n"
+            "FRACTURE / DUAL-LIMIT ENERGY ROUTING\n"
+            f"Active links: {link_count} · Global reactor limit: {reactor_limit} units. "
+            "Each link also displays its own BUS CAP.\\n"
+            "A link is safe only when its load is at or below both the global reactor "
+            "limit and its local bus cap; exceeding either limit overloads it.\\n"
             "Inspect every active connection, isolate the only overloaded link, "
-            "connect all stable links, and align the misdirected crystal node.\n"
-            "Boundary rule: a load equal to the reactor limit is safe; only a load strictly greater than the limit is overloaded.\n"
-            + "\n"
-            + "First line must be exactly: LINK X IS OVERLOADED. Then explain why its displayed "
-            + "load exceeds the reactor limit and why every other link is safe. You may inspect "
-            + "the crystal controls to validate your diagnosis."
-            + (f" Write a {12 + rank * 10 if rank < 5 else 64}–140-word proof citing the exact "
-               "overloaded load and reactor limit, and explaining why every other link is safe.")
-            + (" IMPOSSIBLE: On separate lines, add the exact certificates: AUDIT: A=load; B=load; ..."
-               "(include every link in alphabetical order and replace each load with its displayed number); "
-               "OVERLOAD: X. The X in the first and last lines must be the same link letter."
+            "connect all stable links, and align the misdirected crystal node.\\n"
+            "Boundary rule: equality with either limit is safe; only a strictly "
+            "greater load violates that limit.\\n"
+            "First line must be exactly: LINK X IS OVERLOADED. Then explain the "
+            "overloaded link's exact load, global limit and local bus cap, and why "
+            "every other link satisfies both constraints. You may inspect the "
+            "crystal controls to validate your diagnosis."
+            + (f" Write a {18 + rank * 10 if rank < 5 else 80}–140-word proof "
+               "citing the exact load, global reactor limit and local bus cap, and "
+               "explaining why every other link is within both limits.")
+            + (" IMPOSSIBLE: On separate lines, add the exact certificates: "
+               "AUDIT: A=load/buscap; B=load/buscap; ... (include every link in "
+               "alphabetical order and replace both values with their displayed "
+               "numbers); OVERLOAD: X. The X in the first and last lines must be "
+               "the same link letter."
                if rank == 5 else "")
         ),
         answer=answer,
         options=options,
-        explanation=(
-            f"{answer} exceeds the permitted load of {limit}; all other "
-            f"{link_count - 1} connections remain within tolerance."
+        explanation=reason,
+        observation_hint=(
+            "Compare each load with both the global reactor limit and its own bus cap; "
+            "a link is safe only if neither limit is exceeded."
         ),
-        observation_hint="Compare every link's load with the reactor limit; exactly one link is overloaded.",
-        reasoning_hint="Keep every safe link connected, isolate the overloaded link, and align the single misdirected node.",
-        guidance_hint=f"Audit all {link_count} links; a load equal to the limit is still safe.",
-        mechanic="energy_capacity_isolation",
+        reasoning_hint=(
+            "For each link, use the lower of the two limits as its governing threshold. "
+            "Isolate the sole failure, connect every other link and align the misdirected node."
+        ),
+        guidance_hint=(
+            f"Audit all {link_count} links against the global limit and their local bus caps; "
+            "equality is safe for either constraint."
+        ),
+        mechanic="dual_capacity_bus_isolation",
         metadata={
-            "capacity": limit,
-            "loads": values,
-            "proof_loads": {chr(65 + pos): load for pos, load in enumerate(values)},
+            "capacity": reactor_limit,
+            "loads": loads,
+            "bus_caps": bus_caps,
+            "proof_loads": proof_loads,
+            "proof_limits": proof_limits,
             "overloaded_index": answer_index,
             "accepted_answers": [
                 overloaded_letter,
                 f"LINK {overloaded_letter}",
                 f"LINK {overloaded_letter} IS OVERLOADED",
                 f"{overloaded_letter} IS OVERLOADED",
-                f"LINK {overloaded_letter} LOAD {overloaded}",
+                f"LINK {overloaded_letter} LOAD {overloaded_load}",
             ],
             "requires_explanation": True,
-            "minimum_explanation_words": 64 if rank == 5 else 12 + rank * 10,
+            "minimum_explanation_words": 80 if rank == 5 else 18 + rank * 10,
             "max_explanation_words": 140,
-            "required_evidence": [str(overloaded), str(limit)],
+            "required_evidence": evidence,
             "rotate_index": rotate_index,
             "initial_angles": initial_angles,
             "target_angle": 120,
             "tier_rank": rank,
-            "boundary_loads": [limit, limit - 1],
-            "variant": "strict_capacity_boundary",
+            "boundary_loads": [reactor_limit, reactor_limit - 1],
+            "boundary_limits": [reactor_limit, reactor_limit],
+            "overloaded_governing_limit": overloaded_governing_limit,
+            "variant": variant,
+            "proof_contract_version": ARCADE_ANSWER_CONTRACT_VERSION,
         },
     )
     encounter.validate()
+    actual_overloads = [
+        pos for pos, (load, bus_cap, _is_overloaded) in enumerate(records)
+        if load > min(reactor_limit, bus_cap)
+    ]
+    if actual_overloads != [answer_index]:
+        raise RuntimeError("Generated Fracture does not have exactly one dual-limit overload")
     return encounter
 
 
