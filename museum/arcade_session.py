@@ -1432,6 +1432,8 @@ class ArcadeSession:
     correct_answers: int = 0
     hint_usage: dict[int, list[str]] = field(default_factory=dict)
     action_count: int = 0
+    ai_assist_count: int = 0
+    ai_assist_encounters: list[int] = field(default_factory=list)
     results: list[bool] = field(default_factory=list)
     finished: bool = False
     generator_version: int = ARCADE_GENERATOR_VERSION
@@ -1453,6 +1455,16 @@ class ArcadeSession:
             encounter.validate()
             if encounter.game != self.game:
                 raise ValueError("Session contains an encounter for another game")
+
+    def claim_ai_assist(self) -> bool:
+        """Consume one optional hint-polish slot (two per session, one per encounter)."""
+        if self.finished or self.current is None or self.ai_assist_count >= 2:
+            return False
+        if self.current_index in self.ai_assist_encounters:
+            return False
+        self.ai_assist_count += 1
+        self.ai_assist_encounters.append(self.current_index)
+        return True
 
     @property
     def current(self) -> Encounter | None:
@@ -1494,6 +1506,8 @@ class ArcadeSession:
             "correct_answers": self.correct_answers,
             "hint_usage": {str(key): list(value) for key, value in self.hint_usage.items()},
             "action_count": self.action_count,
+            "ai_assist_count": self.ai_assist_count,
+            "ai_assist_encounters": list(self.ai_assist_encounters),
             "results": list(self.results),
             "finished": self.finished,
         }
@@ -1551,6 +1565,16 @@ class ArcadeSession:
             if isinstance(hint_usage, dict) else {}
         )
         session.action_count = max(0, int(payload.get("action_count", 0)))
+        session.ai_assist_count = min(2, max(0, int(payload.get("ai_assist_count", 0))))
+        raw_ai_encounters = payload.get("ai_assist_encounters", [])
+        if isinstance(raw_ai_encounters, list):
+            session.ai_assist_encounters = sorted({
+                int(index) for index in raw_ai_encounters
+                if str(index).isdigit() and 0 <= int(index) < len(session.encounters)
+            })[:2]
+        else:
+            session.ai_assist_encounters = []
+        session.ai_assist_count = min(session.ai_assist_count, len(session.ai_assist_encounters))
         session.results = [bool(value) for value in payload.get("results", [])]
         session.finished = bool(payload.get("finished", False))
         if session.finished or session.current_index >= len(session.encounters):
