@@ -123,7 +123,7 @@ def _fingerprint_prompt(encounter: "Encounter") -> str:
     if encounter.game == "fracture":
         prompt = re.sub(
             r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
-            r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+\n)+\n?",
+            r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+(?: · PHASE [A-C])?\n)+\n?",
             "",
             prompt,
         )
