@@ -238,9 +238,26 @@ Difficulty must be measured through solver effort and dependency depth, not just
 ### Current question families
 
 - **Astral Paradox:** branching causal graphs. The player identifies the only reversed claim and proves the opposite direction with a continuous directed path. Unrelated events do not need a total order; the event index and all verified records must be visible.
-- **Geode Fracture Protocol:** energy-capacity auditing with strict boundary traps. A load equal to the limit is safe; only a value strictly above the limit is overloaded. The written diagnosis cites the observed load and capacity.
+- **Geode Fracture Protocol:** dual-limit energy auditing across the global reactor limit and each link's local BUS CAP. A load equal to either limit is safe; only a strictly greater load is a violation. The full generated link table (every link's LOAD and BUS CAP) is mandatory prompt evidence and must be visible in both PC and Phone banners before the player opens a select menu or submits. Inspect panels and select menus are supplementary controls, never the only place where puzzle evidence exists. The written diagnosis cites the overload's exact load, global limit and local bus cap; Impossible additionally validates the complete alphabetical AUDIT certificate and unique overload letter.
 - **Astral Cipher:** layered reversible encryption with varied positive or negative Caesar shifts. The displayed transform order and key alignment rules must always match the server-side decoder.
 - **Astral Raid:** tactical intent sequences and doctrine variants. The Impossible protocol is encoded and must be decoded before selecting the action plan. Action names remain stable machine tokens while surrounding instructions are localized.
+
+### Question-type taxonomy
+
+The eight types are cognitive formats, not eight separate Discord games. The live Arcade currently has four engines; each encounter declares one primary type and its supporting skills. The Rules control displays the same Type / How to play guide in all six supported locales.
+
+| Type | How to play | Current ASTRAL mapping |
+|---|---|---|
+| Open-ended | Enter the answer manually and include the requested evidence; no answer choices are shown. | Written proofs and Impossible certificates in Paradox, Fracture and Cipher |
+| Logical reasoning | Combine multiple clues and follow each valid implication to reach the conclusion. | Paradox causal graph |
+| Scenario analysis | Evaluate the situation, choose a viable response and justify it with the given facts. | Fracture diagnosis and Raid incident decisions |
+| Mathematics | Show the calculation or pattern that connects the supplied values to the result. | Fracture capacity thresholds and Cipher modular transforms |
+| Cryptography | Identify the cipher layers, derive the key and reverse each transformation in order. | Astral Cipher |
+| Investigation | Inspect the case-file evidence and identify the claim that verified records contradict. | Astral Paradox |
+| Strategy | Plan the full sequence of turns, balancing actions, timing and limited resources. | Astral Raid |
+| Constraint challenge | Find a valid solution while respecting every stated limit, step count and resource budget. | Geode Fracture Protocol |
+
+A game may carry several supporting tags; do not misrepresent a tag as an independent generator. Each question displays its primary type and a concise solving cue. The Rules button exposes the full eight-row guide so players know what kind of reasoning and answer format is expected.
 
 ### Submission and localization rules
 

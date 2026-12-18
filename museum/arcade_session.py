@@ -18,8 +18,65 @@ from typing import Callable, Iterable
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 3
-ARCADE_ANSWER_CONTRACT_VERSION = 3
+ARCADE_GENERATOR_VERSION = 4
+ARCADE_ANSWER_CONTRACT_VERSION = 4
+
+
+# The eight question types describe the cognitive task, not eight separate
+# game engines. Every current engine combines a primary type with supporting
+# skills, and the same map drives the in-game Rules guide and test coverage.
+QUESTION_TYPE_CATALOG = {
+    "open_ended": {
+        "label": "Open-ended",
+        "how_to_play": "Enter the answer manually and include the requested evidence; no answer choices are shown.",
+    },
+    "logical_reasoning": {
+        "label": "Logical reasoning",
+        "how_to_play": "Combine multiple clues and follow each valid implication to reach the conclusion.",
+    },
+    "scenario_analysis": {
+        "label": "Scenario analysis",
+        "how_to_play": "Evaluate the situation, choose a viable response and justify it with the given facts.",
+    },
+    "mathematics": {
+        "label": "Mathematics",
+        "how_to_play": "Show the calculation or pattern that connects the supplied values to the result.",
+    },
+    "cryptography": {
+        "label": "Cryptography",
+        "how_to_play": "Identify the cipher layers, derive the key and reverse each transformation in order.",
+    },
+    "investigation": {
+        "label": "Investigation",
+        "how_to_play": "Inspect the case-file evidence and identify the claim that the verified records contradict.",
+    },
+    "strategy": {
+        "label": "Strategy",
+        "how_to_play": "Plan the full sequence of turns, balancing actions, timing and limited resources.",
+    },
+    "constraint_challenge": {
+        "label": "Constraint challenge",
+        "how_to_play": "Find a valid solution while respecting every stated limit, step count and resource budget.",
+    },
+}
+
+GAME_QUESTION_TYPES = {
+    "paradox": {"primary": "investigation", "supporting": ("logical_reasoning", "open_ended")},
+    "fracture": {"primary": "constraint_challenge", "supporting": ("mathematics", "scenario_analysis", "open_ended")},
+    "cipher": {"primary": "cryptography", "supporting": ("mathematics", "open_ended")},
+    "raid": {"primary": "strategy", "supporting": ("scenario_analysis",)},
+}
+
+
+def question_taxonomy(game: str) -> dict:
+    """Return a copy of a game's primary question type and supporting skills."""
+    key = {"memory": "paradox", "expedition": "fracture"}.get(str(game or "").lower(), str(game or "").lower())
+    assignment = GAME_QUESTION_TYPES.get(key, {"primary": "logical_reasoning", "supporting": ()})
+    return {
+        "question_type": assignment["primary"],
+        "question_type_tags": [assignment["primary"], *assignment["supporting"]],
+    }
+
 
 
 DIFFICULTY_ENCOUNTERS = {
@@ -53,10 +110,52 @@ def normalize_answer(value: object) -> str:
     return " ".join(text.split())
 
 
+def _fingerprint_prompt(encounter: "Encounter") -> str:
+    """Normalize presentation-only Fracture evidence additions for anti-repeat hashes.
+
+    Before the visible telemetry table was added, Fracture stored the same
+    per-link rows in options and used a one-line BUS CAP introduction. Keep
+    those historical hashes stable when a checkpoint is migrated to include
+    the now-visible table.
+    """
+    prompt = str(encounter.prompt or "")
+    if encounter.game == "fracture":
+        prompt = re.sub(
+            r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
+            r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+\n)+\n?",
+            "",
+            prompt,
+        )
+        prompt = prompt.replace(
+            "Every row includes a separate local capacity reading.",
+            "Each link also displays its own BUS CAP.",
+        )
+    return normalize_answer(prompt)
+
+
+def _contains_required_evidence(body: str, value: object) -> bool:
+    """Match numeric evidence as a whole number, not as a substring.
+
+    A required load of 7 must not be satisfied by mentioning 17. Non-numeric
+    evidence (event IDs, cipher keys, named tokens) keeps normalized matching
+    because those identifiers can be adjacent to non-Latin text.
+    """
+    normalized_body = normalize_answer(body)
+    token = normalize_answer(value)
+    if not token:
+        return False
+    if re.fullmatch(r"-?\d+(?:\.\d+)?", token):
+        return re.search(
+            r"(?<!\d)" + re.escape(token) + r"(?!\d)",
+            normalized_body,
+        ) is not None
+    return token in normalized_body
+
+
 def legacy_question_fingerprint(encounter: "Encounter") -> str:
     """Return the pre-v2 digest so existing player anti-repeat history remains valid."""
     material = "\\0".join((
-        encounter.game, encounter.mechanic, normalize_answer(encounter.prompt),
+        encounter.game, encounter.mechanic, _fingerprint_prompt(encounter),
         normalize_answer(encounter.answer),
     )).encode("utf-8")
     return hashlib.sha256(material).digest()[:8].hex()
@@ -72,7 +171,7 @@ def question_fingerprint(encounter: "Encounter") -> str:
     material = "\\0".join((
         encounter.game,
         encounter.mechanic,
-        normalize_answer(encounter.prompt),
+        _fingerprint_prompt(encounter),
         normalize_answer(encounter.answer),
         "\\0".join(normalized_options),
     )).encode("utf-8")
@@ -103,6 +202,62 @@ class Encounter:
         if sum(normalize_answer(item) == normalize_answer(self.answer)
                for item in self.options) != 1:
             raise ValueError("Encounter must contain exactly one matching answer")
+        if not isinstance(self.metadata, dict):
+            raise ValueError("Encounter metadata must be a dictionary")
+        taxonomy = question_taxonomy(self.game)
+        primary = self.metadata.get("question_type", taxonomy["question_type"])
+        tags = self.metadata.get("question_type_tags", taxonomy["question_type_tags"])
+        if primary not in QUESTION_TYPE_CATALOG or not isinstance(tags, (list, tuple)):
+            raise ValueError("Encounter question taxonomy is invalid")
+        if not tags or any(tag not in QUESTION_TYPE_CATALOG for tag in tags) or primary not in tags:
+            raise ValueError("Encounter question taxonomy must contain its primary type and valid tags")
+        # Metadata remains mutable so old checkpoints can be enriched safely
+        # without changing their already-generated question or answer.
+        self.metadata["question_type"] = primary
+        self.metadata["question_type_tags"] = list(dict.fromkeys(tags))
+
+        # Migrate written-answer rubrics for sessions saved by earlier releases.
+        # The original question and answer are retained; only missing contract
+        # metadata and player-visible evidence are restored from saved facts.
+        if self.game in {"paradox", "fracture"}:
+            self.metadata.setdefault("requires_explanation", True)
+        elif self.game == "cipher":
+            self.metadata.setdefault(
+                "requires_explanation", int(self.metadata.get("tier_rank", 0)) >= 3
+            )
+        if self.metadata.get("requires_explanation") and not self.metadata.get("required_first_line"):
+            if self.game == "paradox":
+                self.metadata["required_first_line"] = self.answer
+            elif self.game == "fracture":
+                overloaded_index = int(self.metadata.get("overloaded_index", -1))
+                if 0 <= overloaded_index < 26:
+                    self.metadata["required_first_line"] = (
+                        f"LINK {chr(65 + overloaded_index)} IS OVERLOADED"
+                    )
+            elif self.game == "cipher":
+                self.metadata["required_first_line"] = str(
+                    self.metadata.get("plaintext") or self.answer
+                )
+
+        if self.game == "fracture" and "ACTIVE LINK TELEMETRY" not in self.prompt:
+            rows = list(self.options)
+            if rows and all("LOAD" in row and "BUS CAP" in row for row in rows):
+                telemetry = (
+                    "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
+                    + "\n".join(rows)
+                )
+                anchors = (
+                    "Each link also displays its own BUS CAP.\n",
+                    "Every row includes a separate local capacity reading.\n",
+                )
+                anchor = next((item for item in anchors if item in self.prompt), None)
+                if anchor:
+                    migrated_prompt = self.prompt.replace(
+                        anchor, anchor + telemetry + "\n\n", 1
+                    )
+                else:
+                    migrated_prompt = self.prompt.rstrip() + "\n\n" + telemetry
+                object.__setattr__(self, "prompt", migrated_prompt)
 
 
 def _has_exact_certificate_line(explanation: str, expected: str) -> bool:
@@ -376,6 +531,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
                 f"{false_pair[0]} precedes {false_pair[1]}",
                 f"{false_pair[0]} happened before {false_pair[1]}",
             ],
+            "required_first_line": answer,
             "required_intermediate_events": witness_path[1:-1],
             "proof_path": witness_path,
             "requires_explanation": True,
@@ -476,8 +632,10 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         prompt=(
             "FRACTURE / DUAL-LIMIT ENERGY ROUTING\n"
             f"Active links: {link_count} · Global reactor limit: {reactor_limit} units. "
-            "Each link also displays its own BUS CAP.\n"
-            "A link is safe only when its load is at or below both the global reactor "
+            "Every row includes a separate local capacity reading.\n"
+            "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
+            + "\n".join(options) + "\n\n"
+            + "A link is safe only when its load is at or below both the global reactor "
             "limit and its local bus cap; exceeding either limit overloads it.\n"
             "Inspect every active connection, isolate the only overloaded link, "
             "connect all stable links, and align the misdirected crystal node.\n"
@@ -520,6 +678,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "proof_loads": proof_loads,
             "proof_limits": proof_limits,
             "overloaded_index": answer_index,
+            "required_first_line": f"LINK {overloaded_letter} IS OVERLOADED",
             "accepted_answers": [
                 overloaded_letter,
                 f"LINK {overloaded_letter}",
@@ -731,6 +890,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         metadata={
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
             "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
+            "required_first_line": plaintext if tier_rank >= 3 else None,
             "variant": "signed_caesar_after_vigenere",
             "requires_explanation": tier_rank >= 3,
             "minimum_explanation_words": 80 if tier_rank == 5 else 4 + tier_rank * 15,
@@ -1192,9 +1352,9 @@ class ArcadeSession:
             )
         else:
             explanation = ""
-        requires_explanation = (
-            require_explanation and bool(self.current.metadata.get("requires_explanation"))
-        )
+        # A caller may request proof for a legacy/custom encounter, but it
+        # may never turn off proof required by the generated encounter itself.
+        requires_explanation = bool(self.current.metadata.get("requires_explanation"))
         minimum_words = max(4, int(self.current.metadata.get("minimum_explanation_words", 4)))
         # Certificate lines are machine-checkable evidence, not prose. Keep
         # them out of the word count so players cannot satisfy the proof limit
@@ -1241,25 +1401,37 @@ class ArcadeSession:
             if int(self.current.metadata.get("tier_rank", 0)) >= 5 and self.current.game == "paradox":
                 submitted_path = _paradox_certificate_path(self.current, explanation)
                 evidence_check = bool(submitted_path) and all(
-                    normalize_answer(event) in proof_body
+                    _contains_required_evidence(proof_body, event)
                     for event in submitted_path[1:-1]
                 )
             elif int(self.current.metadata.get("tier_rank", 0)) >= 5:
-                evidence_check = all(normalize_answer(event) in proof_body for event in required_events)
+                evidence_check = all(
+                    _contains_required_evidence(proof_body, event) for event in required_events
+                )
             else:
-                evidence_check = any(normalize_answer(event) in proof_body for event in required_events)
+                evidence_check = any(
+                    _contains_required_evidence(proof_body, event) for event in required_events
+                )
             explanation_valid = explanation_valid and evidence_check
         required_evidence = self.current.metadata.get("required_evidence", ())
         if required_evidence:
             explanation_valid = explanation_valid and all(
-                normalize_answer(item) in proof_body for item in required_evidence
+                _contains_required_evidence(proof_body, item) for item in required_evidence
             )
         if int(self.current.metadata.get("tier_rank", 0)) >= 5:
             explanation_valid = (
                 explanation_valid
                 and validate_impossible_proof(self.current, explanation)
             )
-        correct = matched_core is not None and (
+        required_first_line = self.current.metadata.get("required_first_line")
+        first_line_valid = True
+        if requires_explanation and required_first_line:
+            first_line = str(answer or "").strip().splitlines()[0].strip()
+            # Localized first lines are normalized by the Discord adapter
+            # before reaching the engine. Permit only harmless terminal marks.
+            first_line = first_line.rstrip(" .!?。！？")
+            first_line_valid = normalize_answer(first_line) == normalize_answer(required_first_line)
+        correct = matched_core is not None and first_line_valid and (
             not requires_explanation or explanation_valid
         )
         if not correct:

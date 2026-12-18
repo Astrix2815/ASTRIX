@@ -137,10 +137,54 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
 
       <div class="flex flex-wrap gap-1.5">
+        <button type="button" class="px-3 py-2 rounded-sm bg-discord-secondary text-on-discord-secondary font-label text-label-md">Inspect</button>
         <button type="button" class="px-3 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Rotate</button>
         <button type="button" class="px-3 py-2 rounded-sm bg-discord-primary text-on-discord-primary font-label text-label-md">Connect</button>
         <button type="button" class="px-3 py-2 rounded-sm bg-discord-danger text-on-discord-danger font-label text-label-md">Isolate</button>
         <button type="button" class="px-3 py-2 rounded-sm bg-discord-success text-on-discord-success font-label text-label-md">Simulate</button>
+      </div>
+
+      <div class="bg-surface-low border border-outline rounded-md p-3 flex flex-col gap-2">
+        <div class="font-mono text-mono-xs text-secondary uppercase">ACTIVE LINK TELEMETRY</div>
+        <div class="font-mono text-mono-xs text-primary">GLOBAL REACTOR LIMIT: 104 UNITS</div>
+        <div class="grid grid-cols-4 gap-1.5 text-on-muted font-mono text-mono-xs pb-1"><span>LINK</span><span>LOAD</span><span>BUS CAP</span><span>STATUS</span></div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK A→F</span><span class="tabular-nums">104</span><span class="tabular-nums">104</span><span class="text-success">SAFE</span>
+          </div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK B→G</span><span class="tabular-nums">103</span><span class="tabular-nums">104</span><span class="text-success">SAFE</span>
+          </div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK C→H</span><span class="tabular-nums">88</span><span class="tabular-nums">94</span><span class="text-success">SAFE</span>
+          </div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK D→I</span><span class="tabular-nums">97</span><span class="tabular-nums">104</span><span class="text-success">SAFE</span>
+          </div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK E→J</span><span class="tabular-nums">90</span><span class="tabular-nums">98</span><span class="text-success">SAFE</span>
+          </div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK F→K</span><span class="tabular-nums">102</span><span class="tabular-nums">106</span><span class="text-success">SAFE</span>
+          </div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK G→L</span><span class="tabular-nums">89</span><span class="tabular-nums">92</span><span class="text-success">SAFE</span>
+          </div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK H→M</span><span class="tabular-nums">99</span><span class="tabular-nums">100</span><span class="text-success">SAFE</span>
+          </div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK I→N</span><span class="tabular-nums">85</span><span class="tabular-nums">91</span><span class="text-success">SAFE</span>
+          </div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK J→O</span><span class="tabular-nums">101</span><span class="tabular-nums">96</span><span class="text-error">OVERLOAD</span>
+          </div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK K→P</span><span class="tabular-nums">98</span><span class="tabular-nums">105</span><span class="text-success">SAFE</span>
+          </div>
+          <div class="grid grid-cols-4 items-center gap-1.5 border-t border-outline-subtle py-2 font-mono text-mono-xs">
+            <span class="text-on-surface">LINK L→Q</span><span class="tabular-nums">94</span><span class="tabular-nums">104</span><span class="text-success">SAFE</span>
+          </div>
+        <p class="text-on-muted text-body-sm mt-1">Sample artboard readings only. The live encounter supplies all rows before diagnosis; the select menu is only an additional control.</p>
       </div>
     </section>
 

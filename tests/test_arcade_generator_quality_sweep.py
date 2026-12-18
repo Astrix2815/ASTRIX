@@ -4,6 +4,8 @@ import unittest
 
 from museum.arcade_session import (
     DIFFICULTY_ENCOUNTERS,
+    QUESTION_TYPE_CATALOG,
+    question_taxonomy,
     build_session,
     decrypt_cipher_signal,
     encounter_count,
@@ -65,6 +67,19 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                             encounter.validate()
                             self.assertEqual(encounter.game, game)
                             self.assertIn(encounter.answer, encounter.options)
+                            expected_taxonomy = question_taxonomy(game)
+                            self.assertEqual(
+                                encounter.metadata["question_type"],
+                                expected_taxonomy["question_type"],
+                            )
+                            self.assertEqual(
+                                encounter.metadata["question_type_tags"],
+                                expected_taxonomy["question_type_tags"],
+                            )
+                            self.assertTrue(set(encounter.metadata["question_type_tags"]).issubset(QUESTION_TYPE_CATALOG))
+                            if game == "fracture":
+                                for visible_link in encounter.options:
+                                    self.assertIn(f"\n{visible_link}\n", encounter.prompt)
                             self.assertNotIn(
                                 fingerprint,
                                 seen_fingerprints[(game, tier)],
@@ -130,7 +145,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
             self.assertEqual(metadata["boundary_limits"], [capacity, capacity])
             self.assertEqual(metadata["tier_rank"], rank)
-            self.assertEqual(metadata["proof_contract_version"], 3)
+            self.assertEqual(metadata["proof_contract_version"], 4)
 
             if metadata["variant"] == "dual_capacity_bus":
                 self.assertGreater(int(loads[expected_label]), int(bus_caps[expected_label]))

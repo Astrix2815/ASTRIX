@@ -311,6 +311,16 @@ _DUAL_LIMIT_FRACTURE_COPY = {
 for _locale, _copy in _DUAL_LIMIT_FRACTURE_COPY.items():
     _PROMPT_COPY[_locale].update(_copy)
 
+_FRACTURE_TELEMETRY_INTRO_COPY = {
+    "vi": "Mỗi dòng đều hiển thị chỉ số giới hạn riêng của liên kết.",
+    "ja": "各行にはリンクごとのローカル上限値が表示されています。",
+    "zh-CN": "每一行都包含该链路独立的本地容量读数。",
+    "hi": "हर पंक्ति में उस लिंक की अलग स्थानीय सीमा का मान दिया गया है।",
+    "ko": "각 행에는 해당 링크의 개별 로컬 한도 값이 표시됩니다.",
+}
+for _locale, _translation in _FRACTURE_TELEMETRY_INTRO_COPY.items():
+    _PROMPT_COPY[_locale]["Every row includes a separate local capacity reading."] = _translation
+
 
 _WORD_LIMIT_TEMPLATES = {
     "vi": {
@@ -637,3 +647,161 @@ def normalize_localized_arcade_answer(language: str, value: object) -> str:
         lines[0] = f"LINK {match.group(1)} IS OVERLOADED"
         return "\n".join(lines)
     return str(value or "")
+
+
+# The question-type guide is shared by the live Rules button and the banner
+# status line. Labels and instructions are localized as a complete pair so
+# players never see an untranslated type name beside translated instructions.
+_QUESTION_TYPE_COPY = {
+    "en": {
+        "title": "QUESTION TYPES · HOW TO PLAY",
+        "type": "Type",
+        "how": "How to play",
+        "current": "Current encounter",
+        "open_ended": ("Open-ended", "Enter the answer manually and include the requested evidence; no answer choices are shown."),
+        "logical_reasoning": ("Logical reasoning", "Combine multiple clues and follow each valid implication to reach the conclusion."),
+        "scenario_analysis": ("Scenario analysis", "Evaluate the situation, choose a viable response and justify it with the given facts."),
+        "mathematics": ("Mathematics", "Show the calculation or pattern that connects the supplied values to the result."),
+        "cryptography": ("Cryptography", "Identify the cipher layers, derive the key and reverse each transformation in order."),
+        "investigation": ("Investigation", "Inspect the case-file evidence and identify the claim that verified records contradict."),
+        "strategy": ("Strategy", "Plan the full sequence of turns, balancing actions, timing and limited resources."),
+        "constraint_challenge": ("Constraint challenge", "Find a valid solution while respecting every stated limit, step count and resource budget."),
+    },
+    "vi": {
+        "title": "CÁC DẠNG CÂU HỎI · CÁCH CHƠI",
+        "type": "Dạng",
+        "how": "Cách chơi",
+        "current": "Dạng trong màn hiện tại",
+        "open_ended": ("Tự luận", "Tự nhập đáp án và dẫn chứng được yêu cầu; không có lựa chọn đáp án."),
+        "logical_reasoning": ("Suy luận logic", "Kết hợp nhiều manh mối và lần theo từng hệ quả hợp lệ để tìm kết luận."),
+        "scenario_analysis": ("Phân tích tình huống", "Đánh giá tình huống, chọn phương án khả thi và giải thích dựa trên dữ kiện."),
+        "mathematics": ("Toán học", "Trình bày phép tính nhiều bước hoặc quy luật nối các số liệu với kết quả."),
+        "cryptography": ("Mật mã học", "Xác định các lớp mã, tự tìm khóa và đảo ngược từng phép biến đổi theo đúng thứ tự."),
+        "investigation": ("Điều tra", "Đối chiếu hồ sơ và phát hiện mệnh đề mâu thuẫn với chứng cứ đã xác minh."),
+        "strategy": ("Chiến lược", "Lập kế hoạch cho toàn bộ lượt chơi, cân bằng hành động, thời điểm và tài nguyên giới hạn."),
+        "constraint_challenge": ("Thử thách ràng buộc", "Tìm lời giải hợp lệ trong mọi giới hạn, số bước và ngân sách tài nguyên."),
+    },
+    "ja": {
+        "title": "問題形式・プレイ方法",
+        "type": "形式",
+        "how": "解き方",
+        "current": "この遭遇の形式",
+        "open_ended": ("自由記述", "選択肢はありません。答えを入力し、指定された証拠も含めてください。"),
+        "logical_reasoning": ("論理的推論", "複数の手掛かりを組み合わせ、成立する推論をたどって結論を導きます。"),
+        "scenario_analysis": ("シナリオ分析", "状況を評価し、実行可能な対応策を選び、与えられた事実で根拠を説明します。"),
+        "mathematics": ("数学", "提示された数値を結ぶ多段階の計算やパターンを示します。"),
+        "cryptography": ("暗号解読", "暗号の層を見分け、鍵を導き、各変換を正しい順序で逆にたどります。"),
+        "investigation": ("調査", "事件ファイルの証拠を調べ、検証済み記録と矛盾する主張を特定します。"),
+        "strategy": ("戦略", "行動、タイミング、限られた資源を調整し、複数ターンの計画を立てます。"),
+        "constraint_challenge": ("制約チャレンジ", "すべての上限、手数、資源予算を守りながら有効な解を見つけます。"),
+    },
+    "zh-CN": {
+        "title": "题目类型 · 玩法说明",
+        "type": "类型",
+        "how": "解题方式",
+        "current": "当前关卡类型",
+        "open_ended": ("开放作答", "手动输入答案并提供要求的证据；不显示选项。"),
+        "logical_reasoning": ("逻辑推理", "结合多条线索，沿着有效推论逐步得出结论。"),
+        "scenario_analysis": ("情境分析", "评估当前情境，提出可行方案，并用已给事实说明理由。"),
+        "mathematics": ("数学", "展示多步计算，或说明连接已知数值与结果的规律。"),
+        "cryptography": ("密码学", "识别多层密码，自行推导密钥，并按顺序逆向还原每次变换。"),
+        "investigation": ("调查取证", "检查案卷证据，找出与已核实记录相矛盾的说法。"),
+        "strategy": ("策略规划", "规划多个回合的行动，平衡行动选择、时机和有限资源。"),
+        "constraint_challenge": ("约束挑战", "在所有限制、步数和资源预算内找到可行解。"),
+    },
+    "hi": {
+        "title": "प्रश्न के प्रकार · खेलने का तरीका",
+        "type": "प्रकार",
+        "how": "कैसे हल करें",
+        "current": "मौजूदा चुनौती का प्रकार",
+        "open_ended": ("खुला उत्तर", "उत्तर स्वयं लिखें और माँगे गए प्रमाण शामिल करें; विकल्प नहीं दिखाए जाते।"),
+        "logical_reasoning": ("तार्किक तर्क", "कई संकेतों को जोड़ें और वैध निष्कर्षों का अनुसरण करके उत्तर तक पहुँचें।"),
+        "scenario_analysis": ("परिस्थिति विश्लेषण", "स्थिति का मूल्यांकन करें, व्यवहार्य उपाय सुझाएँ और दिए गए तथ्यों से कारण समझाएँ।"),
+        "mathematics": ("गणित", "दिए गए मानों से परिणाम तक पहुँचाने वाली बहु-चरणीय गणना या पैटर्न दिखाएँ।"),
+        "cryptography": ("कूटलेखन", "सिफर की परतें पहचानें, कुंजी स्वयं निकालें और हर रूपांतरण को सही क्रम में उलटें।"),
+        "investigation": ("जाँच", "केस फ़ाइल के साक्ष्य देखें और सत्यापित रिकॉर्ड से टकराने वाले दावे को पहचानें।"),
+        "strategy": ("रणनीति", "कई चरणों की योजना बनाएँ और कार्रवाइयों, समय तथा सीमित संसाधनों का संतुलन रखें।"),
+        "constraint_challenge": ("सीमा चुनौती", "सभी निर्धारित सीमाओं, चरणों और संसाधन बजट का पालन करते हुए हल निकालें।"),
+    },
+    "ko": {
+        "title": "문제 유형 · 풀이 방법",
+        "type": "유형",
+        "how": "풀이 방법",
+        "current": "현재 조우 유형",
+        "open_ended": ("서술형", "선택지는 없습니다. 답을 직접 입력하고 요구된 근거를 포함하세요."),
+        "logical_reasoning": ("논리 추론", "여러 단서를 결합하고 유효한 추론을 따라 결론을 도출하세요."),
+        "scenario_analysis": ("상황 분석", "상황을 평가하고 실행 가능한 해결책을 제안한 뒤 주어진 사실로 근거를 설명하세요."),
+        "mathematics": ("수학", "주어진 수치와 결과를 연결하는 다단계 계산이나 패턴을 제시하세요."),
+        "cryptography": ("암호학", "암호 계층을 식별하고 키를 직접 찾아 각 변환을 올바른 순서로 역산하세요."),
+        "investigation": ("조사", "사건 기록의 증거를 살펴 검증된 기록과 모순되는 주장을 찾으세요."),
+        "strategy": ("전략", "여러 턴에 걸친 계획을 세우고 행동, 타이밍, 제한된 자원을 조율하세요."),
+        "constraint_challenge": ("제약 도전", "정해진 모든 제한, 단계 수, 자원 예산을 지키면서 유효한 해답을 찾으세요."),
+    },
+}
+
+
+def _question_type_locale(language: str) -> dict:
+    locale = str(language or "en")
+    return _QUESTION_TYPE_COPY.get(locale, _QUESTION_TYPE_COPY["en"])
+
+
+def question_type_summary(language: str, metadata: dict) -> str:
+    """Return the current encounter's localized type and primary solving cue."""
+    copy = _question_type_locale(language)
+    tags = metadata.get("question_type_tags", ())
+    primary = metadata.get("question_type", "logical_reasoning")
+    if primary not in QUESTION_TYPE_IDS:
+        primary = "logical_reasoning"
+    if not isinstance(tags, (list, tuple)):
+        tags = (primary,)
+    tags = [tag for tag in tags if tag in QUESTION_TYPE_IDS]
+    if primary not in tags:
+        tags.insert(0, primary)
+    primary_label, primary_how = copy.get(primary, _QUESTION_TYPE_COPY["en"][primary])
+    supporting = [
+        copy.get(tag, _QUESTION_TYPE_COPY["en"][tag])[0]
+        for tag in tags if tag != primary
+    ]
+    label = primary_label + ((" · " + " / ".join(supporting)) if supporting else "")
+    return (
+        f"{copy['type']}: {label}\n"
+        f"{copy['how']}: {primary_how}"
+    )
+
+
+def question_type_guide(language: str, metadata: dict | None = None) -> str:
+    """Render the eight-type guide shown by the in-game Rules control."""
+    copy = _question_type_locale(language)
+    lines = [copy["title"], f"{copy['type']} | {copy['how']}"]
+    for key in QUESTION_TYPE_IDS:
+        label, how = copy[key]
+        lines.append(f"{label} — {how}")
+    if isinstance(metadata, dict):
+        active = metadata.get("question_type_tags", ())
+        if isinstance(active, (list, tuple)):
+            labels = [
+                copy.get(tag, _QUESTION_TYPE_COPY["en"].get(tag, (tag, "")))[0]
+                for tag in active if tag in QUESTION_TYPE_IDS
+            ]
+            if labels:
+                lines.extend(("", f"{copy['current']}: " + " · ".join(labels)))
+    return "\n".join(lines)
+
+
+QUESTION_TYPE_IDS = (
+    "open_ended", "logical_reasoning", "scenario_analysis", "mathematics",
+    "cryptography", "investigation", "strategy", "constraint_challenge",
+)
+
+
+_ACTIVE_LINK_TELEMETRY_COPY = {
+    "vi": "SỐ LIỆU TỪNG LIÊN KẾT (dùng các chỉ số này để chẩn đoán):",
+    "ja": "各リンクの計測値（すべての診断にこの数値を使用）：",
+    "zh-CN": "各链路遥测数据（请使用这些读数进行判断）：",
+    "hi": "हर लिंक का टेलीमेट्री डेटा (निष्कर्ष के लिए इन्हीं मानों का उपयोग करें):",
+    "ko": "링크별 계측 데이터(진단 시 아래 수치를 사용하세요):",
+}
+_ACTIVE_LINK_TELEMETRY_SOURCE = "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):"
+for _locale, _translation in _ACTIVE_LINK_TELEMETRY_COPY.items():
+    _PROMPT_COPY[_locale][_ACTIVE_LINK_TELEMETRY_SOURCE] = _translation
+
