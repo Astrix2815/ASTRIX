@@ -24,6 +24,7 @@ from museum.arcade_session import (
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
+from museum.i18n import ui_text
 from museum.arcade_i18n import normalize_localized_arcade_answer, localize_arcade_prompt
 
 
@@ -1323,6 +1324,43 @@ class ArcadeResultRewardSeparationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(session.summary()["hint_penalty"], 25)
 
 
+
+
+class ArcadeCheckpointWriteFailureTests(unittest.IsolatedAsyncioTestCase):
+    async def test_checkpoint_persistence_reports_false_and_exceptions(self):
+        class FalseSaver:
+            async def save_arcade_checkpoint(self, _view):
+                return False
+
+        class RaisingSaver:
+            async def save_arcade_checkpoint(self, _view):
+                raise OSError("database write failed")
+
+        class SuccessfulSaver:
+            async def save_arcade_checkpoint(self, _view):
+                return None
+
+        self.assertFalse(await ArcadeSessionView._persist_checkpoint(
+            SimpleNamespace(cog=FalseSaver())
+        ))
+        self.assertFalse(await ArcadeSessionView._persist_checkpoint(
+            SimpleNamespace(cog=RaisingSaver())
+        ))
+        self.assertTrue(await ArcadeSessionView._persist_checkpoint(
+            SimpleNamespace(cog=SuccessfulSaver())
+        ))
+        self.assertTrue(await ArcadeSessionView._persist_checkpoint(
+            SimpleNamespace(cog=SimpleNamespace())
+        ))
+
+    def test_checkpoint_failure_notice_is_localized_for_all_core_locales(self):
+        source = (
+            "Arcade progress could not be saved. This challenge has been paused; "
+            "return to the hub to resume if a checkpoint is available, or start a new challenge."
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(ui_text(locale, source), source)
 
 
 if __name__ == "__main__":
