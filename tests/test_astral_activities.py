@@ -12,6 +12,169 @@ activities = load("activities")
 config = load("config")
 from museum.i18n import ui_text
 from museum.help_i18n import help_text
+from museum.arcade_session import build_session
+from museum.arcade_discord import ArcadeSessionView
+from museum.activities_telemetry import record_activity_event
+
+
+class ArcadeResumeIntegrationTests(unittest.IsolatedAsyncioTestCase):
+    class _Game:
+        def __init__(self, data):
+            self.data = data
+            self.lock = asyncio.Lock()
+            self.saved = 0
+
+        def _user_lock(self, _uid):
+            return self.lock
+
+        def _load_saves(self):
+            return self.data
+
+        def _get_player(self, uid, data):
+            return data.setdefault(str(uid), {})
+
+        async def _save_data(self, data):
+            self.saved += 1
+
+    class _Response:
+        def __init__(self):
+            self.done = False
+            self.defer_kwargs = None
+
+        def is_done(self):
+            return self.done
+
+        async def defer(self, **kwargs):
+            self.done = True
+            self.defer_kwargs = kwargs
+
+    class _Interaction:
+        def __init__(self, user_id=42):
+            self.user = SimpleNamespace(id=user_id)
+            self.guild = None
+            self.guild_id = None
+            self.channel = None
+            self.message = SimpleNamespace(flags=SimpleNamespace(ephemeral=True))
+            self.response = ArcadeResumeIntegrationTests._Response()
+            self.edited = None
+
+        async def edit_original_response(self, **kwargs):
+            self.edited = kwargs
+
+    async def test_resume_restores_checkpoint_and_records_original_tier_for_all_games(self):
+        game_matrix = (
+            ("memory", "paradox", "master"),
+            ("expedition", "fracture", "impossible"),
+            ("cipher", "cipher", "nightmare"),
+            ("raid", "raid", "expert"),
+        )
+
+        for record_key, engine_game, tier in game_matrix:
+            with self.subTest(game=record_key, tier=tier):
+                player = {"language": "vi", "phone_mode": True}
+                started_at = time.time() - 300
+                record_activity_event(
+                    player, "started", record_key,
+                    difficulty=tier, phone_mode=False,
+                    reward_eligible=True, now=started_at,
+                )
+
+                cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: None))
+                game = self._Game({"42": player})
+                cog._game = lambda: game
+
+                original = ArcadeSessionView(
+                    cog, 42, "en", record_key,
+                    build_session(engine_game, tier, f"resume-integration-{record_key}"),
+                    reward=35, reward_eligible=True, phone_mode=False,
+                )
+                original.session.current_index = 1
+                original.session.attempts = 2
+                original.session.wrong_answers = 1
+                original.session.correct_answers = 1
+                original.pinned_indices = [0]
+                original.run_id = f"run-{record_key}"
+
+                if record_key == "memory":
+                    original.paradox_compared = True
+                elif record_key == "expedition":
+                    original.fracture_connected = {0, 1}
+                    original.fracture_isolated_index = 2
+                    original.fracture_angles = [120, 90, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120]
+                    original.fracture_history = [{
+                        "connected": {0, 1},
+                        "isolated": 2,
+                        "angles": list(original.fracture_angles),
+                        "passed": True,
+                        "stabilized": False,
+                    }]
+                elif record_key == "cipher":
+                    original.cipher_candidate_key = "ORION"
+                    original.cipher_transform_ready = True
+                    original.cipher_transformed_text = "ASTRAL ARCHIVE"
+                elif record_key == "raid":
+                    original.raid_turn = 1
+                    original.raid_boss_hp -= 40
+                    original.raid_player_hp -= 8
+                    original.raid_energy = max(0, original.raid_energy - 1)
+                    original.raid_action = "defend"
+                    original.raid_log = ["Turn 1: DEFEND against CHARGE."]
+
+                checkpoint = original.to_checkpoint()
+                self.assertEqual(checkpoint["difficulty"], tier)
+                # Existing production checkpoints stored difficulty in the
+                # nested ArcadeSession payload. Resume must remain compatible.
+                checkpoint.pop("difficulty")
+                checkpoint["updated_at"] = time.time()
+                player["astral_arcade_active_session"] = checkpoint
+
+                restored_views = []
+
+                async def fake_start(view, interaction):
+                    restored_views.append(view)
+
+                interaction = self._Interaction()
+                with patch.object(ArcadeSessionView, "start", new=fake_start):
+                    await cog.resume_session(interaction)
+
+                self.assertEqual(len(restored_views), 1)
+                restored = restored_views[0]
+                self.assertEqual(restored.record_key, record_key)
+                self.assertEqual(restored.run_id, f"run-{record_key}")
+                self.assertEqual(restored.session.game, engine_game)
+                self.assertEqual(restored.session.difficulty, tier)
+                self.assertEqual(restored.session.current_index, 1)
+                self.assertEqual(restored.session.attempts, 2)
+                self.assertEqual(restored.phone_mode, True)
+                self.assertEqual(
+                    player["astral_arcade_active_session"]["resume_process_id"],
+                    activities.ARCADE_RESUME_PROCESS_ID,
+                )
+
+                telemetry = player["astral_activity_telemetry"]["games"][record_key]
+                self.assertEqual(telemetry["resumes"], 1)
+                self.assertEqual(telemetry["difficulty_stats"][tier]["resumes"], 1)
+                self.assertEqual(
+                    player["astral_activity_sessions"][record_key]["started_at"],
+                    started_at,
+                )
+                self.assertGreaterEqual(game.saved, 2)
+
+                if record_key == "memory":
+                    self.assertTrue(restored.paradox_compared)
+                    self.assertEqual(restored.pinned_indices, [0])
+                elif record_key == "expedition":
+                    self.assertEqual(restored.fracture_connected, {0, 1})
+                    self.assertEqual(restored.fracture_isolated_index, 2)
+                    self.assertEqual(len(restored.fracture_history), 1)
+                elif record_key == "cipher":
+                    self.assertEqual(restored.cipher_candidate_key, "ORION")
+                    self.assertTrue(restored.cipher_transform_ready)
+                    self.assertEqual(restored.cipher_transformed_text, "ASTRAL ARCHIVE")
+                elif record_key == "raid":
+                    self.assertEqual(restored.raid_turn, 1)
+                    self.assertEqual(restored.raid_action, "defend")
+                    self.assertEqual(len(restored.raid_log), 1)
 
 
 class ActivityNavigationLayoutTests(unittest.TestCase):
