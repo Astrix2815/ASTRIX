@@ -627,6 +627,10 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={int(encounter.metadata['key_offset']) + 1}; INTERMEDIATE=FAKE; PLAINTEXT={encounter.metadata['plaintext']}",
             require_explanation=True,
         )["correct"])
+        self.assertFalse(session.submit(
+            f"{encounter.answer}\nThe recovered key {key} and Caesar shift {shift} reverse the two layers. {filler}\n{certificate}",
+            require_explanation=True,
+        )["correct"])
         self.assertTrue(session.submit(
             f"{encounter.answer}\nThe recovered key {key} starts at alignment position {int(encounter.metadata['key_offset']) + 1}; "
             f"Caesar shift {shift} reverses the final layer. {filler}\n{certificate}",
