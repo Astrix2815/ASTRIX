@@ -590,8 +590,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     # link violates a constraint and the boundary cases remain provably safe.
     phase_surcharge = rng.randint(4, 9) if rank >= 2 else 0
     active_phase = rng.choice(("A", "B", "C")) if phase_surcharge else None
-    neutral_phase = next(
-        (phase for phase in ("A", "B", "C") if phase != active_phase), None
+    neutral_phase = (
+        next((phase for phase in ("A", "B", "C") if phase != active_phase), None)
+        if active_phase else None
     )
 
     safe_records = []
