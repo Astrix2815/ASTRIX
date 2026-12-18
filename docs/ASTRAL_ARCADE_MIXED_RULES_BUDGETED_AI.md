@@ -2,7 +2,7 @@
 
 Status: partial implementation on branch `feat/arcade-mixed-rules-budgeted-assist-20261219`.
 Base: PR #377 head `c919f63ccfe310d552f35490ca4e3d82d8d36bda`.
-Implemented in this branch: Paradox source-reliability decoys, Cipher Rail Fence transposition, Raid Interrupt energy refund, versioned mix metadata, advanced-session profile balancing, locale copy, Phone Mode decoding and deterministic regression coverage. AI review runtime and full solver/diversity telemetry remain planned; do not treat them as implemented.
+Implemented in this branch: Paradox source-reliability decoys, Cipher Rail Fence transposition, Raid Interrupt energy refund, versioned mix metadata, advanced-session profile balancing, locale copy, Phone Mode decoding and deterministic regression coverage. AI hint polishing is implemented as an opt-in, free-provider-only rewrite of a deterministic hint; answer review/scoring integration and full solver/diversity telemetry remain unimplemented.
 
 ## Audit: what already exists
 
@@ -55,19 +55,16 @@ Do not activate every family on every encounter. A seeded compatibility matrix s
 
 ## Small, quota-safe AI assistance
 
-Reuse the already-existing optional `CommunityAI` provider; do not create a second provider, key, paid fallback, embedding service or always-on model call.
+**Implemented in this branch:** the existing `CommunityAI` can optionally rephrase the deterministic Observation hint after a player explicitly presses the existing **Hint** button.
 
-- Deterministic local solver and answer normalizer remain authoritative.
-- AI is an **assist**, never the source of the answer key and never the final scoring authority.
-- Call it only when the player submits a non-empty free-form explanation that the deterministic multilingual parser marks ambiguous; never call it for exact answer matches, button actions, ordinary wrong multiple-choice answers, hints by default, or every turn.
-- Hard cap: at most **one AI review per encounter** and at most **two per session**; add a process-wide token/request budget and cooldown using the existing provider admission controls.
-- Default to off unless the existing provider is explicitly configured and an Arcade-specific opt-in flag is enabled. Never silently switch provider or incur paid billing.
-- Send only the short prompt, submitted explanation, locale, and a minimal ground-truth rubric. Do not send player identity, inventory, chat history, guild context or saves.
-- Request a compact structured verdict: supported facts, contradiction, confidence, and abstain. Low confidence, malformed output, timeout, quota exhaustion or provider failure falls back to the deterministic evaluator; AI must never turn an unsupported answer into a correct one.
-- Cache by encounter fingerprint + normalized answer + locale + rubric version. Keep cache bounded and short-lived.
-- Add counters for calls, cache hits, abstentions, fallbacks, latency and token estimates without logging answer text or user identifiers.
+- Enable only with `ASTRIX_ARCADE_AI_HINT_POLISH=true`. Default is off.
+- Reuse the existing Community AI instance; only Groq or OpenRouter models identified as free-tier are eligible. No new key, provider, paid fallback or model is configured.
+- Hard caps: one AI hint per encounter, two per session (saved in the player checkpoint), and twelve calls per process per rolling hour. Existing provider admission, cache, timeout and cooldown controls still apply.
+- The AI receives only the deterministic hint text and locale. It does not receive the answer key, player identity, inventory, chat history, guild context or saves.
+- The result can only replace the wording of the hint. Grounding/quality rejection, timeout, quota exhaustion or unavailable providers fall back to the original offline hint.
+- Deterministic validation, answer normalization, reward calculation and scoring are unchanged. AI never grades a response or creates the correct answer.
 
-If the free provider quota is unavailable, Arcade must behave exactly as it does with AI disabled.
+**Not implemented:** AI interpretation of ambiguous free-form player answers. Do not add this by reusing generic chat as a grading authority. A future implementation would need a dedicated structured review contract, low-confidence abstention, tests for multilingual ambiguity and a separate opt-in budget.
 
 ## Answer evaluation contract
 
