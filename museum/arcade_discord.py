@@ -90,7 +90,7 @@ class CipherKeyModal(discord.ui.Modal):
         if candidate == expected and view.phone_mode:
             metadata = view.session.current.metadata
             view.cipher_transformed_text = decrypt_cipher_signal(
-                metadata["ciphertext"], candidate, metadata["caesar_shift"], metadata.get("key_offset", 0),
+                metadata["ciphertext"], candidate, metadata["caesar_shift"], metadata.get("key_offset", 0), metadata.get("key_offset", 0),
             )
             view.cipher_transform_ready = True
         await defer_interaction(interaction, update_source=True)
