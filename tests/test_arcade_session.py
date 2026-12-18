@@ -416,6 +416,21 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         profiles = {item.metadata["variant"] for item in session.encounters}
         self.assertEqual(profiles, {"global_reactor_limit", "dual_capacity_bus"})
 
+        paradox_session = build_session("paradox", "expert", "paradox-profile-coverage")
+        paradox_profiles = {
+            "source_reliability_filter" in item.metadata.get("rule_mix", [])
+            for item in paradox_session.encounters
+        }
+        self.assertEqual(paradox_profiles, {False, True})
+
+        cipher_session = build_session("cipher", "expert", "cipher-profile-coverage")
+        cipher_profiles = {bool(item.metadata.get("rail_fence_rails")) for item in cipher_session.encounters}
+        self.assertEqual(cipher_profiles, {False, True})
+
+        raid_session = build_session("raid", "expert", "raid-profile-coverage")
+        raid_profiles = {item.metadata.get("energy_rule") == "interrupt_refund" for item in raid_session.encounters}
+        self.assertEqual(raid_profiles, {False, True})
+
     def test_phase_interference_is_solvable_and_localized_in_all_five_languages(self):
         encounter = generate_fracture_encounter("phase-interference-proof", 0, "expert")
         metadata = encounter.metadata
