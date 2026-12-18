@@ -548,7 +548,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             f"Active links: {link_count} · Global reactor limit: {reactor_limit} units. "
             "Each link also displays its own BUS CAP.\n"
             "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
-            + "\\n".join(options) + "\\n\\n"
+            + "\n".join(options) + "\n\n"
             + "A link is safe only when its load is at or below both the global reactor "
             "limit and its local bus cap; exceeding either limit overloads it.\n"
             "Inspect every active connection, isolate the only overloaded link, "
