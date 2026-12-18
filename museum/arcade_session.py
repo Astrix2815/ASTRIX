@@ -355,7 +355,7 @@ def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
             else:
                 intermediate.append(char)
         intermediate_text = "".join(intermediate)
-        plaintext = decrypt_cipher_signal(ciphertext, key, shift)
+        plaintext = decrypt_cipher_signal(ciphertext, key, shift, key_offset)
         if plaintext != str(encounter.metadata.get("plaintext", "")):
             return False
         if "key_offset" in encounter.metadata:
