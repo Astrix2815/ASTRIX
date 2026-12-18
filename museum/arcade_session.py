@@ -1101,7 +1101,14 @@ class ArcadeSession:
                 math.floor(int(maximum_words) * multiplier)
                 if maximum_words is not None else None
             )
+        elif locale == "vi":
+            # Vietnamese text separates syllables with spaces; this counts
+            # whitespace-delimited tiếng, not linguistically segmented words.
+            proof_length = len(proof_body.split())
+            minimum_length = minimum_words
+            maximum_length = int(maximum_words) if maximum_words is not None else None
         else:
+            # English, Hindi and Korean use whitespace-delimited proof units.
             proof_length = len(proof_body.split())
             minimum_length = minimum_words
             maximum_length = int(maximum_words) if maximum_words is not None else None
