@@ -867,6 +867,40 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                     result = session.submit(session.current.answer)
                     self.assertTrue(result["correct"], result)
 
+    def test_spanish_french_german_generated_prompts_translate_core_instructions(self):
+        generators = {
+            "paradox": (generate_paradox_encounter, (
+                "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION",
+                "DISPUTED CLAIMS:",
+                "Find the single reversed claim",
+                "occurred before",
+            )),
+            "fracture": (generate_fracture_encounter, (
+                "FRACTURE / DUAL-LIMIT ROUTING",
+                "ACTIVE LINK TELEMETRY",
+                "Safe iff effective load",
+                "Answer with the overloaded link only",
+            )),
+            "cipher": (generate_cipher_encounter, (
+                "CIPHER WORKBENCH / LAYERED SIGNAL",
+                "Ciphertext:",
+                "Key clue:",
+                "Reverse Vigenere first",
+            )),
+            "raid": (generate_raid_encounter, (
+                "ASTRAL RAID / TACTICAL INCIDENT",
+                "Environmental anomaly:",
+                "Telegraphed sequence:",
+                "Match each intent to the adjusted response",
+            )),
+        }
+        for locale in ("es", "fr", "de"):
+            for game, (generator, untranslated_fragments) in generators.items():
+                with self.subTest(locale=locale, game=game):
+                    prompt = build_text(locale, generator(f"locale-{locale}-{game}", 0, "impossible").prompt)
+                    for fragment in untranslated_fragments:
+                        self.assertNotIn(fragment, prompt)
+
     def test_spanish_french_german_paradox_answers_normalize_to_canonical_ids(self):
         cases = {
             "es": "E-12 ocurrió antes que E-04",
