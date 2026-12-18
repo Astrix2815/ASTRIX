@@ -12,6 +12,7 @@ from museum.arcade_session import (
     question_fingerprint,
     resolve_raid_turn,
     validate_impossible_proof,
+    _weighted_causal_path,
 )
 
 
@@ -112,10 +113,23 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             )
             for left, right in metadata["candidate_true_pairs"]:
                 self.assertTrue(_reachable(graph, left, right))
+                if metadata.get("relay_window") is not None:
+                    self.assertIsNotNone(_weighted_causal_path(
+                        graph, metadata["relay_delays"], left, right,
+                        max_cost=metadata["relay_window"],
+                    ))
+            if metadata.get("relay_window") is not None:
+                self.assertLessEqual(
+                    sum(
+                        metadata["relay_delays"][left][right]
+                        for left, right in zip(path, path[1:])
+                    ),
+                    metadata["relay_window"],
+                )
             self.assertFalse(_reachable(graph, path[-1], path[0]))
             self.assertEqual(metadata["witness_depth"], len(path) - 1)
             self.assertEqual(metadata["tier_rank"], rank)
-            self.assertEqual(len(metadata["events"]), 6 + rank * 2)
+            self.assertEqual(len(metadata["events"]), 5 + rank)
 
             if rank == 5:
                 proof = (
@@ -146,7 +160,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
             self.assertEqual(metadata["boundary_limits"], [capacity, capacity])
             self.assertEqual(metadata["tier_rank"], rank)
-            self.assertEqual(metadata["proof_contract_version"], 5)
+            self.assertEqual(metadata["proof_contract_version"], 6)
 
             if metadata["variant"] == "dual_capacity_bus":
                 self.assertGreater(int(effective_loads[expected_label]), int(bus_caps[expected_label]))
@@ -246,7 +260,11 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 self.assertIn(multiplier, (1, 3))
                 for intent, encoded in metadata["encoded_protocol"].items():
                     decoded = (multiplier * (int(encoded) - offset)) % 4
-                    self.assertEqual(decoded, codes[metadata["solution"][intent]])
+                    self.assertEqual(decoded, codes[metadata["base_solution"][intent]])
+                pair = metadata["response_override"]
+                base = dict(metadata["base_solution"])
+                base[pair[0]], base[pair[1]] = base[pair[1]], base[pair[0]]
+                self.assertEqual(base, metadata["solution"])
 
     def test_substantive_difficulty_signals_increase_with_each_tier(self):
         for seed_index in range(self.SEED_COUNT):
@@ -277,7 +295,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 self.assertGreaterEqual(metadata["key_length"], 3 + rank)
                 self.assertGreaterEqual(
                     metadata["minimum_explanation_words"],
-                    4 + rank * 15 if rank < 5 else 80,
+                    4 + rank * 10 if rank < 5 else 50,
                 )
                 self.assertGreaterEqual(
                     sum(char.isalpha() for char in metadata["plaintext"]),

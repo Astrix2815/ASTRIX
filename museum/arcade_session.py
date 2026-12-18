@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import hashlib
+import heapq
 import math
 import random
 import re
@@ -18,9 +19,9 @@ from typing import Callable, Iterable
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 6
-ARCADE_ANSWER_CONTRACT_VERSION = 5
-ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 5
+ARCADE_GENERATOR_VERSION = 7
+ARCADE_ANSWER_CONTRACT_VERSION = 6
+ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
 
 # The eight question types describe the cognitive task, not eight separate
@@ -257,7 +258,7 @@ class Encounter:
                         anchor, anchor + telemetry + "\n\n", 1
                     )
                 else:
-                    migrated_prompt = self.prompt.rstrip() + "\n\n" + telemetry
+                    migrated_prompt = self.prompt.rstrip() + "\n\n" + telemetry + "\n"
                 object.__setattr__(self, "prompt", migrated_prompt)
 
 
@@ -303,6 +304,15 @@ def _paradox_certificate_path(encounter: "Encounter", explanation: str) -> list[
         for left, right in zip(nodes, nodes[1:])
     ):
         return None
+    relay_window = encounter.metadata.get("relay_window")
+    if relay_window is not None:
+        delays = encounter.metadata.get("relay_delays", {})
+        total_delay = sum(
+            int(delays.get(left, {}).get(right, 1))
+            for left, right in zip(nodes, nodes[1:])
+        )
+        if total_delay > int(relay_window):
+            return None
     return nodes
 
 
@@ -403,6 +413,32 @@ def _causal_path(graph: dict[str, set[str]], start: str, goal: str) -> list[str]
     return None
 
 
+def _weighted_causal_path(
+    graph: dict[str, set[str]],
+    delays: dict[str, dict[str, int]],
+    start: str,
+    goal: str,
+    max_cost: int | None = None,
+) -> tuple[list[str], int] | None:
+    """Return the minimum-delay causal path, optionally bounded by a relay window."""
+    frontier = [(0, start, (start,))]
+    best = {start: 0}
+    while frontier:
+        cost, node, path = heapq.heappop(frontier)
+        if cost != best.get(node):
+            continue
+        if node == goal:
+            return list(path), cost
+        for target in sorted(graph.get(node, ())):
+            next_cost = cost + int(delays.get(node, {}).get(target, 1))
+            if max_cost is not None and next_cost > max_cost:
+                continue
+            if next_cost < best.get(target, 10**9):
+                best[target] = next_cost
+                heapq.heappush(frontier, (next_cost, target, (*path, target)))
+    return None
+
+
 def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
     """Generate a causal-graph contradiction puzzle with a unique false claim.
 
@@ -413,7 +449,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     rng = _stable_rng(seed, "paradox", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    event_count = 6 + rank * 2
+    event_count = 5 + rank
     events = [f"E-{number:02d}" for number in rng.sample(range(1, 100), event_count)]
     hidden_order = list(events)
     rng.shuffle(hidden_order)
@@ -430,7 +466,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     # Add branching and converging evidence without creating shortcuts through
     # the witness path. All edges respect the hidden causal order (a DAG).
     witness_nodes = set(witness_path)
-    extra_edge_target = event_count + rank * 3
+    extra_edge_target = event_count + rank * 2
     candidates = [
         (hidden_order[a], hidden_order[b])
         for a in range(event_count)
@@ -459,17 +495,32 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         else:
             graph[event].add(anchor)
 
+    # Expert+ introduces a weighted relay window. Players must sum delays
+    # along a continuous path; a connected route outside the window is not
+    # sufficient evidence for a claim.
+    relay_delays = {
+        left: {right: (rng.randint(1, 3) if rank >= 2 else 1) for right in targets}
+        for left, targets in graph.items()
+    }
+    witness_delay = sum(
+        relay_delays[left][right] for left, right in zip(witness_path, witness_path[1:])
+    )
+    relay_window = witness_delay if rank >= 2 else None
     reachable = []
     for left in events:
         for right in events:
-            if left != right and _causal_path(graph, left, right):
+            if left == right:
+                continue
+            path = _weighted_causal_path(
+                graph, relay_delays, left, right, max_cost=relay_window,
+            )
+            if path:
                 reachable.append((left, right))
     witness_start, witness_end = witness_path[0], witness_path[-1]
     false_pair = (witness_end, witness_start)
     true_pool = [
         pair for pair in reachable
-        if pair != (witness_start, witness_end)
-        and pair[1] != pair[0]
+        if pair != (witness_start, witness_end) and pair[1] != pair[0]
     ]
     rng.shuffle(true_pool)
     candidate_true_pairs = true_pool[:3]
@@ -481,37 +532,36 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     ] + [f"{false_pair[0]} occurred before {false_pair[1]}"]
     rng.shuffle(statements)
     answer = f"{false_pair[0]} occurred before {false_pair[1]}"
-    edge_lines = [
-        f"• {left} precedes {right}"
-        for left in events for right in sorted(graph[left])
-    ]
+    edge_lines = []
+    for left in events:
+        targets = sorted(graph[left])
+        if not targets:
+            continue
+        if rank >= 2:
+            rendered = ", ".join(
+                f"{right}(+{relay_delays[left][right]})" for right in targets
+            )
+        else:
+            rendered = ", ".join(targets)
+        edge_lines.append(f"{left} → {rendered}")
     edge_count = sum(len(targets) for targets in graph.values())
-    min_words = 80 if rank == 5 else (24 + rank * 10 if rank >= 2 else 12 + rank * 6)
+    min_words = 50 if rank == 5 else (20 + rank * 6 if rank >= 2 else 12 + rank * 4)
     prompt = (
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\n"
-        f"{event_count} archive events · {edge_count} verified causal records · "
-        f"{len(statements)} disputed claims (exactly one is false)\n"
-        f"EVENT INDEX: {', '.join(events)}\n"
+        f"{event_count} events · {edge_count} records · 4 claims (1 false)\n"
         + "\n".join(edge_lines)
-        + "\n\nDISPUTED CLAIMS:\n"
+        + (f"\nRELAY WINDOW: ≤ {relay_window} cycles; sum edge delays along a path. "
+           "Only paths within the window count."
+           if relay_window is not None else "")
+        + "\nDISPUTED CLAIMS:\n"
         + "\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
-        + "\n\nTASK: Identify the single claim that reverses the proven causal direction. "
-        "Do not reconstruct a total timeline: the evidence defines a branching graph, "
-        "and unrelated events may not have a fixed order. "
-        "Your first line must state the false claim exactly as: E-XX occurred before E-YY. "
-        "Explain which verified records form a continuous path that proves the opposite "
-        "direction, and why the disputed claim is therefore impossible."
-        + f" Write {min_words}–140 words of explanation; focus on the causal proof, not a retelling."
-        + ("\nDIFFICULTY: IMPOSSIBLE\nPROOF FORMAT (required):\n"
-           "1) First line: E-XX occurred before E-YY\n"
-           "2) Explanation: 80–140 words. Name every intermediate event on your proof path "
-           "and explain how each adjacent link follows from the archive.\n"
-           "3) Final line: PATH: E-XX > E-XX > ... > E-XX\n"
-           "The PATH starts at the event that is actually earlier and ends at the event "
-           "that is actually later. Include only the continuous proof path; do not add "
-           "unrelated events. Each ID must appear once. The explanation and PATH must agree."
+        + "\nFind the reversed claim. First line: E-XX occurred before E-YY. "
+        "Prove the opposite with a continuous path; unconnected events have no fixed order."
+        + (f" Explain in {min_words}–70 words"
+           + ("; name each relay." if rank >= 2 else "."))
+
+        + ("\nDIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX"
            if rank == 5 else "")
-        + "\nNo multiple-choice selection is required; submit a written proof."
     )
     encounter = Encounter(
         encounter_id=f"PAR-{index + 1:02d}",
@@ -552,11 +602,14 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "proof_path": witness_path,
             "requires_explanation": True,
             "minimum_explanation_words": min_words,
-            "max_explanation_words": 140,
+            "max_explanation_words": 70,
             "tier_rank": rank,
             "variant": "branching_dag",
             "witness_depth": len(witness_path) - 1,
             "edge_count": edge_count,
+            "relay_delays": relay_delays,
+            "relay_window": relay_window,
+            "rule_modifier": "bounded_relay_window" if relay_window is not None else None,
         },
     )
     encounter.validate()
@@ -680,37 +733,20 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
         prompt=(
-            "FRACTURE / DUAL-LIMIT ENERGY ROUTING\n"
-            f"Active links: {link_count} · Global reactor limit: {reactor_limit} units. "
-            "Every row includes a separate local capacity reading.\n"
-            "ACTIVE LINK TELEMETRY (use these readings for every diagnosis):\n"
-            + "\n".join(options) + "\n\n"
+            "FRACTURE / DUAL-LIMIT ROUTING\n"
+            f"Active links: {link_count} · Reactor limit: {reactor_limit}\n"
+            "ACTIVE LINK TELEMETRY\n"
+            + "\n".join(options) + "\n"
             + (
-                f"PHASE INTERFERENCE: ACTIVE PHASE {active_phase}; matching links gain "
-                f"+{phase_surcharge} load.\n"
-                "Effective load = displayed LOAD + surcharge only when PHASE matches "
-                "the active phase; otherwise it is unchanged.\n"
-                if phase_surcharge else ""
+                f"PHASE: {active_phase}; matching links gain +{phase_surcharge}.\n"
+                "Effective = LOAD + phase bonus only when phases match.\n"
+                if phase_surcharge else "Effective load = LOAD.\n"
             )
-            + "A link is safe only when its effective load is at or below both the "
-            "global reactor limit and its local bus cap; exceeding either limit overloads it.\n"
-            "Inspect every active connection, isolate the only overloaded link, "
-            "connect all stable links, and align the misdirected crystal node.\n"
-            "Boundary rule: equality with either limit is safe; only a strictly "
-            "greater effective load violates that limit.\n"
-            "First line must be exactly: LINK X IS OVERLOADED. Then explain the "
-            "overloaded link's raw load, applicable phase surcharge, effective load, "
-            "global limit and local bus cap, and why every other link satisfies both "
-            "constraints. You may inspect the crystal controls to validate your diagnosis."
-            + (f" Write a {18 + rank * 10 if rank < 5 else 80}–140-word proof citing "
-               "the exact load, global reactor limit and local bus cap, and explaining "
-               "why every other link is within both limits. "
-               "Also show the raw load, phase surcharge and effective load.")
-            + (" IMPOSSIBLE: On separate lines, add the exact certificates: "
-               "AUDIT: A=load/buscap; B=load/buscap; ... (include every link in "
-               "alphabetical order and replace both values with their displayed "
-               "numbers); OVERLOAD: X. The X in the first and last lines must be "
-               "the same link letter."
+            + "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\n"
+            "Isolate the sole overload, connect every safe link, and align the node.\n"
+            "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits."
+            + f" Explain in {18 + rank * 8 if rank < 5 else 58}–70 words."
+            + ("\nIMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X."
                if rank == 5 else "")
         ),
         answer=answer,
@@ -754,8 +790,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 f"LINK {overloaded_letter} LOAD {overloaded_load}",
             ],
             "requires_explanation": True,
-            "minimum_explanation_words": 80 if rank == 5 else 18 + rank * 10,
-            "max_explanation_words": 140,
+            "minimum_explanation_words": 58 if rank == 5 else 18 + rank * 8,
+            "max_explanation_words": 70,
             "required_evidence": evidence,
             "rotate_index": rotate_index,
             "initial_angles": initial_angles,
@@ -936,16 +972,11 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\n" if tier_rank >= 2 else "")
         + f"Key clue: {key_clues[key]}.\n"
         f"Second layer: Caesar shift by {shift}.\n"
-        "Recover the key in Key Lab, reverse the Vigenere layer, then undo "
-        "the Caesar shift. Submit the exact archive phrase."
-        + (f" First line must contain only the exact decoded archive phrase. "
-           f"Then write a {4 + tier_rank * 15 if tier_rank < 5 else 80}–140-word proof explaining "
-           "the recovered key, the intermediate text after reversing Vigenere, and the final Caesar reversal."
-           if tier_rank >= 3 else "")
+        "Reverse Vigenere first, then Caesar; submit the exact phrase."
         + (" State the key alignment position in your proof." if tier_rank >= 3 else "")
-        + (" IMPOSSIBLE: On a separate line, add exactly: DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; "
-           "INTERMEDIATE=...; PLAINTEXT=... (replace each placeholder with the actual value; "
-           "no trailing punctuation)."
+        + (f" Explain the key, intermediate text and final reversal in {4 + tier_rank * 10 if tier_rank < 5 else 50}–70 words."
+           if tier_rank >= 3 else "")
+        + ("\nIMPOSSIBLE: add DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; INTERMEDIATE=...; PLAINTEXT=..."
            if tier_rank == 5 else "")
     )
     encounter = Encounter(
@@ -966,8 +997,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             "required_first_line": plaintext if tier_rank >= 3 else None,
             "variant": "signed_caesar_after_vigenere",
             "requires_explanation": tier_rank >= 3,
-            "minimum_explanation_words": 80 if tier_rank == 5 else 4 + tier_rank * 15,
-            "max_explanation_words": 140 if tier_rank >= 3 else None,
+            "minimum_explanation_words": 50 if tier_rank == 5 else 4 + tier_rank * 10,
+            "max_explanation_words": 70 if tier_rank >= 3 else None,
             "required_evidence": [key, str(shift), str(key_offset + 1)] if tier_rank >= 3 else [],
             "tier_rank": tier_rank,
         },
@@ -1039,12 +1070,14 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     if game == "paradox":
-        events = 4 + rank * 2
+        events = 5 + rank
         minimum_gap = 2 + rank
         pair_count = sum(events - gap for gap in range(minimum_gap, events))
         # One ordered event chain, three sampled true relations, then a
         # shuffle of the four displayed statements.
-        return math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4)
+        relay_edge_bound = 3 * events + 2 * rank if rank >= 2 else 0
+        relay_variants = 3 ** relay_edge_bound if rank >= 2 else 1
+        return math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4) * relay_variants
     if game == "fracture":
         links = 4 + rank * 2
         # Global reactor limit × two variant families × per-link bus-cap
@@ -1067,7 +1100,7 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         alignment_variants = sum(len(key) for key in keys) if rank >= 2 else len(keys)
         return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants
     if game == "raid":
-        protocol_variants = 2 * 4 if rank == 5 else 1
+        protocol_variants = (3 * 2 * 4) if rank == 5 else (3 if rank >= 2 else 1)
         boss_health_variants = 3
         return (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
@@ -1094,7 +1127,15 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     arena = rng.choice(_RAID_ARENAS)
     anomaly = rng.choice(_RAID_ANOMALIES)
     sequence = " → ".join(intents)
-    doctrine_name, solution, directive = rng.choice(_RAID_DOCTRINES)
+    doctrine_name, base_solution, directive = rng.choice(_RAID_DOCTRINES)
+    solution = dict(base_solution)
+    response_override = None
+    override_line = ""
+    if rank >= 2:
+        response_override = tuple(sorted(rng.sample(_RAID_INTENTS, 2)))
+        left, right = response_override
+        solution[left], solution[right] = solution[right], solution[left]
+        override_line = f"RESPONSE OVERRIDE: exchange the responses for {left} and {right}."
     doctrine_directive = directive
     encoded_protocol = None
     if rank == 5:
@@ -1102,7 +1143,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
         multiplier = rng.choice((1, 3))
         offset = rng.randrange(4)
         encoded_protocol = {
-            intent: (multiplier * action_codes[solution[intent]] + offset) % 4
+            intent: (multiplier * action_codes[base_solution[intent]] + offset) % 4
             for intent in ("CHARGE", "GUARD", "CHANNEL")
         }
         doctrine_directive = (
@@ -1120,9 +1161,9 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
             f"Environmental anomaly: {anomaly}.\n"
             f"Telegraphed sequence: {sequence}.\n"
-            f"Doctrine: {doctrine_name}. {doctrine_directive}.\n"
-            "Build a three-turn response plan by applying the doctrine to each "
-            "telegraphed intent. Coordinate and spend skill energy deliberately."
+            f"Doctrine: {doctrine_name} — {doctrine_directive}.\n"
+            + (f"{override_line}\n" if override_line else "")
+            + "Match each intent to the adjusted response; plan all three turns and conserve energy."
         ),
         answer="TACTICAL VICTORY",
         options=("TACTICAL VICTORY", "TACTICAL FAILURE"),
@@ -1145,6 +1186,9 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "anomaly": anomaly,
             "doctrine": doctrine_name,
             "solution": solution,
+            "base_solution": base_solution,
+            "response_override": response_override,
+            "rule_modifier": "response_exchange" if response_override else None,
             "boss_hp": boss_hp,
             "player_hp": player_hp,
             "energy": energy,

@@ -38706,3 +38706,15 @@ _PHASE_DIAGNOSTIC_COPY = {
 }
 for _locale, _entries in _PHASE_DIAGNOSTIC_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Raid intent tokens stay canonical in puzzle logic; render their labels in the
+# player's selected language in the live status panel.
+for _locale, _intent_copy in {
+    "vi": {"CHARGE": "Xung kích", "GUARD": "Phòng thủ", "CHANNEL": "Tụ lực"},
+    "ja": {"CHARGE": "突進", "GUARD": "防御", "CHANNEL": "集中"},
+    "zh-CN": {"CHARGE": "冲锋", "GUARD": "防御", "CHANNEL": "引导"},
+    "hi": {"CHARGE": "आक्रमण", "GUARD": "रक्षा", "CHANNEL": "蓄能"},
+    "ko": {"CHARGE": "돌진", "GUARD": "방어", "CHANNEL": "집중"},
+}.items():
+    PHRASES.setdefault(_locale, {}).update(_intent_copy)

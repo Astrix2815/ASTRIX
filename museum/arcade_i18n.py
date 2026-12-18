@@ -537,6 +537,94 @@ _RELATION_TEMPLATES = {
 }
 
 
+_COMPACT_RULE_COPY = {
+    "vi": {
+        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "Tìm mệnh đề đảo chiều. Dòng đầu ghi: E-XX xảy ra trước E-YY. Chứng minh chiều ngược lại bằng một đường đi liên tục; sự kiện không nối với nhau không có thứ tự cố định.",
+        "Give a brief path-based reason.": "Nêu ngắn gọn lý do dựa trên đường đi.",
+        "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "CẤP BẤT KHẢ THI · ĐƯỜNG DẪN BẮT BUỘC: PATH: E-XX > ... > E-XX",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / ĐIỀU PHỐI HAI NGƯỠNG",
+        "ACTIVE LINK TELEMETRY": "SỐ LIỆU TỪNG LIÊN KẾT",
+        "Effective = LOAD + phase bonus only when phases match.": "Tải hiệu dụng = tải gốc + phụ tải pha chỉ khi pha trùng khớp.",
+        "Effective load = LOAD.": "Tải hiệu dụng = tải gốc.",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "An toàn khi tải hiệu dụng ≤ giới hạn lò phản ứng VÀ bus cap cục bộ; bằng ngưỡng vẫn an toàn.",
+        "Isolate the sole overload, connect every safe link, and align the node.": "Cô lập liên kết quá tải duy nhất, nối mọi liên kết an toàn và căn chỉnh nút.",
+        "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits.": "Nộp LINK X IS OVERLOADED; giải thích tải gốc/tải hiệu dụng và cả hai giới hạn.",
+        "Give a brief reason.": "Nêu lý do ngắn gọn.",
+        "IMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X.": "BẤT KHẢ THI: thêm AUDIT: A=load/bus; B=load/bus; ... và OVERLOAD: X.",
+        "Reverse Vigenere first, then Caesar; submit the exact phrase.": "Đảo ngược Vigenère trước, sau đó Caesar; nộp chính xác cụm từ.",
+        "IMPOSSIBLE: add ": "BẤT KHẢ THI: thêm ",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Ghép từng ý đồ với phản ứng đã điều chỉnh; lập kế hoạch đủ ba lượt và tiết kiệm năng lượng.",
+    },
+    "ja": {
+        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "逆転した主張を特定してください。1行目は「E-XX は E-YY より前に発生」とし、連続経路で逆方向を証明してください。未接続のイベントに順序はありません。",
+        "Give a brief path-based reason.": "経路に基づく理由を簡潔に示してください。",
+        "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "難易度：不可能 · 必須経路：PATH: E-XX > ... > E-XX",
+        "FRACTURE / DUAL-LIMIT ROUTING": "フラクチャー / 二重上限エネルギー経路",
+        "ACTIVE LINK TELEMETRY": "各リンクの計測値",
+        "Effective = LOAD + phase bonus only when phases match.": "実効負荷 = 元の負荷 + 位相が一致する場合のみ位相加算値。",
+        "Effective load = LOAD.": "実効負荷 = 元の負荷。",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "実効負荷がリアクター上限とローカルバス上限の両方以下なら安全です。上限と等しい場合も安全です。",
+        "Isolate the sole overload, connect every safe link, and align the node.": "唯一の過負荷リンクを隔離し、安全なリンクをすべて接続してノードを調整してください。",
+        "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits.": "LINK X IS OVERLOADED を提出し、元の負荷・実効負荷・両方の上限を説明してください。",
+        "Give a brief reason.": "理由を簡潔に述べてください。",
+        "IMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X.": "不可能：AUDIT: A=load/bus; B=load/bus; ... と OVERLOAD: X を追加してください。",
+        "Reverse Vigenere first, then Caesar; submit the exact phrase.": "最初にヴィジュネルを逆変換し、次にシーザーを戻して、正確な語句を提出してください。",
+        "IMPOSSIBLE: add ": "不可能：追加：",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "各インテントを調整後の対応に結び付け、3ターンすべてを計画してエネルギーを節約してください。",
+    },
+    "zh-CN": {
+        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "找出方向颠倒的命题。第一行写“E-XX 发生在 E-YY 之前”，并用连续路径证明相反方向；未连接的事件没有固定顺序。",
+        "Give a brief path-based reason.": "简要说明路径依据。",
+        "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "难度：不可能 · 必需路径：PATH: E-XX > ... > E-XX",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / 双重阈值路由",
+        "ACTIVE LINK TELEMETRY": "各链路遥测数据",
+        "Effective = LOAD + phase bonus only when phases match.": "有效负载 = 原始负载 + 仅在相位匹配时增加的相位负载。",
+        "Effective load = LOAD.": "有效负载 = 原始负载。",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "仅当有效负载同时不超过反应堆上限和本地母线容量时才安全；等于上限仍安全。",
+        "Isolate the sole overload, connect every safe link, and align the node.": "隔离唯一过载链路，连接所有安全链路，并校准节点。",
+        "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits.": "提交 LINK X IS OVERLOADED，并说明原始负载、有效负载及两个上限。",
+        "Give a brief reason.": "简要说明理由。",
+        "IMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X.": "不可能：补充 AUDIT: A=load/bus; B=load/bus; ... 和 OVERLOAD: X。",
+        "Reverse Vigenere first, then Caesar; submit the exact phrase.": "先逆转维吉尼亚层，再撤销凯撒位移；提交准确短语。",
+        "IMPOSSIBLE: add ": "不可能：添加：",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "将每个意图与调整后的应对匹配，规划全部三回合并节省能量。",
+    },
+    "hi": {
+        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "उलटे दावे को पहचानें। पहली पंक्ति में लिखें: E-XX, E-YY से पहले घटित हुआ। सतत मार्ग से विपरीत दिशा सिद्ध करें; असंबद्ध घटनाओं का निश्चित क्रम नहीं होता।",
+        "Give a brief path-based reason.": "मार्ग के आधार पर संक्षिप्त कारण दें।",
+        "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "कठिनाई: असंभव · आवश्यक मार्ग: PATH: E-XX > ... > E-XX",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / दोहरी सीमा रूटिंग",
+        "ACTIVE LINK TELEMETRY": "हर लिंक का टेलीमेट्री डेटा",
+        "Effective = LOAD + phase bonus only when phases match.": "प्रभावी लोड = मूल लोड + केवल समान चरण होने पर चरण अधिभार।",
+        "Effective load = LOAD.": "प्रभावी लोड = मूल लोड।",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "सुरक्षित तभी जब प्रभावी लोड रिएक्टर सीमा और स्थानीय बस कैप दोनों से अधिक न हो; बराबर होना सुरक्षित है।",
+        "Isolate the sole overload, connect every safe link, and align the node.": "एकमात्र ओवरलोड लिंक अलग करें, सभी सुरक्षित लिंक जोड़ें और नोड संरेखित करें।",
+        "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits.": "LINK X IS OVERLOADED जमा करें; मूल/प्रभावी लोड और दोनों सीमाओं का कारण दें।",
+        "Give a brief reason.": "संक्षिप्त कारण दें।",
+        "IMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X.": "असंभव: AUDIT: A=load/bus; B=load/bus; ... और OVERLOAD: X जोड़ें।",
+        "Reverse Vigenere first, then Caesar; submit the exact phrase.": "पहले Vigenere उलटें, फिर Caesar हटाएँ; सटीक वाक्यांश जमा करें।",
+        "IMPOSSIBLE: add ": "असंभव: जोड़ें: ",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "हर इरादे को संशोधित प्रतिक्रिया से मिलाएँ; तीनों चालों की योजना बनाएँ और ऊर्जा बचाएँ।",
+    },
+    "ko": {
+        "Find the reversed claim. First line: E-XX occurred before E-YY. Prove the opposite with a continuous path; unconnected events have no fixed order.": "방향이 뒤집힌 주장을 찾으세요. 첫 줄에는 E-XX는 E-YY보다 먼저 발생이라고 쓰고 연속 경로로 반대 방향을 증명하세요. 연결되지 않은 사건에는 고정 순서가 없습니다.",
+        "Give a brief path-based reason.": "경로를 근거로 간단히 설명하세요.",
+        "DIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX": "난이도: 불가능 · 필수 경로: PATH: E-XX > ... > E-XX",
+        "FRACTURE / DUAL-LIMIT ROUTING": "프랙처 / 이중 한도 라우팅",
+        "ACTIVE LINK TELEMETRY": "링크별 계측 데이터",
+        "Effective = LOAD + phase bonus only when phases match.": "유효 부하 = 기본 부하 + 위상이 일치할 때만 위상 추가 부하.",
+        "Effective load = LOAD.": "유효 부하 = 기본 부하.",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "유효 부하가 원자로 한도와 로컬 버스 용량 모두 이하일 때만 안전하며, 한도와 같아도 안전합니다.",
+        "Isolate the sole overload, connect every safe link, and align the node.": "유일한 과부하 링크를 격리하고 모든 안전 링크를 연결한 뒤 노드를 정렬하세요.",
+        "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits.": "LINK X IS OVERLOADED를 제출하고 원래/유효 부하와 두 한도를 설명하세요.",
+        "Give a brief reason.": "간단히 이유를 설명하세요.",
+        "IMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X.": "불가능: AUDIT: A=load/bus; B=load/bus; ... 및 OVERLOAD: X를 추가하세요.",
+        "Reverse Vigenere first, then Caesar; submit the exact phrase.": "먼저 비제네르를 역변환한 다음 카이사르를 되돌리고 정확한 문구를 제출하세요.",
+        "IMPOSSIBLE: add ": "불가능: 추가: ",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "각 의도를 조정된 대응과 연결하고 세 턴을 모두 계획해 에너지를 아끼세요.",
+    },
+}
+
 def localize_arcade_prompt(language: str, value: object) -> str:
     """Translate generated prompt prose while preserving exact puzzle tokens."""
     locale = str(language or "en")
@@ -695,6 +783,132 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             r"(?m)^• (E-\d+) precedes (E-\d+)$",
             lambda match: "• " + relation_template.format(
                 left=match.group(1), right=match.group(2)
+            ),
+            source,
+        )
+    for original, translated in _COMPACT_RULE_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+
+    submit_templates = {
+        "vi": "Nộp {claim}; giải thích tải gốc, tải hiệu dụng và cả hai giới hạn.",
+        "ja": "{claim} を提出し、元の負荷・実効負荷・両方の上限を説明してください。",
+        "zh-CN": "提交 {claim}，并说明原始负载、有效负载和两个上限。",
+        "hi": "{claim} जमा करें; मूल और प्रभावी लोड तथा दोनों सीमाएँ समझाएँ।",
+        "ko": "{claim}를 제출하고 원래 부하, 유효 부하 및 두 한도를 설명하세요.",
+    }
+    if locale in submit_templates:
+        source = re.sub(
+            r"(?m)^Submit (.+); justify raw/effective load and both limits\.$",
+            lambda match: submit_templates[locale].format(claim=match.group(1)),
+            source,
+        )
+    compact_count = {
+        "vi": "{events} sự kiện · {records} bản ghi · 4 mệnh đề (1 sai)",
+        "ja": "イベント {events} 件 · 記録 {records} 件 · 主張4件（誤りは1件）",
+        "zh-CN": "{events} 个事件 · {records} 条记录 · 4 个命题（1 个错误）",
+        "hi": "{events} घटनाएँ · {records} रिकॉर्ड · 4 दावे (1 गलत)",
+        "ko": "사건 {events}개 · 기록 {records}개 · 주장 4개(오류 1개)",
+    }
+    if locale in compact_count:
+        source = re.sub(
+            r"(?m)^(\d+) events · (\d+) records · 4 claims \(1 false\)$",
+            lambda match: compact_count[locale].format(
+                events=match.group(1), records=match.group(2)
+            ),
+            source,
+        )
+    relay_templates = {
+        "vi": "CỬA SỔ TRUYỀN DẪN: ≤ {window} chu kỳ; cộng độ trễ các cạnh trên đường đi. Chỉ đường đi trong giới hạn mới hợp lệ.",
+        "ja": "中継ウィンドウ：≤ {window} サイクル。経路上の遅延を合計し、上限内の経路のみ有効です。",
+        "zh-CN": "中继窗口：≤ {window} 个周期；累加路径边延迟，只有窗口内的路径有效。",
+        "hi": "रिले विंडो: ≤ {window} चक्र; मार्ग के किनारों की देरी जोड़ें। केवल सीमा के भीतर का मार्ग मान्य है।",
+        "ko": "릴레이 창: ≤ {window} 사이클. 경로의 지연을 합산하며 한도 내 경로만 유효합니다.",
+    }
+    if locale in relay_templates:
+        source = re.sub(
+            r"(?m)^RELAY WINDOW: ≤ (\d+) cycles; sum edge delays along a path\. Only paths within the window count\.$",
+            lambda match: relay_templates[locale].format(window=match.group(1)),
+            source,
+        )
+    phase_templates = {
+        "vi": "PHA: {phase}; liên kết cùng pha tăng tải +{bonus}.",
+        "ja": "位相：{phase}；同位相リンクの負荷 +{bonus}。",
+        "zh-CN": "相位：{phase}；同相链路负载增加 +{bonus}。",
+        "hi": "चरण: {phase}; समान चरण वाले लिंक का लोड +{bonus}।",
+        "ko": "위상: {phase}; 같은 위상 링크 부하 +{bonus}.",
+    }
+    if locale in phase_templates:
+        source = re.sub(
+            r"(?m)^PHASE: ([A-C]); matching links gain \+(\d+)\.$",
+            lambda match: phase_templates[locale].format(
+                phase=match.group(1), bonus=match.group(2)
+            ),
+            source,
+        )
+    override_templates = {
+        "vi": "ĐỔI PHẢN ỨNG: hoán đổi cách đáp trả {left} và {right}.",
+        "ja": "対応変更：{left} と {right} の対応アクションを入れ替えます。",
+        "zh-CN": "应对置换：交换 {left} 和 {right} 的响应动作。",
+        "hi": "प्रतिक्रिया बदलाव: {left} और {right} की प्रतिक्रियाएँ बदलें।",
+        "ko": "대응 변경: {left}와 {right}의 대응 행동을 서로 바꾸세요.",
+    }
+    if locale in override_templates:
+        source = re.sub(
+            r"(?m)^RESPONSE OVERRIDE: exchange the responses for (CHARGE|GUARD|CHANNEL) and (CHARGE|GUARD|CHANNEL)\.$",
+            lambda match: override_templates[locale].format(
+                left=match.group(1), right=match.group(2)
+            ),
+            source,
+        )
+    explain_templates = {
+        "vi": "Giải thích trong {minimum}–70 tiếng (tách bằng dấu cách); nêu từng mắt xích.",
+        "ja": "各中継点を示し、{minimum_chars}～175文字で説明してください。",
+        "zh-CN": "请在 {minimum_chars}–210 字内说明，并列出每个中继点。",
+        "hi": "{minimum}–70 शब्दों में समझाएँ और हर मध्यवर्ती बिंदु बताएँ।",
+        "ko": "{minimum}~70단어로 설명하고 각 중계 지점을 명시하세요.",
+    }
+    if locale in explain_templates:
+        source = re.sub(
+            r"Explain in (\d+)–70 words; name each relay\.",
+            lambda match: explain_templates[locale].format(
+                minimum=match.group(1),
+                minimum_chars=(
+                    (int(match.group(1)) * 5 + 1) // 2 if locale == "ja"
+                    else int(match.group(1)) * 3 if locale == "zh-CN"
+                    else match.group(1)
+                ),
+            ),
+            source,
+        )
+    short_proof_templates = {
+        "vi": "Giải thích trong {minimum}–70 tiếng (tách bằng dấu cách).",
+        "ja": "{minimum_chars}～175文字で説明してください。",
+        "zh-CN": "请在 {minimum_chars}–210 字内说明。",
+        "hi": "{minimum}–70 शब्दों में समझाएँ।",
+        "ko": "{minimum}~70단어로 설명하세요.",
+    }
+    if locale in short_proof_templates:
+        source = re.sub(
+            r"Explain in (\d+)–70 words\.",
+            lambda match: short_proof_templates[locale].format(
+                minimum=match.group(1),
+                minimum_chars=(
+                    (int(match.group(1)) * 5 + 1) // 2 if locale == "ja"
+                    else int(match.group(1)) * 3 if locale == "zh-CN"
+                    else match.group(1)
+                ),
+            ),
+            source,
+        )
+        source = re.sub(
+            r"Explain the key, intermediate text and final reversal in (\d+)–70 words\.",
+            lambda match: short_proof_templates[locale].format(
+                minimum=match.group(1),
+                minimum_chars=(
+                    (int(match.group(1)) * 5 + 1) // 2 if locale == "ja"
+                    else int(match.group(1)) * 3 if locale == "zh-CN"
+                    else match.group(1)
+                ),
             ),
             source,
         )
