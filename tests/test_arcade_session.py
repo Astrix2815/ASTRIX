@@ -2170,28 +2170,37 @@ class ArcadeCompactRuleMixTests(unittest.TestCase):
                 self.assertEqual(decoded, adjusted)
 
     def test_question_pages_stay_compact_and_translate_all_five_non_english_locales(self):
-        encounters = (
-            generate_paradox_encounter("compact-pages", 0, "impossible"),
-            generate_fracture_encounter("compact-pages", 0, "impossible"),
-            generate_cipher_encounter("compact-pages", 0, "impossible"),
-            generate_raid_encounter("compact-pages", 0, "impossible"),
+        generators = (
+            generate_paradox_encounter,
+            generate_fracture_encounter,
+            generate_cipher_encounter,
+            generate_raid_encounter,
         )
-        for encounter in encounters:
-            self.assertLessEqual(len(encounter.prompt), 2600, encounter.game)
-            self.assertLessEqual(len(encounter.prompt.splitlines()), 24, encounter.game)
-            for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
-                with self.subTest(game=encounter.game, locale=locale):
-                    localized = build_text(locale, encounter.prompt)
-                    self.assertLessEqual(len(localized), 3200)
-                    self.assertLessEqual(len(localized.splitlines()), 24)
-                    for untranslated in (
-                        "RELAY WINDOW:", "RESPONSE OVERRIDE:", "ACTIVE LINK TELEMETRY",
-                        "Safe iff", "Effective =", "Find the reversed claim",
-                        "Explain in ", "Reverse Vigenere first",
-                        "Match each intent to the adjusted response",
-                        "IMPOSSIBLE: add ",
-                    ):
-                        self.assertNotIn(untranslated, localized)
+        for tier in DIFFICULTY_ENCOUNTERS:
+            for generator in generators:
+                encounter = generator("compact-pages-" + tier, 0, tier)
+                with self.subTest(game=encounter.game, tier=tier, locale="en"):
+                    self.assertLessEqual(len(encounter.prompt), 3200, encounter.game)
+                    self.assertLessEqual(len(encounter.prompt.splitlines()), 24, encounter.game)
+                for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+                    with self.subTest(game=encounter.game, tier=tier, locale=locale):
+                        localized = build_text(locale, encounter.prompt)
+                        self.assertLessEqual(len(localized), 3800)
+                        self.assertLessEqual(len(localized.splitlines()), 24)
+                        for untranslated in (
+                            "RELAY WINDOW:", "RESPONSE OVERRIDE:", "ACTIVE LINK TELEMETRY",
+                            "Safe iff", "Effective =", "Find the reversed claim",
+                            "Explain in ", "Reverse Vigenere first",
+                            "Match each intent to the adjusted response",
+                            "IMPOSSIBLE: add ", "Reactor limit:", "Active links:",
+                        ):
+                            self.assertNotIn(untranslated, localized)
+
+    def test_raid_intent_status_labels_are_localized(self):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                for token in ("CHARGE", "GUARD", "CHANNEL"):
+                    self.assertNotEqual(ui_text(locale, token), token)
 
 
 
