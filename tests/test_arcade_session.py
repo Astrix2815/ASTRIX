@@ -1142,7 +1142,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertIn(capacity, loads, "global-limit equality must be a safe boundary trap")
             self.assertIn(capacity - 1, loads, "one-below-global must remain safe")
             self.assertIn(metadata["variant"], {"dual_capacity_bus", "global_reactor_limit"})
-            self.assertEqual(metadata["proof_contract_version"], 5)
+            self.assertEqual(metadata["proof_contract_version"], 6)
             seen_variants.add(metadata["variant"])
 
             overload = int(metadata["overloaded_index"])
@@ -1166,7 +1166,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             paradox = generate_paradox_encounter("tier-scale", rank, tier)
             fracture = generate_fracture_encounter("tier-scale", rank, tier)
-            self.assertEqual(len(paradox.metadata["events"]), 6 + rank * 2)
+            self.assertEqual(len(paradox.metadata["events"]), 5 + rank)
             self.assertEqual(paradox.metadata["witness_depth"], 2 + rank)
             self.assertEqual(paradox.metadata["variant"], "branching_dag")
             self.assertEqual(len(fracture.metadata["loads"]), 4 + rank * 2)
