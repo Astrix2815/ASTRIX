@@ -29,6 +29,7 @@ from museum.arcade_session import (
     legacy_question_fingerprint,
     question_space_estimate,
     _contains_required_evidence,
+    _weighted_causal_path,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
@@ -616,7 +617,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
               for index in range(1, 8)),
         )
         session = ArcadeSession("paradox", "impossible", "complete-proof", encounters)
-        filler = " ".join(f"reasoning{index}" for index in range(80))
+        filler = " ".join(f"reasoning{index}" for index in range(50))
         incomplete = f"{encounter.answer}\nThe proof only mentions {events[0]}. {filler}"
         self.assertFalse(session.submit(incomplete, require_explanation=True)["correct"])
         certificate = "PATH: " + " > ".join(encounter.metadata["proof_path"])
@@ -660,7 +661,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
               for index in range(1, 8)),
         )
         session = ArcadeSession("fracture", "impossible", "complete-fracture-proof", encounters)
-        filler = " ".join(["analysis"] * 70)
+        filler = " ".join(["analysis"] * 35)
         incomplete_explanation = (
             f"LINK {letter} IS OVERLOADED\n"
             f"Raw load {load} plus phase surcharge {int(effective_load) - int(load)} "
@@ -704,7 +705,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
               for index in range(1, 8)),
         )
         session = ArcadeSession("cipher", "impossible", "complete-cipher-proof", encounters)
-        filler = " ".join(["derivation"] * 85)
+        filler = " ".join(["derivation"] * 40)
         self.assertFalse(session.submit(
             f"{encounter.answer}\nThe recovered key is {key}, but this explanation omits the Caesar shift. {filler}",
             require_explanation=True,
@@ -840,19 +841,19 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
     def test_impossible_prompts_explain_answer_proof_and_certificate_format(self):
         paradox = generate_paradox_encounter("answer-format", 0, "impossible")
-        self.assertIn("first line must state the false claim exactly", paradox.prompt)
-        self.assertIn("80–140 words", paradox.prompt)
-        self.assertIn("PATH: E-XX > E-XX > ... > E-XX", paradox.prompt)
+        self.assertIn("First line: E-XX occurred before E-YY", paradox.prompt)
+        self.assertIn("50–70 words", paradox.prompt)
+        self.assertIn("PATH: E-XX > ... > E-XX", paradox.prompt)
         fracture = generate_fracture_encounter("answer-format", 0, "impossible")
         self.assertIn("LINK X IS OVERLOADED", fracture.prompt)
         self.assertIn(
-            "80–140-word proof citing the exact load, global reactor limit and local bus cap",
+            "58–70 words",
             fracture.prompt,
         )
         self.assertIn("AUDIT: A=load/buscap; B=load/buscap", fracture.prompt)
         cipher = generate_cipher_encounter("answer-format", 0, "impossible")
-        self.assertIn("exact decoded archive phrase", cipher.prompt)
-        self.assertIn("80–140-word proof", cipher.prompt)
+        self.assertIn("submit the exact phrase", cipher.prompt)
+        self.assertIn("50–70 words", cipher.prompt)
         self.assertIn("DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...", cipher.prompt)
 
     def test_generated_impossible_proof_instructions_are_localized_for_all_languages(self):
@@ -992,16 +993,16 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
             _RAID_WARDENS, _RAID_ARENAS, _RAID_ANOMALIES, _RAID_DOCTRINES,
         )
         rank = tuple(DIFFICULTY_ENCOUNTERS).index("impossible")
-        events = 4 + rank * 2
+        events = 5 + rank
         minimum_gap = 2 + rank
         pair_count = sum(events - gap for gap in range(minimum_gap, events))
-        expected_paradox = math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4)
+        expected_paradox = (math.perm(99, events) * math.perm(pair_count, 3)\n                            * math.factorial(4) * 3 ** (events + rank * 2))
         self.assertEqual(question_space_estimate("paradox", "impossible"), expected_paradox)
 
         expected_raid = (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
             * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
-            * math.factorial(3) * 3 * 8
+            * math.factorial(3) * 3 * 3 * 8
         )
         self.assertEqual(question_space_estimate("raid", "impossible"), expected_raid)
 
@@ -1014,8 +1015,8 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
         paradox = generate_paradox_encounter("proof-depth", 0, "impossible")
         fracture = generate_fracture_encounter("proof-depth", 0, "impossible")
         cipher = generate_cipher_encounter("proof-depth", 0, "impossible")
-        self.assertGreaterEqual(paradox.metadata["minimum_explanation_words"], 75)
-        self.assertGreaterEqual(fracture.metadata["minimum_explanation_words"], 60)
+        self.assertGreaterEqual(paradox.metadata["minimum_explanation_words"], 50)
+        self.assertGreaterEqual(fracture.metadata["minimum_explanation_words"], 58)
         self.assertTrue(cipher.metadata["requires_explanation"])
         self.assertEqual(len(cipher.answer.split("-")[-1]), 5)
 
