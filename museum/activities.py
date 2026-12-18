@@ -1564,7 +1564,7 @@ class CosmeticShopView(discord.ui.View):
             cancel = discord.ui.Button(
                 label=ui_text(self.language, "Cancel"),
                 style=discord.ButtonStyle.secondary,
-                row=2,
+                row=3 if self.phone_mode else 2,
                 disabled=self.processing,
                 custom_id="arcade:shop:cancel",
             )
@@ -1574,7 +1574,7 @@ class CosmeticShopView(discord.ui.View):
             back = discord.ui.Button(
                 label=ui_text(self.language, "Back to Arcade"),
                 style=discord.ButtonStyle.secondary,
-                row=3,
+                row=4 if self.phone_mode else 3,
                 disabled=self.processing,
                 custom_id="arcade:shop:back",
             )
@@ -1595,7 +1595,7 @@ class CosmeticShopView(discord.ui.View):
             equip = discord.ui.Button(
                 label=ui_text(self.language, "Equip"),
                 style=discord.ButtonStyle.success,
-                row=2,
+                row=3 if self.phone_mode else 2,
                 disabled=self.processing or state is None or not state["can_equip"],
                 custom_id="arcade:shop:equip",
             )
@@ -1605,7 +1605,7 @@ class CosmeticShopView(discord.ui.View):
             back = discord.ui.Button(
                 label=ui_text(self.language, "Back to Arcade"),
                 style=discord.ButtonStyle.secondary,
-                row=2,
+                row=4 if self.phone_mode else 2,
                 disabled=self.processing,
                 custom_id="arcade:shop:back",
             )
