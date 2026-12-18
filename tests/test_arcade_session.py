@@ -2293,7 +2293,7 @@ class ArcadeNineLocaleCompactnessTests(unittest.TestCase):
                 for locale in locales:
                     with self.subTest(game=encounter.game, tier=tier, locale=locale):
                         prompt = build_text(locale, encounter.prompt)
-                        self.assertLessEqual(len(prompt), 4200)
+                        self.assertLessEqual(len(prompt), 3800)
                         self.assertLessEqual(len(prompt.splitlines()), 24)
                         self.assertNotIn("Explain in", prompt)
                         self.assertNotIn("Write a ", prompt)
