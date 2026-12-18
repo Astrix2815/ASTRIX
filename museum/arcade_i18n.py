@@ -630,83 +630,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     locale = str(language or "en")
     source = str(value or "")
     if locale == "en":
-        for original, translated in _COMPACT_RULE_COPY.get(locale, {}).items():
-        source = source.replace(original, translated)
-
-    compact_count = {
-        "vi": "{events} sự kiện · {records} bản ghi · 4 mệnh đề (1 sai)",
-        "ja": "イベント {events} 件 · 記録 {records} 件 · 主張4件（誤りは1件）",
-        "zh-CN": "{events} 个事件 · {records} 条记录 · 4 个命题（1 个错误）",
-        "hi": "{events} घटनाएँ · {records} रिकॉर्ड · 4 दावे (1 गलत)",
-        "ko": "사건 {events}개 · 기록 {records}개 · 주장 4개(오류 1개)",
-    }
-    if locale in compact_count:
-        source = re.sub(
-            r"(?m)^(\d+) events · (\d+) records · 4 claims \(1 false\)$",
-            lambda match: compact_count[locale].format(
-                events=match.group(1), records=match.group(2)
-            ),
-            source,
-        )
-    relay_templates = {
-        "vi": "CỬA SỔ TRUYỀN DẪN: ≤ {window} chu kỳ; cộng độ trễ các cạnh trên đường đi. Chỉ đường đi trong giới hạn mới hợp lệ.",
-        "ja": "中継ウィンドウ：≤ {window} サイクル。経路上の遅延を合計し、上限内の経路のみ有効です。",
-        "zh-CN": "中继窗口：≤ {window} 个周期；累加路径边延迟，只有窗口内的路径有效。",
-        "hi": "रिले विंडो: ≤ {window} चक्र; मार्ग के किनारों की देरी जोड़ें। केवल सीमा के भीतर का मार्ग मान्य है।",
-        "ko": "릴레이 창: ≤ {window} 사이클. 경로의 지연을 합산하며 한도 내 경로만 유효합니다.",
-    }
-    if locale in relay_templates:
-        source = re.sub(
-            r"(?m)^RELAY WINDOW: ≤ (\d+) cycles; sum edge delays along a path\. Only paths within the window count\.$",
-            lambda match: relay_templates[locale].format(window=match.group(1)),
-            source,
-        )
-    phase_templates = {
-        "vi": "PHA: {phase}; liên kết cùng pha tăng tải +{bonus}.",
-        "ja": "位相：{phase}；同位相リンクの負荷 +{bonus}。",
-        "zh-CN": "相位：{phase}；同相链路负载增加 +{bonus}。",
-        "hi": "चरण: {phase}; समान चरण वाले लिंक का लोड +{bonus}।",
-        "ko": "위상: {phase}; 같은 위상 링크 부하 +{bonus}.",
-    }
-    if locale in phase_templates:
-        source = re.sub(
-            r"(?m)^PHASE: ([A-C]); matching links gain \+(\d+)\.$",
-            lambda match: phase_templates[locale].format(
-                phase=match.group(1), bonus=match.group(2)
-            ),
-            source,
-        )
-    override_templates = {
-        "vi": "ĐỔI PHẢN ỨNG: hoán đổi cách đáp trả {left} và {right}.",
-        "ja": "対応変更：{left} と {right} の対応アクションを入れ替えます。",
-        "zh-CN": "应对置换：交换 {left} 和 {right} 的响应动作。",
-        "hi": "प्रतिक्रिया बदलाव: {left} और {right} की प्रतिक्रियाएँ बदलें।",
-        "ko": "대응 변경: {left}와 {right}의 대응 행동을 서로 바꾸세요.",
-    }
-    if locale in override_templates:
-        source = re.sub(
-            r"(?m)^RESPONSE OVERRIDE: exchange the responses for (CHARGE|GUARD|CHANNEL) and (CHARGE|GUARD|CHANNEL)\.$",
-            lambda match: override_templates[locale].format(
-                left=match.group(1), right=match.group(2)
-            ),
-            source,
-        )
-    explain_templates = {
-        "vi": "Giải thích trong {minimum}–70 tiếng (tách bằng dấu cách); nêu từng mắt xích.",
-        "ja": "各中継点を示し、{minimum_chars}～175文字で説明してください。",
-        "zh-CN": "请在 {minimum_chars}–210 字内说明，并列出每个中继点。",
-        "hi": "{minimum}–70 शब्दों में समझाएँ और हर मध्यवर्ती बिंदु बताएँ।",
-        "ko": "{minimum}~70단어로 설명하고 각 중계 지점을 명시하세요.",
-    }
-    if locale in explain_templates:
-        source = re.sub(
-            r"Explain in (\d+)–70 words; name each relay\.",
-            lambda match: explain_templates[locale].format(
-                minimum=match.group(1), minimum_chars=int(match.group(1)) * 2
-            ),
-            source,
-        )
-    return source
+        return source
     cipher_first_line = _CIPHER_FIRST_LINE_COPY.get(locale)
     if cipher_first_line:
         source = source.replace("First line must contain only the exact decoded archive phrase.", cipher_first_line)
@@ -859,6 +783,82 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             r"(?m)^• (E-\d+) precedes (E-\d+)$",
             lambda match: "• " + relation_template.format(
                 left=match.group(1), right=match.group(2)
+            ),
+            source,
+        )
+    for original, translated in _COMPACT_RULE_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+
+    compact_count = {
+        "vi": "{events} sự kiện · {records} bản ghi · 4 mệnh đề (1 sai)",
+        "ja": "イベント {events} 件 · 記録 {records} 件 · 主張4件（誤りは1件）",
+        "zh-CN": "{events} 个事件 · {records} 条记录 · 4 个命题（1 个错误）",
+        "hi": "{events} घटनाएँ · {records} रिकॉर्ड · 4 दावे (1 गलत)",
+        "ko": "사건 {events}개 · 기록 {records}개 · 주장 4개(오류 1개)",
+    }
+    if locale in compact_count:
+        source = re.sub(
+            r"(?m)^(\d+) events · (\d+) records · 4 claims \(1 false\)$",
+            lambda match: compact_count[locale].format(
+                events=match.group(1), records=match.group(2)
+            ),
+            source,
+        )
+    relay_templates = {
+        "vi": "CỬA SỔ TRUYỀN DẪN: ≤ {window} chu kỳ; cộng độ trễ các cạnh trên đường đi. Chỉ đường đi trong giới hạn mới hợp lệ.",
+        "ja": "中継ウィンドウ：≤ {window} サイクル。経路上の遅延を合計し、上限内の経路のみ有効です。",
+        "zh-CN": "中继窗口：≤ {window} 个周期；累加路径边延迟，只有窗口内的路径有效。",
+        "hi": "रिले विंडो: ≤ {window} चक्र; मार्ग के किनारों की देरी जोड़ें। केवल सीमा के भीतर का मार्ग मान्य है।",
+        "ko": "릴레이 창: ≤ {window} 사이클. 경로의 지연을 합산하며 한도 내 경로만 유효합니다.",
+    }
+    if locale in relay_templates:
+        source = re.sub(
+            r"(?m)^RELAY WINDOW: ≤ (\d+) cycles; sum edge delays along a path\. Only paths within the window count\.$",
+            lambda match: relay_templates[locale].format(window=match.group(1)),
+            source,
+        )
+    phase_templates = {
+        "vi": "PHA: {phase}; liên kết cùng pha tăng tải +{bonus}.",
+        "ja": "位相：{phase}；同位相リンクの負荷 +{bonus}。",
+        "zh-CN": "相位：{phase}；同相链路负载增加 +{bonus}。",
+        "hi": "चरण: {phase}; समान चरण वाले लिंक का लोड +{bonus}।",
+        "ko": "위상: {phase}; 같은 위상 링크 부하 +{bonus}.",
+    }
+    if locale in phase_templates:
+        source = re.sub(
+            r"(?m)^PHASE: ([A-C]); matching links gain \+(\d+)\.$",
+            lambda match: phase_templates[locale].format(
+                phase=match.group(1), bonus=match.group(2)
+            ),
+            source,
+        )
+    override_templates = {
+        "vi": "ĐỔI PHẢN ỨNG: hoán đổi cách đáp trả {left} và {right}.",
+        "ja": "対応変更：{left} と {right} の対応アクションを入れ替えます。",
+        "zh-CN": "应对置换：交换 {left} 和 {right} 的响应动作。",
+        "hi": "प्रतिक्रिया बदलाव: {left} और {right} की प्रतिक्रियाएँ बदलें।",
+        "ko": "대응 변경: {left}와 {right}의 대응 행동을 서로 바꾸세요.",
+    }
+    if locale in override_templates:
+        source = re.sub(
+            r"(?m)^RESPONSE OVERRIDE: exchange the responses for (CHARGE|GUARD|CHANNEL) and (CHARGE|GUARD|CHANNEL)\.$",
+            lambda match: override_templates[locale].format(
+                left=match.group(1), right=match.group(2)
+            ),
+            source,
+        )
+    explain_templates = {
+        "vi": "Giải thích trong {minimum}–70 tiếng (tách bằng dấu cách); nêu từng mắt xích.",
+        "ja": "各中継点を示し、{minimum_chars}～175文字で説明してください。",
+        "zh-CN": "请在 {minimum_chars}–210 字内说明，并列出每个中继点。",
+        "hi": "{minimum}–70 शब्दों में समझाएँ और हर मध्यवर्ती बिंदु बताएँ।",
+        "ko": "{minimum}~70단어로 설명하고 각 중계 지점을 명시하세요.",
+    }
+    if locale in explain_templates:
+        source = re.sub(
+            r"Explain in (\d+)–70 words; name each relay\.",
+            lambda match: explain_templates[locale].format(
+                minimum=match.group(1), minimum_chars=int(match.group(1)) * 2
             ),
             source,
         )
