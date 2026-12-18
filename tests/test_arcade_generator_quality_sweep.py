@@ -79,7 +79,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                             self.assertTrue(set(encounter.metadata["question_type_tags"]).issubset(QUESTION_TYPE_CATALOG))
                             if game == "fracture":
                                 for visible_link in encounter.options:
-                                    self.assertIn(f"\\n{visible_link}\\n", encounter.prompt)
+                                    self.assertIn(f"\n{visible_link}\n", encounter.prompt)
                             self.assertNotIn(
                                 fingerprint,
                                 seen_fingerprints[(game, tier)],
