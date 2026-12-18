@@ -370,7 +370,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertNotIn("BUS CAP", localized)
                 self.assertNotIn("LOAD", localized)
                 for source_row in encounter.options:
-                    numbers = re.findall(r"\\d+", source_row)
+                    numbers = re.findall(r"\d+", source_row)
                     self.assertTrue(numbers)
                     for number in numbers:
                         self.assertIn(number, localized)
@@ -389,7 +389,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
                 self.assertNotIn("DUAL-LIMIT", prompt)
                 self.assertNotIn("Global reactor limit:", prompt)
-                self.assertNotIn("Each link also displays its own BUS CAP.", prompt)
+                self.assertNotIn("Every row includes a separate local capacity reading.", prompt)
                 self.assertNotIn("BUS CAP", option)
                 self.assertIn("LOAD", option) if locale == "en" else self.assertNotIn("LOAD", option)
 
@@ -432,13 +432,14 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         alias_with_proof = f"{first} precedes {second}\nThe archive establishes a causal path through the verified records. {filler}"
         self.assertFalse(session.submit(alias_with_proof)["correct"])
         self.assertFalse(session.submit(encounter.answer)["correct"])
-        proof = f"{encounter.answer}\nThe archive establishes a causal path through the verified records. {filler}"
-        self.assertTrue(session.submit(proof)["correct"])
+        self.assertTrue(session.submit(_valid_submission(encounter))["correct"])
 
     def test_fracture_requires_a_written_diagnosis_even_after_a_correct_core_answer(self):
         encounter = generate_fracture_encounter("written-fracture", 0, "initiate")
         letter = chr(65 + encounter.metadata["overloaded_index"])
-        self.assertNotIn(encounter.answer, encounter.prompt)
+        self.assertNotIn(f"LINK {letter} IS OVERLOADED", encounter.prompt)
+        for row in encounter.options:
+            self.assertIn(f"\n{row}\n", encounter.prompt)
         encounters = (
             encounter,
             generate_fracture_encounter("written-fracture", 1, "initiate"),
@@ -1002,7 +1003,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertIn(capacity, loads, "global-limit equality must be a safe boundary trap")
             self.assertIn(capacity - 1, loads, "one-below-global must remain safe")
             self.assertIn(metadata["variant"], {"dual_capacity_bus", "global_reactor_limit"})
-            self.assertEqual(metadata["proof_contract_version"], 3)
+            self.assertEqual(metadata["proof_contract_version"], 4)
             seen_variants.add(metadata["variant"])
 
             overload = int(metadata["overloaded_index"])
@@ -1041,7 +1042,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 ),
                 1,
             )
-            self.assertEqual(fracture.metadata["proof_contract_version"], 3)
+            self.assertEqual(fracture.metadata["proof_contract_version"], 4)
 
     def test_cipher_varies_shift_direction_without_breaking_reversibility(self):
         signs = set()
@@ -1619,7 +1620,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             reward_eligible=True, phone_mode=True,
         )
         rows = {item.label: item.row for item in view.children if isinstance(item, discord.ui.Button)}
-        self.assertEqual({rows[name] for name in ("Hint", "Rules", "Back to Hub")}, {2})
+        self.assertEqual({rows[name] for name in ("Hint", "Rules", "Back to Hub")}, {3})
 
     def test_phone_cipher_uses_the_compact_modal_flow(self):
         session = build_session("cipher", "expert", "cipher-phone-ui")
@@ -1704,7 +1705,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         selector = next(item for item in view.children if isinstance(item, discord.ui.Select))
         self.assertEqual(len(selector.options), 8)
         self.assertNotIn("Stabilize", labels)
-        self.assertNotIn("Inspect Crystal", labels)
+        self.assertIn("Inspect Crystal", labels)
         self.assertNotIn("Undo", labels)
         self.assertNotIn("Execute", labels)
 
