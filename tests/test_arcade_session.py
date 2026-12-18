@@ -605,7 +605,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         )["correct"])
     def test_impossible_cipher_requires_key_and_shift_in_written_proof(self):
         encounter = generate_cipher_encounter("complete-cipher-proof", 0, "impossible")
-        key, shift = encounter.metadata["required_evidence"]
+        key, shift, alignment_position = encounter.metadata["required_evidence"]
         encounters = (
             encounter,
             *(generate_cipher_encounter("complete-cipher-proof", index, "impossible")
