@@ -118,36 +118,61 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
 
         elif encounter.game == "fracture":
             loads = metadata["proof_loads"]
-            capacity = metadata["capacity"]
+            bus_caps = metadata["proof_limits"]
+            capacity = int(metadata["capacity"])
             overloaded = [
                 label for label, load in loads.items()
-                if int(load) > int(capacity)
+                if int(load) > min(capacity, int(bus_caps[label]))
             ]
-            self.assertEqual(overloaded, [chr(65 + metadata["overloaded_index"])])
+            expected_label = chr(65 + metadata["overloaded_index"])
+            self.assertEqual(overloaded, [expected_label])
             self.assertEqual(len(loads), 4 + rank * 2)
             self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
+            self.assertEqual(metadata["boundary_limits"], [capacity, capacity])
             self.assertEqual(metadata["tier_rank"], rank)
+            self.assertEqual(metadata["proof_contract_version"], 3)
+
+            if metadata["variant"] == "dual_capacity_bus":
+                self.assertGreater(int(loads[expected_label]), int(bus_caps[expected_label]))
+                self.assertLessEqual(int(loads[expected_label]), capacity)
+                self.assertTrue(any(
+                    int(bus_caps[label]) < capacity
+                    for label in loads if label != expected_label
+                ))
+            else:
+                self.assertEqual(metadata["variant"], "global_reactor_limit")
+                self.assertGreater(int(loads[expected_label]), capacity)
+                self.assertEqual(int(bus_caps[expected_label]), capacity)
 
             if rank == 5:
                 audit = "AUDIT: " + "; ".join(
-                    f"{label}={int(load)}"
+                    f"{label}={int(load)}/{int(bus_caps[label])}"
                     for label, load in sorted(loads.items())
+                )
+                overload_load = int(loads[expected_label])
+                overload_bus_cap = int(bus_caps[expected_label])
+                governing = min(capacity, overload_bus_cap)
+                explanation = (
+                    f"The overloaded reading is {overload_load}; its global reactor "
+                    f"limit is {capacity} and its local bus cap is {overload_bus_cap}. "
+                    f"The governing threshold is {governing}. "
+                    + ("Every other link remains within both limits. " * 16)
                 )
                 certificate = (
                     encounter.answer + "\n"
-                    + ("The measured load exceeds the reactor limit; all other links are safe. " * 12)
-                    + f"\n{audit}\nOVERLOAD: {overloaded[0]}"
+                    + explanation
+                    + f"\n{audit}\nOVERLOAD: {expected_label}"
                 )
                 self.assertTrue(validate_impossible_proof(encounter, certificate))
                 first_label, first_load = sorted(loads.items())[0]
+                first_cap = int(bus_caps[first_label])
                 bad_audit = audit.replace(
-                    f"{first_label}={int(first_load)}",
-                    f"{first_label}={int(first_load) + 1}",
+                    f"{first_label}={int(first_load)}/{first_cap}",
+                    f"{first_label}={int(first_load) + 1}/{first_cap}",
                     1,
                 )
                 tampered = certificate.replace(audit, bad_audit, 1)
                 self.assertFalse(validate_impossible_proof(encounter, tampered))
-
         elif encounter.game == "cipher":
             key = metadata["key"]
             shift = metadata["caesar_shift"]
