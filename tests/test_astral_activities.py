@@ -1580,7 +1580,8 @@ class ConstellationMemoryTests(unittest.TestCase):
         preview_start = source.index('@activities_admin.command(name="preview")')
         preview_end = source.index('@activities.command(name="exchange"', preview_start)
         preview_source = source[preview_start:preview_end]
-        self.assertIn("from museum.arcade_session import build_session", preview_source)
+        self.assertIn("from museum.arcade_session import QUESTION_TYPE_CATALOG, build_session", preview_source)
+        self.assertIn("build_session(", preview_source)
         for legacy_generator in (
             "_make_memory_challenge", "_make_cipher_challenge",
             "_make_expedition_challenge", "_make_raid_challenge",
