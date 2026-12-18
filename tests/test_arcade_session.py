@@ -444,7 +444,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                     "Effective load =", "matching links gain",
                 ):
                     self.assertNotIn(untranslated, prompt)
-                for number in re.findall(r"\\d+", encounter.options[0]):
+                for number in re.findall(r"\d+", encounter.options[0]):
                     self.assertIn(number, option)
 
         diagnostic_labels = {
