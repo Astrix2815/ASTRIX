@@ -130,6 +130,65 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertTrue(maximum["correct"])
         self.assertFalse(too_long["correct"])
 
+    def test_proof_budgets_cover_english_hindi_korean_and_cjk_locales(self):
+        def make_session():
+            session = build_session("raid", "initiate", "multilingual-proof-budget")
+            updated = []
+            for encounter in session.encounters:
+                metadata = dict(encounter.metadata)
+                metadata.update({
+                    "requires_explanation": True,
+                    "minimum_explanation_words": 4,
+                    "max_explanation_words": 6,
+                })
+                updated.append(replace(
+                    encounter,
+                    answer="KEY",
+                    options=("KEY", "ALPHA", "BETA"),
+                    metadata=metadata,
+                ))
+            session.encounters = tuple(updated)
+            return session
+
+        whitespace_cases = {
+            "en": ("this is valid proof", "this is far too long proof text"),
+            "hi": ("यह एक छोटा प्रमाण है", "यह एक बहुत लंबा और अतिरिक्त प्रमाण वाक्य है"),
+            "ko": ("이것은 간단한 증명 문장입니다", "이것은 아주 길고 추가 내용이 포함된 증명 문장입니다"),
+        }
+        for locale, (valid_body, long_body) in whitespace_cases.items():
+            with self.subTest(locale=locale):
+                valid = make_session().submit(
+                    "KEY\n" + valid_body, require_explanation=True, proof_locale=locale,
+                )
+                too_long = make_session().submit(
+                    "KEY\n" + long_body, require_explanation=True, proof_locale=locale,
+                )
+                too_short = make_session().submit(
+                    "KEY\nshort proof", require_explanation=True, proof_locale=locale,
+                )
+                self.assertTrue(valid["correct"])
+                self.assertFalse(too_long["correct"])
+                self.assertFalse(too_short["correct"])
+
+        cjk_cases = {
+            "ja": ("これは証明の文章です", "これは証明の文章です追加文字列です", "証明"),
+            "zh-CN": ("这是一个简短的证明文本", "这是一个简短的证明文本并且内容更多", "这是证明"),
+        }
+        for locale, (valid_body, long_body, short_body) in cjk_cases.items():
+            with self.subTest(locale=locale):
+                valid = make_session().submit(
+                    "KEY\n" + valid_body, require_explanation=True, proof_locale=locale,
+                )
+                too_long = make_session().submit(
+                    "KEY\n" + long_body, require_explanation=True, proof_locale=locale,
+                )
+                too_short = make_session().submit(
+                    "KEY\n" + short_body, require_explanation=True, proof_locale=locale,
+                )
+                self.assertTrue(valid["correct"])
+                self.assertFalse(too_long["correct"])
+                self.assertFalse(too_short["correct"])
+
     def test_vietnamese_arcade_prompts_explain_the_proof_counting_unit(self):
         paradox = localize_arcade_prompt(
             "vi", generate_paradox_encounter("vi-proof-copy", 0, "impossible").prompt,
