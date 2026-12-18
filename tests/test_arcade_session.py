@@ -76,7 +76,7 @@ def _valid_submission(encounter):
             certificate = audit + "\nOVERLOAD: " + first_line.split()[1]
 
     elif encounter.game == "cipher":
-        key, shift = metadata.get("required_evidence", (metadata["key"], metadata["caesar_shift"]))
+        key, shift = metadata["key"], metadata["caesar_shift"]
         body = (
             f"The recovered key {key} reverses the Vigenere layer, then Caesar shift {shift} "
             f"produces intermediate text {metadata['intermediate']} and plaintext {metadata['plaintext']}."
