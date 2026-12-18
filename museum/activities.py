@@ -1619,12 +1619,12 @@ class CosmeticShopView(discord.ui.View):
         if self.selected_item_id is None:
             available = len(COSMETIC_CATALOG)
             description = (
-                f"{ui_text(self.language, 'Choose a category and an item to inspect its details.')}\\n\\n"
-                f"**{ui_text(self.language, 'Spendable AP')}:** {balance:,}\\n"
+                f"{ui_text(self.language, 'Choose a category and an item to inspect its details.')}\n\n"
+                f"**{ui_text(self.language, 'Spendable AP')}:** {balance:,}\n"
                 f"**{ui_text(self.language, 'Cosmetics available')}:** {available}"
             )
             if self.notice:
-                description += f"\\n\\n{self.notice}"
+                description += f"\n\n{self.notice}"
             return discord.Embed(
                 title=ui_text(self.language, "✦ ASTRAL ARCADE · COSMETIC EXCHANGE"),
                 description=description,
@@ -1680,7 +1680,7 @@ class CosmeticShopView(discord.ui.View):
 
         embed = discord.Embed(
             title=f"{item.get('icon', '✨')} {ui_text(self.language, item.get('name', self.selected_item_id))}",
-            description="\\n".join(lines)[:3900],
+            description="\n".join(lines)[:3900],
             color=discord.Color.from_rgb(35, 29, 69),
         )
         image_path = item.get("image")
@@ -1831,13 +1831,13 @@ class CosmeticShopView(discord.ui.View):
             else:
                 self.notice = ui_text(
                     self.language,
-                    "The purchase could not be saved. No completed purchase was recorded.",
+                    "The purchase could not be confirmed. Check your balance and ownership before trying again.",
                 )
         except Exception as exc:
             print(f"[ASTRIX] cosmetic purchase failed: {type(exc).__name__}: {exc}", flush=True)
             self.notice = ui_text(
                 self.language,
-                "The purchase could not be saved. No completed purchase was recorded.",
+                "The purchase could not be confirmed. Check your balance and ownership before trying again.",
             )
         finally:
             self.processing = False
@@ -4859,15 +4859,15 @@ class AstralActivities(commands.Cog):
     async def activities_cosmetics(self, ctx):
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
+            return await ctx.send(ui_text("en", "The Museum systems are still loading. Please try again."))
         language = await self._language(ctx.author.id)
         _, player = await self._load_player(ctx.author.id)
-        embeds = _cosmetic_gallery_embeds(player, language)
-        for embed in embeds:
-            embed.set_footer(text=ui_text(language, "Permanent and seasonal cosmetics · seasonal items expire at season end. Use a arcade cosmetic_equip <item> to equip owned items."))
-        await ctx.send(embeds=embeds[:10])
-        if len(embeds) > 10:
-            await ctx.send(embeds=embeds[10:])
+        view = CosmeticShopView(
+            self, ctx.author.id, language,
+            player=player, phone_mode=is_phone_mode(player),
+        )
+        message = await ctx.send(embed=view.build_embed(), view=view)
+        view.message = message
 
     @activities.command(name="cosmetic_buy", description="Purchase an Astral Arcade cosmetic")
     async def activities_cosmetic_buy(self, ctx, item_id: str):
