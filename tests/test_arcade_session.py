@@ -434,10 +434,10 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             "ko": "위상",
         }
         localized_proof = {
-            "vi": "Viết chứng minh",
+            "vi": "Viết phần chứng minh",
             "ja": "元の負荷",
             "zh-CN": "写出",
-            "hi": "प्रमाण लिखें",
+            "hi": "साथ ही मूल लोड",
             "ko": "기본 부하",
         }
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
