@@ -476,11 +476,11 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         prompt=(
             "FRACTURE / DUAL-LIMIT ENERGY ROUTING\n"
             f"Active links: {link_count} · Global reactor limit: {reactor_limit} units. "
-            "Each link also displays its own BUS CAP.\\n"
+            "Each link also displays its own BUS CAP.\n"
             "A link is safe only when its load is at or below both the global reactor "
-            "limit and its local bus cap; exceeding either limit overloads it.\\n"
+            "limit and its local bus cap; exceeding either limit overloads it.\n"
             "Inspect every active connection, isolate the only overloaded link, "
-            "connect all stable links, and align the misdirected crystal node.\\n"
+            "connect all stable links, and align the misdirected crystal node.\n"
             "Boundary rule: equality with either limit is safe; only a strictly "
             "greater load violates that limit.\\n"
             "First line must be exactly: LINK X IS OVERLOADED. Then explain the "
@@ -814,7 +814,14 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         return math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4)
     if game == "fracture":
         links = 4 + rank * 2
-        return 29 * (42 ** (links - 1)) * 32 * math.factorial(links)
+        # Global reactor limit × two variant families × per-link bus-cap
+        # choices × safe load choices × overloaded-link evidence choices.
+        safe_link_pairs = 25 * 42
+        overload_pair_bound = 9 * 35
+        return (
+            29 * 2 * (safe_link_pairs ** (links - 1))
+            * overload_pair_bound * math.factorial(links)
+        )
     if game == "cipher":
         minimum_letters = 10 + rank
         phrases = [
