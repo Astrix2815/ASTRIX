@@ -8,6 +8,7 @@ import secrets
 import unicodedata
 import hashlib
 import json
+import time
 from datetime import datetime, timezone
 
 import discord
@@ -41,6 +42,22 @@ from museum.player_progression import (
 )
 
 DAILY_CAP = 400
+ARCADE_CHECKPOINT_MAX_AGE_SECONDS = 24 * 60 * 60
+
+
+def _arcade_checkpoint_is_live(value, now=None):
+    if not isinstance(value, dict):
+        return False
+    try:
+        if int(value.get("version", 0)) != 1:
+            return False
+        updated_at = float(value.get("updated_at", 0))
+    except (TypeError, ValueError, OverflowError):
+        return False
+    current = time.time() if now is None else float(now)
+    return 0 <= current - updated_at < ARCADE_CHECKPOINT_MAX_AGE_SECONDS
+
+
 REWARDS = {"memory": 50, "cipher": 50, "expedition": 50, "raid": 50}
 DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 2.00, "initiate": 0.50, "adept": 0.75, "expert": 1.00, "master": 1.25, "nightmare": 1.50}
 
@@ -1371,10 +1388,11 @@ def _generate_memory_challenge_raw(language, difficulty="medium"):
 
 
 class ActivitiesHub(discord.ui.View):
-    def __init__(self, cog, owner_id, language, phone_mode=False):
+    def __init__(self, cog, owner_id, language, phone_mode=False, resume_available=False):
         super().__init__(timeout=7200)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.phone_mode = bool(phone_mode)
+        self.resume_available = bool(resume_available)
         self.message = None
         self.transitioning = False
         self._layout_toggle_processing = False
@@ -1403,7 +1421,32 @@ class ActivitiesHub(discord.ui.View):
                                         min_values=1, max_values=1, options=menu_options, row=2 if self.phone_mode else 1)
         menu_select.callback = self._select_menu
         self.add_item(menu_select)
+        if self.resume_available:
+            resume = discord.ui.Button(
+                label=ui_text(language, "Resume Session"),
+                style=discord.ButtonStyle.success,
+                row=3 if self.phone_mode else 2,
+            )
+            resume.callback = self._resume
+            self.add_item(resume)
         localize_view(self, language)
+
+    async def _resume(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This activity menu belongs to another player."),
+                ephemeral=True,
+            )
+        if self.transitioning:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This action is already being processed."),
+                ephemeral=True,
+            )
+        self.transitioning = True
+        self.stop()
+        await self.cog.resume_session(interaction)
 
     async def _select_game(self, interaction):
         if not await self.cog._interaction_allowed(interaction):
@@ -1544,8 +1587,8 @@ class ActivitiesHub(discord.ui.View):
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ ASTRAL ARCADE · ACHIEVEMENTS"),
                     description=(
-                        f"**{len(unlocked)} / 23 {ui_text(self.language, 'Achievements Unlocked')}**\\n\\n"
-                        + "\\n".join(lines)
+                        f"**{len(unlocked)} / 23 {ui_text(self.language, 'Achievements Unlocked')}**\n\n"
+                        + "\n".join(lines)
                     ),
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
@@ -3258,6 +3301,42 @@ class AstralActivities(commands.Cog):
         data = await asyncio.to_thread(game._load_saves)
         return data, game._get_player(str(uid), data)
 
+    async def save_arcade_checkpoint(self, view):
+        """Persist a resumable Arcade run after each meaningful state transition."""
+        game = self._game()
+        if game is None:
+            raise RuntimeError("Arcade save service is unavailable")
+        checkpoint = view.to_checkpoint()
+        checkpoint["updated_at"] = time.time()
+        async with game._user_lock(view.owner_id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(view.owner_id), data)
+            current = player.get("astral_arcade_active_session")
+            if (
+                _arcade_checkpoint_is_live(current)
+                and current.get("run_id") != checkpoint.get("run_id")
+            ):
+                raise RuntimeError("Another Arcade run is already active for this player")
+            if int(checkpoint.get("owner_id", -1)) != int(view.owner_id):
+                raise RuntimeError("Arcade checkpoint owner mismatch")
+            player["astral_arcade_active_session"] = checkpoint
+            player.pop("astral_arcade_starting_session", None)
+            await game._save_data(data)
+
+    async def clear_arcade_checkpoint(self, uid):
+        """Clear the current run checkpoint without touching rewards or history."""
+        game = self._game()
+        if game is None:
+            return False
+        async with game._user_lock(uid):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(uid), data)
+            existed = player.pop("astral_arcade_active_session", None) is not None
+            starting = player.pop("astral_arcade_starting_session", None) is not None
+            if existed or starting:
+                await game._save_data(data)
+            return existed or starting
+
     async def _language(self, uid):
         game = self._game()
         if game is None:
@@ -3312,6 +3391,7 @@ class AstralActivities(commands.Cog):
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         _, player = await self._load_player(interaction.user.id)
         phone_mode = is_phone_mode(player)
+        resume_available = _arcade_checkpoint_is_live(player.get("astral_arcade_active_session"))
         played = set(record.get("played", []))
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         embed = discord.Embed(
@@ -3336,7 +3416,10 @@ class AstralActivities(commands.Cog):
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
-        view = ActivitiesHub(self, interaction.user.id, language, phone_mode=phone_mode)
+        view = ActivitiesHub(
+            self, interaction.user.id, language, phone_mode=phone_mode,
+            resume_available=resume_available,
+        )
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
         await interaction.edit_original_response(
@@ -3346,6 +3429,72 @@ class AstralActivities(commands.Cog):
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException, AttributeError):
             pass
+
+    async def resume_session(self, interaction):
+        """Restore the player's most recent unexpired Arcade run from their save."""
+        if not await self._interaction_allowed(interaction):
+            return
+        await _defer_component(
+            interaction, update_source=_interaction_message_is_ephemeral(interaction),
+        )
+        game = self._game()
+        if game is None:
+            return await interaction.edit_original_response(
+                content=ui_text("en", "The Museum systems are still loading. Please try again."),
+                embed=None, view=None, attachments=[],
+            )
+        checkpoint = None
+        expired_key = None
+        expired = False
+        async with game._user_lock(interaction.user.id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(interaction.user.id), data)
+            stored = player.get("astral_arcade_active_session")
+            if (
+                _arcade_checkpoint_is_live(stored)
+                and int(stored.get("owner_id", -1)) == int(interaction.user.id)
+            ):
+                checkpoint = dict(stored)
+            elif stored is not None:
+                expired = True
+                expired_key = str(stored.get("record_key", "")) if isinstance(stored, dict) else None
+                player.pop("astral_arcade_active_session", None)
+                await game._save_data(data)
+            language = normalize_language(player.get("language", "en"))
+            phone_mode = is_phone_mode(player)
+
+        if expired:
+            if expired_key in LABELS:
+                await self.record_activity_timeout(interaction.user.id, expired_key)
+            return await interaction.edit_original_response(
+                content=ui_text(language, "Your previous Arcade session expired. Start a new challenge from the hub."),
+                embed=None, view=None, attachments=[],
+            )
+        if checkpoint is None:
+            return await interaction.edit_original_response(
+                content=ui_text(language, "There is no active Arcade session to resume. Start a new challenge from the hub."),
+                embed=None, view=None, attachments=[],
+            )
+
+        try:
+            from museum.arcade_discord import ArcadeSessionView
+            view = ArcadeSessionView.from_checkpoint(self, checkpoint)
+            # The puzzle state is immutable across layout/language changes;
+            # only its current presentation follows the player's saved settings.
+            view.language = language
+            view.phone_mode = phone_mode
+            view._build_controls()
+            await view.start(interaction)
+        except Exception as exc:
+            await self.clear_arcade_checkpoint(interaction.user.id)
+            print(
+                f"[ASTRIX] Arcade resume failed: {type(exc).__name__}: {exc}",
+                flush=True,
+            )
+            await interaction.edit_original_response(
+                content=ui_text(language, "The saved Arcade session could not be restored. Your daily reward eligibility is unchanged; start a new challenge from the hub."),
+                embed=None, view=None, attachments=[],
+            )
 
     async def open_intro(self, interaction, key):
         if not await self._interaction_allowed(interaction):
@@ -3453,6 +3602,22 @@ class AstralActivities(commands.Cog):
         async with game._user_lock(uid):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(uid), data)
+            active_checkpoint = player.get("astral_arcade_active_session")
+            if _arcade_checkpoint_is_live(active_checkpoint):
+                raise RuntimeError("An Arcade run is already active for this player")
+            if active_checkpoint is not None:
+                player.pop("astral_arcade_active_session", None)
+            starting = player.get("astral_arcade_starting_session")
+            try:
+                starting_age = time.time() - float(starting.get("started_at", 0))
+            except (AttributeError, TypeError, ValueError, OverflowError):
+                starting_age = 999999
+            if 0 <= starting_age < 120:
+                raise RuntimeError("An Arcade run is already being initialized for this player")
+            player["astral_arcade_starting_session"] = {
+                "started_at": time.time(),
+                "record_key": record_key,
+            }
             history = player.get("arcade_question_history_v1")
             if not isinstance(history, list):
                 history = []
@@ -3486,6 +3651,19 @@ class AstralActivities(commands.Cog):
         )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
+        active_checkpoint = player.get("astral_arcade_active_session")
+        if _arcade_checkpoint_is_live(active_checkpoint):
+            return await interaction.followup.send(
+                ui_text(
+                    language,
+                    "You already have an active Arcade run. Resume it from the hub before starting another challenge.",
+                ),
+                ephemeral=True,
+            )
+        if active_checkpoint is not None:
+            await self.clear_arcade_checkpoint(interaction.user.id)
+            if isinstance(active_checkpoint, dict) and active_checkpoint.get("record_key") in LABELS:
+                await self.record_activity_timeout(interaction.user.id, active_checkpoint["record_key"])
         phone_mode = is_phone_mode(player)
         difficulty = str(difficulty or "adept").lower()
         aliases = {"easy": "initiate", "medium": "adept", "hard": "expert"}
@@ -3517,6 +3695,11 @@ class AstralActivities(commands.Cog):
             )
             await view.start(interaction)
         except Exception as exc:
+            if "already active" in str(exc).lower() or "already being initialized" in str(exc).lower():
+                return await interaction.followup.send(
+                    ui_text(language, "You already have an active Arcade run. Resume it from the hub before starting another challenge."),
+                    ephemeral=True,
+                )
             try:
                 await self.record_activity_error(interaction.user.id, key)
             except Exception:
@@ -3560,6 +3743,9 @@ class AstralActivities(commands.Cog):
                 data = await asyncio.to_thread(game._load_saves)
                 player = game._get_player(str(uid), data)
                 duration = record_activity_event(player, event, key, **values)
+                if event in {"abandoned", "timeout", "error"}:
+                    player.pop("astral_arcade_active_session", None)
+                    player.pop("astral_arcade_starting_session", None)
                 await game._save_data(data)
             return duration
         except Exception:
@@ -3586,9 +3772,11 @@ class AstralActivities(commands.Cog):
         return await self._record_activity_event(uid, "error", key)
 
     async def record_practice_result(self, uid, key, correct):
-        return await self._record_activity_event(
+        result = await self._record_activity_event(
             uid, "completed", key, success=correct, score=0, reward=0,
         )
+        await self.clear_arcade_checkpoint(uid)
+        return result
 
     async def record_result(self, uid, key, score, correct, guild_id=None, season_points=None):
         import asyncio
@@ -3603,6 +3791,8 @@ class AstralActivities(commands.Cog):
                 record = {"date": today, "played": [], "points": 0, "wins": 0}
                 player["astral_activities"] = record
             if key in record.setdefault("played", []):
+                player.pop("astral_arcade_active_session", None)
+                await game._save_data(data)
                 return "Today's reward for this game has already been claimed."
             awarded = min(max(0, int(score)), max(0, DAILY_CAP - int(record.get("points", 0))))
             # Astral Activities are a leaderboard side activity, not a farming route.
@@ -3623,6 +3813,9 @@ class AstralActivities(commands.Cog):
                 )
             except Exception:
                 pass
+            # Reward credit and checkpoint removal share one save transaction.
+            # A process crash after this save cannot replay an already-paid run.
+            player.pop("astral_arcade_active_session", None)
             await game._save_data(data)
         await self._sync_roles_for_user(uid)
         result_template = (
@@ -3710,7 +3903,10 @@ class AstralActivities(commands.Cog):
              f"{len(available)}/4 RUNS LEFT"],
             phone_mode, language,
         )
-        view = ActivitiesHub(self, ctx.author.id, language, phone_mode=phone_mode)
+        view = ActivitiesHub(
+            self, ctx.author.id, language, phone_mode=phone_mode,
+            resume_available=_arcade_checkpoint_is_live(player.get("astral_arcade_active_session")),
+        )
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
 

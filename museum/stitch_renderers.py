@@ -2456,6 +2456,49 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             phone_prompt_panel_h = max(470, 170 + len(prompt_lines_measure) * 21 + 28)
             phone_detail_panel_h = max(260, 50 + len(detail_lines_measure) * 25 + 28)
             height = max(960, 202 + phone_prompt_panel_h + 14 + phone_detail_panel_h + 30)
+    if not phone_mode and game_key not in {"hub", "difficulty", "statistics"}:
+        # Keep the normal PC artboard at 1200x770, but grow it vertically when
+        # a generated briefing, prompt, or result cannot fit at readable sizes.
+        measure_image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        measure_draw = ImageDraw.Draw(measure_image)
+        measure_margin, measure_gap, measure_top = 38, 18, 178
+        measure_inner_w = width - measure_margin * 2
+        if is_intro:
+            left_w = int((measure_inner_w - measure_gap) * .58)
+            first_lines = _wrap_preserving_lines(
+                measure_draw, prompt, _font(18, True), left_w - 36, 10000
+            )
+            second_w = measure_inner_w - left_w - measure_gap
+            second_lines = _wrap_preserving_lines(
+                measure_draw, detail, _font(17), second_w - 36, 10000
+            )
+            first_h = max(558, 268 + len(first_lines) * 25 + 24)
+            second_h = max(558, 50 + len(second_lines) * 23 + 24)
+            height = max(770, measure_top + max(first_h, second_h) + 34)
+        elif game_key == "results":
+            left_w = int((measure_inner_w - measure_gap) * .52)
+            first_lines = _wrap_preserving_lines(
+                measure_draw, prompt, _font(17, True), left_w - 36, 10000
+            )
+            second_w = measure_inner_w - left_w - measure_gap
+            second_lines = _wrap_preserving_lines(
+                measure_draw, detail, _font(17), second_w - 36, 10000
+            )
+            first_h = max(558, 238 + len(first_lines) * 24 + 24)
+            second_h = max(558, 50 + len(second_lines) * 23 + 24)
+            height = max(770, measure_top + max(first_h, second_h) + 34)
+        else:
+            left_w = int((measure_inner_w - measure_gap) * .57)
+            prompt_lines_measure = _wrap_preserving_lines(
+                measure_draw, prompt, _font(11, True), left_w - 36, 10000
+            )
+            second_w = measure_inner_w - left_w - measure_gap
+            detail_lines_measure = _wrap_preserving_lines(
+                measure_draw, detail, _font(17), second_w - 36, 10000
+            )
+            prompt_h = max(558, 170 + len(prompt_lines_measure) * 15 + 16)
+            detail_h = max(558, 50 + len(detail_lines_measure) * 23 + 24)
+            height = max(770, measure_top + max(prompt_h, detail_h) + 34)
     metric_values = [str(x) for x in (metrics or []) if str(x).strip()]
     chip_labels = [str(mode).upper()]
     if difficulty and str(difficulty).upper() not in {"ALL", "SELECT", "BRIEFING"}:
@@ -2826,10 +2869,10 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             _draw_lines(draw, first[0] + 18, first[1] + 220, brief_lines, 15, ui.ON_SURFACE, True, leading=21)
         else:
             _paste_arcade_art(image, art_path, (first[0] + 14, first[1] + 48, first[2] - 14, first[1] + 248), radius=12)
-            brief_lines = _wrap_preserving_lines(draw, brief, _font(18, True), first[2] - first[0] - 36, 12)
+            brief_lines = _wrap_preserving_lines(draw, brief, _font(18, True), first[2] - first[0] - 36, 10000)
             _draw_lines(draw, first[0] + 18, first[1] + 268, brief_lines, 18, ui.ON_SURFACE, True, leading=25)
         panel(second, copy("RULES / REWARD INTELLIGENCE"), detail, ui.SECONDARY,
-              15 if phone_mode else 17, 10000 if phone_mode else 10)
+              15 if phone_mode else 17, 10000)
         return image.convert("RGB")
 
     if game_key == "statistics":
@@ -2859,7 +2902,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             left_w=int((inner_w-gap)*.52)
             first=(margin,top,margin+left_w,height-34)
             second=(margin+left_w+gap,top,width-margin,height-34)
-        panel(first,copy("RUN RESULT"),"",ui.SUCCESS,21 if phone_mode else 19,12)
+        panel(first,copy("RUN RESULT"),"",ui.SUCCESS,21 if phone_mode else 19,10000)
         result_art = _arcade_art_path(result_game_key, phone_mode, "active")
         if phone_mode:
             _paste_arcade_art(image, result_art, (first[0] + 14, first[1] + 48, first[2] - 14, first[1] + 174), radius=12)
@@ -2867,10 +2910,10 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             _draw_lines(draw, first[0] + 16, first[1] + 190, result_lines, 15, ui.ON_SURFACE, True, leading=21)
         else:
             _paste_arcade_art(image, result_art, (first[0] + 14, first[1] + 48, first[2] - 14, first[1] + 220), radius=12)
-            result_lines = _wrap_preserving_lines(draw, prompt, _font(17, True), first[2] - first[0] - 36, 10)
+            result_lines = _wrap_preserving_lines(draw, prompt, _font(17, True), first[2] - first[0] - 36, 10000)
             _draw_lines(draw, first[0] + 18, first[1] + 238, result_lines, 17, ui.ON_SURFACE, True, leading=24)
         panel(second,copy("REWARD / SESSION SUMMARY"),detail,ui.SECONDARY,
-              18 if phone_mode else 17,10000 if phone_mode else 14)
+              18 if phone_mode else 17,10000)
         return image.convert("RGB")
 
     # Game-specific active screens: retain the distinct Stitch identity while
@@ -2923,7 +2966,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         prompt_size = 18
         while prompt_size > 11:
             prompt_font = _font(prompt_size, True)
-            prompt_lines = _wrap_preserving_lines(draw, prompt, prompt_font, text_width, 200)
+            prompt_lines = _wrap_preserving_lines(draw, prompt, prompt_font, text_width, 10000)
             leading = max(15, int(prompt_size * 1.34))
             if len(prompt_lines) * leading <= available_h:
                 break
@@ -2932,7 +2975,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                     prompt_lines, prompt_size, ui.ON_SURFACE, True,
                     leading=max(15, int(prompt_size * 1.34)))
     panel(detail_box,right_label,detail,ui.SECONDARY,
-          18 if phone_mode else 17,10000 if phone_mode else 18)
+          18 if phone_mode else 17,10000)
     if game_key=="raid":
         _text_right(draw,prompt_box[2]-18,top+14,
                          copy("TACTICAL PHASE ACTIVE"),12,accent,True,True)

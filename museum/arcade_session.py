@@ -87,15 +87,51 @@ def _has_exact_certificate_line(explanation: str, expected: str) -> bool:
     return any(normalize_answer(line) == target for line in str(explanation).splitlines())
 
 
+def _paradox_certificate_path(encounter: "Encounter", explanation: str) -> list[str] | None:
+    """Return any valid directed proof path between the generated endpoints.
+
+    The generator's stored path is a witness, not the only acceptable answer.
+    A player's certificate is valid when every adjacent edge exists in the
+    generated graph, the endpoints prove the reversed claim, and no node repeats.
+    """
+    witness = [str(value).upper() for value in encounter.metadata.get("proof_path", ())]
+    if len(witness) < 2:
+        return None
+    certificates = [
+        line.strip() for line in str(explanation).splitlines()
+        if line.strip().upper().startswith("PATH:")
+    ]
+    if len(certificates) != 1:
+        return None
+    _, _, raw_path = certificates[0].partition(":")
+    nodes = [part.strip().upper() for part in raw_path.split(">")]
+    if (
+        len(nodes) < 2
+        or any(not re.fullmatch(r"E-\d{2}", node) for node in nodes)
+        or len(nodes) != len(set(nodes))
+        or nodes[0] != witness[0]
+        or nodes[-1] != witness[-1]
+    ):
+        return None
+    graph = encounter.metadata.get("graph")
+    if not isinstance(graph, dict):
+        return None
+    if any(node not in graph for node in nodes):
+        return None
+    if any(
+        right not in {str(value).upper() for value in graph.get(left, ())}
+        for left, right in zip(nodes, nodes[1:])
+    ):
+        return None
+    return nodes
+
+
 def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
     """Validate an Impossible proof certificate against generated ground truth."""
     if int(encounter.metadata.get("tier_rank", 0)) < 5:
         return True
     if encounter.game == "paradox":
-        path = encounter.metadata.get("proof_path", ())
-        return bool(path) and _has_exact_certificate_line(
-            explanation, "PATH: " + " > ".join(path)
-        )
+        return _paradox_certificate_path(encounter, explanation) is not None
     if encounter.game == "fracture":
         loads = encounter.metadata.get("proof_loads", {})
         capacity = int(encounter.metadata.get("capacity", 0))
@@ -854,6 +890,19 @@ def adapt_legacy_encounter(game: str, payload: Iterable, index: int = 0) -> Enco
     return encounter
 
 
+def _checkpoint_value(value):
+    """Convert nested metadata into values accepted by the player-save JSON store."""
+    if isinstance(value, dict):
+        return {str(key): _checkpoint_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_checkpoint_value(item) for item in value]
+    if isinstance(value, set):
+        return [_checkpoint_value(item) for item in sorted(value, key=str)]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
+
+
 @dataclass
 class ArcadeSession:
     """Single-owner encounter sequence with retry-safe state transitions."""
@@ -891,6 +940,89 @@ class ArcadeSession:
     @property
     def progress(self) -> tuple[int, int]:
         return (self.current_index, len(self.encounters))
+
+    def to_checkpoint(self) -> dict:
+        """Serialize the full question sequence and scoring state for safe resume."""
+        return {
+            "game": self.game,
+            "difficulty": self.difficulty,
+            "seed": self.seed,
+            "encounters": [
+                {
+                    "encounter_id": item.encounter_id,
+                    "game": item.game,
+                    "prompt": item.prompt,
+                    "answer": item.answer,
+                    "options": list(item.options),
+                    "explanation": item.explanation,
+                    "observation_hint": item.observation_hint,
+                    "reasoning_hint": item.reasoning_hint,
+                    "guidance_hint": item.guidance_hint,
+                    "mechanic": item.mechanic,
+                    "metadata": _checkpoint_value(item.metadata),
+                }
+                for item in self.encounters
+            ],
+            "current_index": self.current_index,
+            "attempts": self.attempts,
+            "wrong_answers": self.wrong_answers,
+            "correct_answers": self.correct_answers,
+            "hint_usage": {str(key): list(value) for key, value in self.hint_usage.items()},
+            "action_count": self.action_count,
+            "results": list(self.results),
+            "finished": self.finished,
+        }
+
+    @classmethod
+    def from_checkpoint(cls, payload: dict) -> "ArcadeSession":
+        """Rebuild a validated session from a player-save checkpoint."""
+        if not isinstance(payload, dict) or not isinstance(payload.get("encounters"), list):
+            raise ValueError("Invalid Arcade session checkpoint")
+        encounters = []
+        for item in payload["encounters"]:
+            if not isinstance(item, dict):
+                raise ValueError("Invalid Arcade encounter checkpoint")
+            encounter = Encounter(
+                encounter_id=str(item.get("encounter_id", "")),
+                game=str(item.get("game", "")),
+                prompt=str(item.get("prompt", "")),
+                answer=str(item.get("answer", "")),
+                options=tuple(str(value) for value in item.get("options", ())),
+                explanation=str(item.get("explanation", "")),
+                observation_hint=str(item.get("observation_hint", "")),
+                reasoning_hint=str(item.get("reasoning_hint", "")),
+                guidance_hint=str(item.get("guidance_hint", "")),
+                mechanic=str(item.get("mechanic", "")),
+                metadata=item.get("metadata") if isinstance(item.get("metadata"), dict) else {},
+            )
+            encounter.validate()
+            encounters.append(encounter)
+        session = cls(
+            game=str(payload.get("game", "")),
+            difficulty=str(payload.get("difficulty", "adept")),
+            seed=str(payload.get("seed", "")),
+            encounters=tuple(encounters),
+        )
+        session.current_index = int(payload.get("current_index", 0))
+        if not 0 <= session.current_index <= len(session.encounters):
+            raise ValueError("Arcade checkpoint progress is out of range")
+        session.attempts = max(0, int(payload.get("attempts", 0)))
+        session.wrong_answers = max(0, int(payload.get("wrong_answers", 0)))
+        session.correct_answers = max(0, int(payload.get("correct_answers", 0)))
+        hint_usage = payload.get("hint_usage")
+        session.hint_usage = (
+            {int(key): [str(value) for value in values if str(value) in {"observation", "reasoning", "guidance"}]
+             for key, values in hint_usage.items() if str(key).isdigit() and isinstance(values, list)}
+            if isinstance(hint_usage, dict) else {}
+        )
+        session.action_count = max(0, int(payload.get("action_count", 0)))
+        session.results = [bool(value) for value in payload.get("results", [])]
+        session.finished = bool(payload.get("finished", False))
+        if session.finished or session.current_index >= len(session.encounters):
+            raise ValueError("Completed Arcade sessions cannot be resumed")
+        if session.correct_answers != session.current_index:
+            raise ValueError("Arcade checkpoint answers do not match its progress")
+        return session
 
     def submit(self, answer: object, *, require_explanation: bool = False, proof_locale: str = "en") -> dict:
         """Record one attempt; incorrect answers preserve the current encounter."""
@@ -961,14 +1093,19 @@ class ArcadeSession:
         )
         required_events = self.current.metadata.get("required_intermediate_events", ())
         if required_events:
-            # Impossible Paradox asks for the complete transitive chain, not
-            # a single conveniently named intermediate event. Lower tiers
-            # retain the lighter evidence threshold.
-            evidence_check = (
-                all(normalize_answer(event) in proof_body for event in required_events)
-                if int(self.current.metadata.get("tier_rank", 0)) >= 5
-                else any(normalize_answer(event) in proof_body for event in required_events)
-            )
+            # Impossible Paradox may use any valid route through the graph.
+            # The prose must explain the intermediate nodes from that exact
+            # submitted route; lower tiers retain their lighter threshold.
+            if int(self.current.metadata.get("tier_rank", 0)) >= 5 and self.current.game == "paradox":
+                submitted_path = _paradox_certificate_path(self.current, explanation)
+                evidence_check = bool(submitted_path) and all(
+                    normalize_answer(event) in proof_body
+                    for event in submitted_path[1:-1]
+                )
+            elif int(self.current.metadata.get("tier_rank", 0)) >= 5:
+                evidence_check = all(normalize_answer(event) in proof_body for event in required_events)
+            else:
+                evidence_check = any(normalize_answer(event) in proof_body for event in required_events)
             explanation_valid = explanation_valid and evidence_check
         required_evidence = self.current.metadata.get("required_evidence", ())
         if required_evidence:

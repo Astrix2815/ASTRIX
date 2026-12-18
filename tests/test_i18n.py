@@ -113,6 +113,18 @@ class LocalizationTests(unittest.TestCase):
                         self.assertTrue(pack.get(lore), "Missing translated fallback lore")
 
 
+    def test_arcade_resume_label_is_translated_in_all_active_locales(self):
+        expected = {
+            "vi": "Tiếp tục phiên",
+            "ja": "セッションを再開",
+            "zh-CN": "继续当前会话",
+            "hi": "सत्र फिर से शुरू करें",
+            "ko": "세션 재개",
+        }
+        for locale, translated in expected.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(ui_text(locale, "Resume Session"), translated)
+
     def test_player_language_selector_exposes_all_recognized_locales(self):
         expected = {"en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"}
         self.assertEqual(set(i18n.LANGUAGES), expected)

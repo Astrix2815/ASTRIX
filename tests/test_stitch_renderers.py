@@ -90,6 +90,33 @@ class StitchRendererTests(unittest.TestCase):
             R._TEXT_LOG = original_log
 
 
+    def test_arcade_pc_long_prompts_expand_instead_of_truncating(self):
+        from museum import stitch_renderers as R
+        prompt = " ".join(f"questionfragment{i}" for i in range(140))
+        detail = " ".join(f"detailfragment{i}" for i in range(60))
+        original_log = R._TEXT_LOG
+        R._TEXT_LOG = []
+        try:
+            for game in ("memory", "intro_memory", "results_memory"):
+                image = R.render_activity_banner(
+                    game, title="Long desktop challenge", prompt=prompt,
+                    detail=detail, phone_mode=False,
+                )
+                self.assertEqual(image.width, 1200)
+                self.assertGreater(image.height, 770, game)
+            rendered_entries = list(R._TEXT_LOG)
+            rendered = " ".join(entry[2] for entry in rendered_entries)
+            for token in ("questionfragment0", "questionfragment139",
+                          "detailfragment0", "detailfragment59"):
+                self.assertIn(token, rendered)
+            self.assertNotIn("…", " ".join(
+                entry[2] for entry in rendered_entries
+                if "questionfragment" in entry[2] or "detailfragment" in entry[2]
+            ))
+        finally:
+            R._TEXT_LOG = original_log
+
+
     def test_arcade_art_cache_reuses_decodes(self):
         import tempfile
         from unittest import mock

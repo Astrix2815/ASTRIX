@@ -6,6 +6,7 @@ runtime panels. Game names, product names and command syntax are preserved.
 
 EXTRA_UI_PHRASES = {
     "vi": {
+        "Resume Session": "Tiếp tục phiên",
         "AI Answer Quality Report": "Báo cáo chất lượng câu trả lời AI",
         "ASTRIX • Suggestions & Feedback": "ASTRIX • Góp ý và phản hồi",
         "Check basic server and ASTRIX connectivity": "Kiểm tra kết nối cơ bản của máy chủ và ASTRIX",
@@ -43,6 +44,7 @@ EXTRA_UI_PHRASES = {
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · Tình trạng hoạt động",
     },
     "ja": {
+        "Resume Session": "セッションを再開",
         "AI Answer Quality Report": "AI回答品質レポート",
         "ASTRIX • Suggestions & Feedback": "ASTRIX • ご意見・フィードバック",
         "Check basic server and ASTRIX connectivity": "サーバーとASTRIXの基本接続を確認",
@@ -80,6 +82,7 @@ EXTRA_UI_PHRASES = {
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · 稼働状況",
     },
     "zh-CN": {
+        "Resume Session": "继续当前会话",
         "AI Answer Quality Report": "AI 回答质量报告",
         "ASTRIX • Suggestions & Feedback": "ASTRIX • 建议与反馈",
         "Check basic server and ASTRIX connectivity": "检查服务器与 ASTRIX 的基本连接状态",
@@ -117,6 +120,7 @@ EXTRA_UI_PHRASES = {
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · 运行状态",
     },
     "hi": {
+        "Resume Session": "सत्र फिर से शुरू करें",
         "AI Answer Quality Report": "AI उत्तर गुणवत्ता रिपोर्ट",
         "ASTRIX • Suggestions & Feedback": "ASTRIX • सुझाव और प्रतिक्रिया",
         "Check basic server and ASTRIX connectivity": "सर्वर और ASTRIX का मूल कनेक्शन जाँचें",
@@ -154,6 +158,7 @@ EXTRA_UI_PHRASES = {
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · रनटाइम स्थिति",
     },
     "ko": {
+        "Resume Session": "세션 재개",
         "AI Answer Quality Report": "AI 답변 품질 보고서",
         "ASTRIX • Suggestions & Feedback": "ASTRIX • 제안 및 피드백",
         "Check basic server and ASTRIX connectivity": "서버 및 ASTRIX 기본 연결 확인",

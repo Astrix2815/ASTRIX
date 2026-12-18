@@ -74,6 +74,28 @@ class ProgressionOwnerGateTests(unittest.IsolatedAsyncioTestCase):
 
 
 
+class ArcadeCheckpointPolicyTests(unittest.TestCase):
+    def test_checkpoint_is_live_within_its_24_hour_resume_window(self):
+        now = 1_800_000_000
+        checkpoint = {"version": 1, "updated_at": now - 60}
+        self.assertTrue(activities._arcade_checkpoint_is_live(checkpoint, now=now))
+
+    def test_checkpoint_expires_at_24_hours_and_future_timestamps_are_rejected(self):
+        now = 1_800_000_000
+        expired = {"version": 1, "updated_at": now - activities.ARCADE_CHECKPOINT_MAX_AGE_SECONDS}
+        future = {"version": 1, "updated_at": now + 1}
+        self.assertFalse(activities._arcade_checkpoint_is_live(expired, now=now))
+        self.assertFalse(activities._arcade_checkpoint_is_live(future, now=now))
+
+    def test_malformed_checkpoints_fail_closed_without_raising(self):
+        for checkpoint in (
+            None, [], {}, {"version": "broken", "updated_at": 1},
+            {"version": 1, "updated_at": "not-a-time"},
+        ):
+            with self.subTest(checkpoint=checkpoint):
+                self.assertFalse(activities._arcade_checkpoint_is_live(checkpoint, now=100))
+
+
 class ActivityResponsiveLayoutTests(unittest.TestCase):
     def test_intro_actions_are_side_by_side_on_pc_and_stacked_on_phone(self):
         pc = activities.ActivityIntroView(None, 123, "en", "memory")

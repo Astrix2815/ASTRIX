@@ -25,6 +25,25 @@ from museum.arcade_i18n import normalize_localized_arcade_answer, localize_arcad
 
 
 class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
+    def test_session_checkpoint_round_trips_all_generated_games(self):
+        for game in ("paradox", "fracture", "cipher", "raid"):
+            with self.subTest(game=game):
+                session = build_session(game, "impossible", f"checkpoint-{game}")
+                current = session.current
+                session.attempts = 3
+                session.wrong_answers = 1
+                session.correct_answers = 2
+                session.current_index = 2
+                session.hint_usage = {0: ["observation", "reasoning"], 1: ["guidance"]}
+                session.action_count = 7
+                restored = ArcadeSession.from_checkpoint(session.to_checkpoint())
+                self.assertEqual(restored.game, session.game)
+                self.assertEqual(restored.difficulty, session.difficulty)
+                self.assertEqual(restored.progress, session.progress)
+                self.assertEqual(restored.summary(), session.summary())
+                self.assertEqual(restored.current.prompt, session.current.prompt)
+                self.assertEqual(restored.current.answer, session.current.answer)
+
     def test_saved_question_fingerprints_force_new_questions_for_every_game(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
             with self.subTest(game=game):
@@ -248,6 +267,47 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                     "LINK C IS OVERLOADED\nproof",
                 )
 
+    def test_phone_raid_offers_choices_without_revealing_the_doctrine_answer(self):
+        session = build_session("raid", "expert", "phone-raid-fairness")
+        view = ArcadeSessionView(
+            SimpleNamespace(), 123, "en", "raid", session,
+            reward=50, reward_eligible=True, phone_mode=True,
+        )
+        labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
+        self.assertTrue({"Attack", "Defend", "Skill", "Interrupt"}.issubset(labels))
+        self.assertNotIn("Scout", labels)
+        for item in view.children:
+            if isinstance(item, discord.ui.Button) and item.label in {"Attack", "Defend", "Skill", "Interrupt"}:
+                if item.label == "Attack" and session.current.metadata["intents"][0] != "GUARD":
+                    self.assertTrue(item.disabled)
+
+    def test_arcade_view_checkpoint_restores_game_specific_state(self):
+        session = build_session("fracture", "impossible", "view-checkpoint")
+        view = ArcadeSessionView(
+            SimpleNamespace(), 456, "vi", "expedition", session,
+            reward=50, reward_eligible=True, phone_mode=True,
+        )
+        view.fracture_selected_index = 2
+        view.fracture_connected = {0, 1, 3}
+        view.fracture_isolated_index = 4
+        view.fracture_angles[2] = 150
+        view.fracture_history = [{
+            "connected": {0, 1}, "isolated": 4, "angles": [120, 120, 90],
+            "passed": False, "stabilized": False,
+        }]
+        view.fracture_simulation_passed = True
+        view.fracture_stabilized = True
+        checkpoint = view.to_checkpoint()
+        restored = ArcadeSessionView.from_checkpoint(SimpleNamespace(), checkpoint)
+        self.assertEqual(restored.run_id, view.run_id)
+        self.assertEqual(restored.session.progress, view.session.progress)
+        self.assertEqual(restored.fracture_connected, view.fracture_connected)
+        self.assertEqual(restored.fracture_isolated_index, view.fracture_isolated_index)
+        self.assertEqual(restored.fracture_angles, view.fracture_angles)
+        self.assertEqual(restored.fracture_history, view.fracture_history)
+        self.assertTrue(restored.fracture_simulation_passed)
+        self.assertTrue(restored.fracture_stabilized)
+
     def test_impossible_prompts_explain_answer_proof_and_certificate_format(self):
         paradox = generate_paradox_encounter("answer-format", 0, "impossible")
         self.assertIn("first line must state the false claim exactly", paradox.prompt)
@@ -277,6 +337,52 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertNotIn("First line must", translated_cipher)
                 self.assertNotIn("Write a ", translated_fracture)
                 self.assertNotIn("Then write a ", translated_cipher)
+
+    def test_impossible_paradox_accepts_any_valid_alternative_graph_path(self):
+        import random
+
+        encounter = None
+        alternate = None
+        for seed_index in range(64):
+            candidate = generate_paradox_encounter(
+                f"alternate-proof-route-{seed_index}", 0, "impossible"
+            )
+            graph = candidate.metadata["graph"]
+            witness = candidate.metadata["proof_path"]
+            found = []
+
+            def walk(node, path):
+                if node == witness[-1]:
+                    if path != witness:
+                        found.append(path)
+                    return
+                for neighbor in sorted(graph.get(node, ())):
+                    if neighbor not in path:
+                        walk(neighbor, [*path, neighbor])
+                        if found:
+                            return
+
+            walk(witness[0], [witness[0]])
+            if found:
+                encounter = candidate
+                alternate = found[0]
+                break
+
+        self.assertIsNotNone(encounter, "Generated Paradox must expose multiple valid proof routes")
+        self.assertNotEqual(alternate, encounter.metadata["proof_path"])
+        sessions = (
+            encounter,
+            *(generate_paradox_encounter("alternate-proof-route-followup", index, "impossible")
+              for index in range(1, 8)),
+        )
+        session = ArcadeSession("paradox", "impossible", "alternate-proof-route", sessions)
+        prose = "The verified archive links establish the complete causal direction through " + " ".join(alternate[1:-1]) + "."
+        prose += " " + " ".join(f"evidence{index}" for index in range(80))
+        answer = (
+            encounter.answer + "\n" + prose
+            + "\nPATH: " + " > ".join(alternate)
+        )
+        self.assertTrue(session.submit(answer, require_explanation=True)["correct"])
 
     def test_impossible_paradox_rejects_proofs_over_the_word_limit(self):
         encounter = generate_paradox_encounter("proof-word-cap", 0, "impossible")
