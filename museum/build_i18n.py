@@ -1435,7 +1435,16 @@ def build_text(language, value):
         source = source.replace(_source, _target)
     from museum.arcade_i18n import localize_arcade_prompt
     source = localize_arcade_prompt(locale, source)
-    return ui_text(locale, source)
+    rendered = ui_text(locale, source)
+    # Keep dynamic count formatting readable and stable across scripts/fonts.
+    if locale == "zh-CN":
+        rendered = re.sub(r"(\\d+)个事件", r"\\1 个事件", rendered)
+    elif locale == "hi":
+        rendered = rendered.replace("मूल: लोड:", "मूल लोड:")
+        rendered = re.sub(r"(\\d+): घटनाएँ", r"\\1 घटनाएँ", rendered)
+    elif locale == "ko":
+        rendered = re.sub(r"사건:\\s*(\\d+)개", r"사건 \\1개", rendered)
+    return rendered
 
 def build_catalog_text(language, value):
     """Translate generated Build prose, including its dynamic focus-tag list."""
