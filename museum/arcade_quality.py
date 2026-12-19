@@ -163,8 +163,14 @@ def estimate_cognitive_load(encounter) -> dict:
         steps = layers + alignment_step
         components = {"cipher_layers": layers, "key_length": key_length,
                       "alignment_step": alignment_step}
-        tier_pressure = int(metadata.get("tier_rank", 0)) * 2
-        raw = 10 + layers * 7 + min(key_length, 12) * 1.5 + steps * 2 + len(rules) * 1.5 + tier_pressure
+        tier_rank = int(metadata.get("tier_rank", 0))
+        tier_pressure = tier_rank * 2
+        if tier_rank == 0:
+            # Initiate gives the full method/key/shift, so long displayed keys
+            # should not be scored like hidden-key cryptanalysis.
+            raw = 10 + layers * 6 + min(key_length, 6) * 0.5 + len(rules)
+        else:
+            raw = 10 + layers * 7 + min(key_length, 12) * 1.5 + steps * 2 + len(rules) * 1.5 + tier_pressure
     elif game == "raid":
         steps = int(metadata.get("turns", 3))
         solution = metadata.get("solution") or {}
