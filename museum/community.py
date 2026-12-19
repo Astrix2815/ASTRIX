@@ -332,7 +332,13 @@ class GameRoleSelect(discord.ui.Select):
         self.language = normalize_language(language)
         action_label = ui_text(self.language, "Add" if action == "add" else "Remove")
         options = [
-            discord.SelectOption(label=label, value=key, description=f"{action_label} {label}")
+            discord.SelectOption(
+                label=label,
+                value=key,
+                description=ui_text(
+                    self.language, "{action} {role}"
+                ).format(action=action_label, role=label)[:100],
+            )
             for key, (label, _) in GAME_ROLES.items()
         ]
         super().__init__(
@@ -358,13 +364,13 @@ class GameRoleSelect(discord.ui.Select):
                 role = discord.utils.get(interaction.guild.roles, name=label)
                 if role is not None:
                     await interaction.user.add_roles(role, reason="ASTRIX game role preference")
-                    changed.append(f"+ {label}")
+                    changed.append(ui_text(language, "Added: {role}").format(role=label))
             for key in to_remove:
                 label = GAME_ROLES[key][0]
                 role = discord.utils.get(interaction.guild.roles, name=label)
                 if role is not None:
                     await interaction.user.remove_roles(role, reason="ASTRIX game role preference")
-                    changed.append(f"- {label}")
+                    changed.append(ui_text(language, "Removed: {role}").format(role=label))
         except discord.Forbidden:
             return await interaction.followup.send(
                 ui_text(language, "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles."),
@@ -378,7 +384,7 @@ def _guild_ui_language(guild) -> str:
     raw = str(getattr(guild, "preferred_locale", "en") or "en").replace("_", "-").lower()
     if raw.startswith("zh"):
         return "zh-CN"
-    for code in ("vi", "ja", "hi", "ko", "es", "fr", "de"):
+    for code in ("vi", "ja", "hi", "ko"):
         if raw == code or raw.startswith(code + "-"):
             return code
     return "en"
