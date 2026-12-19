@@ -852,25 +852,28 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         required_first_line_aliases = []
     elif task_form == "governing_limit":
         governing_option = "1" if overload_source == "local_bus" else "2"
+        governing_name = "local BUS CAP" if overload_source == "local_bus" else "global REACTOR LIMIT"
         limit_aliases = (
             ["LOCAL BUS CAP", "BUS CAP", "LOCAL CAP"]
             if overload_source == "local_bus"
             else ["GLOBAL REACTOR LIMIT", "REACTOR LIMIT", "REACTOR"]
         )
-        accepted_answers = [answer, governing_option, *limit_aliases]
+        required_first_line = f"LINK {chr(65 + answer_index)} IS OVERLOADED"
+        accepted_answers = [
+            answer, required_first_line, governing_option, *limit_aliases,
+        ]
         semantic_answer_aliases = (
             ["THE LOCAL BUS CAP IS BINDING", *limit_aliases]
             if overload_source == "local_bus"
             else ["THE GLOBAL REACTOR LIMIT IS BINDING", *limit_aliases]
         )
-        required_first_line = f"LINK {chr(65 + answer_index)} IS OVERLOADED"
         required_first_line_aliases = [
             f"THE OVERLOADED LINK IS {chr(65 + answer_index)}",
             f"{chr(65 + answer_index)} IS THE OVERLOADED LINK",
             f"ISOLATE LINK {chr(65 + answer_index)}",
         ]
-        # Keep the diagnosis answer-first: identify the overloaded link, then
-        # state which of its two limits is the binding cause.
+        # Keep the link board intact; accept the diagnosis line as the written
+        # answer core, then verify the selected governing-limit option in proof.
     elif task_form == "boundary_link_scan":
         accepted_answers = [
             boundary_letter, f"LINK {boundary_letter}",
@@ -1041,6 +1044,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "variant": variant,
             "overload_source": overload_source,
             "governing_option": governing_option if task_form == "governing_limit" else None,
+            "governing_name": governing_name if task_form == "governing_limit" else None,
             "governing_name": governing_name if task_form == "governing_limit" else None,
             "task_form": task_form,
             "boundary_index": boundary_index,
