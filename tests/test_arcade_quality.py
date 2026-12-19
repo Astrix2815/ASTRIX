@@ -6,7 +6,7 @@ from museum.arcade_quality import (
     estimate_cognitive_load, run_calibration_matrix, run_seed_sweep,
 )
 from museum.arcade_session import (
-    build_session, decrypt_cipher_signal, generate_paradox_encounter,
+    build_session, decrypt_cipher_signal, _rail_fence_decrypt, generate_paradox_encounter,
     generate_fracture_encounter, generate_cipher_encounter, generate_raid_encounter,
 )
 from museum.arcade_i18n import localize_arcade_prompt
