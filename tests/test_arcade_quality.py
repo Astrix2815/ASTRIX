@@ -10,8 +10,8 @@ from museum.arcade_session import (
     _cipher_structural_minimum_candidate_window, _select_structurally_novel_candidate,
     _cipher_candidate_search_is_saturated, _cipher_phrase_pool, _cipher_key_pool,
     _cipher_route_recovery_crib, _cipher_integrity_checksum, _cipher_pre_transposition,
-    _letters_only, _apply_reasoning_archetype, _minimum_cut, _weighted_causal_reachable,
-    _weighted_causal_path, generate_paradox_encounter,
+    _letters_only, _apply_reasoning_archetype, _causal_topological_order, _minimum_cut,
+    _weighted_causal_reachable, _weighted_causal_path, generate_paradox_encounter,
     generate_fracture_encounter, generate_cipher_encounter, generate_raid_encounter,
 )
 from museum.arcade_i18n import localize_arcade_prompt
@@ -95,6 +95,16 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 graph = encounter.metadata["graph"]
                 delays = encounter.metadata["relay_delays"]
                 window = encounter.metadata["relay_window"]
+                topological_order = _causal_topological_order(graph)
+                self.assertIsNotNone(topological_order)
+                positions = {
+                    node: index for index, node in enumerate(topological_order)
+                }
+                self.assertTrue(all(
+                    positions[left] < positions[right]
+                    for left, targets in graph.items()
+                    for right in targets
+                ))
                 for source in graph:
                     expected = {
                         target for target in graph
@@ -102,10 +112,15 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                             graph, delays, source, target, max_cost=window
                         ) is not None
                     }
-                    actual = _weighted_causal_reachable(
+                    dijkstra = _weighted_causal_reachable(
                         graph, delays, source, max_cost=window
                     )
-                    self.assertEqual(actual, expected)
+                    dag_dynamic = _weighted_causal_reachable(
+                        graph, delays, source, max_cost=window,
+                        topological_order=topological_order,
+                    )
+                    self.assertEqual(dijkstra, expected)
+                    self.assertEqual(dag_dynamic, expected)
 
     def test_cipher_search_uses_small_floor_with_larger_safety_cap(self):
         self.assertEqual(
