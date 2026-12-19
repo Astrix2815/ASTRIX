@@ -28,6 +28,11 @@ _ARCHETYPE_FAMILIES = {
     "dual_capacity_bus_isolation": "dual_capacity_constraints",
     "global_reactor_limit": "global_threshold_constraints",
     "dual_capacity_bus": "dual_capacity_constraints",
+    "overload_scan": "threshold_detection",
+    "safe_link_count": "safe_capacity_counting",
+    "boundary_link_scan": "boundary_detection",
+    "single_link_check": "single_threshold_check",
+    "governing_limit": "binding_constraint_diagnosis",
     "phase_interference": "conditional_constraints",
     "response_exchange": "response_adaptation",
     "interrupt_energy_refund": "resource_management",
@@ -164,13 +169,12 @@ def estimate_cognitive_load(encounter) -> dict:
         components = {"cipher_layers": layers, "key_length": key_length,
                       "alignment_step": alignment_step}
         tier_rank = int(metadata.get("tier_rank", 0))
-        tier_pressure = tier_rank * 2
         if tier_rank == 0:
             # Initiate gives the full method/key/shift, so long displayed keys
             # should not be scored like hidden-key cryptanalysis.
             raw = 10 + layers * 6 + min(key_length, 6) * 0.5 + len(rules)
         else:
-            raw = 10 + layers * 7 + min(key_length, 12) * 1.5 + steps * 2 + len(rules) * 1.5 + tier_pressure
+            raw = 10 + layers * 7 + min(key_length, 12) * 1.5 + steps * 2 + len(rules) * 1.5
     elif game == "raid":
         steps = int(metadata.get("turns", 3))
         solution = metadata.get("solution") or {}
@@ -186,10 +190,9 @@ def estimate_cognitive_load(encounter) -> dict:
             "resource_rules": resource_rules,
             "required_correct_strikes": required_strikes,
         }
-        tier_pressure = int(metadata.get("tier_rank", 0)) * 4
         raw = (
             5 + steps * 3 + distinct_responses * 3 + modifiers * 4
-            + resource_rules * 3 + tier_pressure + extra_strike_steps * 3
+            + resource_rules * 3 + extra_strike_steps * 3
         )
     else:
         steps = 1
