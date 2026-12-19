@@ -269,7 +269,42 @@ def scan_python_file(path: Path, root: Path) -> list[dict[str, Any]]:
         return []
     visitor = UiLiteralVisitor(relative)
     visitor.visit(tree)
-    return visitor.findings
+
+    # Defensive AST pass: decorator and metadata calls can be visited outside
+    # ordinary statement ancestry. Keep the scanner report-only, but ensure
+    # visible footer/author/text/option labels are never silently skipped.
+    findings = list(visitor.findings)
+    seen = {
+        (item.get("line"), item.get("call"), item.get("field"), item.get("source"))
+        for item in findings
+    }
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        kind = call_kind(node)
+        if not kind:
+            continue
+        for field, value_node in _literal_candidates(node, kind):
+            value, dynamic = _source_text(value_node)
+            if not value or _is_probably_nonprose(value):
+                continue
+            missing = _untranslated_locales(value) if not dynamic else list(ACTIVE_LOCALES)
+            if not missing:
+                continue
+            key = (getattr(value_node, "lineno", node.lineno), dotted_name(node.func), field, value[:500])
+            if key in seen:
+                continue
+            seen.add(key)
+            findings.append({
+                "file": relative,
+                "line": getattr(value_node, "lineno", node.lineno),
+                "call": dotted_name(node.func),
+                "field": field,
+                "source": value[:500],
+                "dynamic_template": dynamic,
+                "missing_locales": missing,
+            })
+    return findings
 
 
 def scan_repository(root: Path) -> dict[str, Any]:
