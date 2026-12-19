@@ -209,3 +209,13 @@ validated transform path using the generator's internal sentinel, rather than
 asking players to enter a fake key. Vigenere and layered encounters continue to
 use the Key Lab modal. The transform output also omits the misleading
 "Vigenere intermediate" row for single-layer methods.
+
+
+## Text fallback when Stitch artwork is unavailable
+
+Active Arcade embeds now retain a bounded copy of the localized question (up to
+2,600 characters) together with state and progress details. This copy is used
+only when the local banner renderer returns no attachment; when the image is
+available, its duplicate text description is removed and the Stitch banner
+remains the primary screen. PC and Phone Mode regression tests cover all four
+engines, long prompts, and the no-duplication image path.

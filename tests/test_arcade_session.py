@@ -1874,6 +1874,51 @@ class ArcadeDiscordViewTests(unittest.TestCase):
     def _interaction(self, user_id):
         return SimpleNamespace(user=SimpleNamespace(id=user_id), response=self.FakeResponse())
 
+    def test_arcade_embed_keeps_a_readable_question_fallback_on_pc_and_phone(self):
+        cases = (
+            ("paradox", "memory"),
+            ("fracture", "expedition"),
+            ("cipher", "cipher"),
+            ("raid", "raid"),
+        )
+        for game, record_key in cases:
+            session = build_session(game, "initiate", f"embed-fallback-{game}")
+            expected_first_line = build_text("vi", session.current.prompt).splitlines()[0]
+            for phone_mode in (False, True):
+                with self.subTest(game=game, phone_mode=phone_mode):
+                    view = ArcadeSessionView(
+                        self.FakeCog(), 123, "vi", record_key, session,
+                        reward=30, reward_eligible=True, phone_mode=phone_mode,
+                    )
+                    embed = view._embed()
+                    self.assertIsNotNone(embed.description)
+                    self.assertIn(expected_first_line, embed.description)
+                    self.assertLessEqual(len(embed.description), 4096)
+
+    def test_arcade_embed_clips_extremely_long_question_without_breaking_fallback(self):
+        session = build_session("cipher", "impossible", "long-embed-fallback")
+        session.encounters = (
+            replace(session.current, prompt="LONG-PROMPT " * 1000),
+            *session.encounters[1:],
+        )
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "cipher", session,
+            reward=30, reward_eligible=True, phone_mode=True,
+        )
+        embed = view._embed()
+        self.assertLessEqual(len(embed.description), 4096)
+        self.assertIn("LONG-PROMPT", embed.description)
+        self.assertTrue(embed.description.endswith("…") or len(embed.description) < 3000)
+
+    def test_image_banner_replaces_embed_fallback_without_duplicate_text(self):
+        embed = discord.Embed(title="ASTRAL ARCADE", description="Question fallback")
+        ArcadeSessionView._attach_visual(embed, object())
+        self.assertIsNone(embed.description)
+        self.assertEqual(embed.image.url, "attachment://astral_arcade.png")
+        ArcadeSessionView._attach_visual(embed, None)
+        self.assertIsNone(embed.description)
+        self.assertEqual(embed.image.url, "attachment://astral_arcade.png")
+
     def test_arcade_view_rejects_non_owner_interactions(self):
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "memory",

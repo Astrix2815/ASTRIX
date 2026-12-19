@@ -592,8 +592,7 @@ class ArcadeSessionView(discord.ui.View):
             return
         embed = self._embed(state_label)
         visual = await self._visual(state_label)
-        if visual is not None:
-            embed.set_image(url="attachment://astral_arcade.png")
+        self._attach_visual(embed, visual)
         await interaction.edit_original_response(
             embed=embed,
             view=self,
@@ -1246,19 +1245,41 @@ class ArcadeSessionView(discord.ui.View):
         summary = self.session.summary()
         state_detail = self._state_detail(encounter)
         status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
+        # Keep a complete text fallback in the embed in case local Stitch
+        # artwork is unavailable (missing asset, font, or renderer dependency).
+        # Successful image renders remove this duplicate description before send.
+        fallback_prompt = prompt.strip()
+        prompt_limit = 2600
+        if len(fallback_prompt) > prompt_limit:
+            fallback_prompt = fallback_prompt[:prompt_limit].rstrip() + "…"
+        description_parts = [
+            (
+                f"**{self._difficulty_title().upper()}** · "
+                f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**"
+            ),
+            fallback_prompt,
+        ]
+        if state_detail:
+            description_parts.append(state_detail)
+        description_parts.append(
+            f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
+            f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']} · "
+            f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}"
+        )
         embed = discord.Embed(
             title=title,
-            description=(
-                f"**{self._difficulty_title().upper()}** · "
-                f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**\n\n"
-                + (f"{state_detail}\n\n" if state_detail else "")
-                + f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
-                f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']} · "
-                f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}"
-            ),
+            description="\n\n".join(part for part in description_parts if part),
             color=discord.Color.from_rgb(155, 123, 255),
         )
         embed.set_footer(text=ui_text(self.language, status))
+        return embed
+
+    @staticmethod
+    def _attach_visual(embed, visual):
+        """Use the image banner as the primary UI without duplicating its text."""
+        if visual is not None:
+            embed.description = None
+            embed.set_image(url="attachment://astral_arcade.png")
         return embed
 
     async def _visual(self, state_label: str | None = None):
@@ -1300,8 +1321,7 @@ class ArcadeSessionView(discord.ui.View):
             return
         embed = self._embed()
         visual = await self._visual()
-        if visual is not None:
-            embed.set_image(url="attachment://astral_arcade.png")
+        self._attach_visual(embed, visual)
         await interaction.edit_original_response(
             embed=embed,
             view=self,
@@ -1464,8 +1484,7 @@ class ArcadeSessionView(discord.ui.View):
             self.phone_mode,
             self.language,
         )
-        if visual is not None:
-            embed.set_image(url="attachment://astral_arcade.png")
+        self._attach_visual(embed, visual)
         await interaction.edit_original_response(
             embed=embed,
             view=result_view,
