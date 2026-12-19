@@ -12,7 +12,8 @@ class WebsiteRouteTests(unittest.IsolatedAsyncioTestCase):
         self.app = web.Application()
         register_routes(self.app)
         self.client = TestClient(TestServer(self.app))
-        await self.client.start_server()
+        with patch.object(website, "_oauth_configured", return_value=False):
+            await self.client.start_server()
 
     async def asyncTearDown(self):
         await self.client.close()
