@@ -332,11 +332,12 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 )
                 self.assertEqual(len(encounter.options), 4 + rank)
                 self.assertIn("ACTIVE LINK TELEMETRY", encounter.prompt)
-                for row in encounter.options:
+                telemetry_rows = encounter.metadata["telemetry_rows"]
+                for row in telemetry_rows:
                     self.assertIn(f"\n{row}\n", encounter.prompt)
                 self.assertEqual(
                     encounter.prompt.count(" · LOAD "),
-                    len(encounter.options),
+                    len(telemetry_rows),
                     "Every generated link must appear exactly once in the player-facing prompt.",
                 )
                 if tier == "nightmare":
