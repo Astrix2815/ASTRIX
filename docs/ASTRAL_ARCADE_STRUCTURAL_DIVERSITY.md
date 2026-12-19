@@ -10,14 +10,14 @@ labels and raw values change. They complement, rather than replace,
 
 - **Paradox:** label-independent directed-graph degree signatures and bounded
   Weisfeiler–Lehman-style neighborhood refinement, plus relay/evidence and
-  witness-depth features.
+  witness-depth features, and distinct origin/intervention task archetypes.
 - **Fracture:** per-link relationships to the governing capacity, capacity model,
-  phase-interference presence, and overload count. Raw load/capacity values are
-  intentionally omitted.
+  phase-interference presence, overload count, and the separate minimum-cut
+  network topology/cut size. Raw load/capacity values and cut costs are omitted.
 - **Cipher:** active transformation layers, cipher mode, key-length band, and
-  alignment/checksum-style modifiers.
+  alignment, known-plaintext crib, and integrity-check modifiers.
 - **Raid:** ordered intent cycle, response mapping, doctrine, response exchange,
-  encoded protocol, energy refund, and carry-over behavior.
+  encoded protocol, energy refund, and turn-order/carry-over archetypes.
 
 ## Interpretation and limits
 
