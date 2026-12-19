@@ -863,7 +863,6 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         )
         required_first_line = answer
         required_first_line_aliases = [f"THE OVERLOADED LINK IS {chr(65 + answer_index)}"]
-        evidence.extend((governing_name, f"OPTION {governing_option}"))
         # Keep the diagnosis answer-first: identify the overloaded link, then
         # state which of its two limits is the binding cause.
     elif task_form == "boundary_link_scan":
@@ -891,6 +890,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         str(overloaded_load), str(overloaded_effective_load),
         str(reactor_limit), str(overloaded_bus_cap),
     ]
+    if task_form == "governing_limit":
+        evidence.extend((governing_name, f"OPTION {governing_option}"))
     phase_explanation = (
         f" Its raw load {overloaded_load} receives a phase surcharge of "
         f"{overload_surcharge}, producing effective load {overloaded_effective_load}."
