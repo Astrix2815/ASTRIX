@@ -4717,7 +4717,7 @@ class MuseumGame(commands.Cog):
             ctx, embed=text_view.build_embed(), view=text_view
         )
       embed = discord.Embed(
-          title="🏛️ Collection Milestones",
+          title=ui_text(language, "🏛️ Collection Milestones"),
           description=ui_text(
               language, "Restored entries: **{restored}**\n\n{milestones}"
           ).format(restored=f"{restored:,}", milestones="\n".join(lines)),
