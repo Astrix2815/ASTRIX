@@ -8,7 +8,6 @@ class ArcadeSemanticAnswerTests(unittest.TestCase):
     def test_paradox_accepts_explicit_semantic_equivalents(self):
         session = build_session("paradox", "adept", "semantic-paradox")
         encounter = session.current
-        false_pair = encounter.metadata["false_pair"] if "false_pair" in encounter.metadata else None
         # The generator's authored equivalences are accepted without a model call.
         alias = encounter.metadata["semantic_answer_aliases"][0]
         self.assertTrue(session.submit(alias)["correct"])
@@ -29,12 +28,11 @@ class ArcadeSemanticAnswerTests(unittest.TestCase):
         self.assertEqual(session.current_index, 0)
 
     def test_punctuation_and_unicode_dash_variants_are_harmless(self):
+        from museum.arcade_session import normalize_semantic_answer
+        self.assertEqual(normalize_semantic_answer("E‑01."), "e-01")
+        self.assertEqual(normalize_semantic_answer("A—B"), "a-b")
         session = build_session("cipher", "initiate", "semantic-punctuation")
-        answer = session.current.answer
-        # Cipher plaintexts may contain hyphens; only Unicode dash presentation
-        # variants and terminal punctuation are normalized.
-        variant = answer.replace("-", "—") + "."
-        self.assertTrue(session.submit(variant)["correct"])
+        self.assertTrue(session.submit(session.current.answer + ".")["correct"])
 
     def test_unlisted_near_miss_is_not_fuzzy_accepted(self):
         session = build_session("fracture", "adept", "semantic-near-miss")
