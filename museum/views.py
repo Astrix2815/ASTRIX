@@ -3508,11 +3508,11 @@ class GeodeView(AstrixView):
           label=f"{cfg['name']} · x{count}"[:100], value=key,
           description=f"{cfg['min_tier']}+ • {cfg['cost']:,} Coins"[:100],
           emoji=cfg.get('emoji'), default=(key == self.selected_stone)))
-    select = discord.ui.Select(placeholder='Choose a Geode Stone...', options=options, row=0)
+    select = discord.ui.Select(placeholder=ui_text(self.player.get("language"), "Choose a Geode Stone..."), options=options, row=0)
     select.callback = self._on_stone_select
     self.add_item(select)
     count_select = discord.ui.Select(
-        placeholder='Crack quantity: 1 or 5',
+        placeholder=ui_text(self.player.get("language"), "Crack quantity: 1 or 5"),
         options=[
             discord.SelectOption(label='Crack 1', value='1', emoji='🔹', default=self.crack_count == 1),
             discord.SelectOption(label='Crack 5', value='5', emoji='💠', default=self.crack_count == 5),
@@ -3523,13 +3523,13 @@ class GeodeView(AstrixView):
     owned = int(self.player.get('stones', {}).get(self.selected_stone, 0) or 0)
     event = self.cog._get_active_event(self.cog._load_saves()) if hasattr(self.cog, '_get_active_event') else None
     can_buy = (not cfg.get('event_only') or bool(event)) and int(self.player.get('coins', 0) or 0) >= int(cfg['cost'])
-    buy = discord.ui.Button(label=f"Buy · {cfg['cost']:,} Coins", emoji='🛒',
+    buy = discord.ui.Button(label=ui_text(self.player.get("language"), "Buy · {cost} Coins").format(cost=f"{cfg['cost']:,}"), emoji='🛒',
         style=discord.ButtonStyle.success,
         disabled=(cfg.get('event_only', False) and not event) or not can_buy, row=2)
     buy.callback = self._on_buy
     self.add_item(buy)
     effective_count = min(self.crack_count, owned)
-    crack = discord.ui.Button(label=f'Crack ×{effective_count}', emoji='💥',
+    crack = discord.ui.Button(label=ui_text(self.player.get("language"), "Crack ×{count}").format(count=effective_count), emoji='💥',
         style=discord.ButtonStyle.primary, disabled=owned <= 0, row=2)
     crack.callback = self._on_crack
     self.add_item(crack)
@@ -3537,30 +3537,67 @@ class GeodeView(AstrixView):
 
   def build_embed(self) -> discord.Embed:
     self._refresh_player()
-    event = self.cog._get_active_event(self.cog._load_saves()) if hasattr(self.cog, '_get_active_event') else None
-    stones = self.player.get('stones', {})
+    language = normalize_language(self.player.get("language", "en"))
+    event = self.cog._get_active_event(self.cog._load_saves()) if hasattr(self.cog, "_get_active_event") else None
+    stones = self.player.get("stones", {})
     lines = []
     for key, cfg in GEODE_STONES.items():
       count = int(stones.get(key, 0) or 0)
-      status = 'Event exclusive' if cfg.get('event_only') else 'Available'
-      if cfg.get('event_only') and event:
-        status = 'Event active'
-      lines.append(f"{cfg['emoji']} **{cfg['name']}** · **x{count}**\n{cfg['desc']}\n{cfg['cost']:,} Coins · {status}")
+      status = "Event exclusive" if cfg.get("event_only") else "Available"
+      if cfg.get("event_only") and event:
+        status = "Event active"
+      lines.append(ui_text(
+          language,
+          "{emoji} **{name}** · **x{count}**\n{description}\n{cost} Coins · {status}",
+      ).format(
+          emoji=cfg["emoji"],
+          name=cfg["name"],
+          count=count,
+          description=ui_text(language, str(cfg["desc"])),
+          cost=f"{cfg['cost']:,}",
+          status=ui_text(language, status),
+      ))
     selected = GEODE_STONES[self.selected_stone]
-    balance = int(self.player.get('coins', 0) or 0)
-    embed = discord.Embed(title='💎 ASTRIX  /  GEODE ARCHIVE',
-        description=f"**Wallet:** {balance:,} Coins\nSelect a stone and quantity below, then Buy or Crack.",
-        color=discord.Color.from_rgb(*_ui.PRIMARY))
-    embed.add_field(name='STONE INVENTORY', value='\n\n'.join(lines)[:1024], inline=False)
-    embed.add_field(name='SELECTED', value=(
-        f"{selected['emoji']} **{selected['name']}**\nMinimum rarity: **{selected['min_tier']}+**\n"
-        f"Direct unlock chance: **{selected['full_item_chance']:.0%}**\nBonus fragments: **+{selected['bonus_fragments']}**"), inline=False)
+    balance = int(self.player.get("coins", 0) or 0)
+    embed = discord.Embed(
+        title=ui_text(language, "💎 ASTRIX  /  GEODE ARCHIVE"),
+        description=ui_text(
+            language,
+            "**Wallet:** {coins} Coins\nSelect a stone and quantity below, then Buy or Crack.",
+        ).format(coins=f"{balance:,}"),
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
+    )
+    embed.add_field(
+        name=ui_text(language, "STONE INVENTORY"),
+        value="\n\n".join(lines)[:1024],
+        inline=False,
+    )
+    embed.add_field(
+        name=ui_text(language, "SELECTED"),
+        value=ui_text(
+            language,
+            "{emoji} **{name}**\nMinimum rarity: **{rarity}+**\n"
+            "Direct unlock chance: **{chance}**\nBonus fragments: **+{fragments}**",
+        ).format(
+            emoji=selected["emoji"],
+            name=selected["name"],
+            rarity=ui_text(language, str(selected["min_tier"])),
+            chance=f"{selected['full_item_chance']:.0%}",
+            fragments=selected["bonus_fragments"],
+        ),
+        inline=False,
+    )
     artwork_url = _geode_artwork_url(self.selected_stone)
     if artwork_url:
       # Show the complete stone artwork; thumbnails crop it into a small side panel.
       embed.set_image(url=artwork_url)
-    embed.set_footer(text='ASTRIX • Geode Stones • Purchases and cracks are saved to your profile')
-    return localize_embed(embed, self.player.get('language'))
+    embed.set_footer(
+        text=ui_text(
+            language,
+            "ASTRIX • Geode Stones • Purchases and cracks are saved to your profile",
+        )
+    )
+    return localize_embed(embed, language)
 
   @single_flight_view_callback
   async def _on_stone_select(self, interaction: discord.Interaction):
@@ -3800,15 +3837,20 @@ class GeodeSectionView(AstrixLayoutView):
       cfg = GEODE_STONES[stone_key]
       event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
       if cfg.get("event_only") and not event:
-        message = "This stone is only available during an active Geode Event."
+        message = ui_text(self.language, "This stone is only available during an active Geode Event.")
       elif int(player.get("coins", 0) or 0) < int(cfg["cost"]):
-        message = f"Not enough Coins. Need {cfg['cost']:,}; balance: {int(player.get('coins', 0) or 0):,}."
+        message = ui_text(
+            self.language,
+            "Not enough Coins. Need {cost}; balance: {balance}.",
+        ).format(cost=f"{cfg['cost']:,}", balance=f"{int(player.get('coins', 0) or 0):,}")
       else:
         player["coins"] = int(player.get("coins", 0) or 0) - int(cfg["cost"])
         player.setdefault("stones", {})[stone_key] = int(player.get("stones", {}).get(stone_key, 0) or 0) + 1
         await self.cog._save_data(data)
         self.selected_stone = stone_key
-        message = f"Purchased 1x {cfg['name']}."
+        message = ui_text(
+            self.language, "Purchased 1x {name}."
+        ).format(name=cfg["name"])
       self.player = player
     self._render(data)
     await interaction.edit_original_response(view=self)
