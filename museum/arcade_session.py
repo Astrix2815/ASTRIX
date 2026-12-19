@@ -1175,9 +1175,11 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         relay_edge_bound = 3 * events + 2 * rank if rank >= 2 else 0
         relay_variants = 3 ** relay_edge_bound if rank >= 2 else 1
         source_reliability_variants = 2 if rank >= 1 else 1
+        reasoning_archetype_variants = 2 if rank >= 2 else 1
         return (
             math.perm(99, events) * math.perm(pair_count, 3)
             * math.factorial(4) * relay_variants * source_reliability_variants
+            * reasoning_archetype_variants
         )
     if game == "fracture":
         links = 4 + rank * 2
@@ -1185,9 +1187,11 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         # choices × safe load choices × overloaded-link evidence choices.
         safe_link_pairs = 25 * 42
         overload_pair_bound = 9 * 35
+        reasoning_archetype_variants = 2 if rank >= 2 else 1
         return (
             29 * 2 * (safe_link_pairs ** (links - 1))
             * overload_pair_bound * math.factorial(links)
+            * reasoning_archetype_variants
         )
     if game == "cipher":
         minimum_letters = 10 + rank
@@ -1200,16 +1204,18 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         shift_variants = (9 + rank) - (2 + rank) + 1
         alignment_variants = sum(len(key) for key in keys) if rank >= 2 else len(keys)
         transposition_variants = 2 if rank >= 1 else 1
-        return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants * transposition_variants
+        reasoning_archetype_variants = 2 if rank >= 2 else 1
+        return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants * transposition_variants * reasoning_archetype_variants
     if game == "raid":
         protocol_variants = (3 * 2 * 4) if rank == 5 else (3 if rank >= 2 else 1)
         boss_health_variants = 3
         energy_rule_variants = 2 if rank >= 2 else 1
+        reasoning_archetype_variants = 2 if rank >= 2 else 1
         return (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
             * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
             * math.factorial(3) * boss_health_variants * protocol_variants
-            * energy_rule_variants
+            * energy_rule_variants * reasoning_archetype_variants
         )
     raise ValueError(f"Unknown Arcade game: {game}")
 
@@ -1932,7 +1938,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             return encounter
         cut_cost, cut_indices = selected
         cut_labels = [f"L{index + 1}" for index in cut_indices]
-        answer = " ".join(cut_labels) + f" COST {cut_cost}"
+        answer = " ".join(cut_labels) + f" {cut_cost}"
         edge_lines = [
             f"L{index + 1}: {left} → {right} · ISOLATION COST {capacity}"
             for index, (left, right, capacity) in enumerate(edges)
@@ -1942,7 +1948,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             "Directed links · Source S · Critical node T\n"
             + "\n".join(edge_lines)
             + "\nDisconnect S from T with the minimum total isolation cost."
-            + "\nReport the selected link IDs in ascending order and the total cost."
+            + "\nReport the selected link IDs in ascending order, followed by the numeric total cost."
         )
         encounter.answer = answer
         encounter.options = (answer,)
@@ -1963,8 +1969,8 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
                 for index, (left, right, capacity) in enumerate(edges)
             ],
             "accepted_answers": [
-                ", ".join(cut_labels) + f" COST {cut_cost}",
-                " ".join(cut_labels) + f" {cut_cost}",
+                ", ".join(cut_labels) + f" {cut_cost}",
+                " ".join(cut_labels) + f" COST {cut_cost}",
             ],
             "requires_explanation": False,
             "required_first_line": None,
