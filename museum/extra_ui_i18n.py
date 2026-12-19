@@ -6712,3 +6712,41 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Final parity corrections for UI templates exercised by the six-locale regression suite.
+for _locale, _entries in {
+    "vi": {
+        "Choose inventory category...": "Chọn danh mục túi đồ...",
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**": "💰 Xu: **{coins}** • {shard_emoji} {shard_name}: **{shards}**",
+        "{category} • {state}": "{category} • {state}",
+        "Mythic Chosen": "Mythic Chosen",
+    },
+    "ja": {
+        "Choose inventory category...": "インベントリカテゴリを選択...",
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**": "💰 コイン: **{coins}** • {shard_emoji} {shard_name}: **{shards}**",
+        "{category} • {state}": "{category} • {state}",
+        "Mythic Chosen": "Mythic Chosen",
+    },
+    "zh-CN": {
+        "Choose inventory category...": "选择背包类别...",
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**": "💰 金币: **{coins}** • {shard_emoji} {shard_name}: **{shards}**",
+        "{category} • {state}": "{category} • {state}",
+        "Mythic Chosen": "Mythic Chosen",
+    },
+    "hi": {
+        "Choose inventory category...": "इन्वेंटरी श्रेणी चुनें...",
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**": "💰 सिक्के: **{coins}** • {shard_emoji} {shard_name}: **{shards}**",
+        "{category} • {state}": "{category} • {state}",
+        "Mythic Chosen": "Mythic Chosen",
+        "📚 Multiverse Archive Catalog": "📚 मल्टीवर्स अभिलेख सूची",
+        "Archive page summary and navigation": "अभिलेख पृष्ठ सारांश और नेविगेशन",
+    },
+    "ko": {
+        "Choose inventory category...": "인벤토리 카테고리 선택...",
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**": "💰 코인: **{coins}** • {shard_emoji} {shard_name}: **{shards}**",
+        "{category} • {state}": "{category} • {state}",
+        "Mythic Chosen": "Mythic Chosen",
+    },
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
