@@ -851,7 +851,12 @@ class ArcadeSessionView(discord.ui.View):
         if not authorized and not await self._authorized(interaction):
             return
         metadata = self.session.current.metadata
-        candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())
+        cipher_mode = str(metadata.get("cipher_mode") or "")
+        if cipher_mode in {"caesar_only", "rail_fence_only"}:
+            # Single-layer Initiate modes have no player-entered repeating key.
+            candidate = str(metadata.get("key") or "A")
+        else:
+            candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())
         if candidate != metadata["key"]:
             return await interaction.response.send_message(
                 ui_text(self.language, "Recover and enter the correct key in Key Lab first."),
