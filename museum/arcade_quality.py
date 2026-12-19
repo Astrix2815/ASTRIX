@@ -271,12 +271,16 @@ def run_calibration_matrix(
     total_structural_profiles = Counter()
     within_cell_structural_repeats = 0
     within_cell_structural_unique = 0
+    within_session_structural_repeats = 0
+    within_session_structural_unique = 0
     for report in reports:
         total_families.update(report["archetype_distribution"])
         total_loads.update(report["load_distribution"])
         total_structural_profiles.update(report["structural_profile_distribution"])
         within_cell_structural_repeats += report["structural_repeat_count"]
         within_cell_structural_unique += report["unique_structural_fingerprints"]
+        within_session_structural_repeats += report["within_session_structural_repeat_count"]
+        within_session_structural_unique += report["within_session_unique_structures"]
     cross_cell_structural_overlap = max(
         0, within_cell_structural_unique - len(total_structural_profiles)
     )
@@ -298,6 +302,14 @@ def run_calibration_matrix(
         "unique_structural_profiles_across_matrix": len(total_structural_profiles),
         "cross_cell_structural_overlap_count": cross_cell_structural_overlap,
         "structural_profile_distribution": dict(sorted(total_structural_profiles.items())),
+        "within_session_structural_repeat_count": within_session_structural_repeats,
+        "within_session_structural_repeat_rate": round(
+            within_session_structural_repeats / encounters, 6
+        ) if encounters else 0.0,
+        "within_session_unique_structures": within_session_structural_unique,
+        "mean_unique_structures_per_session": round(
+            within_session_structural_unique / (len(reports) * len(seed_values)), 3
+        ) if reports and seed_values else 0.0,
         "family_distribution": dict(sorted(total_families.items())),
         "load_distribution": {
             band: total_loads[band]
