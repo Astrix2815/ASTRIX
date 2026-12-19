@@ -27,6 +27,13 @@ that local or production hardware will report identical wall-clock values.
   instead of repeating all three decryptions for every crib-prefix length.
 - Cache pure Caesar/Vigenere intermediate text and the weighted integrity
   checksum. The cache is bounded to avoid unbounded process memory growth.
+- Pre-plan the three advanced reasoning profiles required after the first
+  base-decode encounter in Nightmare/Impossible. The plan is seed-deterministic,
+  continues to rotate the omitted method, and explicitly requests the required
+  archetype from the generator instead of repeatedly accepting/rejecting random
+  profile draws. The rail-recovery profile also requests its required 3-rail
+  foundation. Solver and route-crib checks still decide whether a proposal is
+  valid.
 - Replace structure-only ranking with a deterministic quality-diversity score:
   structural reuse, profile reuse, signature reuse, then attempt order.
 - Add a branch-and-bound early stop for Nightmare and Impossible. The search
@@ -34,6 +41,10 @@ that local or production hardware will report identical wall-clock values.
   accepted candidates respectively only when a candidate reaches the
   theoretical lower bound of the quality-diversity objective. Otherwise it
   continues to the original maximum budget.
+- Run a component-level profile using
+  `scripts/arcade_profile_generation.py` in the calibration workflow. It
+  records generator, archetype, fingerprint, validation, and selection timings
+  without modifying production generation behavior.
 
 ## Invariants
 
