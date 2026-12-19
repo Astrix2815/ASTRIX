@@ -36,13 +36,13 @@ COSMETIC_CATALOG = {
     "memory_badge": {"name": "Memory Constellator", "kind": "badge", "value": "Memory Constellator", "cost": 140, "rarity": "Epic", "icon": "✨", "category": "Badges", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (6).png"},
     "arcade_champion_badge": {"name": "Arcade Grand Champion", "kind": "badge", "value": "Arcade Grand Champion", "cost": 240, "rarity": "Legendary", "icon": "🏆", "category": "Badges", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (7).png"},
     # Player titles — cosmetic identity only.
-    "starlit_title": {"name": "Astral Wayfarer", "kind": "title", "value": "Astral Wayfarer", "cost": 150, "rarity": "Epic", "icon": "✦", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (8).png"},
+    "starlit_title": {"name": "Astral Wayfarer", "kind": "title", "value": "Astral Wayfarer", "cost": 150, "rarity": "Epic", "icon": "✨", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (8).png"},
     "nebula_title": {"name": "Wanderer of the Nebula", "kind": "title", "value": "Wanderer of the Nebula", "cost": 180, "rarity": "Epic", "icon": "☄️", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (9).png"},
     "archive_title": {"name": "Keeper of the Astral Archive", "kind": "title", "value": "Keeper of the Astral Archive", "cost": 280, "rarity": "Legendary", "icon": "📚", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (10).png"},
     # Seasonal cosmetics are loaned for the active four-week season only.
     "seasonal_nebula_frame": {"name": "Seasonal Nebula Frame", "kind": "frame", "value": "Seasonal Nebula Frame", "cost": 180, "rarity": "Epic", "icon": "🌌", "category": "Seasonal Cosmetics", "seasonal": True, "season_score_required": 40000, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (2).png"},
     "seasonal_champion_badge": {"name": "Seasonal Champion Insignia", "kind": "badge", "value": "Seasonal Champion Insignia", "cost": 240, "rarity": "Legendary", "icon": "🏆", "category": "Seasonal Cosmetics", "seasonal": True, "season_score_required": 120000, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (7).png"},
-    "seasonal_vanguard_title": {"name": "Seasonal Vanguard", "kind": "title", "value": "Seasonal Vanguard", "cost": 300, "rarity": "Mythic", "icon": "✦", "category": "Seasonal Cosmetics", "seasonal": True, "season_score_required": 300000, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (10).png"},
+    "seasonal_vanguard_title": {"name": "Seasonal Vanguard", "kind": "title", "value": "Seasonal Vanguard", "cost": 300, "rarity": "Mythic", "icon": "✨", "category": "Seasonal Cosmetics", "seasonal": True, "season_score_required": 300000, "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (10).png"},
 }
 
 SEASON_MILESTONES = (

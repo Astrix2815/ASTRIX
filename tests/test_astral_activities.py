@@ -1755,6 +1755,21 @@ class CosmeticShopViewTests(unittest.IsolatedAsyncioTestCase):
         view._build_controls()
         return view, game, cog
 
+    def test_every_cosmetic_select_option_uses_a_valid_unicode_emoji(self):
+        view, _game, _cog = self._view()
+        item_select = next(
+            child for child in view.children
+            if isinstance(child, __import__("discord").ui.Select)
+            and child.custom_id == "arcade:shop:item"
+        )
+        options = {option.value: option for option in item_select.options}
+        self.assertEqual(len(options), len(activities.COSMETIC_CATALOG))
+        # Black four-point stars are text symbols, not valid Discord emoji names.
+        self.assertEqual(str(options["starlit_title"].emoji), "✨")
+        self.assertEqual(str(options["seasonal_vanguard_title"].emoji), "✨")
+        for option in options.values():
+            self.assertNotEqual(str(option.emoji), "✦")
+
     async def test_purchase_requires_explicit_confirmation_and_updates_balance(self):
         view, game, _cog = self._view({
             "astral_activity_spendable_ap": 200,
