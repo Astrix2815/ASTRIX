@@ -2600,8 +2600,12 @@ def build_session(game: str, difficulty: str, seed: int | str,
         required_profile_count = 3
         profile_for = lambda item: str(item.metadata.get("task_form") or "overload_scan")
     elif game == "fracture" and tier_rank == 1:
-        # Adept keeps the dual-capacity model but alternates scan and count tasks.
-        profile_for = lambda item: str(item.metadata.get("task_form") or "overload_scan")
+        # Cover both reasoning forms against both possible binding limits.
+        required_profile_count = 4
+        profile_for = lambda item: (
+            f"{item.metadata.get('task_form') or 'overload_scan'}:"
+            f"{item.metadata.get('overload_source') or 'unknown'}"
+        )
     profiles_seen: set[str] = set()
     profile_history: list[str] = []
     # Structural fingerprints are intentionally a soft preference, not a
