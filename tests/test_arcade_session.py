@@ -619,7 +619,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         letter = chr(65 + encounter.metadata["overloaded_index"])
         self.assertNotIn(f"LINK {letter} IS OVERLOADED", encounter.prompt)
         for row in encounter.options:
-            self.assertIn(f"\\n{row}\\n", encounter.prompt)
+            self.assertIn(f"\n{row}\n", encounter.prompt)
         encounters = (
             encounter,
             generate_fracture_encounter("written-fracture", 1, "initiate"),
@@ -633,7 +633,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         load, effective_load, global_limit, bus_cap = encounter.metadata["required_evidence"]
         filler = " ".join(["therefore"] * 20)
         wrong_first_line = (
-            f"LINK {letter}\\nLINK {letter} IS OVERLOADED because raw load {load} plus "
+            f"LINK {letter}\nLINK {letter} IS OVERLOADED because raw load {load} plus "
             f"phase surcharge {int(effective_load) - int(load)} gives effective load "
             f"{effective_load}, which exceeds local bus cap {bus_cap}; global limit "
             f"{global_limit}. {filler}"
@@ -642,7 +642,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertFalse(proof_session.submit(wrong_first_line)["correct"])
 
         proof = (
-            f"LINK {letter} IS OVERLOADED\\nRaw load {load} plus phase surcharge "
+            f"LINK {letter} IS OVERLOADED\nRaw load {load} plus phase surcharge "
             f"{int(effective_load) - int(load)} gives effective load {effective_load}, "
             f"above the local bus cap {bus_cap}; global reactor limit {global_limit}. "
             f"The lower threshold is {min(int(global_limit), int(bus_cap))}. {filler}"
