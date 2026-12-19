@@ -13,7 +13,7 @@ const assert = require("node:assert/strict");
       await new Promise(resolve=>setTimeout(resolve,150));
     }
     assert.equal(ready,true,"server should become healthy");
-    for (const route of ["/","/guide","/terms","/privacy"]) {
+    for (const route of ["/","/guide","/terms","/privacy","/contact"]) {
       const response=await fetch(base+route);
       assert.equal(response.status,200,`${route} should be served`);
       assert.match(response.headers.get("content-type")||"",/text\/html/);
