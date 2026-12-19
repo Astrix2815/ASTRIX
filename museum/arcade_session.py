@@ -1893,7 +1893,7 @@ class ArcadeSession:
             "correct_answers": self.correct_answers,
             "first_try_solves": sum(
                 1 for index in range(self.current_index)
-                if self.encounter_attempts.get(index, 1) == 1
+                if self.encounter_attempts.get(index, 0) == 1
                 and not self.hint_usage.get(index)
             ),
             "hints_used": sum(len(items) for items in self.hint_usage.values()),
