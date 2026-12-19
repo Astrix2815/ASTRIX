@@ -218,6 +218,11 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertGreaterEqual(first["unique_structural_fingerprints"], 1)
         self.assertGreaterEqual(first["structural_repeat_rate"], 0.0)
         self.assertLessEqual(first["structural_repeat_rate"], 1.0)
+        self.assertGreaterEqual(first["within_session_structural_repeat_count"], 0)
+        self.assertGreaterEqual(first["within_session_unique_structures"], 1)
+        self.assertGreaterEqual(first["mean_unique_structures_per_session"], 1.0)
+        self.assertGreaterEqual(first["within_session_structural_repeat_rate"], 0.0)
+        self.assertLessEqual(first["within_session_structural_repeat_rate"], 1.0)
 
     def test_full_engine_tier_matrix_covers_all_cells_and_is_reproducible(self):
         games = ("paradox", "fracture", "cipher", "raid")
