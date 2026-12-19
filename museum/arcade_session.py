@@ -1228,7 +1228,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         + key_length_line
         + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\n" if tier_rank >= 2 else "")
         + method_lines
-        + ("Rail-fence layer: 3-rail zigzag, applied last; reverse it first.\n" if rail_fence_rails else "")
+        + ("Rail-fence layer: 3-rail zigzag, applied last; reverse it first.\n" if rail_fence_rails == 3 else "")
         + decode_instruction
     )
     encounter = Encounter(
