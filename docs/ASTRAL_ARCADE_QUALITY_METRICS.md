@@ -25,20 +25,34 @@ This is a QA signal, not a live adaptive difficulty switch. It must not silently
 change tier, rewards, answer rules, or encounter selection. Before live use,
 compare it with consented aggregate completion, retry, hint, and solve-time data.
 
-## Seed sweep
+## Full engine/tier seed matrix
 
-The seed sweep reports session and encounter counts, unique fingerprints,
-duplicate count, cognitive-family distribution, diversity score, and estimated
-load distribution. Use a fixed seed corpus for before/after comparisons. Zero
-duplicate fingerprints only means no identical normalized fingerprints appeared;
-it does not guarantee semantic uniqueness.
+`run_calibration_matrix` evaluates all four engines across all six tiers by
+default. It reports each cell separately plus aggregate duplicate rate, cognitive
+family distribution, and estimated-load distribution. It intentionally does not
+fail a cell based on unvalidated thresholds; inspect the per-cell reports before
+setting release gates.
+
+Run a 64-seed baseline (1,536 generated encounters across 24 cells):
+
+```bash
+python scripts/arcade_seed_sweep.py --seeds 64 --start-seed 0 --output arcade-seed-sweep.json
+```
+
+Use the same seed range before and after generator changes. For a broader sample,
+increase `--seeds` to 256 or 512. Keep generated reports as CI artifacts or
+review attachments; do not attach player identifiers or answer text.
+
+Zero duplicate fingerprints only means no identical normalized fingerprints
+appeared; it does not guarantee semantic uniqueness.
 
 ## Aggregate player analytics
 
 The aggregate function accepts session summary mappings and returns completion,
 answer accuracy, retry, hint, and first-try solve rates. Callers should supply only
 consented aggregate inputs and avoid Discord IDs, usernames, raw answers, or
-message content.
+message content. This helper is not wired to production storage or automatic
+player-data collection.
 
 ## Suggested release gates
 
