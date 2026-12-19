@@ -1,8 +1,10 @@
 import unittest
+from unittest.mock import patch
 from aiohttp.test_utils import TestClient, TestServer
 from aiohttp import web
 
 from museum.website import register_routes
+import museum.website as website
 
 
 class WebsiteRouteTests(unittest.IsolatedAsyncioTestCase):
@@ -28,7 +30,8 @@ class WebsiteRouteTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("ASTRIX", body)
 
     async def test_linked_roles_requires_credentials(self):
-        response = await self.client.get("/verify-user")
+        with patch.object(website, "_oauth_configured", return_value=False):
+            response = await self.client.get("/verify-user")
         self.assertEqual(response.status, 503)
         self.assertIn("being configured", await response.text())
 
