@@ -217,7 +217,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             ]
             expected_label = chr(65 + metadata["overloaded_index"])
             self.assertEqual(overloaded, [expected_label])
-            self.assertEqual(len(loads), 4 + rank * 2)
+            self.assertEqual(len(loads), 4 + rank)
             self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
             self.assertEqual(metadata["boundary_limits"], [capacity, capacity])
             self.assertEqual(metadata["tier_rank"], rank)
