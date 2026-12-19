@@ -5100,3 +5100,24 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Preserve the established Owner Panel title wording used by the regression suite.
+for _locale, _entries in {
+    "vi": {
+        "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — Bảng điều khiển bí mật của chủ sở hữu"
+    },
+    "ja": {
+        "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — オーナー専用シークレットコントロールパネル"
+    },
+    "zh-CN": {
+        "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — 所有者专用秘密控制面板"
+    },
+    "hi": {
+        "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — गुप्त मालिक नियंत्रण पैनल"
+    },
+    "ko": {
+        "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — 소유자 전용 비밀 제어 패널"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
