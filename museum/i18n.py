@@ -10896,6 +10896,20 @@ _ARCADE_ANSWER_FIELD_COPY = {
 for _locale, _label in _ARCADE_ANSWER_FIELD_COPY.items():
     PHRASES.setdefault(_locale, {})["Your answer"] = _label
 
+
+_ARCADE_REASONING_STATUS_COPY = {
+    "vi": {"Carry-over": "Sát thương trì hoãn"},
+    "ja": {"Carry-over": "持ち越しダメージ"},
+    "zh-CN": {"Carry-over": "延迟伤害"},
+    "hi": {"Carry-over": "विलंबित नुकसान"},
+    "ko": {"Carry-over": "이월 피해"},
+    "es": {"Carry-over": "Daño acumulado"},
+    "fr": {"Carry-over": "Dégâts différés"},
+    "de": {"Carry-over": "Übertragener Schaden"},
+}
+for _locale, _phrases in _ARCADE_REASONING_STATUS_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
 _PARADOX_COMPARE_FEEDBACK_COPY = {
     "vi": "Hai mệnh đề đã ghim chưa giải quyết được mâu thuẫn. Hãy bỏ ghim một mục và kiểm tra mệnh đề khác.",
     "ja": "固定した2つの主張では矛盾を解消できません。1つの固定を解除し、別の主張を調べてください。",
