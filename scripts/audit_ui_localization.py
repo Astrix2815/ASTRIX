@@ -82,10 +82,12 @@ def call_kind(call: ast.Call) -> str | None:
         return "embed"
     if short in FIELD_CALLS:
         return "embed_field"
-    if short in COMPONENT_CALLS:
+    if short in COMPONENT_CALLS or short in {"button", "select"}:
         return "component"
-    if short in {"button", "select", "hybrid_command", "command"}:
+    if short in {"hybrid_command", "command"}:
         return "discord_metadata"
+    if short in {"set_footer", "set_author"}:
+        return "embed_metadata"
     return None
 
 
@@ -104,6 +106,11 @@ def _literal_candidates(call: ast.Call, kind: str):
         for keyword in call.keywords:
             if keyword.arg in {"name", "value"}:
                 yield keyword.arg, keyword.value
+    elif kind == "embed_metadata":
+        key = "text" if dotted_name(call.func).endswith("set_footer") else "name"
+        for keyword in call.keywords:
+            if keyword.arg == key:
+                yield key, keyword.value
     elif kind == "component":
         for keyword in call.keywords:
             if keyword.arg in COMPONENT_VISIBLE_KEYWORDS:
@@ -173,6 +180,25 @@ class UiLiteralVisitor(ast.NodeVisitor):
         self.path = path
         self.parents: list[ast.AST] = []
         self.findings: list[dict[str, Any]] = []
+
+    def visit_ClassDef(self, node: ast.ClassDef):
+        # Modal subclasses often declare their visible title in class keywords.
+        for keyword in node.keywords:
+            if keyword.arg == "title":
+                value, dynamic = _source_text(keyword.value)
+                if value and not _is_probably_nonprose(value):
+                    missing = _untranslated_locales(value) if not dynamic else list(ACTIVE_LOCALES)
+                    if missing:
+                        self.findings.append({
+                            "file": self.path,
+                            "line": getattr(keyword.value, "lineno", node.lineno),
+                            "call": f"class {node.name}",
+                            "field": "title",
+                            "source": value[:500],
+                            "dynamic_template": dynamic,
+                            "missing_locales": missing,
+                        })
+        self.generic_visit(node)
 
     def visit_Call(self, node: ast.Call):
         kind = call_kind(node)
