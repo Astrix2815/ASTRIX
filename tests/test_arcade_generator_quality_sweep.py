@@ -2,6 +2,7 @@
 
 import unittest
 
+from museum.arcade_quality import estimate_cognitive_load
 from museum.arcade_session import (
     DIFFICULTY_ENCOUNTERS,
     QUESTION_TYPE_CATALOG,
@@ -9,7 +10,6 @@ from museum.arcade_session import (
     build_session,
     decrypt_cipher_signal,
     encounter_count,
-    estimate_cognitive_load,
     question_fingerprint,
     resolve_raid_turn,
     validate_impossible_proof,
