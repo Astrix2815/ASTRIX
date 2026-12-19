@@ -5060,7 +5060,7 @@ class AstralActivities(commands.Cog):
         """Exchange AP for resources; fragments are targeted to one collection entry."""
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
+            return await ctx.send(ui_text(await self._language(ctx.author.id), "The Museum systems are still loading. Please try again."))
         language = await self._language(ctx.author.id)
         aliases = {
             "coin": "coins", "coins": "coins",
@@ -5175,7 +5175,7 @@ class AstralActivities(commands.Cog):
     async def activities_cosmetic_buy(self, ctx, item_id: str):
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
+            return await ctx.send(ui_text(await self._language(ctx.author.id), "The Museum systems are still loading. Please try again."))
         language = await self._language(ctx.author.id)
         item_id = str(item_id or "").strip().lower()
         async with game._user_lock(ctx.author.id):
@@ -5208,7 +5208,7 @@ class AstralActivities(commands.Cog):
     async def activities_cosmetic_equip(self, ctx, item_id: str):
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
+            return await ctx.send(ui_text(await self._language(ctx.author.id), "The Museum systems are still loading. Please try again."))
         language = await self._language(ctx.author.id)
         item_id = str(item_id or "").strip().lower()
         async with game._user_lock(ctx.author.id):
@@ -5230,7 +5230,7 @@ class AstralActivities(commands.Cog):
     async def activities_cosmetic_unequip(self, ctx, kind: str):
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
+            return await ctx.send(ui_text(await self._language(ctx.author.id), "The Museum systems are still loading. Please try again."))
         language = await self._language(ctx.author.id)
         async with game._user_lock(ctx.author.id):
             data = await asyncio.to_thread(game._load_saves)
@@ -5246,7 +5246,7 @@ class AstralActivities(commands.Cog):
     async def activities_season(self, ctx, action: str = "status"):
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
+            return await ctx.send(ui_text(await self._language(ctx.author.id), "The Museum systems are still loading. Please try again."))
         language = await self._language(ctx.author.id)
         if str(action).strip().lower() == "top":
             data = await asyncio.to_thread(game._load_saves)
@@ -5308,7 +5308,7 @@ class AstralActivities(commands.Cog):
     async def activities_history(self, ctx):
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
+            return await ctx.send(ui_text(await self._language(ctx.author.id), "The Museum systems are still loading. Please try again."))
         language = await self._language(ctx.author.id)
         _, player = await self._load_player(ctx.author.id)
         history = player.get("astral_activity_transactions")
@@ -5335,7 +5335,7 @@ class AstralActivities(commands.Cog):
         import asyncio
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
+            return await ctx.send(ui_text(await self._language(ctx.author.id), "The Museum systems are still loading. Please try again."))
         data = await asyncio.to_thread(game._load_saves)
         rows = []
         for uid, player in data.items():
@@ -5360,7 +5360,7 @@ class AstralActivities(commands.Cog):
         import asyncio
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
+            return await ctx.send(ui_text(await self._language(ctx.author.id), "The Museum systems are still loading. Please try again."))
         data = await asyncio.to_thread(game._load_saves)
         rows = []
         for uid, player in data.items():
