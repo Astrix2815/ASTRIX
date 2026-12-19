@@ -102,9 +102,11 @@ class PhoneTextPager(discord.ui.View):
         self, *, requester_id: int, title: str, description: str,
         entries: list[str], per_page: int = 5,
         empty_message: str = "No entries found.",
+        language: str = "en",
     ):
         super().__init__(timeout=1800)
         self.requester_id = str(requester_id)
+        self.language = normalize_language(language)
         self.title_text = title
         self.description_text = str(description or "")[:900]
         self.all_entries = [str(item) for item in entries]
