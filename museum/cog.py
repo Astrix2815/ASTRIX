@@ -3290,19 +3290,19 @@ class MuseumGame(commands.Cog):
             passes=len(player.get("owned_items") or []),
             consumables=sum(int(value) for value in cons.values()),
         ),
-        ui_text(language, "🏆 Achievements: **{achievements}** / {achievement_total} • Title: \`{title}\`").format(
+        ui_text(language, "🏆 Achievements: **{achievements}** / {achievement_total} • Title: `{title}`").format(
             achievements=len(player.get("achievements") or []),
             achievement_total=len(ACHIEVEMENTS),
             title=str(player.get("equipped_title") or "None"),
         ),
-        ui_text(language, "🔥 Daily streak: **{streak}** • Last daily: \`{last_daily}\`").format(
+        ui_text(language, "🔥 Daily streak: **{streak}** • Last daily: `{last_daily}`").format(
             streak=int(player.get("daily_streak", 0) or 0),
             last_daily=str(player.get("last_daily") or "-"),
         ),
-        ui_text(language, "🗳️ Last vote: \`{last_vote}\`").format(
+        ui_text(language, "🗳️ Last vote: `{last_vote}`").format(
             last_vote=str(player.get("last_vote") or "-"),
         ),
-        ui_text(language, "⏳ Expedition end: \`{expedition_end}\`").format(
+        ui_text(language, "⏳ Expedition end: `{expedition_end}`").format(
             expedition_end=str(player.get("expedition_end") or "-"),
         ),
     ]
@@ -4656,7 +4656,8 @@ class MuseumGame(commands.Cog):
         notes = []
       claimed = player.get("collection_claimed", [])
       status = progress_lib.milestone_status(restored, claimed)
-      shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
+      language = normalize_language(player.get("language"))
+      shard_name = ui_text(language, str(SHARD_CURRENCY.get("name", "Astral Shards")))
       lines = []
       for milestone in status:
         mark = "✅" if milestone["claimed"] else ("🎁" if milestone["ready"] else "🔒")
@@ -4664,23 +4665,33 @@ class MuseumGame(commands.Cog):
             f" + {milestone['shards']} {shard_name}"
             if milestone["shards"] else ""
         )
-        lines.append(
-            f"{mark} **{milestone['need']} entries** — "
-            f"{milestone['coins']:,} Coins{shard_reward}"
-        )
+        lines.append(ui_text(
+            language,
+            "{mark} **{need} entries** — {coins} Coins{shard_reward}",
+        ).format(
+            mark=mark,
+            need=int(milestone["need"]),
+            coins=f"{int(milestone['coins']):,}",
+            shard_reward=shard_reward,
+        ))
       if is_phone_mode(player):
-        language = normalize_language(player.get("language"))
         phone_entries = list(lines)
         if rewards:
-          phone_entries.insert(0, "Rewards claimed: " + ", ".join(
-              f"{item['need']} entries" for item in rewards
-          ))
+          phone_entries.insert(0, ui_text(
+              language, "Rewards claimed: {entries}"
+          ).format(entries=", ".join(
+              ui_text(language, "{count} entries").format(count=int(item["need"]))
+              for item in rewards
+          )))
         if notes:
           phone_entries.extend(str(note) for note in notes)
         text_view = PhoneTextPager(
             requester_id=ctx.author.id,
-            title="ASTRIX — Collection Milestones",
-            description=f"Restored entries: {restored:,}. Each milestone can be claimed once.",
+            title=ui_text(language, "ASTRIX — Collection Milestones"),
+            description=ui_text(
+                language,
+                "Restored entries: {restored}. Each milestone can be claimed once.",
+            ).format(restored=f"{restored:,}"),
             entries=phone_entries,
             per_page=5,
             empty_message="No collection milestones available.",
@@ -4691,20 +4702,23 @@ class MuseumGame(commands.Cog):
         )
       embed = discord.Embed(
           title="🏛️ Collection Milestones",
-          description=(
-              f"Restored entries: **{restored:,}**\n\n" + "\n".join(lines)
-          ),
+          description=ui_text(
+              language, "Restored entries: **{restored}**\n\n{milestones}"
+          ).format(restored=f"{restored:,}", milestones="\n".join(lines)),
           color=discord.Color.from_rgb(155, 123, 255),
       )
       if rewards:
         embed.add_field(
-            name="🎉 Rewards claimed",
-            value=", ".join(f"{item['need']} entries" for item in rewards),
+            name=ui_text(language, "🎉 Rewards claimed"),
+            value=", ".join(
+                ui_text(language, "{count} entries").format(count=int(item["need"]))
+                for item in rewards
+            ),
             inline=False,
         )
       if notes:
-        safe_add_fields(embed, "🏆 Unlocked", notes)
-      embed.set_footer(text="Each collection milestone can be claimed once.")
+        safe_add_fields(embed, ui_text(language, "🏆 Unlocked"), notes)
+      embed.set_footer(text=ui_text(language, "Each collection milestone can be claimed once."))
     await self._send_localized(ctx, embed=embed)
 
   @commands.hybrid_command(
