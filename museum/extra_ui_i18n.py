@@ -6761,3 +6761,9 @@ for _locale, _value in {
     "ko": "{category} • 상태: {state}",
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {})["{category} • {state}"] = _value
+
+
+# Banner headings are visible rasterized UI and need exact phrase coverage.
+EXTRA_UI_PHRASES.setdefault("hi", {}).update({
+    "ARCHIVE INDEX": "अभिलेख सूची",
+})
