@@ -238,8 +238,19 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertGreaterEqual(first["unique_structural_fingerprints"], 1)
         self.assertEqual(
             first["structural_repeat_count"],
-            first["encounters_checked"] - first["unique_structural_fingerprints"],
+            sum(cell["structural_repeat_count"] for cell in first["cells"]),
         )
+        self.assertEqual(
+            first["unique_structural_fingerprints"],
+            sum(cell["unique_structural_fingerprints"] for cell in first["cells"]),
+        )
+        self.assertEqual(
+            first["cross_cell_structural_overlap_count"],
+            first["unique_structural_fingerprints"]
+            - first["unique_structural_profiles_across_matrix"],
+        )
+        self.assertGreaterEqual(first["unique_structural_profiles_across_matrix"], 1)
+        self.assertGreaterEqual(first["cross_cell_structural_overlap_count"], 0)
 
     def test_aggregate_analytics_and_empty_input(self):
         result = aggregate_player_analytics([
