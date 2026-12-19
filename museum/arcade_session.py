@@ -2282,15 +2282,15 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         if route_crib is None:
             return encounter
         prompt = encounter.prompt.replace(
-            "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.\\n",
+            "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.\n",
             "",
         )
         prompt += (
-            "\\nROUTE RECOVERY: a rail-fence transposition was applied last."
-            f"\\nROUTE CRIB: the first {len(route_crib)} letters after Vigenere/Caesar, "
+            "\nROUTE RECOVERY: a rail-fence transposition was applied last."
+            f"\nROUTE CRIB: the first {len(route_crib)} letters after Vigenere/Caesar, "
             f"before transposition, are {route_crib}."
-            "\\nTest 2-, 3-, and 4-rail routes; only one restores the crib."
-            "\\nReverse the route before the other cipher layers."
+            "\nTest 2-, 3-, and 4-rail routes; only one restores the crib."
+            "\nReverse the route before the other cipher layers."
         )
         metadata = dict(encounter.metadata)
         metadata.update({
