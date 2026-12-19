@@ -2036,6 +2036,27 @@ class ArcadeDiscordViewTests(unittest.TestCase):
                 self.assertNotEqual(ui_text(locale, "ROUTE REJECTED"), "ROUTE REJECTED")
                 self.assertNotEqual(ui_text(locale, "KEY AND ROUTE ACCEPTED"), "KEY AND ROUTE ACCEPTED")
 
+    async def test_cipher_route_transform_rejects_wrong_rail_count_without_revealing_output(self):
+        session = build_session("cipher", "nightmare", "cipher-route-transform-gate")
+        route_index = next(
+            index for index, item in enumerate(session.encounters)
+            if item.metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
+        )
+        session.current_index = route_index
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "cipher", session,
+            reward=30, reward_eligible=True, phone_mode=False,
+        )
+        metadata = session.current.metadata
+        view.cipher_candidate_key = metadata["key"]
+        view.cipher_candidate_rails = 2
+        interaction = self._interaction(123)
+        await view._cipher_transform(interaction)
+        self.assertFalse(view.cipher_transform_ready)
+        self.assertEqual(view.cipher_transformed_text, "")
+        self.assertEqual(len(interaction.response.sent), 1)
+        self.assertIn("does not restore the crib", interaction.response.sent[0][0])
+
     def test_raid_view_exposes_tactical_turn_controls(self):
         session = build_session("raid", "nightmare", "raid-ui")
         view = ArcadeSessionView(
