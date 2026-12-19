@@ -81,6 +81,21 @@ Cipher Master has one small diversity regression (10 within-session structural
 repeats versus 9 in baseline, and 5.844 versus 5.859 unique structures/session).
 This remains visible in the calibration report and is not hidden by the
 Nightmare/Impossible improvements.
+## Paradox weighted reachability
+
+Paradox graphs are generated as directed acyclic graphs. The generator already
+knows their hidden topological event order, so weighted shortest paths within
+the relay window can be computed with one forward dynamic-programming pass
+instead of heap-based Dijkstra. The causal-intervention archetype derives one
+deterministic topological order and reuses it for the original graph and each
+single-edge-removed graph. Generic callers without a DAG order retain the
+Dijkstra fallback. Regression tests compare both paths against pairwise
+Dijkstra over all generated sources and verify every edge respects the order.
+
+This changes only the implementation of reachability; graph topology, delays,
+relay-window decisions, candidate statements, answers, and proof checks stay
+the same.
+
 ## Fracture minimum-cut search
 
 The generated Fracture minimum-cut topology has eight directed edges and four
