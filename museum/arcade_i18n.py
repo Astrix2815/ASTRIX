@@ -1845,6 +1845,12 @@ _ARCADE_ACTION_GUIDES = {
     "en": {
         "memory_direct": "HOW TO PLAY — ASTRAL PARADOX\nGoal: identify the one claim that contradicts the verified cause-and-effect records.\n1. Read the records and the task wording. Follow the exact answer format requested in the prompt.\n2. Press Written Answer, then enter the false claim. Add a proof path only when the prompt asks for one.",
         "memory_select": "HOW TO PLAY — ASTRAL PARADOX\nGoal: find the claim contradicted by the verified records.\n1. Choose a claim from the dropdown. Use Timeline or Inspect Claim to check its evidence.\n2. Pin Claim on two claims, then press Compare Pinned. If the pair is wrong, unpin one and inspect another.\n3. When comparison is accepted, press Written Answer and follow the exact format in the prompt.",
+        "fracture_minimum_cut": "HOW TO PLAY — GEODE: FRACTURE\nGoal: disconnect every directed route from source S to critical node T with the lowest possible total isolation cost.\n1. Read the directed links and their individual isolation costs. Choose a set of links that blocks every S-to-T route.\n2. Press Written Diagnosis and enter the selected link IDs in ascending order, followed by the total cost (for example: L2 L4 17). Do not add extra proof unless the prompt asks for it.",
+        "fracture_minimum_cut": "CÁCH CHƠI — GEODE: FRACTURE\nMục tiêu: chặn mọi đường đi có hướng từ nguồn S đến nút đích T với tổng chi phí cô lập thấp nhất.\n1. Đọc các liên kết có hướng và chi phí cô lập của từng liên kết. Chọn một nhóm liên kết sao cho mọi đường S đến T đều bị chặn.\n2. Bấm Chẩn đoán bằng văn bản, nhập mã các liên kết theo thứ tự tăng dần rồi đến tổng chi phí (ví dụ: L2 L4 17). Không thêm giải thích nếu đề không yêu cầu.",
+        "fracture_minimum_cut": "遊び方 — GEODE: FRACTURE\n目標：始点Sから重要ノードTへのすべての有向経路を、合計隔離コストが最小になるように遮断します。\n1. 有向リンクと各リンクの隔離コストを読みます。SからTへのすべての経路を遮断できるリンク集合を選びます。\n2. 記述式診断を押し、リンクIDを昇順で入力し、その後に合計コストを入力します（例：L2 L4 17）。問題で求められない限り追加説明は不要です。",
+        "fracture_minimum_cut": "玩法说明 — GEODE: FRACTURE\n目标：以最低的总隔离成本，切断从源点 S 到关键节点 T 的所有有向路径。\n1. 阅读所有有向链路及其单独隔离成本。选择一组能够阻断所有 S 到 T 路径的链路。\n2. 点击书面诊断，按升序输入所选链路编号，最后输入总成本（例如：L2 L4 17）。除非题目要求，否则不要额外写证明。",
+        "fracture_minimum_cut": "कैसे खेलें — GEODE: FRACTURE\nलक्ष्य: स्रोत S से महत्वपूर्ण नोड T तक जाने वाले हर निर्देशित मार्ग को न्यूनतम कुल isolation cost में रोकें।\n1. निर्देशित लिंक और हर लिंक की अलगाव लागत पढ़ें। ऐसे लिंक चुनें जो S से T तक के सभी मार्ग रोक दें।\n2. लिखित निदान दबाएँ। चुने गए लिंक IDs को बढ़ते क्रम में लिखें और अंत में कुल लागत दें (उदाहरण: L2 L4 17)। प्रश्न न माँगे तो अतिरिक्त प्रमाण न लिखें।",
+        "fracture_minimum_cut": "플레이 방법 — GEODE: FRACTURE\n목표: 시작점 S에서 핵심 노드 T로 가는 모든 방향 경로를 최소 총 격리 비용으로 차단하세요.\n1. 방향 링크와 각 링크의 격리 비용을 읽으세요. S에서 T로 가는 모든 경로를 막는 링크 집합을 고르세요.\n2. 서술형 진단을 누르고 선택한 링크 ID를 오름차순으로 입력한 뒤 총비용을 입력하세요(예: L2 L4 17). 문제에서 요구하지 않으면 추가 증명은 쓰지 마세요。",
         "fracture_simple": "HOW TO PLAY — GEODE: FRACTURE\nGoal: answer the small scan task shown in the prompt. At Initiate, compare LOAD with the single reactor limit; a value above it is overloaded, while equality is safe.\n1. For an overload scan, enter the link ID only (for example, LINK C).\n2. For a marked-link check, inspect PROBE LINK and answer SAFE or OVERLOADED.\n3. Press Written Diagnosis and enter only what that task asks for.",
         "fracture_probe": "HOW TO PLAY — GEODE: FRACTURE\n1. Read the PROBE LINK named in the prompt.\n2. Compare its LOAD with the displayed limit. Above the limit = OVERLOADED; at or below = SAFE.\n3. Press Written Diagnosis and enter SAFE or OVERLOADED only.",
         "fracture_advanced_pc": "HOW TO PLAY — GEODE: FRACTURE\nGoal: isolate the only overloaded link, connect every safe link, align the misdirected node, then submit the diagnosis.\n1. Select a link from the dropdown and press Inspect Crystal to read its load and limits.\n2. Select the overloaded link and press Isolate. Select each safe link and press Connect.\n3. Select the misaligned node and press Rotate until its angle matches the target.\n4. Press Stabilize, then Simulate. When the simulation passes, press Written Diagnosis and follow the prompt's answer format.",
@@ -1918,7 +1924,7 @@ _ARCADE_ACTION_GUIDES = {
         "cipher_advanced_pc": "플레이 방법 — ASTRAL CIPHER\n목표: 원래 문구를 복원하고 체크섬을 통과하세요.\n1. 키 랩을 누르고 찾은 키(요청되면 레일 수도)를 입력하세요.\n2. 변환을 누르세요. 빈도, 패턴, 비교는 선택 사항인 분석 도구입니다.\n3. 검증을 누르세요. 통과하면 제출을 누르고 복원된 문구를 정확히 입력하세요.",
         "cipher_advanced_phone": "플레이 방법 — ASTRAL CIPHER\n목표: 원래 문구를 복원하고 체크섬을 통과하세요.\n1. 키 랩을 누르고 찾은 키(요청되면 레일 수도)를 입력하세요. Phone Mode에서는 변환도 함께 실행됩니다.\n2. 문제에 키가 이미 표시되어 있다면 변환을 누르세요.\n3. 검증을 누르세요. 통과하면 제출을 누르고 복원된 문구를 정확히 입력하세요.",
         "raid_easy": "플레이 방법 — ASTRAL RAID\n목표: 파티를 생존시키면서 Warden을 처치하세요.\n1. 현재 의도와 문제의 BEGINNER KEY를 읽고 해당 의도에 지정된 행동을 고르세요.\n2. 키가 ATTACK을 지시하면 먼저 대상 지정을 누른 다음 공격을 누르세요. 그 외에는 키에 따라 방어, 스킬 또는 방해를 선택하세요.\n3. 턴 확정을 누르고 다음 의도에도 반복하세요. 협동은 선택 사항이며 Initiate에서는 두 번의 정확한 타격으로 승리할 수 있습니다.",
-        "raid_advanced": "플레이 방법 — ASTRAL RAID\n목표: 파티의 HP가 바닥나기 전에 Warden을 처치하세요.\n1. 현재 의도, 도ctrine 지시 및 응답 교체 규칙을 읽고 일치하는 행동을 선택하세요.\n2. GUARD에서 공격하려면 먼저 대상 지정을 누르세요. 스킬은 에너지를 소모하므로 필요한 턴에 대비하세요.\n3. 행동을 고른 뒤 턴 확정을 누르세요. 세 턴을 모두 진행하세요. 정찰과 협동은 선택 사항입니다.",
+        "raid_advanced": "플레이 방법 — ASTRAL RAID\n목표: 파티의 HP가 바닥나기 전에 Warden을 처치하세요.\n1. 현재 의도, 교리 지시 및 응답 교체 규칙을 읽고 일치하는 행동을 선택하세요.\n2. GUARD에서 공격하려면 먼저 대상 지정을 누르세요. 스킬은 에너지를 소모하므로 필요한 턴에 대비하세요.\n3. 행동을 고른 뒤 턴 확정을 누르세요. 세 턴을 모두 진행하세요. 정찰과 협동은 선택 사항입니다.",
     },
 }
 
@@ -1994,7 +2000,7 @@ def arcade_action_guide(
         if rank == 0:
             key = "fracture_probe" if details.get("task_form") == "single_link_check" else "fracture_simple"
         elif details.get("reasoning_archetype") == "minimum_cut":
-            key = "fracture_simple"
+            key = "fracture_minimum_cut"
         else:
             key = "fracture_advanced_phone" if phone_mode else "fracture_advanced_pc"
     elif game == "cipher":
