@@ -1130,3 +1130,28 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     rendered = localized.format(**values)
                     for value in expected:
                         self.assertIn(value, rendered)
+
+    def test_static_scanner_covers_button_modal_and_embed_metadata(self):
+        import tempfile
+        from pathlib import Path
+        from scripts.audit_ui_localization import scan_python_file
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = (
+                "class SearchModal(discord.ui.Modal, title='Find a special archive entry'):\n"
+                "    pass\n"
+                "@discord.ui.button(label='Inspect this archive item')\n"
+                "async def inspect(self, interaction, button):\n"
+                "    embed.set_footer(text='Archive page summary and navigation')\n"
+                "    embed.set_author(name='Curator archive profile')\n"
+            )
+            path = root / "visible_components.py"
+            path.write_text(source, encoding="utf-8")
+            findings = scan_python_file(path, root)
+
+        fields = {(item["field"], item["source"]) for item in findings}
+        self.assertIn(("title", "Find a special archive entry"), fields)
+        self.assertIn(("label", "Inspect this archive item"), fields)
+        self.assertIn(("text", "Archive page summary and navigation"), fields)
+        self.assertIn(("name", "Curator archive profile"), fields)
