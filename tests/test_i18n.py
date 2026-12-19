@@ -1476,3 +1476,44 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                 with self.subTest(locale=locale, phrase=phrase):
                     self.assertNotEqual(build_text(locale, phrase), phrase)
 
+
+    def test_cooldown_dashboard_resolves_locale_before_building_lines(self):
+        source = Path("museum/cog.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        museum_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "MuseumGame"
+        )
+        cooldown = next(
+            node for node in museum_class.body
+            if isinstance(node, ast.AsyncFunctionDef) and node.name == "cooldowns_cmd"
+        )
+        locale_assignment = next(
+            node for node in ast.walk(cooldown)
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "language" for target in node.targets)
+            and isinstance(node.value, ast.Call)
+            and isinstance(node.value.func, ast.Name)
+            and node.value.func.id == "normalize_language"
+        )
+        cooldown_lines_call = next(
+            node for node in ast.walk(cooldown)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "get_cooldowns_lines"
+        )
+        self.assertLess(locale_assignment.lineno, cooldown_lines_call.lineno)
+
+        phone_pagers = [
+            node for node in ast.walk(museum_class)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "PhoneTextPager"
+        ]
+        self.assertEqual(len(phone_pagers), 3)
+        for pager in phone_pagers:
+            with self.subTest(line=pager.lineno):
+                self.assertTrue(
+                    any(keyword.arg == "language" for keyword in pager.keywords),
+                    "Every PhoneTextPager opened from MuseumGame must receive the saved player locale.",
+                )
