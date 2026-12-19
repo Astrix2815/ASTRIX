@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Static audit of player-facing Python UI literals.
+
+The scanner is intentionally report-only at first: existing ASTRIX code contains
+legacy phrase-registry coverage and canonical game data that require human review.
+It reports literal copy found at Discord message, embed, component and command
+metadata construction sites, together with locales that still fall back to source.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+from pathlib import Path
+from typing import Any
+
+from museum.i18n import ui_text
+from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+ACTIVE_LOCALES = tuple(code for code in SELECTABLE_LANGUAGE_CODES if code != "en")
+I18N_MODULES = {
+    "i18n.py",
+    "extra_ui_i18n.py",
+    "arcade_i18n.py",
+    "build_i18n.py",
+    "help_i18n.py",
+}
+MESSAGE_CALLS = {
+    "send",
+    "reply",
+    "send_message",
+    "followup.send",
+    "response.send_message",
+    "followup.send_message",
+    "edit_original_response",
+    "edit",
+}
+EMBED_CALLS = {"Embed", "discord.Embed"}
+FIELD_CALLS = {"add_field"}
+COMPONENT_CALLS = {
+    "Button",
+    "Select",
+    "SelectOption",
+    "discord.SelectOption",
+    "TextDisplay",
+    "TextInput",
+    "Label",
+    "Modal",
+}
+VISIBLE_KEYWORDS = {
+    "content",
+    "title",
+    "description",
+    "name",
+    "value",
+    "label",
+    "placeholder",
+    "default",
+}
+LOCALIZER_NAMES = {
+    "ui_text",
+    "language_text",
+    "help_text",
+    "build_text",
+    "localize_embed",
+    "localize_view",
+    "localize_modal",
+    "translate_catalog_description",
+}
+
+
+def dotted_name(node: ast.AST) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        prefix = dotted_name(node.value)
+        return f"{prefix}.{node.attr}" if prefix else node.attr
+    return ""
+
+
+def call_kind(call: ast.Call) -> str | None:
+    name = dotted_name(call.func)
+    short = name.rsplit(".", 1)[-1]
+    if name in MESSAGE_CALLS or short in MESSAGE_CALLS:
+        return "message"
+    if name in EMBED_CALLS or short == "Embed":
+        return "embed"
+    if short in FIELD_CALLS:
+        return "embed_field"
+    if short in COMPONENT_CALLS:
+        return "component"
+    if short in {"button", "select", "hybrid_command", "command"}:
+        return "discord_metadata"
+    return None
+
+
+def _literal_candidates(call: ast.Call, kind: str):
+    if kind == "message":
+        if call.args:
+            yield "content", call.args[0]
+        for keyword in call.keywords:
+            if keyword.arg in {"content", "title", "description"}:
+                yield keyword.arg, keyword.value
+    elif kind == "embed":
+        for keyword in call.keywords:
+            if keyword.arg in {"title", "description"}:
+                yield keyword.arg, keyword.value
+    elif kind == "embed_field":
+        for keyword in call.keywords:
+            if keyword.arg in {"name", "value"}:
+                yield keyword.arg, keyword.value
+    elif kind in {"component", "discord_metadata"}:
+        for keyword in call.keywords:
+            if keyword.arg in VISIBLE_KEYWORDS:
+                yield keyword.arg, keyword.value
+        if kind == "component" and call.args:
+            yield "content", call.args[0]
+
+
+def _is_wrapped_in_localizer(parents: list[ast.AST]) -> bool:
+    for parent in parents:
+        if isinstance(parent, ast.Call):
+            name = dotted_name(parent.func).rsplit(".", 1)[-1]
+            if name in LOCALIZER_NAMES:
+                return True
+    return False
+
+
+def _source_text(node: ast.AST) -> tuple[str | None, bool]:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value, False
+    if isinstance(node, ast.JoinedStr):
+        pieces = []
+        dynamic = False
+        for value in node.values:
+            if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                pieces.append(value.value)
+            else:
+                dynamic = True
+                pieces.append("{dynamic}")
+        return "".join(pieces), dynamic
+    return None, False
+
+
+def _is_probably_nonprose(value: str) -> bool:
+    text = value.strip()
+    if len(text) < 4:
+        return True
+    if text.startswith(("http://", "https://", "discord://")):
+        return True
+    if text.startswith(("/", "a ", "a!", "!", "<@")) and (" " not in text or text.startswith("a ")):
+        return True
+    letters = [char for char in text if char.isalpha()]
+    if letters and all(char.isupper() for char in letters) and len(text) < 60:
+        return True
+    return False
+
+
+def _untranslated_locales(value: str) -> list[str]:
+    if _is_probably_nonprose(value):
+        return []
+    missing = []
+    for locale in ACTIVE_LOCALES:
+        try:
+            translated = ui_text(locale, value)
+        except Exception:
+            translated = value
+        if translated == value:
+            missing.append(locale)
+    return missing
+
+
+class UiLiteralVisitor(ast.NodeVisitor):
+    def __init__(self, path: str):
+        self.path = path
+        self.parents: list[ast.AST] = []
+        self.findings: list[dict[str, Any]] = []
+
+    def visit_Call(self, node: ast.Call):
+        kind = call_kind(node)
+        if kind and not _is_wrapped_in_localizer(self.parents + [node]):
+            for field, value_node in _literal_candidates(node, kind):
+                value, dynamic = _source_text(value_node)
+                if not value or _is_probably_nonprose(value):
+                    continue
+                missing = _untranslated_locales(value) if not dynamic else list(ACTIVE_LOCALES)
+                if missing:
+                    self.findings.append({
+                        "file": self.path,
+                        "line": getattr(value_node, "lineno", node.lineno),
+                        "call": dotted_name(node.func),
+                        "field": field,
+                        "source": value[:500],
+                        "dynamic_template": dynamic,
+                        "missing_locales": missing,
+                    })
+        self.parents.append(node)
+        self.generic_visit(node)
+        self.parents.pop()
+
+
+def scan_python_file(path: Path, root: Path) -> list[dict[str, Any]]:
+    relative = path.relative_to(root).as_posix()
+    if path.name in I18N_MODULES:
+        return []
+    try:
+        source = path.read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=relative)
+    except (OSError, SyntaxError, UnicodeDecodeError):
+        return []
+    visitor = UiLiteralVisitor(relative)
+    visitor.visit(tree)
+    return visitor.findings
+
+
+def scan_repository(root: Path) -> dict[str, Any]:
+    findings = []
+    for path in sorted(root.rglob("*.py")):
+        if any(part in {"tests", "__pycache__", ".venv", "build_data"} for part in path.parts):
+            continue
+        if path.name in I18N_MODULES:
+            continue
+        findings.extend(scan_python_file(path, root))
+    by_file: dict[str, int] = {}
+    for item in findings:
+        by_file[item["file"]] = by_file.get(item["file"], 0) + 1
+    return {
+        "active_locales": ["en", *ACTIVE_LOCALES],
+        "future_locales_excluded": ["es", "fr", "de"],
+        "finding_count": len(findings),
+        "file_count": len(by_file),
+        "by_file": dict(sorted(by_file.items())),
+        "findings": findings,
+        "note": (
+            "Report-only heuristic. Review canonical data, command syntax, user content, "
+            "dynamically assembled templates and false positives before remediation."
+        ),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--output", type=Path, default=None)
+    args = parser.parse_args()
+    report = scan_repository(args.root.resolve())
+    serialized = json.dumps(report, ensure_ascii=False, indent=2)
+    if args.output:
+        args.output.write_text(serialized + "\n", encoding="utf-8")
+    print(json.dumps({
+        "finding_count": report["finding_count"],
+        "file_count": report["file_count"],
+        "top_files": sorted(
+            report["by_file"].items(), key=lambda item: (-item[1], item[0])
+        )[:20],
+        "output": str(args.output) if args.output else None,
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
