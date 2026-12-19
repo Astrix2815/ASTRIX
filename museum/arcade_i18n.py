@@ -626,6 +626,52 @@ _COMPACT_RULE_COPY = {
 }
 
 
+_FRACTURE_INITIATE_COPY = {
+    "vi": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / QUÉT MỘT NGƯỠNG",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "LUẬT INITIATE: mọi BUS CAP bằng giới hạn lò phản ứng; chỉ cần so LOAD với ngưỡng đó. Bằng ngưỡng vẫn an toàn.",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Tìm liên kết duy nhất có LOAD vượt giới hạn lò phản ứng. Chỉ trả lời mã liên kết.",
+    },
+    "ja": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "フラクチャー / 単一上限スキャン",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "INITIATEルール：すべてのBUS CAPはリアクター上限と同じです。その上限だけをLOADと比較してください。上限と同じ値は安全です。",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "LOADがリアクター上限を超える唯一のリンクを見つけ、リンクIDだけを答えてください。",
+    },
+    "zh-CN": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / 单一阈值扫描",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "INITIATE规则：所有BUS CAP都等于反应堆上限；只需将LOAD与该上限比较。等于上限仍然安全。",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "找出LOAD高于反应堆上限的唯一链路，只填写链路编号。",
+    },
+    "hi": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / एकल-सीमा जाँच",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "INITIATE नियम: हर BUS CAP रिएक्टर सीमा के बराबर है; केवल LOAD की तुलना उसी सीमा से करें। बराबर होना सुरक्षित है।",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "वह एकमात्र लिंक खोजें जिसका LOAD रिएक्टर सीमा से अधिक है। केवल उसका ID लिखें।",
+    },
+    "ko": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "프랙처 / 단일 한도 검사",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "INITIATE 규칙: 모든 BUS CAP은 원자로 한도와 같습니다. LOAD를 그 한도 하나와 비교하세요. 한도와 같으면 안전합니다.",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "LOAD가 원자로 한도를 초과하는 링크 하나를 찾고 링크 ID만 입력하세요.",
+    },
+    "es": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / ESCANEO DE LÍMITE ÚNICO",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "REGLA INITIATE: cada BUS CAP equivale al límite del reactor; compara LOAD solo con ese límite. La igualdad es segura.",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Encuentra el único enlace cuyo LOAD supera el límite del reactor. Responde solo con su ID.",
+    },
+    "fr": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / ANALYSE À LIMITE UNIQUE",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "RÈGLE INITIATE : chaque BUS CAP est égal à la limite du réacteur ; comparez LOAD à cette seule limite. L’égalité est sûre.",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Trouvez la seule liaison dont LOAD dépasse la limite du réacteur. Répondez uniquement avec son identifiant.",
+    },
+    "de": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / PRÜFUNG EINES GRENZWERTS",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "INITIATE-REGEL: Jeder BUS CAP entspricht der Reaktorgrenze; vergleiche LOAD nur mit diesem Grenzwert. Gleichheit ist sicher.",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Finde die einzige Verbindung, deren LOAD über der Reaktorgrenze liegt. Gib nur ihre ID an.",
+    },
+}
+for _locale, _copy in _FRACTURE_INITIATE_COPY.items():
+    _COMPACT_RULE_COPY.setdefault(_locale, {}).update(_copy)
+
+
 # Answer-first copy is intentionally short. Arcade supports all nine account
 # locales; these strings are translated independently from optional proof copy.
 _ANSWER_MODE_COPY = {
