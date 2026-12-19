@@ -185,6 +185,20 @@ def run_seed_sweep(game: str, difficulty: str, seeds: Iterable[str | int]) -> di
     fingerprints = [question_fingerprint(item) for item in encounters]
     structural_fingerprints = [structural_fingerprint(item) for item in encounters]
     structural_counts = Counter(structural_fingerprints)
+    # Keep session-local repetition separate from cross-session generator
+    # concentration. The latter measures pool breadth; the former measures
+    # whether a single player sees the same structure repeatedly in one run.
+    session_structural_profiles = [
+        [structural_fingerprint(item) for item in session.encounters]
+        for session in sessions
+    ]
+    within_session_repeats = sum(
+        len(profiles) - len(set(profiles))
+        for profiles in session_structural_profiles
+    )
+    within_session_unique_total = sum(
+        len(set(profiles)) for profiles in session_structural_profiles
+    )
     loads = [estimate_cognitive_load(item) for item in encounters]
     diversity = cognitive_diversity_score(encounters)
     return {
@@ -196,6 +210,14 @@ def run_seed_sweep(game: str, difficulty: str, seeds: Iterable[str | int]) -> di
         "structural_repeat_count": len(structural_fingerprints) - len(structural_counts),
         "structural_repeat_rate": round((len(structural_fingerprints) - len(structural_counts)) / len(structural_fingerprints), 6) if structural_fingerprints else 0.0,
         "structural_profile_distribution": dict(sorted(structural_counts.items())),
+        "within_session_structural_repeat_count": within_session_repeats,
+        "within_session_structural_repeat_rate": round(
+            within_session_repeats / len(encounters), 6
+        ) if encounters else 0.0,
+        "within_session_unique_structures": within_session_unique_total,
+        "mean_unique_structures_per_session": round(
+            within_session_unique_total / len(sessions), 3
+        ) if sessions else 0.0,
         "cognitive_diversity": diversity,
         "archetype_distribution": dict(sorted(signatures.items())),
         "load_distribution": {band: sum(item["band"] == band for item in loads)
