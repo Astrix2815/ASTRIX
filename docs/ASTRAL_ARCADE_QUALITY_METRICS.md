@@ -92,3 +92,25 @@ estimates landed in the advanced band. These findings motivated composite
 reasoning profiles and engine-normalized load components in v2. Re-run the same
 seed range after this change and compare distributions; do not interpret a higher
 diversity score alone as proof that the generated puzzles are better.
+
+## 64-seed v2 baseline (before low-tier generator balancing)
+
+The first v2 calibration artifact checked 8,448 encounters with zero duplicate
+fingerprints. Aggregate load bands were 384 introductory, 2,662 moderate,
+5,006 challenging, and 396 advanced. This is substantially less saturated than
+the v1 heuristic, but it is still only a structural estimate.
+
+The per-cell report exposed generator-level concentration:
+- Raid Initiate and Adept used only one mapped profile because the metric did not
+  distinguish the four existing doctrine mappings.
+- Fracture Initiate and Adept used only the global reactor-limit model; dual-bus
+  selection was previously reserved for Expert+.
+- Raid's estimated load stayed almost flat from Expert through Nightmare because
+  its formula counted turn structure but did not reflect tier pressure.
+
+The follow-up generator patch exposes both Fracture capacity models from Adept,
+requires a mix of distinct models in Adept sessions, and requires multiple Raid
+doctrines in every tier while avoiding adjacent doctrine repeats. The Raid and
+Cipher load estimates now include a small explicit tier-pressure component.
+These are generator/session-selection changes, not merely relabeling the report.
+A fresh matrix run is required before treating the changes as validated.
