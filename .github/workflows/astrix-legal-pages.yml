@@ -22,8 +22,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout legal assets only
         uses: actions/checkout@v4
+        with:
+          sparse-checkout: website/public
+          sparse-checkout-cone-mode: true
+          fetch-depth: 1
       - name: Prepare static legal site
         run: |
           mkdir -p _site/legal/terms-of-service _site/legal/privacy-policy
