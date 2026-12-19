@@ -4564,8 +4564,8 @@ class _SectionedCatalogView(AstrixLayoutView):
               section=ui_text(self.language, str(selected.get("section", "Entry"))),
               rarity=ui_text(self.language, str(selected.get("rarity", "Unrated"))),
           )
-          + f"\n{ui_text(self.language, str(selected.get('subtitle') or ''))}\n"
-          + f"{ui_text(self.language, str(selected.get('lore') or ''))}"
+          + f"\n{translate_catalog_description(self.language, str(selected.get('subtitle') or ''))}\n"
+          + f"{translate_catalog_description(self.language, str(selected.get('lore') or ''))}"
       )
       if self.kind == "unlock":
         fragments = int(self.logic.fragments.get(name, 0) or 0)
@@ -4615,8 +4615,11 @@ class _SectionedCatalogView(AstrixLayoutView):
           )
         button = discord.ui.Button(label=ui_text(self.language, "Details"), emoji="↗️", style=discord.ButtonStyle.primary)
         button.callback = single_flight_callback(self, lambda interaction, index=offset: self._show_detail(interaction, index))
+        subtitle_text = translate_catalog_description(
+            self.language, str(entry.get("subtitle") or "")
+        )
         self.add_item(discord.ui.Section(
-            discord.ui.TextDisplay(f"**{name}**\n{sub}\n{entry.get('subtitle') or ''}"),
+            discord.ui.TextDisplay(f"**{name}**\n{sub}\n{subtitle_text}"),
             accessory=button,
         ))
         self.add_item(discord.ui.Separator(visible=True))
