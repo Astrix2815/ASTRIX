@@ -5,7 +5,10 @@ from museum.arcade_quality import (
     aggregate_player_analytics, cognitive_diversity_score, cognitive_signature,
     estimate_cognitive_load, run_calibration_matrix, run_seed_sweep,
 )
-from museum.arcade_session import build_session, decrypt_cipher_signal, generate_cipher_encounter
+from museum.arcade_session import (
+    build_session, decrypt_cipher_signal, generate_paradox_encounter,
+    generate_fracture_encounter, generate_cipher_encounter, generate_raid_encounter,
+)
 from museum.arcade_i18n import localize_arcade_prompt
 
 class ArcadeQualityMetricsTests(unittest.TestCase):
