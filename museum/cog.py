@@ -2062,8 +2062,14 @@ class MuseumGame(commands.Cog):
       return
     if random.random() < 0.45:
       ev_name = random.choice(AUTO_EVENT_NAMES)
+      # This is a server-wide announcement with no invoking player locale;
+      # keep the canonical English broadcast rather than guessing a member language.
       msg = await self.set_global_event(
-          multiplier=2.0, hours=1.0, name=ev_name, auto_triggered=True
+          multiplier=2.0,
+          hours=1.0,
+          name=ev_name,
+          auto_triggered=True,
+          language="en",
       )
       channel = (
           self.bot.get_channel(self.event_channel_id)
