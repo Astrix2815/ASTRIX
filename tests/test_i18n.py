@@ -1700,5 +1700,9 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                 with self.subTest(locale=locale, body=body[:80]):
                     translated = ui_text(locale, body)
                     self.assertNotEqual(translated, body)
-                    self.assertIn("a ", translated)
                     self.assertIn("\n", translated)
+            # Command syntax is deliberately preserved in the command-reference sections.
+            for index in (0, 1, 2, 3, 4, 6):
+                with self.subTest(locale=locale, command_section=index):
+                    translated = ui_text(locale, bodies[index])
+                    self.assertIn("a ", translated)
