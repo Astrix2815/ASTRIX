@@ -2012,7 +2012,9 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             index for index, item in enumerate(session.encounters)
             if item.metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
         )
-        session.current_index = route_index
+        encounters = list(session.encounters)
+        encounters[0], encounters[route_index] = encounters[route_index], encounters[0]
+        session.encounters = tuple(encounters)
         modal_type = __import__("museum.arcade_discord", fromlist=["CipherKeyModal"]).CipherKeyModal
         for phone_mode in (False, True):
             with self.subTest(phone_mode=phone_mode):
