@@ -170,11 +170,20 @@ is now 10; previously saved checkpoints keep their serialized encounter payloads
 
 ## Cipher generator candidate-window budget
 
-The session builder uses a tier-scaled structural candidate window for Cipher:
+The session builder uses a tier-scaled maximum candidate budget for Cipher:
 4 candidates for Initiate/Adept, 6 for Expert/Master, 10 for Nightmare, and 12 for Impossible.
-The first encounter remains unchanged. Candidate acceptance rules, answer/solver
-validation, profile-mix requirements, anti-repeat checks, and deterministic
-attempt ordering are unchanged; the window only bounds the number of already-valid
-candidates considered for the soft structural-diversity preference. The all-tier
-seed sweep must be used to verify that within-session structural repeats do not
-regress materially while p50/p95 generation time improves.
+For Nightmare the adaptive search floor is 4; for Impossible it is 6. Once the
+floor is reached, search stops only if a candidate has the theoretical minimum
+quality-diversity score: an unused structure, a least-used reasoning profile,
+and an unseen reasoning signature. Because later proposals always have a larger
+attempt index, they cannot beat that candidate under the deterministic
+lexicographic selector.
+
+The first encounter remains unchanged. Candidate acceptance rules, solver and
+answer validation, profile-mix requirements, anti-repeat checks, and deterministic
+attempt ordering remain strict. Candidate selection now prefers (1) structures
+not yet seen in the session, (2) underrepresented reasoning profiles, then
+(3) underrepresented reasoning signatures. The early stop is a bounded search
+optimization, not a rejection relaxation. The full all-engine/all-tier seed sweep
+must confirm the latency and diversity trade-off before this branch is eligible
+for merge.
