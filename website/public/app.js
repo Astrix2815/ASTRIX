@@ -1,9 +1,79 @@
-const loginButton=document.getElementById("login-button"),joinLogin=document.getElementById("join-login"),panel=document.getElementById("account-panel");
-document.getElementById("year").textContent=new Date().getFullYear();
-document.querySelector(".menu-toggle").addEventListener("click",()=>document.querySelector(".nav nav").classList.toggle("open"));
-function login(){window.location.href="/auth/discord"}
-loginButton.addEventListener("click",login);joinLogin.addEventListener("click",login);
-async function refreshAccount(){try{const r=await fetch("/api/me",{credentials:"same-origin"});const data=await r.json();if(data.authenticated){loginButton.textContent=data.user.global_name||data.user.username;panel.hidden=false;panel.innerHTML=`<strong>Connected to ASTRIX</strong><p>Discord: ${escapeText(data.user.global_name||data.user.username)}</p><p>${data.linkedRoleReady?"Linked Role connection updated.":data.roleConnectionError?"Discord connected, but Linked Role update failed: "+escapeText(data.roleConnectionError):"Discord connected. Linked Role metadata is not confirmed yet."}</p><button class="button button-small" id="logout">Disconnect</button>`;document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.reload()})}}catch{}}
-function escapeText(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+"use strict";
+const loginButton = document.getElementById("login-button");
+const joinLogin = document.getElementById("join-login");
+const panel = document.getElementById("account-panel");
+const notice = document.getElementById("site-notice");
+const menuToggle = document.querySelector(".menu-toggle");
+const primaryNavigation = document.getElementById("primary-navigation");
+
+document.querySelectorAll(".site-year").forEach(node => {
+  node.textContent = String(new Date().getFullYear());
+});
+function setMenuOpen(open) {
+  if (!menuToggle || !primaryNavigation) return;
+  primaryNavigation.classList.toggle("open", open);
+  menuToggle.setAttribute("aria-expanded", String(open));
+  menuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+}
+if (menuToggle && primaryNavigation) {
+  menuToggle.addEventListener("click", () => setMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true"));
+  primaryNavigation.querySelectorAll("a").forEach(link => link.addEventListener("click", () => setMenuOpen(false)));
+  document.addEventListener("keydown", event => { if (event.key === "Escape") setMenuOpen(false); });
+}
+function announce(message) {
+  if (!notice) return;
+  notice.textContent = message;
+  notice.hidden = false;
+}
+function login() { window.location.assign("/auth/discord"); }
+[loginButton, joinLogin].filter(Boolean).forEach(button => button.addEventListener("click", login));
+function escapeText(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[character]));
+}
+async function refreshAccount() {
+  try {
+    const response = await fetch("/api/me", { credentials:"same-origin", cache:"no-store" });
+    if (!response.ok) throw new Error("Account lookup failed.");
+    const data = await response.json();
+    if (!data.authenticated || !panel) return;
+    const username = data.user.global_name || data.user.username;
+    if (loginButton) loginButton.textContent = "Connected: " + username;
+    const linkedRoleMessage = data.linkedRoleReady
+      ? "Linked Role connection updated."
+      : data.roleConnectionError
+        ? "Discord is connected, but the Linked Role update failed: " + escapeText(data.roleConnectionError)
+        : "Discord is connected. Linked Role status has not been confirmed.";
+    panel.hidden = false;
+    panel.innerHTML = `<strong>Discord account connected</strong>
+      <p>Discord: ${escapeText(username)}</p>
+      <p>${linkedRoleMessage}</p>
+      <p class="account-help">Signing out here clears this website session. To revoke ASTRIX access completely, review <a href="https://discord.com/users/@me/authorized-apps" target="_blank" rel="noopener noreferrer">Discord Authorized Apps</a>.</p>
+      <button class="button button-small" id="logout" type="button">Sign out</button>`;
+    const logoutButton = document.getElementById("logout");
+    if (logoutButton) logoutButton.addEventListener("click", async () => {
+      logoutButton.disabled = true;
+      try {
+        const result = await fetch("/auth/logout", { method:"POST", credentials:"same-origin" });
+        if (!result.ok) throw new Error("Sign out failed.");
+        location.reload();
+      } catch {
+        logoutButton.disabled = false;
+        announce("Could not sign out. Please retry.");
+      }
+    });
+  } catch {
+    // Account lookup is optional; public pages remain usable when it is unavailable.
+  }
+}
 refreshAccount();
-const params=new URLSearchParams(location.search);if(params.has("login")){const status=params.get("login");if(status==="error")alert("Discord sign-in failed. Check the ASTRIX Website OAuth settings and Railway logs.");if(status==="role-error")alert("Discord account connected, but ASTRIX could not update your Linked Role. The website will show the exact status in your account panel.");if(status==="cancelled")alert("Discord sign-in was cancelled.");history.replaceState({}, "", "/")}
+const params = new URLSearchParams(location.search);
+if (params.has("login")) {
+  const status = params.get("login");
+  if (status === "success") announce("Your Discord account is connected to ASTRIX.");
+  else if (status === "error") announce("Discord sign-in failed. Check the ASTRIX Website OAuth settings and try again.");
+  else if (status === "role-error") announce("Your Discord account connected, but the Linked Role update failed. Review the role connection setup and reconnect.");
+  else if (status === "cancelled") announce("Discord sign-in was cancelled.");
+  history.replaceState({}, "", location.pathname + location.hash);
+}
