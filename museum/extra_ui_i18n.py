@@ -4993,3 +4993,24 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Runtime Health persistent-save template without inline-code markup.
+for _locale, _entries in {
+    "vi": {
+        "Path: {path}\nExists: **{exists}** · Size: **{size} bytes**\nLocal backup: **{backup}**\nPrivate remote configured: **{remote_configured}**\nPush blocked: **{push_blocked}** · Remote conflict: **{remote_conflict}**": "Đường dẫn: {path}\nTồn tại: **{exists}** · Kích thước: **{size} byte**\nBản sao lưu cục bộ: **{backup}**\nĐã cấu hình máy chủ sao lưu riêng tư: **{remote_configured}**\nChặn đẩy dữ liệu: **{push_blocked}** · Xung đột từ xa: **{remote_conflict}**"
+    },
+    "ja": {
+        "Path: {path}\nExists: **{exists}** · Size: **{size} bytes**\nLocal backup: **{backup}**\nPrivate remote configured: **{remote_configured}**\nPush blocked: **{push_blocked}** · Remote conflict: **{remote_conflict}**": "パス：{path}\n存在：**{exists}** · サイズ：**{size}バイト**\nローカルバックアップ：**{backup}**\n非公開リモート設定：**{remote_configured}**\nプッシュブロック：**{push_blocked}** · リモート競合：**{remote_conflict}**"
+    },
+    "zh-CN": {
+        "Path: {path}\nExists: **{exists}** · Size: **{size} bytes**\nLocal backup: **{backup}**\nPrivate remote configured: **{remote_configured}**\nPush blocked: **{push_blocked}** · Remote conflict: **{remote_conflict}**": "路径：{path}\n存在：**{exists}** · 大小：**{size} 字节**\n本地备份：**{backup}**\n已配置私有远程备份：**{remote_configured}**\n阻止推送：**{push_blocked}** · 远程冲突：**{remote_conflict}**"
+    },
+    "hi": {
+        "Path: {path}\nExists: **{exists}** · Size: **{size} bytes**\nLocal backup: **{backup}**\nPrivate remote configured: **{remote_configured}**\nPush blocked: **{push_blocked}** · Remote conflict: **{remote_conflict}**": "पथ: {path}\nमौजूद: **{exists}** · आकार: **{size} बाइट**\nस्थानीय बैकअप: **{backup}**\nनिजी रिमोट कॉन्फ़िगर: **{remote_configured}**\nपुश अवरुद्ध: **{push_blocked}** · रिमोट विरोध: **{remote_conflict}**"
+    },
+    "ko": {
+        "Path: {path}\nExists: **{exists}** · Size: **{size} bytes**\nLocal backup: **{backup}**\nPrivate remote configured: **{remote_configured}**\nPush blocked: **{push_blocked}** · Remote conflict: **{remote_conflict}**": "경로: {path}\n존재: **{exists}** · 크기: **{size}바이트**\n로컬 백업: **{backup}**\n비공개 원격 저장소 설정: **{remote_configured}**\n푸시 차단: **{push_blocked}** · 원격 충돌: **{remote_conflict}**"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
