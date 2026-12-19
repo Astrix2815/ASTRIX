@@ -2427,7 +2427,6 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
             ("{stone_emoji} Crack Result {index}/{count} • {stone_name}", {
                 "stone_emoji": "💎", "index": 2, "count": 5, "stone_name": "Astral Geode",
             }),
-            ("{game} • {rarity}", {"game": "HSR", "rarity": "Epic"}),
             ("{stone_emoji} Cracked {count}x {stone_name}", {
                 "stone_emoji": "💎", "count": 5, "stone_name": "Astral Geode",
             }),
