@@ -1927,17 +1927,17 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             ("S", "A"), ("S", "B"), ("A", "C"), ("A", "D"),
             ("B", "C"), ("B", "D"), ("C", "T"), ("D", "T"),
         ]
-        selected = None
-        for _attempt in range(64):
-            edges = [(left, right, rng.randint(2, 18)) for left, right in topology]
-            selected = _minimum_cut(edges, "S", "T")
-            if selected is not None:
-                break
-        if selected is None:
-            edges = [(left, right, cost) for (left, right), cost in zip(
-                topology, (2, 3, 7, 11, 13, 17, 19, 23)
-            )]
-            selected = _minimum_cut(edges, "S", "T")
+        # A seeded superincreasing capacity set gives every edge subset a
+        # distinct total cost, so the exact minimum cut is always unique.
+        capacities = []
+        for _ in topology:
+            capacities.append(sum(capacities) + rng.randint(1, 3))
+        rng.shuffle(capacities)
+        edges = [
+            (left, right, capacity)
+            for (left, right), capacity in zip(topology, capacities)
+        ]
+        selected = _minimum_cut(edges, "S", "T")
         if selected is None:
             return encounter
         cut_cost, cut_indices = selected
