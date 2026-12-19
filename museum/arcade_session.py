@@ -1147,6 +1147,19 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
             "key_offset": key_offset,
             "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
+            # The decoded payload itself remains exact and machine-stable. These
+            # aliases cover common explicit ways players identify that payload.
+            "semantic_answer_aliases": [
+                f"DECODED MESSAGE: {plaintext}",
+                f"THE DECODED PHRASE IS {plaintext}",
+                f"THE SIGNAL READS {plaintext}",
+            ],
+            "required_first_line_aliases": [
+                plaintext,
+                f"DECODED MESSAGE: {plaintext}",
+                f"THE DECODED PHRASE IS {plaintext}",
+                f"THE SIGNAL READS {plaintext}",
+            ] if tier_rank >= 3 else [],
             "required_first_line": plaintext if tier_rank >= 3 else None,
             "rail_fence_rails": rail_fence_rails,
             "variant": "rail_fence_vigenere_caesar" if rail_fence_rails else "signed_caesar_after_vigenere",
@@ -1374,6 +1387,12 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "energy": energy,
             "turns": 3,
             "tier_rank": rank,
+            "semantic_answer_aliases": [
+                "WARDEN DEFEATED",
+                "THE WARDEN IS DEFEATED",
+                "THE PARTY SURVIVES AND THE WARDEN FALLS",
+                "VICTORY WITH PARTY INTEGRITY",
+            ],
         },
     )
     encounter.validate()
