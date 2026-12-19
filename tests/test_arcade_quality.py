@@ -51,9 +51,6 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertEqual(result["hint_rate"], 1 / 6)
         self.assertEqual(aggregate_player_analytics([])["sessions"], 0)
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_session_summary_exposes_first_try_solves_without_raw_answers(self):
         session = build_session("raid", "initiate", "quality-first-try")
         session.submit("TACTICAL VICTORY")
@@ -61,3 +58,7 @@ if __name__ == "__main__":
         self.assertEqual(summary["first_try_solves"], 1)
         self.assertNotIn("answers", summary)
         self.assertNotIn("player_id", summary)
+
+
+if __name__ == "__main__":
+    unittest.main()
