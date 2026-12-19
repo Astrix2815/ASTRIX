@@ -160,8 +160,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             self.assertEqual(metadata["rail_fence_rails"], 3)
             matching_routes = [
                 rails for rails in metadata["route_candidates"]
-                if _rail_fence_decrypt(metadata["ciphertext"], rails)
-                .replace(" ", "").replace("-", "").startswith(metadata["route_crib"])
+                if "".join(char for char in _rail_fence_decrypt(metadata["ciphertext"], rails).upper() if char.isalpha()).startswith(metadata["route_crib"])
             ]
             self.assertEqual(matching_routes, [3])
             self.assertEqual(
@@ -413,6 +412,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             self.assertNotIn("Method: 2-rail fence transposition", rail_prompt, locale)
             self.assertNotIn("Reverse the 2-rail fence transposition", rail_prompt, locale)
             self.assertNotIn("Key: ", vigenere_prompt, locale)
+
     def test_cipher_route_recovery_prompt_is_localized_in_all_eight_languages(self):
         session = build_session("cipher", "nightmare", "cipher-route-localization")
         encounter = next(
