@@ -5320,3 +5320,69 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Remaining command gates, feedback digest, timezone and Arcade leaderboard labels.
+for _locale, _entries in {
+    "vi": {
+        "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Các lệnh gameplay chỉ khả dụng trong những danh mục trò chơi được chỉ định của ASTRIX.",
+        "Feedback digest sent to your DMs.": "Đã gửi bản tổng hợp phản hồi qua tin nhắn riêng.",
+        "No new feedback to summarize, or the feedback store is unavailable.": "Không có phản hồi mới để tổng hợp hoặc kho phản hồi hiện không khả dụng.",
+        "Only members with Manage Server can set the server timezone.": "Chỉ thành viên có quyền Manage Server mới có thể đặt múi giờ máy chủ.",
+        "Usage: a timezone server set Area/City": "Cách dùng: a timezone server set Area/City",
+        "Only the curator who opened this panel can search it.": "Chỉ người sưu tầm đã mở bảng này mới có thể tìm kiếm.",
+        "✦ Astral Activities — Weekly Constellation": "✦ Hoạt động Tinh tú — Bảng xếp hạng tuần",
+        "No scores this week yet. Be the first explorer!": "Tuần này chưa có điểm nào. Hãy trở thành nhà thám hiểm đầu tiên!",
+        "✦ Astral Activities — Hall of Explorers": "✦ Hoạt động Tinh tú — Sảnh Danh vọng Nhà thám hiểm",
+        "No scores yet. Be the first explorer!": "Chưa có điểm nào. Hãy trở thành nhà thám hiểm đầu tiên!"
+    },
+    "ja": {
+        "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 ゲームプレイコマンドはASTRIX指定のゲームカテゴリーでのみ利用できます。",
+        "Feedback digest sent to your DMs.": "フィードバックの要約をDMに送信しました。",
+        "No new feedback to summarize, or the feedback store is unavailable.": "要約する新しいフィードバックがないか、フィードバックストレージを利用できません。",
+        "Only members with Manage Server can set the server timezone.": "サーバーのタイムゾーンを設定できるのはManage Server権限を持つメンバーのみです。",
+        "Usage: a timezone server set Area/City": "使用方法：a timezone server set Area/City",
+        "Only the curator who opened this panel can search it.": "このパネルを開いたキュレーターのみ検索できます。",
+        "✦ Astral Activities — Weekly Constellation": "✦ Astral Activities — 週間ランキング",
+        "No scores this week yet. Be the first explorer!": "今週のスコアはまだありません。最初の探検者になりましょう！",
+        "✦ Astral Activities — Hall of Explorers": "✦ Astral Activities — 探検者の殿堂",
+        "No scores yet. Be the first explorer!": "スコアはまだありません。最初の探検者になりましょう！"
+    },
+    "zh-CN": {
+        "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 游戏玩法命令仅可在 ASTRIX 指定的游戏分类频道中使用。",
+        "Feedback digest sent to your DMs.": "反馈摘要已发送到你的私信。",
+        "No new feedback to summarize, or the feedback store is unavailable.": "没有新的反馈可供汇总，或反馈存储不可用。",
+        "Only members with Manage Server can set the server timezone.": "只有拥有 Manage Server 权限的成员才能设置服务器时区。",
+        "Usage: a timezone server set Area/City": "用法：a timezone server set Area/City",
+        "Only the curator who opened this panel can search it.": "只有打开此面板的收藏者才能搜索。",
+        "✦ Astral Activities — Weekly Constellation": "✦ 星界活动 — 每周星图榜",
+        "No scores this week yet. Be the first explorer!": "本周还没有分数。成为第一位探索者吧！",
+        "✦ Astral Activities — Hall of Explorers": "✦ 星界活动 — 探索者名人堂",
+        "No scores yet. Be the first explorer!": "目前还没有分数。成为第一位探索者吧！"
+    },
+    "hi": {
+        "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Gameplay कमांड केवल ASTRIX की निर्धारित गेम श्रेणियों में उपलब्ध हैं।",
+        "Feedback digest sent to your DMs.": "फ़ीडबैक सारांश आपके DM में भेज दिया गया है।",
+        "No new feedback to summarize, or the feedback store is unavailable.": "सारांश बनाने के लिए नया फ़ीडबैक नहीं है, या फ़ीडबैक स्टोरेज उपलब्ध नहीं है।",
+        "Only members with Manage Server can set the server timezone.": "केवल Manage Server अनुमति वाले सदस्य ही सर्वर टाइमज़ोन सेट कर सकते हैं।",
+        "Usage: a timezone server set Area/City": "उपयोग: a timezone server set Area/City",
+        "Only the curator who opened this panel can search it.": "केवल इस पैनल को खोलने वाला क्यूरेटर खोज कर सकता है।",
+        "✦ Astral Activities — Weekly Constellation": "✦ Astral Activities — साप्ताहिक लीडरबोर्ड",
+        "No scores this week yet. Be the first explorer!": "इस सप्ताह अभी कोई स्कोर नहीं है। पहले अन्वेषक बनें!",
+        "✦ Astral Activities — Hall of Explorers": "✦ Astral Activities — Explorers Hall of Fame",
+        "No scores yet. Be the first explorer!": "अभी कोई स्कोर नहीं है। पहले अन्वेषक बनें!"
+    },
+    "ko": {
+        "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 게임플레이 명령어는 ASTRIX에서 지정한 게임 카테고리에서만 사용할 수 있습니다.",
+        "Feedback digest sent to your DMs.": "피드백 요약을 DM으로 보냈습니다.",
+        "No new feedback to summarize, or the feedback store is unavailable.": "요약할 새 피드백이 없거나 피드백 저장소를 사용할 수 없습니다.",
+        "Only members with Manage Server can set the server timezone.": "Manage Server 권한이 있는 멤버만 서버 시간대를 설정할 수 있습니다.",
+        "Usage: a timezone server set Area/City": "사용법: a timezone server set Area/City",
+        "Only the curator who opened this panel can search it.": "이 패널을 연 큐레이터만 검색할 수 있습니다.",
+        "✦ Astral Activities — Weekly Constellation": "✦ Astral Activities — 주간 별자리 순위",
+        "No scores this week yet. Be the first explorer!": "이번 주 점수가 아직 없습니다. 첫 번째 탐험가가 되어 보세요!",
+        "✦ Astral Activities — Hall of Explorers": "✦ Astral Activities — 탐험가 명예의 전당",
+        "No scores yet. Be the first explorer!": "아직 점수가 없습니다. 첫 번째 탐험가가 되어 보세요!"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
