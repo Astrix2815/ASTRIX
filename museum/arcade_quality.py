@@ -19,9 +19,9 @@ _ARCHETYPE_FAMILIES = {
     "rail_fence": "cryptanalysis",
     "rail_fence_vigenere_caesar": "cryptanalysis",
     "rail_fence_transposition": "cryptanalysis",
-    "dual_capacity_bus_isolation": "constraint_isolation",
-    "global_reactor_limit": "constraint_isolation",
-    "dual_capacity_bus": "constraint_isolation",
+    "dual_capacity_bus_isolation": "dual_capacity_constraints",
+    "global_reactor_limit": "global_threshold_constraints",
+    "dual_capacity_bus": "dual_capacity_constraints",
     "phase_interference": "conditional_constraints",
     "response_exchange": "response_adaptation",
     "interrupt_energy_refund": "resource_management",
@@ -36,6 +36,10 @@ _ARCHETYPE_FAMILIES = {
     "verified_records_only": "evidence_provenance",
     "weighted_relay": "temporal_strategy",
     "relay_window": "temporal_strategy",
+    "Fortress Counter": "defensive_timing",
+    "Disruption Breach": "interrupt_timing",
+    "Overload Reversal": "resource_conversion",
+    "Precision Guard": "precision_control",
 }
 
 def cognitive_signature(encounter) -> str:
@@ -58,6 +62,9 @@ def cognitive_signature(encounter) -> str:
     if variant:
         family = _ARCHETYPE_FAMILIES.get(variant, variant)
         tokens.add(family)
+    doctrine = str(metadata.get("doctrine") or "")
+    if doctrine:
+        tokens.add(_ARCHETYPE_FAMILIES.get(doctrine, doctrine))
     if not tokens:
         mechanic = str(getattr(encounter, "mechanic", "unknown"))
         tokens.add(mechanic)
@@ -134,7 +141,8 @@ def estimate_cognitive_load(encounter) -> dict:
         steps = layers + int("key_offset" in metadata)
         components = {"cipher_layers": layers, "key_length": key_length,
                       "alignment_step": int("key_offset" in metadata)}
-        raw = 10 + layers * 7 + min(key_length, 12) * 1.5 + steps * 2 + len(rules) * 1.5
+        tier_pressure = int(metadata.get("tier_rank", 0)) * 2
+        raw = 10 + layers * 7 + min(key_length, 12) * 1.5 + steps * 2 + len(rules) * 1.5 + tier_pressure
     elif game == "raid":
         steps = int(metadata.get("turns", 3))
         solution = metadata.get("solution") or {}
@@ -143,7 +151,8 @@ def estimate_cognitive_load(encounter) -> dict:
         resource_rules = int(metadata.get("energy_rule") == "interrupt_refund")
         components = {"tactical_turns": steps, "distinct_responses": distinct_responses,
                       "doctrine_modifiers": modifiers, "resource_rules": resource_rules}
-        raw = 10 + steps * 5 + distinct_responses * 6 + modifiers * 4 + resource_rules * 3
+        tier_pressure = int(metadata.get("tier_rank", 0)) * 4
+        raw = 10 + steps * 5 + distinct_responses * 6 + modifiers * 4 + resource_rules * 3 + tier_pressure
     else:
         steps = 1
         components = {"steps": steps}
