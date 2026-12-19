@@ -84,6 +84,8 @@ async function startServer(extraEnv = {}) {
     assert.match(await manifest.text(), /"name": "ASTRIX/);
 
     const css = await fetch(first.base + "/styles.css");
+    assert.equal(css.headers.get("content-encoding"), "gzip", "large text assets should be compressed");
+    assert.match(css.headers.get("vary") || "", /Accept-Encoding/i);
     assert.equal(css.status, 200);
     const etag = css.headers.get("etag");
     assert.ok(etag, "static assets should expose an ETag");
