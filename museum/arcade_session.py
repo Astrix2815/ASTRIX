@@ -1001,7 +1001,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                     )
                     if task_form == "safe_link_count"
                     else (
-                        "Check only LINK " + chr(65 + probe_index) + ". Is it SAFE or OVERLOADED? Answer with one word.\n"
+                        "PROBE LINK: LINK " + chr(65 + probe_index) + "\\n"
+                        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.\\n"
                         if task_form == "single_link_check"
                         else (
                             "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.\n"
