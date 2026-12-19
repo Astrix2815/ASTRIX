@@ -179,20 +179,29 @@ def estimate_cognitive_load(encounter) -> dict:
         steps = int(metadata.get("turns", 3))
         solution = metadata.get("solution") or {}
         distinct_responses = len(set(str(value) for value in solution.values()))
-        modifiers = sum(bool(metadata.get(key)) for key in ("response_override", "encoded_protocol"))
+        modifiers = sum(bool(metadata.get(key)) for key in (
+            "response_override", "encoded_protocol", "carryover_rule",
+        ))
         resource_rules = int(metadata.get("energy_rule") == "interrupt_refund")
         required_strikes = int(metadata.get("required_correct_strikes", 2))
         extra_strike_steps = max(0, required_strikes - 2)
+        boss_hp = int(metadata.get("boss_hp", 0) or 0)
+        player_hp = int(metadata.get("player_hp", 100) or 100)
+        boss_pressure = max(0, boss_hp - 96) * 0.25
+        survival_pressure = max(0, 100 - player_hp) * 0.25
         components = {
             "tactical_turns": steps,
             "distinct_responses": distinct_responses,
             "doctrine_modifiers": modifiers,
             "resource_rules": resource_rules,
             "required_correct_strikes": required_strikes,
+            "boss_integrity_pressure": round(boss_pressure, 2),
+            "party_integrity_pressure": round(survival_pressure, 2),
         }
         raw = (
             5 + steps * 3 + distinct_responses * 3 + modifiers * 4
-            + resource_rules * 3 + extra_strike_steps * 3
+            + resource_rules * 3 + extra_strike_steps * 7
+            + boss_pressure + survival_pressure
         )
     else:
         steps = 1
