@@ -1153,7 +1153,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             if rail_fence_rails else
             "Reverse the Vigenere layer first, then undo the Caesar shift; a zero shift leaves the text unchanged."
         ),
-        guidance_hint=f"The key has {key_length} letters and is {key_clues[key]}.",
+        guidance_hint=f"The key has {key_length} letters and is {key_clue}.",
         mechanic="layered_vigenere_caesar",
         metadata={
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
