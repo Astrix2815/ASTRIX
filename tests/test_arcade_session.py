@@ -1874,30 +1874,30 @@ class ArcadeDiscordViewTests(unittest.TestCase):
     def _interaction(self, user_id):
         return SimpleNamespace(user=SimpleNamespace(id=user_id), response=self.FakeResponse())
 
-    async def test_arcade_view_rejects_non_owner_interactions(self):
+    def test_arcade_view_rejects_non_owner_interactions(self):
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "memory",
             build_session("paradox", "initiate", "owner-check"),
             reward=10, phone_mode=True,
         )
         interaction = self._interaction(999)
-        self.assertFalse(await view._authorized(interaction))
+        self.assertFalse(asyncio.run(view._authorized(interaction)))
         self.assertEqual(len(interaction.response.sent), 1)
         self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
 
-    async def test_paradox_server_rejects_stale_or_uncompared_written_submissions(self):
+    def test_paradox_server_rejects_stale_or_uncompared_written_submissions(self):
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "memory",
             build_session("paradox", "initiate", "paradox-server-proof-gate"),
             reward=30, reward_eligible=True, phone_mode=True,
         )
         interaction = self._interaction(123)
-        await view.submit_answer(interaction, _valid_submission(view.session.current))
+        asyncio.run(view.submit_answer(interaction, _valid_submission(view.session.current)))
         self.assertEqual(view.session.attempts, 0)
         self.assertEqual(len(interaction.response.sent), 1)
         self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
 
-    async def test_stale_answer_modal_cannot_submit_into_a_new_run(self):
+    def test_stale_answer_modal_cannot_submit_into_a_new_run(self):
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "cipher",
             build_session("cipher", "initiate", "stale-modal"),
@@ -1907,11 +1907,11 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         view.run_id = "replacement-run"
         interaction = self._interaction(123)
         modal.answer._value = "NOVA"
-        await modal.on_submit(interaction)
+        asyncio.run(modal.on_submit(interaction))
         self.assertEqual(view.session.current_index, 0)
         self.assertEqual(len(interaction.response.sent), 1)
 
-    async def test_duplicate_arcade_submission_is_rejected_before_scoring(self):
+    def test_duplicate_arcade_submission_is_rejected_before_scoring(self):
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "memory",
             build_session("paradox", "initiate", "duplicate-submit"),
@@ -1919,7 +1919,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         )
         view._resolving = True
         interaction = self._interaction(123)
-        await view.submit_answer(interaction, view.session.current.answer)
+        asyncio.run(view.submit_answer(interaction, view.session.current.answer))
         self.assertEqual(view.session.current_index, 0)
         self.assertEqual(view.session.attempts, 0)
         self.assertEqual(len(interaction.response.sent), 1)
@@ -1991,17 +1991,17 @@ class ArcadeDiscordViewTests(unittest.TestCase):
                 }
                 self.assertFalse(buttons["Written Diagnosis"].disabled)
 
-    async def test_fracture_server_rejects_written_answer_before_simulation(self):
+    def test_fracture_server_rejects_written_answer_before_simulation(self):
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "expedition",
             build_session("fracture", "adept", "fracture-server-proof-gate"),
             reward=30, reward_eligible=True, phone_mode=True,
         )
         interaction = self._interaction(123)
-        await view.submit_answer(
+        asyncio.run(view.submit_answer(
             interaction,
             "LINK A IS OVERLOADED\nThe link violates the global and local limits.",
-        )
+        ))
         self.assertEqual(view.session.attempts, 0)
         self.assertEqual(len(interaction.response.sent), 1)
         self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
