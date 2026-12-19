@@ -2583,3 +2583,173 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
             render,
             "Catalog subtitle/lore must use the offline catalog translation packs, not guess with UI phrase matching.",
         )
+
+    def test_inventory_and_team_component_copy_is_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        fixed = (
+            "🎒 {display_name}'s Inventory",
+            "ASTRIX • Your owned items, sorted by rarity",
+            "Choose inventory category...",
+            "Sort inventory alphabetically...",
+            "Search",
+            "Clear Search",
+            "No owned entries found in this category.",
+            "Category · Armaments",
+            "Category · Curios",
+            "Category · Geodes",
+            "Category · Fragments",
+            "Category · Passes & Items",
+            "Sort: A–Z",
+            "Sort: Z–A",
+            "Edit Team Slot {slot}",
+            "Enter a restored character name",
+            "Enter a restored Armament name",
+            "Character name (blank clears slot)",
+            "Armament name (blank unequips)",
+            "Assign a restored Character to this slot.",
+            "Empty",
+            "None",
+            "Edit",
+            "Assign",
+            "ON",
+            "OFF",
+            "Locked",
+            "Clear Team",
+            "Refresh",
+            "Hide details",
+            "Show details",
+            "Only the curator who opened this Team panel can edit it.",
+            "Team updated. Reopen your Team panel to see the latest lineup.",
+            "Category · {category}",
+            "Minimum rarity: {rarity} • Use a crack command",
+            "{game} • {quantity}/{required} fragments",
+            "{category} • {state}",
+            "{category} • Consumable",
+            "Consumable",
+            "Owned",
+        )
+        templates = (
+            ("💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**", {
+                "coins": "10,000", "shard_emoji": "💠", "shard_name": "Astral Shards", "shards": "50",
+            }),
+            (
+                "{balance}\n\n**{category_emoji} {category}** • {count} items{query_line}\n\n"
+                "{body}\n\nPage {page}/{total} • {count} items total",
+                {"balance": "Wallet", "category_emoji": "⚔️", "category": "Armaments", "count": "4",
+                 "query_line": "", "body": "Example Armament", "page": 1, "total": 1},
+            ),
+            ("💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**", {
+                "coins": "10,000", "shard_emoji": "💠", "shard_name": "Astral Shards", "shards": "50",
+            }),
+            ("{game} • {section} • Restored", {"game": "HSR", "section": "Armaments"}),
+            ("{category} • {state}", {"category": "Automation", "state": "ON"}),
+            ("{category} • Consumable", {"category": "Resource"}),
+            ("🎒 {display_name}'s Inventory", {"display_name": "Curator"}),
+            ("Edit Team Slot {slot}", {"slot": 2}),
+            ("{name} is not a restored Character in your collection.", {"name": "Firefly"}),
+            ("{name} is already assigned to Slot {slot}.", {"name": "Acheron", "slot": 1}),
+            ("{name} is not a restored Armament in your collection.", {"name": "Signature"}),
+            ("**Team totals:** +{coin_bonus} Coins · +{luck_bonus} Luck · +{synergy_bonus} Synergy · +{extra_drop} bonus fragments · +{geode_chance} Geode chance · +{fragment_chance} Fragment chance", {
+                "coin_bonus": "10%", "luck_bonus": "5%", "synergy_bonus": "0.20", "extra_drop": 1,
+                "geode_chance": "2.0%", "fragment_chance": "3.0%",
+            }),
+            (" · ×{team_amp} Team Amplification", {"team_amp": "1.25"}),
+            ("# 👥 {display_name}'s Active Team\n**Museum Synergy:** ×{synergy} · **Slots:** {slots}/4\n{page}{bonus}", {
+                "display_name": "Curator", "synergy": "1.25", "slots": 3, "page": "", "bonus": "Team totals",
+            }),
+            ("**Slot {slot} · {member}**\n{game} · {rarity}\nArmament: **{armament}**", {
+                "slot": 1, "member": "Firefly", "game": "HSR", "rarity": "Legendary", "armament": "Signature",
+            }),
+            ("**Auto Equip Best**\n{description}", {"description": "Requires the Auto-Equip Best pass."}),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed:
+                with self.subTest(locale=locale, phrase=phrase):
+                    translated = ui_text(locale, phrase)
+                    self.assertNotEqual(translated, phrase)
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template[:70]):
+                    translated = ui_text(locale, template)
+                    self.assertNotEqual(translated, template)
+                    rendered = translated.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
+
+    def test_team_and_inventory_renderers_use_the_saved_locale(self):
+        source = Path("museum/views.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+
+        inventory_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "InventoryView"
+        )
+        inventory_build = next(
+            node for node in inventory_class.body
+            if isinstance(node, ast.FunctionDef) and node.name == "build_embed"
+        )
+        inventory_source = ast.get_source_segment(source, inventory_build) or ""
+        self.assertIn("language = _view_locale(self)", inventory_source)
+        self.assertIn("ui_text(language", inventory_source)
+        inventory_controls = next(
+            node for node in inventory_class.body
+            if isinstance(node, ast.FunctionDef) and node.name == "_rebuild_controls"
+        )
+        inventory_control_source = ast.get_source_segment(source, inventory_controls) or ""
+        self.assertIn("ui_text(_view_locale(self)", inventory_control_source)
+
+        team_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "SectionedTeamView"
+        )
+        team_render = next(
+            node for node in team_class.body
+            if isinstance(node, ast.FunctionDef) and node.name == "_render"
+        )
+        team_source = ast.get_source_segment(source, team_render) or ""
+        for phrase in (
+            "Team totals:", "Active Team", "Auto Equip Best", "Clear Team", "Refresh Team",
+        ):
+            self.assertIn(phrase, team_source)
+
+        modal_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "_TeamSlotSectionModal"
+        )
+        modal_init = next(
+            node for node in modal_class.body
+            if isinstance(node, ast.FunctionDef) and node.name == "__init__"
+        )
+        modal_source = ast.get_source_segment(source, modal_init) or ""
+        self.assertIn("ui_text(self.language", modal_source)
+        self.assertIn("localize_modal(self, _view_locale(parent))", modal_source)
+
+    def test_community_server_locale_does_not_enable_future_languages(self):
+        source = Path("museum/community.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        function = next(
+            node for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == "_guild_ui_language"
+        )
+        segment = ast.get_source_segment(source, function) or ""
+        self.assertIn('("vi", "ja", "hi", "ko")', segment)
+        self.assertNotIn('"es"', segment)
+        self.assertNotIn('"fr"', segment)
+        self.assertNotIn('"de"', segment)
+
+    def test_game_role_option_description_and_results_are_localized(self):
+        source = Path("museum/community.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        role_select = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "GameRoleSelect"
+        )
+        init = next(node for node in role_select.body if isinstance(node, ast.FunctionDef) and node.name == "__init__")
+        callback = next(node for node in role_select.body if isinstance(node, ast.AsyncFunctionDef) and node.name == "callback")
+        init_source = ast.get_source_segment(source, init) or ""
+        callback_source = ast.get_source_segment(source, callback) or ""
+        self.assertIn('ui_text(self.language, "{action} {role}")', init_source)
+        self.assertIn('ui_text(language, "Added: {role}")', callback_source)
+        self.assertIn('ui_text(language, "Removed: {role}")', callback_source)
