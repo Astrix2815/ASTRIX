@@ -2265,3 +2265,13 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         self.assertIn("ui_text(", segment)
         self.assertIn("balance_message", segment)
         self.assertIn("_language=language", segment)
+
+    def test_localization_scanner_preserves_fstring_placeholder_names(self):
+        from scripts.audit_ui_localization import _source_text
+
+        expression = ast.parse(
+            'f"Balance for {member.display_name}: {player.get(\'coins\'):,} AP"'
+        ).body[0].value
+        source, dynamic = _source_text(expression)
+        self.assertTrue(dynamic)
+        self.assertEqual(source, "Balance for {display_name}: {coins:,} AP")
