@@ -2179,7 +2179,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
     if rank < 2:
         return encounter
 
-    if encounter.game == "cipher" and rank >= 4 and rng.choice((True, False)):
+    if encounter.game == "cipher" and rank >= 4 and rng.randrange(4) == 0:
         plaintext = str(encounter.metadata.get("plaintext", ""))
         key = str(encounter.metadata.get("key", ""))
         shift = int(encounter.metadata.get("caesar_shift", 0))
@@ -2220,6 +2220,42 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             observation_hint=encounter.observation_hint + " The crib is shown before transposition; use it with the Caesar shift to recover the repeating-key start.",
             reasoning_hint=encounter.reasoning_hint + " Infer the hidden key offset from the crib before decoding; then recompute the weighted checksum modulo 997.",
             guidance_hint=encounter.guidance_hint + " The key starts at a hidden position; derive it from the known-plaintext mapping.",
+            metadata=metadata,
+        )
+
+    if encounter.game == "cipher" and rank >= 4 and rng.randrange(3) == 0:
+        plaintext = str(encounter.metadata.get("plaintext", ""))
+        checksum = sum(
+            (position + 1) * ord(char)
+            for position, char in enumerate(plaintext)
+        ) % 997
+        prompt = encounter.prompt + (
+            f"\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
+            "\nFormula: sum(1-based position × Unicode code point); include spaces and punctuation."
+            "\nRecover the phrase, then verify its checksum before submission."
+        )
+        metadata = dict(encounter.metadata)
+        required_evidence = list(metadata.get("required_evidence", ()))
+        required_evidence.append(str(checksum))
+        metadata.update({
+            "reasoning_archetype": "integrity_checksum_audit",
+            "integrity_checksum": checksum,
+            "required_evidence": required_evidence,
+            "rule_mix": [*metadata.get("rule_mix", []), "integrity_checksum"],
+        })
+        return replace(
+            encounter,
+            prompt=prompt,
+            explanation=(
+                encounter.explanation
+                + f" The weighted character checksum modulo 997 is {checksum:03d}."
+            ),
+            observation_hint=encounter.observation_hint
+                + " Recompute the weighted checksum over the exact recovered text.",
+            reasoning_hint=encounter.reasoning_hint
+                + " Include spaces and punctuation, multiply each code point by its 1-based position, then reduce modulo 997.",
+            guidance_hint=encounter.guidance_hint
+                + f" The expected checksum is {checksum:03d}; verify it after decoding.",
             metadata=metadata,
         )
 
@@ -2482,6 +2518,10 @@ def build_session(game: str, difficulty: str, seed: int | str,
     }
     require_profile_mix, profile_for = profile_requirements[game]
     required_profile_count = 2
+    if game == "cipher" and tier_rank >= 4:
+        # Nightmare/Impossible sessions must expose the full cryptanalytic
+        # family: base decode, alignment inference, crib/checksum, and audit.
+        required_profile_count = 4
     if game == "fracture" and tier_rank == 0:
         # The three entry tasks all use one simple limit, but test different
         # one-step operations: above, at, or below the threshold.
