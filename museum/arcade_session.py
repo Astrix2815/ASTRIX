@@ -2217,8 +2217,6 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 candidate = _apply_reasoning_archetype(candidate, candidate_seed, index, tier)
             candidate_profile = profile_for(candidate)
             candidate_signature = reasoning_profile_signature(candidate)
-            if game == "raid":
-                candidate_signature += "|" + str(candidate.metadata.get("doctrine") or "")
             has_new_archetype = any(
                 bool(item.metadata.get("reasoning_archetype")) for item in encounters
             )
