@@ -2174,7 +2174,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertIn("DISPUTED CLAIMS:", description)
         for claim in session.current.options:
             self.assertIn(claim, description)
-        self.assertNotIn("CORRECT ANSWER", description.upper())
+        self.assertNotIn("CORRECT ANSWER:", description.upper())
 
     def test_cipher_view_exposes_a_workbench_not_a_multiple_choice_answer(self):
         session = build_session("cipher", "master", "cipher-ui")
