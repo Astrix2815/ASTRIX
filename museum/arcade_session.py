@@ -1339,7 +1339,10 @@ def decrypt_cipher_signal(ciphertext: str, key: str, shift: int, key_offset: int
     )
 
 
-def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
+def generate_cipher_encounter(
+    seed: int | str, index: int = 0, difficulty: str = "adept",
+    preferred_profile: str | None = None,
+) -> Encounter:
     """Generate a layered Vigenere/Caesar ciphertext with a reproducible key clue."""
     rng = _stable_rng(seed, "cipher", index)
     tier = normalize_difficulty(difficulty)
@@ -1376,6 +1379,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     intermediate = _caesar_encrypt(plaintext, shift)
     rail_fence_rails = (
         2 if cipher_mode == "rail_fence_only"
+        else 3 if preferred_profile == "rail_fence_route_recovery"
         else 3 if tier_rank >= 3 and rng.choice((True, False))
         else 0
     )
@@ -2296,7 +2300,10 @@ def _minimum_cut(edges: list[tuple[str, str, int]], source: str, sink: str):
     return best_cost, sorted(best_cuts[0])
 
 
-def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int, difficulty: str) -> Encounter:
+def _apply_reasoning_archetype(
+    encounter: Encounter, seed: int | str, index: int, difficulty: str,
+    preferred_profile: str | None = None,
+) -> Encounter:
     """Overlay a seeded, solver-checked task archetype on an existing encounter."""
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(normalize_difficulty(difficulty))
     rng = _stable_rng(f"{seed}:reasoning-archetype", encounter.game, index)
@@ -2362,8 +2369,12 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
     if (
         encounter.game == "cipher"
         and rank >= 4
+        and preferred_profile in {None, "rail_fence_route_recovery"}
         and int(encounter.metadata.get("rail_fence_rails", 0) or 0) == 3
-        and rng.randrange(2) == 0
+        and (
+            preferred_profile == "rail_fence_route_recovery"
+            or rng.randrange(2) == 0
+        )
     ):
         ciphertext = str(encounter.metadata.get("ciphertext", ""))
         route_crib = _cipher_route_recovery_crib(ciphertext)
@@ -2409,7 +2420,14 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             metadata=metadata,
         )
 
-    if encounter.game == "cipher" and rank >= 4 and rng.randrange(4) == 0:
+    if (
+        encounter.game == "cipher" and rank >= 4
+        and preferred_profile in {None, "key_alignment_inference"}
+        and (
+            preferred_profile == "key_alignment_inference"
+            or rng.randrange(4) == 0
+        )
+    ):
         plaintext = str(encounter.metadata.get("plaintext", ""))
         key = str(encounter.metadata.get("key", ""))
         shift = int(encounter.metadata.get("caesar_shift", 0))
@@ -2455,7 +2473,14 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             metadata=metadata,
         )
 
-    if encounter.game == "cipher" and rank >= 4 and rng.randrange(3) == 0:
+    if (
+        encounter.game == "cipher" and rank >= 4
+        and preferred_profile in {None, "integrity_checksum_audit"}
+        and (
+            preferred_profile == "integrity_checksum_audit"
+            or rng.randrange(3) == 0
+        )
+    ):
         plaintext = str(encounter.metadata.get("plaintext", ""))
         checksum = _cipher_integrity_checksum(plaintext)
         prompt = encounter.prompt + (
@@ -2488,7 +2513,9 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             metadata=metadata,
         )
 
-    if not rng.choice((True, False)):
+    if preferred_profile is not None and preferred_profile != "known_plaintext_checksum":
+        return encounter
+    if preferred_profile is None and not rng.choice((True, False)):
         return encounter
 
     if encounter.game == "paradox":
@@ -2820,6 +2847,22 @@ def build_session(game: str, difficulty: str, seed: int | str,
             "known_plaintext_checksum",
             "rail_fence_route_recovery",
         ))
+    # Pre-plan the three advanced profiles required after the first base-decode
+    # encounter. This turns random profile rejection into deterministic constraint
+    # propagation while preserving the seed-rotated omitted method.
+    cipher_profile_plan = []
+    if game == "cipher" and tier_rank >= 4:
+        cipher_profile_plan = [
+            profile for profile in (
+                "key_alignment_inference",
+                "integrity_checksum_audit",
+                "known_plaintext_checksum",
+                "rail_fence_route_recovery",
+            )
+            if profile != excluded_profile
+        ]
+        plan_rng = _stable_rng(f"{seed}:cipher-profile-plan", game, tier_rank)
+        plan_rng.shuffle(cipher_profile_plan)
     if game == "fracture" and tier_rank == 0:
         # A three-question Initiate run samples three of four one-step forms;
         # seed sweeps must cover the full pool across sessions.
@@ -2859,9 +2902,23 @@ def build_session(game: str, difficulty: str, seed: int | str,
         )
         for attempt in range(256):
             candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
-            candidate = generator(candidate_seed, index, tier)
+            preferred_profile = (
+                cipher_profile_plan[index - 1]
+                if game == "cipher" and 0 < index <= len(cipher_profile_plan)
+                else None
+            )
+            candidate = (
+                generate_cipher_encounter(
+                    candidate_seed, index, tier, preferred_profile=preferred_profile
+                )
+                if game == "cipher" and preferred_profile
+                else generator(candidate_seed, index, tier)
+            )
             if index > 0:
-                candidate = _apply_reasoning_archetype(candidate, candidate_seed, index, tier)
+                candidate = _apply_reasoning_archetype(
+                    candidate, candidate_seed, index, tier,
+                    preferred_profile=preferred_profile,
+                )
             candidate_profile = profile_for(candidate)
             if (
                 excluded_profile
