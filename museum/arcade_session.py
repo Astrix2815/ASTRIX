@@ -849,6 +849,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         governing_limit = min(reactor_limit, bus_cap)
         surcharge = phase_surcharge if phase == active_phase else 0
         max_raw_load = governing_limit - surcharge
+        # Initiate has a visible safety margin; later tiers deliberately move
+        # safe readings closer to their governing threshold.
         minimum_safe_gap = 10 if rank == 0 else 2
         load = rng.randint(max(20, max_raw_load - 42), max_raw_load - minimum_safe_gap)
         safe_records.append((load, bus_cap, False, phase))
