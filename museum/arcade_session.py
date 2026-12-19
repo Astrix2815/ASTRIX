@@ -1295,8 +1295,11 @@ def _cipher_phrase_pool(tier_rank: int) -> tuple[str, ...]:
     rank = max(0, min(5, int(tier_rank)))
     if rank == 0:
         return _CIPHER_INITIATE_PHRASES
-    minimum_letters = max(7 + rank * 2, 10 + rank)
-    maximum_letters = 12 + rank * 4
+    if rank == 1:
+        minimum_letters, maximum_letters = 8, 12
+    else:
+        minimum_letters = max(7 + rank * 2, 10 + rank)
+        maximum_letters = 12 + rank * 4
     return tuple(
         item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
         if minimum_letters <= len(_letters_only(item)) <= maximum_letters
@@ -1467,14 +1470,19 @@ def generate_cipher_encounter(
     rng = _stable_rng(seed, "cipher", index)
     tier = normalize_difficulty(difficulty)
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    minimum_letters = 4 if tier_rank == 0 else max(7 + tier_rank * 2, 10 + tier_rank)
-    maximum_letters = 7 if tier_rank == 0 else 12 + tier_rank * 4
+    if tier_rank == 0:
+        minimum_letters, maximum_letters = 4, 7
+    elif tier_rank == 1:
+        minimum_letters, maximum_letters = 8, 12
+    else:
+        minimum_letters = max(7 + tier_rank * 2, 10 + tier_rank)
+        maximum_letters = 12 + tier_rank * 4
     phrase_pool = _cipher_phrase_pool(tier_rank)
     key_pool = _cipher_key_pool(tier_rank)
     phrase = rng.choice(phrase_pool or _CIPHER_WORDS)
-    # Initiate teaches the same underlying cryptography through three genuinely
-    # different workloads: one Caesar layer, one repeating-key layer, or both.
-    # Higher tiers retain the established layered progression.
+    # Initiate teaches the same underlying cryptography through two clear
+    # workloads: one Caesar layer or one repeating-key layer. Adept bridges
+    # from disclosed methods to key clues and optional two-layer decoding.
     cipher_mode = (
         rng.choice(("caesar_only", "vigenere_only"))
         if tier_rank == 0
@@ -1729,15 +1737,23 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
             * overload_pair_bound * math.factorial(links)
         )
     if game == "cipher":
-        minimum_letters = 4 if rank == 0 else max(7 + rank * 2, 10 + rank)
-        maximum_letters = 7 if rank == 0 else 12 + rank * 4
         phrases = _cipher_phrase_pool(rank)
-        keys = [item for item in _CIPHER_KEYS if len(item) >= 3 + rank]
+        keys = _cipher_key_pool(rank)
+        if rank == 0:
+            # Caesar has six signed shifts; Vigenere has one disclosed key
+            # choice and no Caesar layer.
+            return max(1, len(phrases)) * (6 + len(keys))
+        shift_variants = 8
+        if rank == 1:
+            # Adept chooses Vigenere-only or a two-layer Vigenere/Caesar path.
+            return max(1, len(phrases)) * max(1, len(keys)) * (1 + shift_variants)
         suffix_variants = 100000 if rank >= 3 else 1
-        shift_variants = (9 + rank) - (2 + rank) + 1
         alignment_variants = sum(len(key) for key in keys) if rank >= 2 else len(keys)
-        transposition_variants = 2 if rank >= 1 else 1
-        return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants * transposition_variants
+        transposition_variants = 2 if rank >= 3 else 1
+        return (
+            max(1, len(phrases)) * suffix_variants
+            * max(1, alignment_variants) * shift_variants * transposition_variants
+        )
     if game == "raid":
         protocol_variants = (3 * 2 * 4) if rank == 5 else (3 if rank >= 2 else 1)
         boss_health_variants = 1 if rank == 0 else 3
@@ -1763,7 +1779,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     # Initiate is deliberately forgiving: even the two weakest correct
     # responses (28 + 36) defeat a 56-HP Warden. Higher tiers require all
     # three doctrine responses and progressively add tactical modifiers.
-    boss_hp = 56 if rank == 0 else 96 + rank * 2 + rng.randint(0, 2)
+    boss_hp = 56 if rank == 0 else 88 + (rank - 1) * 4 + rng.randint(0, 2)
     player_hp = 100 - rank * 3
     energy = 2 + (1 if rank >= 3 else 0)
     incident_code = rng.randint(100000, 999999)
