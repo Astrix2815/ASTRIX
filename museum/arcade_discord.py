@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import re
 import secrets
+import threading
 import time
+from collections import deque
 
 import discord
 
@@ -12,6 +16,23 @@ from museum.arcade_session import ArcadeSession, decrypt_cipher_signal, resolve_
 from museum.arcade_i18n import (normalize_localized_arcade_answer, question_type_guide, question_type_summary)
 from museum.i18n import localize_view, ui_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
+
+
+_ARCADE_AI_HINT_CALLS = deque()
+_ARCADE_AI_HINT_LOCK = threading.Lock()
+_ARCADE_AI_HINT_MAX_PER_HOUR = 12
+
+
+def _claim_arcade_ai_hint_global_budget(now: float | None = None) -> bool:
+    """Keep optional free-provider hint polishing below a small process-wide budget."""
+    current = time.monotonic() if now is None else float(now)
+    with _ARCADE_AI_HINT_LOCK:
+        while _ARCADE_AI_HINT_CALLS and current - _ARCADE_AI_HINT_CALLS[0] >= 3600:
+            _ARCADE_AI_HINT_CALLS.popleft()
+        if len(_ARCADE_AI_HINT_CALLS) >= _ARCADE_AI_HINT_MAX_PER_HOUR:
+            return False
+        _ARCADE_AI_HINT_CALLS.append(current)
+        return True
 
 
 GAME_RULES = {
@@ -90,7 +111,8 @@ class CipherKeyModal(discord.ui.Modal):
         if candidate == expected and view.phone_mode:
             metadata = view.session.current.metadata
             view.cipher_transformed_text = decrypt_cipher_signal(
-                metadata["ciphertext"], candidate, metadata["caesar_shift"], metadata.get("key_offset", 0),
+                metadata["ciphertext"], candidate, metadata["caesar_shift"],
+                metadata.get("key_offset", 0), metadata.get("rail_fence_rails", 0),
             )
             view.cipher_transform_ready = True
         await defer_interaction(interaction, update_source=True)
@@ -135,6 +157,7 @@ class ArcadeSessionView(discord.ui.View):
         self.message = None
         self.finished = False
         self._resolving = False
+        self._ai_hint_lock = asyncio.Lock()
         self._reset_encounter_state()
         self._build_controls()
 
@@ -1368,6 +1391,75 @@ class ArcadeSessionView(discord.ui.View):
         except (discord.NotFound, discord.HTTPException, AttributeError):
             pass
 
+    def _arcade_ai_hint_engine(self):
+        """Return only an already-configured free-tier assistant when explicitly enabled."""
+        enabled = str(os.getenv("ASTRIX_ARCADE_AI_HINT_POLISH", "false")).strip().casefold()
+        if enabled not in {"1", "true", "yes", "on"}:
+            return None
+        bot = getattr(self.cog, "bot", None)
+        community = bot.get_cog("CommunityCog") if bot and hasattr(bot, "get_cog") else None
+        assistant = getattr(community, "assistant", None)
+        engine = getattr(assistant, "chat_engine", None)
+        if engine is None or not getattr(engine, "enabled", False):
+            return None
+        provider = str(getattr(engine, "provider", "off")).casefold()
+        model = str(getattr(engine, "model", "")).casefold()
+        is_free_provider = provider == "groq" or (
+            provider == "openrouter" and (
+                model == "openrouter/free" or model.endswith(":free")
+            )
+        )
+        return engine if is_free_provider else None
+
+    async def _polish_hint_with_ai(self, engine, hint_text: str) -> str | None:
+        """Rephrase a deterministic hint; AI never sees the answer key or scores the attempt."""
+        safe_hint = str(hint_text or "").strip()
+        if not safe_hint:
+            return None
+        async with self._ai_hint_lock:
+            if (
+                self.session.ai_assist_count >= 2
+                or self.session.current_index in self.session.ai_assist_encounters
+            ):
+                return None
+            if not _claim_arcade_ai_hint_global_budget():
+                return None
+            if not self.session.claim_ai_assist():
+                return None
+        request = (
+            "Rewrite the authoritative hint below in one or two short, clear sentences "
+            "for a player. Preserve its meaning, every identifier and every number. "
+            "Do not reveal the final answer, solve the puzzle, add facts, or invent rules. "
+            "Return only the rewritten hint.\n\nHINT:\n" + safe_hint
+        )
+        try:
+            generated = await engine.reply(
+                user_text=request,
+                language=self.language,
+                game=self.record_key,
+                grounded_context="Authoritative offline hint; do not add facts:\n" + safe_hint,
+                fallback_answer=safe_hint,
+                context_frame="ASTRAL ARCADE hint phrasing only. Deterministic scoring remains authoritative.",
+            )
+        except Exception:
+            return None
+        generated = str(generated or "").strip()
+        if not generated or len(generated) > 600 or generated.casefold() == safe_hint.casefold():
+            return None
+        # Keep the exact offline hint whenever the response appears to leak
+        # solution metadata or rewrites a technical identifier.
+        current = self.session.current
+        if current is not None:
+            answer_tokens = {
+                token.casefold() for token in re.findall(r"[A-Z0-9-]{2,}", current.answer, re.IGNORECASE)
+            }
+            generated_tokens = {
+                token.casefold() for token in re.findall(r"[A-Z0-9-]{2,}", generated, re.IGNORECASE)
+            }
+            if answer_tokens and answer_tokens.issubset(generated_tokens):
+                return None
+        return generated
+
     async def _show_hint(self, interaction: discord.Interaction):
         if not await self._authorized(interaction):
             return
@@ -1393,12 +1485,25 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "This hint is not available."),
                 ephemeral=True,
             )
-        # Acknowledge the hint before the player-save write so the Discord
-        # interaction cannot time out while the checkpoint is being persisted.
-        await interaction.response.send_message(
-            f"**{tier.title()}**\n{build_text(self.language, result['text'])}",
-            ephemeral=True,
-        )
+        # AI phrasing is strictly optional, free-provider-only and player-triggered
+        # through the Hint button. The existing deterministic hint remains fallback.
+        display_hint = build_text(self.language, result["text"])
+        engine = self._arcade_ai_hint_engine() if tier == "observation" else None
+        if engine is not None and self.session.ai_assist_count < 2:
+            await defer_interaction(interaction, ephemeral=True, thinking=True)
+            polished = await self._polish_hint_with_ai(engine, result["text"])
+            if polished:
+                display_hint = polished
+            await interaction.followup.send(
+                f"**{tier.title()}**\n{display_hint}",
+                ephemeral=True,
+            )
+        else:
+            # Acknowledge before player-save writes to protect the interaction.
+            await interaction.response.send_message(
+                f"**{tier.title()}**\n{display_hint}",
+                ephemeral=True,
+            )
         if not await self._persist_checkpoint():
             await self._pause_after_checkpoint_failure(interaction)
             return

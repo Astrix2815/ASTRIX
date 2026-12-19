@@ -31,6 +31,8 @@ from museum.arcade_session import (
     _contains_required_evidence,
     _weighted_causal_path,
     _paradox_certificate_path,
+    _rail_fence_encrypt,
+    _rail_fence_decrypt,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
@@ -390,6 +392,67 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             self.assertIn(f"\n{row}\n", restored.current.prompt)
         self.assertNotEqual(restored.current.prompt, legacy_prompts[0])
 
+    def test_ai_hint_allowance_is_two_per_session_one_per_encounter_and_checkpointed(self):
+        encounters = tuple(
+            generate_cipher_encounter("ai-hint-budget", index, "expert")
+            for index in range(5)
+        )
+        session = ArcadeSession("cipher", "expert", "ai-hint-budget", encounters)
+        self.assertTrue(session.claim_ai_assist())
+        self.assertFalse(session.claim_ai_assist())
+
+        checkpoint = session.to_checkpoint()
+        restored = ArcadeSession.from_checkpoint(checkpoint)
+        self.assertEqual(restored.ai_assist_count, 1)
+        self.assertEqual(restored.ai_assist_encounters, [0])
+        self.assertFalse(restored.claim_ai_assist())
+
+        self.assertTrue(restored.submit(restored.current.answer)["correct"])
+        self.assertTrue(restored.claim_ai_assist())
+        self.assertFalse(restored.claim_ai_assist())
+        self.assertEqual(restored.ai_assist_count, 2)
+        second_checkpoint = ArcadeSession.from_checkpoint(restored.to_checkpoint())
+        self.assertFalse(second_checkpoint.claim_ai_assist())
+
+    def test_rule_mix_profiles_are_explicit_and_fracture_sessions_cover_both_families(self):
+        paradox = generate_paradox_encounter("rule-mix-profile", 0, "expert")
+        fracture = generate_fracture_encounter("rule-mix-profile", 0, "expert")
+        cipher = generate_cipher_encounter("rule-mix-profile", 0, "impossible")
+        raid = generate_raid_encounter("rule-mix-profile", 0, "impossible")
+
+        for encounter in (paradox, fracture, cipher, raid):
+            self.assertEqual(encounter.metadata.get("rule_mix_version"), 2)
+            self.assertTrue(encounter.metadata.get("rule_mix"))
+
+        self.assertIn("branching_causal_graph", paradox.metadata["rule_mix"])
+        self.assertIn("weighted_relay_window", paradox.metadata["rule_mix"])
+        self.assertIn("phase_interference", fracture.metadata["rule_mix"])
+        self.assertIn("vigenere", cipher.metadata["rule_mix"])
+        self.assertIn("caesar", cipher.metadata["rule_mix"])
+        self.assertIn("key_alignment", cipher.metadata["rule_mix"])
+        self.assertIn("numeric_suffix", cipher.metadata["rule_mix"])
+        self.assertIn("response_exchange", raid.metadata["rule_mix"])
+        self.assertIn("encoded_doctrine", raid.metadata["rule_mix"])
+
+        session = build_session("fracture", "expert", "fracture-mix-profile-coverage")
+        profiles = {item.metadata["variant"] for item in session.encounters}
+        self.assertEqual(profiles, {"global_reactor_limit", "dual_capacity_bus"})
+
+        paradox_session = build_session("paradox", "expert", "paradox-profile-coverage")
+        paradox_profiles = {
+            "source_reliability_filter" in item.metadata.get("rule_mix", [])
+            for item in paradox_session.encounters
+        }
+        self.assertEqual(paradox_profiles, {False, True})
+
+        cipher_session = build_session("cipher", "expert", "cipher-profile-coverage")
+        cipher_profiles = {bool(item.metadata.get("rail_fence_rails")) for item in cipher_session.encounters}
+        self.assertEqual(cipher_profiles, {False, True})
+
+        raid_session = build_session("raid", "expert", "raid-profile-coverage")
+        raid_profiles = {item.metadata.get("energy_rule") == "interrupt_refund" for item in raid_session.encounters}
+        self.assertEqual(raid_profiles, {False, True})
+
     def test_phase_interference_is_solvable_and_localized_in_all_five_languages(self):
         encounter = generate_fracture_encounter("phase-interference-proof", 0, "expert")
         metadata = encounter.metadata
@@ -435,13 +498,6 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             "hi": "चरण",
             "ko": "위상",
         }
-        localized_answer_only = {
-            "vi": "Chỉ nhập liên kết quá tải",
-            "ja": "過負荷リンクのみ入力",
-            "zh-CN": "只填写过载链路",
-            "hi": "केवल ओवरलोड लिंक लिखें",
-            "ko": "과부하 링크만 입력",
-        }
         localized_proof = {
             "vi": "Giải thích trong",
             "ja": "文字で説明してください",
@@ -455,7 +511,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 option = localize_arcade_prompt(locale, encounter.options[0])
                 self.assertIn(localized_header[locale], prompt)
                 self.assertIn(localized_rows[locale], option)
-                self.assertIn(localized_answer_only[locale], prompt)
+                self.assertNotIn(localized_proof[locale], prompt)
                 for untranslated in (
                     "PHASE INTERFERENCE", "ACTIVE PHASE", "BUS CAP",
                     "Effective load =", "matching links gain", "Write a ",
@@ -533,7 +589,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertIn(proof_phrases[locale], prompt)
                 self.assertNotIn("Write a ", prompt)
 
-    def test_vietnamese_arcade_prompts_no_longer_require_proof_word_budgets(self):
+    def test_vietnamese_arcade_prompts_explain_the_proof_counting_unit(self):
         paradox = localize_arcade_prompt(
             "vi", generate_paradox_encounter("vi-proof-copy", 0, "impossible").prompt,
         )
@@ -546,26 +602,19 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
         for prompt in (paradox, fracture, cipher):
             with self.subTest(prompt=prompt[:40]):
-                self.assertNotIn("tách bằng dấu cách", prompt)
                 self.assertNotIn("80–140 từ", prompt)
-                self.assertNotIn("PROOF FORMAT (required)", prompt)
+                self.assertNotIn("80–140 words", prompt)
 
-    def legacy_paradox_requires_exact_first_line_and_reasoned_proof_at_every_tier(self):
-        encounter = generate_paradox_encounter("written-alias", 0, "initiate")
-        first, second = encounter.answer.split(" occurred before ")
+    def test_paradox_answer_first_accepts_the_core_answer_without_forced_proof(self):
         encounters = (
-            encounter,
+            generate_paradox_encounter("written-alias", 0, "initiate"),
             generate_paradox_encounter("written-alias", 1, "initiate"),
             generate_paradox_encounter("written-alias", 2, "initiate"),
         )
         session = ArcadeSession("paradox", "initiate", "written-alias", encounters)
-        filler = " ".join(["verified"] * 16)
-        alias_with_proof = f"{first} precedes {second}\nThe archive establishes a causal path through the verified records. {filler}"
-        self.assertFalse(session.submit(alias_with_proof)["correct"])
-        self.assertFalse(session.submit(encounter.answer)["correct"])
-        self.assertTrue(session.submit(_valid_submission(encounter))["correct"])
+        self.assertTrue(session.submit(encounters[0].answer)["correct"])
 
-    def legacy_fracture_requires_a_written_diagnosis_even_after_a_correct_core_answer(self):
+    def test_fracture_requires_a_written_diagnosis_even_after_a_correct_core_answer(self):
         encounter = generate_fracture_encounter("written-fracture", 0, "initiate")
         letter = chr(65 + encounter.metadata["overloaded_index"])
         self.assertNotIn(f"LINK {letter} IS OVERLOADED", encounter.prompt)
@@ -596,25 +645,22 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertTrue(session.submit(proof)["correct"])
 
 
-    def legacy_higher_tier_written_answer_requires_a_reasoned_explanation(self):
-        encounter = generate_paradox_encounter("reasoning-required", 0, "expert")
-        first, second = encounter.answer.split(" occurred before ")
-        encounters = (
-            encounter,
-            generate_paradox_encounter("reasoning-required", 1, "expert"),
-            generate_paradox_encounter("reasoning-required", 2, "expert"),
-            generate_paradox_encounter("reasoning-required", 3, "expert"),
-            generate_paradox_encounter("reasoning-required", 4, "expert"),
+    def test_higher_tier_answer_is_answer_first_and_proof_remains_optional(self):
+        encounters = tuple(
+            generate_paradox_encounter("reasoning-required", index, "expert")
+            for index in range(5)
         )
-        session = ArcadeSession("paradox", "expert", "reasoning-required", encounters)
-        self.assertFalse(session.submit(encounter.answer, require_explanation=False)["correct"])
-        intermediate = encounter.metadata["required_intermediate_events"][0]
+        answer_session = ArcadeSession("paradox", "expert", "reasoning-required-answer", encounters)
+        self.assertTrue(answer_session.submit(encounters[0].answer, require_explanation=False)["correct"])
+
+        proof_session = ArcadeSession("paradox", "expert", "reasoning-required-proof", encounters)
+        intermediate = encounters[0].metadata["required_intermediate_events"][0]
         filler = " ".join(["because"] * 45)
         proof = (
-            f"{encounter.answer}\nThe verified chain passes through {intermediate}, "
+            f"{encounters[0].answer}\nThe verified chain passes through {intermediate}, "
             f"which establishes the opposite causal direction. {filler}"
         )
-        self.assertTrue(session.submit(proof, require_explanation=False)["correct"])
+        self.assertTrue(proof_session.submit(proof, require_explanation=False)["correct"])
 
     def test_impossible_paradox_requires_the_complete_transitive_chain(self):
         encounter = generate_paradox_encounter("complete-proof", 0, "impossible")
@@ -1016,25 +1062,20 @@ class ArcadeLocalizationTests(unittest.TestCase):
     def test_impossible_proof_prompts_and_raid_incident_code_are_localized(self):
         paradox = generate_paradox_encounter("locale-impossible", 0, "impossible")
         vi = build_text("vi", paradox.prompt)
-        self.assertNotIn("PROOF FORMAT (required)", vi)
         self.assertNotIn("IMPOSSIBLE:", vi)
 
         fracture = generate_fracture_encounter("locale-impossible", 0, "impossible")
         ja = build_text("ja", fracture.prompt)
-        self.assertNotIn("PROOF FORMAT (required)", ja)
         self.assertNotIn("IMPOSSIBLE:", ja)
 
         cipher = generate_cipher_encounter("locale-impossible", 0, "impossible")
         zh = build_text("zh-CN", cipher.prompt)
-        self.assertNotIn("PROOF FORMAT (required)", zh)
         self.assertNotIn("IMPOSSIBLE:", zh)
 
         hi = build_text("hi", cipher.prompt)
-        self.assertNotIn("PROOF FORMAT (required)", hi)
         self.assertNotIn("IMPOSSIBLE:", hi)
 
         ko = build_text("ko", cipher.prompt)
-        self.assertNotIn("PROOF FORMAT (required)", ko)
         self.assertNotIn("IMPOSSIBLE:", ko)
 
         raid = generate_raid_encounter("locale-impossible", 0, "impossible")
@@ -1065,14 +1106,14 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
         pair_count = sum(events - gap for gap in range(minimum_gap, events))
         expected_paradox = (
             math.perm(99, events) * math.perm(pair_count, 3)
-            * math.factorial(4) * 3 ** (3 * events + 2 * rank)
+            * math.factorial(4) * 3 ** (3 * events + 2 * rank) * 2
         )
         self.assertEqual(question_space_estimate("paradox", "impossible"), expected_paradox)
 
         expected_raid = (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
             * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
-            * math.factorial(3) * 3 * 3 * 8
+            * math.factorial(3) * 3 * 3 * 8 * 2
         )
         self.assertEqual(question_space_estimate("raid", "impossible"), expected_raid)
 
@@ -1264,6 +1305,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     encounter.metadata["key"],
                     encounter.metadata["caesar_shift"],
                     encounter.metadata.get("key_offset", 0),
+                    encounter.metadata.get("rail_fence_rails", 0),
                 ),
                 encounter.metadata["plaintext"],
             )
@@ -1285,6 +1327,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                         encounter.metadata["key"],
                         encounter.metadata["caesar_shift"],
                         encounter.metadata.get("key_offset", 0),
+                        encounter.metadata.get("rail_fence_rails", 0),
                     ),
                     encounter.answer,
                 )
@@ -1296,11 +1339,11 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
 
     def test_cipher_alignment_modifier_scales_and_localizes_in_all_six_languages(self):
         locales = {
-            "vi": ("Khóa bắt đầu tại vị trí", "Đảo ngược Vigenère trước, sau đó Caesar; chỉ nhập chính xác cụm từ đã giải mã."),
-            "ja": ("鍵の開始位置：", "最初にヴィジュネルを逆変換し、次にシーザーを戻してください。復号した語句のみを正確に入力してください。"),
-            "zh-CN": ("密钥起始位置：", "先逆向维吉尼亚，再撤销凯撒位移；只需准确填写解出的短语。"),
-            "hi": ("कुंजी का आरंभिक स्थान:", "पहले Vigenere को उलटें, फिर Caesar शिफ्ट हटाएँ; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।"),
-            "ko": ("키 시작 위치:", "먼저 비제네르를 역변환한 다음 카이사르를 되돌리세요. 복호화된 문구만 정확히 입력하세요."),
+            "vi": ("Khóa bắt đầu tại vị trí", "Hãy nêu vị trí bắt đầu của khóa trong phần chứng minh."),
+            "ja": ("鍵の開始位置：", "証明では鍵の開始位置も明記してください。"),
+            "zh-CN": ("密钥起始位置：", "请在证明中说明密钥的起始位置。"),
+            "hi": ("कुंजी का आरंभिक स्थान:", "प्रमाण में कुंजी का आरंभिक स्थान भी बताएँ।"),
+            "ko": ("키 시작 위치:", "증명에 키의 시작 위치도 명시하세요."),
         }
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             encounter = generate_cipher_encounter("alignment-locale-sweep", rank, tier)
@@ -1310,6 +1353,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 decrypt_cipher_signal(
                     encounter.metadata["ciphertext"], encounter.metadata["key"],
                     encounter.metadata["caesar_shift"], offset,
+                    encounter.metadata.get("rail_fence_rails", 0),
                 ),
                 encounter.answer,
             )
@@ -1319,7 +1363,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     localized = localize_arcade_prompt(locale, encounter.prompt)
                     self.assertIn(translated_label, localized)
                     if rank >= 3:
-                        self.assertIn(translated_proof_rule, localized)
+                        self.assertNotIn(translated_proof_rule, localized)
                         self.assertNotIn("State the key alignment position", localized)
                     self.assertIn(str(offset + 1), localized)
                     self.assertNotIn("Key alignment", localized)
@@ -2229,6 +2273,77 @@ class ArcadeCompactRuleMixTests(unittest.TestCase):
                     max_cost=metadata["relay_window"],
                 )
                 self.assertIsNone(reverse)
+
+    def test_paradox_unverified_reports_are_incomparable_decoys(self):
+        found = None
+        for seed_index in range(80):
+            candidate = generate_paradox_encounter(f"source-filter-{seed_index}", 0, "expert")
+            if candidate.metadata.get("unverified_reports"):
+                found = candidate
+                break
+        self.assertIsNotNone(found)
+        graph = found.metadata["graph"]
+        delays = found.metadata["relay_delays"]
+        window = found.metadata["relay_window"]
+        for left, right in found.metadata["unverified_reports"]:
+            self.assertIsNone(_weighted_causal_path(graph, delays, left, right, max_cost=window))
+            self.assertIsNotNone(_weighted_causal_path(graph, delays, right, left, max_cost=window))
+        self.assertIn("source_reliability_filter", found.metadata["rule_mix"])
+        self.assertIn("UNVERIFIED REPORTS", found.prompt)
+        locale_heading = {
+            "vi": "BÁO CÁO CHƯA XÁC MINH",
+            "ja": "未検証レポート",
+            "zh-CN": "未验证报告",
+            "hi": "असत्यापित रिपोर्ट",
+            "ko": "미검증 보고서",
+            "es": "INFORMES NO VERIFICADOS",
+            "fr": "RAPPORTS NON VÉRIFIÉS",
+            "de": "UNBESTÄTIGTE MELDUNGEN",
+        }
+        for locale, heading in locale_heading.items():
+            translated = localize_arcade_prompt(locale, found.prompt)
+            self.assertIn(heading, translated)
+            self.assertNotIn("UNVERIFIED REPORTS", translated)
+            self.assertNotIn("Ignore these reports", translated)
+
+    def test_rail_fence_cipher_is_reversible_and_changes_transform_order(self):
+        samples = ("ASTRAL ARCHIVE", "CHRONOLOGICAL PARADOX-48291", "QUANTUM CONSTELLATION-00007")
+        for rails in (2, 3, 4):
+            for sample in samples:
+                with self.subTest(rails=rails, sample=sample):
+                    self.assertEqual(_rail_fence_decrypt(_rail_fence_encrypt(sample, rails), rails), sample)
+        found = None
+        for seed_index in range(100):
+            candidate = generate_cipher_encounter(f"rail-fence-{seed_index}", 0, "expert")
+            if candidate.metadata.get("rail_fence_rails"):
+                found = candidate
+                break
+        self.assertIsNotNone(found)
+        meta = found.metadata
+        self.assertEqual(
+            decrypt_cipher_signal(meta["ciphertext"], meta["key"], meta["caesar_shift"],
+                                  meta["key_offset"], meta["rail_fence_rails"]),
+            meta["plaintext"],
+        )
+        self.assertIn("rail_fence_transposition", meta["rule_mix"])
+        self.assertIn("Rail-fence layer", found.prompt)
+
+    def test_raid_interrupt_refund_changes_live_turn_state(self):
+        encounter = None
+        for seed_index in range(100):
+            candidate = generate_raid_encounter(f"interrupt-refund-{seed_index}", 0, "expert")
+            if candidate.metadata.get("energy_rule") == "interrupt_refund":
+                encounter = candidate
+                break
+        self.assertIsNotNone(encounter)
+        intent = next(intent for intent, action in encounter.metadata["solution"].items() if action == "interrupt")
+        turn = encounter.metadata["intents"].index(intent)
+        state = {"turn": turn, "energy": 0, "boss_hp": 1000, "player_hp": 100,
+                 "coordinate_bonus": False, "finished": False, "log": []}
+        updated = resolve_raid_turn(encounter, state, "interrupt")
+        self.assertEqual(updated["energy"], 1)
+        self.assertTrue(any("restored 1 skill energy" in item for item in updated["log"]))
+        self.assertIn("interrupt_energy_refund", encounter.metadata["rule_mix"])
 
     def test_raid_response_exchange_is_applied_before_impossible_encoding(self):
         for tier in ("expert", "master", "nightmare", "impossible"):
