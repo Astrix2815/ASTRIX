@@ -1185,11 +1185,9 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         # choices × safe load choices × overloaded-link evidence choices.
         safe_link_pairs = 25 * 42
         overload_pair_bound = 9 * 35
-        reasoning_archetype_variants = 2 if rank >= 2 else 1
         return (
             29 * 2 * (safe_link_pairs ** (links - 1))
             * overload_pair_bound * math.factorial(links)
-           
         )
     if game == "cipher":
         minimum_letters = 10 + rank
