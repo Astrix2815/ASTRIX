@@ -33,7 +33,7 @@ family distribution, and estimated-load distribution. It intentionally does not
 fail a cell based on unvalidated thresholds; inspect the per-cell reports before
 setting release gates.
 
-Run a 64-seed baseline (1,536 generated encounters across 24 cells):
+Run a 64-seed baseline (8,448 generated encounters across 24 cells):
 
 ```bash
 python scripts/arcade_seed_sweep.py --seeds 64 --start-seed 0 --output arcade-seed-sweep.json
