@@ -428,17 +428,22 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             if item.metadata["task_form"] == "boundary_link_scan"
         )
         self.assertIn("equals the reactor limit", boundary.prompt)
-        self.assertFalse(boundary.metadata["required_first_line"])
+        overloaded_letter = chr(65 + boundary.metadata["overloaded_index"])
+        self.assertEqual(
+            boundary.metadata["required_first_line"],
+            f"LINK {overloaded_letter} IS OVERLOADED",
+        )
+        self.assertIn(boundary.metadata["boundary_letter"], boundary.answer)
         self.assertTrue(boundary.metadata["requires_explanation"])
         expected = {
-            "vi": "Tìm liên kết duy nhất có LOAD bằng đúng giới hạn lò phản ứng.",
-            "ja": "LOADがリアクター上限と等しい唯一のリンクを見つけ",
-            "zh-CN": "找出LOAD恰好等于反应堆上限的唯一链路",
-            "hi": "वह एकमात्र लिंक खोजें जिसका LOAD रिएक्टर सीमा के बिल्कुल बराबर है",
-            "ko": "LOAD가 원자로 한도와 정확히 같은 링크 하나를 찾고",
-            "es": "Encuentra el único enlace cuyo LOAD es exactamente igual",
-            "fr": "Trouvez la seule liaison dont LOAD est exactement égal",
-            "de": "Finde die einzige Verbindung, deren LOAD genau der Reaktorgrenze entspricht",
+            "vi": "Xác định liên kết có LOAD bằng giới hạn lò phản ứng.",
+            "ja": "LOADがリアクター上限と等しい境界リンクを特定",
+            "zh-CN": "找出LOAD恰好等于反应堆上限的边界链路",
+            "hi": "उस सीमा लिंक की पहचान करें जिसका LOAD रिएक्टर सीमा के बराबर है",
+            "ko": "LOAD가 원자로 한도와 같은 경계 링크를 찾으세요",
+            "es": "Identifica el enlace cuyo LOAD es igual al límite del reactor",
+            "fr": "Identifiez la liaison dont LOAD est égal à la limite du réacteur",
+            "de": "Finde die Verbindung, deren LOAD der Reaktorgrenze entspricht",
         }
         for locale, phrase in expected.items():
             with self.subTest(locale=locale):
