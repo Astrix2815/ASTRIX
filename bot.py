@@ -1146,23 +1146,11 @@ class OwnerSecretView(AstrixView):
     ]
     if not flagged:
       lines.append(ui_text(
-          self.language, "No high-risk or user-flagged answers are awaiting review."
-      ))
-    for item in flagged:
-      question = discord.utils.escape_markdown(str(item["question"]))[:150]
-      answer = discord.utils.escape_markdown(str(item["answer"]))[:210]
-      reasons = item.get("risk_reasons", "[]")
-      try:
-        reasons = json.loads(reasons) if isinstance(reasons, str) else reasons
-      except (TypeError, ValueError):
-        reasons = []
-      reason_text = "; ".join(str(reason) for reason in (reasons or [])[:2])[:180]
-      lines.append(ui_text(
           self.language,
-          "• **{risk} risk** · score `{score}/100` · feedback `{vote}`"
-          "\\nServer `{guild_id}` · response `{response_id}`"
-          "\\nQ: {question}\\nA: {answer}\\nWhy: {reason}"
-          "\\nResolve after review: `a ai_quality_resolve {guild_id} {response_id}`",
+          "• **{risk} risk** · score \`{score}/100\` · feedback \`{vote}\`"
+          "\nServer \`{guild_id}\` · response \`{response_id}\`"
+          "\nQ: {question}\nA: {answer}\nWhy: {reason}"
+          "\nResolve after review: \`a ai_quality_resolve {guild_id} {response_id}\`",
       ).format(
           risk=str(item.get("risk_level", "low")).upper(),
           score=item.get("risk_score", 0),
@@ -1173,9 +1161,9 @@ class OwnerSecretView(AstrixView):
           answer=answer,
           reason=reason_text or ui_text(self.language, "User feedback"),
       ))
-    lines.append(ui_text(
+    lines.append("\n" + ui_text(
         self.language,
-        "\\nReports are signals for manual review, not proof that an answer is false.",
+        "Reports are signals for manual review, not proof that an answer is false.",
     ))
     await interaction.followup.send("\n".join(lines)[:1950], ephemeral=True)
 
@@ -2537,7 +2525,7 @@ async def on_command_error(ctx: commands.Context, error):
     return await ctx.send(
         ui_text(
             language, "❌ Missing `{parameter}`. See `a help` for the usage."
-        ).format(parameter=error.param.name)",
+        ).format(parameter=error.param.name),
         delete_after=12,
     )
   if isinstance(
@@ -2575,7 +2563,10 @@ async def on_command_error(ctx: commands.Context, error):
   except Exception:
     pass
   await ctx.send(
-      f"⚠️ Something went wrong with `{ctx.command}`. Please try again.{detail}",
+      ui_text(
+          language,
+          "⚠️ Something went wrong with `{command}`. Please try again.{detail}",
+      ).format(command=ctx.command, detail=detail),
       delete_after=15,
   )
 
