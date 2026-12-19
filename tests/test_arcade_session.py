@@ -732,7 +732,13 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             source = encounter.metadata["overload_source"]
             if source in checked:
                 continue
-            session = ArcadeSession("fracture", "adept", f"governing-{source}", (encounter,))
+            encounters = (
+                encounter,
+                *(generate_fracture_encounter(
+                    f"fracture-governing-proof-{seed}", index, "adept"
+                ) for index in range(1, 4)),
+            )
+            session = ArcadeSession("fracture", "adept", f"governing-{source}", encounters)
             result = session.submit(_valid_submission(encounter), require_explanation=True)
             self.assertTrue(result["correct"], (source, encounter.answer, encounter.metadata))
             checked.add(source)
