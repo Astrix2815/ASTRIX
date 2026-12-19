@@ -4886,7 +4886,7 @@ class AstralActivities(commands.Cog):
                     replays=stats["replays"],
                     replay_rate=f"{replay_rate:.1f}",
                 )
-                + "\\n"
+                + "\n"
                 + ui_text(
                     language,
                     "Avg {average_seconds}s · Avg score {average_score} · Avg AP {average_reward} · Errors {errors} ({error_rate}%) · Phone {phone_share}%",
@@ -4918,7 +4918,7 @@ class AstralActivities(commands.Cog):
                     rate=f"{total_rate:.1f}",
                     seconds=f"{total_avg:.1f}",
                 )
-                + "\\n\\n" + "\\n\\n".join(lines)
+                + "\n\n" + "\n\n".join(lines)
             )[:4000],
             color=discord.Color.from_rgb(155, 123, 255),
         )
