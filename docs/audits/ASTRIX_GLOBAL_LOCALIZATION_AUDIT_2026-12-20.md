@@ -77,3 +77,18 @@ No production runtime behavior, gameplay, player data, artwork, website, Neon/Ra
 - `website/hardening-accessibility` is 41 ahead / 5 behind. It is a separate website workstream; retain it for dedicated rebase, CI and deployment review rather than mixing it into bot localization.
 
 These are compare results against `main` at the audit baseline, not proof that every feature is production-ready. No branch was deleted, force-pushed, merged or deployed during this audit.
+## Concrete hardcoded-copy candidates confirmed on the baseline
+
+These are audit candidates, not yet all proven user-visible in every invocation path; each needs call-chain and locale-context review before editing:
+
+- `museum/cog.py:2207-2208` — cooldown embed title and description authored directly in English.
+- `museum/cog.py:4208-4211` — redeem-success title, description and Rewards field name authored directly in English before `_send_localized()`; the current phrase registry must be checked for complete coverage.
+- `museum/cog.py:4711-4712` — leaderboard title and description authored directly in English.
+- `museum/extra_cog.py:414-?` — Field Guide embed copy and PhoneTextPager copy authored as complete English paragraphs/rows; `_send()` routes through `_send_localized()`, but each full phrase needs a registered translation.
+- `museum/activities.py:3664-3670` — progression-sync context, loading and Manage Roles permission responses sent directly with `ctx.send()` before the language is loaded.
+- `museum/activities.py:3794-3839` — owner/server/role-management denial and recovery responses contain direct English sends.
+- `museum/activities.py:4664-4673` and `4730-4736` — owner-only and unavailable telemetry diagnostics contain direct English sends.
+- `museum/activities.py:5299-5322` — empty leaderboard states are direct English fallback strings.
+- `museum/stitch_renderers.py:919, 1444, 1751, 1845-1893, 2027, 2228, 3050` — renderer fallback labels/default headings need review for localization versus intentional canonical names/data.
+
+Command metadata is a separate surface: hybrid command `description=` literals in `museum/cog.py` and `museum/activities.py` must be audited independently from runtime embed localization.
