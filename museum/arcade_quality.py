@@ -10,6 +10,7 @@ from typing import Iterable, Mapping
 
 _ARCHETYPE_FAMILIES = {
     "causal_intervention": "causal_intervention",
+    "origin_node_identification": "causal_topology",
     "minimum_cut": "network_optimization",
     "known_plaintext": "cryptanalysis",
     "caesar_only": "single_shift_decoding",
