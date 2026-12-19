@@ -2669,16 +2669,43 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
     return encounter
 
 
-def _select_structurally_novel_candidate(candidate_pool, structural_counts):
-    """Choose the least-used structure, preserving deterministic attempt order."""
+def _select_structurally_novel_candidate(
+    candidate_pool, structural_counts, profile_counts=None, signature_counts=None
+):
+    """Choose by structural novelty, then profile balance, then stable attempt order."""
+    profile_counts = profile_counts or {}
+    signature_counts = signature_counts or {}
     return min(
         candidate_pool,
-        key=lambda item: (structural_counts.get(item[0], 0), item[1]),
+        key=lambda item: (
+            structural_counts.get(item[0], 0),
+            profile_counts.get(item[3], 0),
+            signature_counts.get(item[4], 0),
+            item[1],
+        ),
+    )
+
+
+def _cipher_candidate_search_is_saturated(
+    candidate_pool, structural_counts, profile_counts, signature_counts,
+    minimum_profile_count=0,
+):
+    """Return true only when a candidate reaches the theoretical minimum QD score.
+
+    The score is (structure uses, profile uses, signature uses, attempt index).
+    A candidate with (0, minimum_profile_count, 0) cannot be beaten by any
+    later proposal, whose attempt index is necessarily larger.
+    """
+    return any(
+        structural_counts.get(item[0], 0) == 0
+        and profile_counts.get(item[3], 0) == minimum_profile_count
+        and signature_counts.get(item[4], 0) == 0
+        for item in candidate_pool
     )
 
 
 def _cipher_structural_candidate_window(tier_rank: int) -> int:
-    """Bound candidate sampling while preserving more search for complex Cipher tiers."""
+    """Maximum deterministic candidate budget for each Cipher tier."""
     rank = max(0, min(5, int(tier_rank)))
     if rank >= 5:
         return 12
@@ -2687,6 +2714,16 @@ def _cipher_structural_candidate_window(tier_rank: int) -> int:
     if rank >= 2:
         return 6
     return 4
+
+
+def _cipher_structural_minimum_candidate_window(tier_rank: int) -> int:
+    """Minimum proposal sample before allowing a certified early stop."""
+    rank = max(0, min(5, int(tier_rank)))
+    if rank >= 5:
+        return 6
+    if rank >= 4:
+        return 4
+    return _cipher_structural_candidate_window(rank)
 
 
 def build_session(game: str, difficulty: str, seed: int | str,
@@ -2769,6 +2806,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
     # Keep the first encounter's seed behavior stable; for later slots, inspect a
     # small deterministic candidate window and choose the least-used structure.
     structural_counts: dict[str, int] = {}
+    profile_counts: dict[str, int] = {}
+    signature_counts: dict[str, int] = {}
     structural_candidate_window = (
         _cipher_structural_candidate_window(tier_rank)
         if game == "cipher"
@@ -2780,6 +2819,11 @@ def build_session(game: str, difficulty: str, seed: int | str,
         candidate_pool = []
         candidate_pool_fingerprints: set[str] = set()
         target_candidates = structural_candidate_window if index > 0 else 1
+        minimum_candidates = (
+            _cipher_structural_minimum_candidate_window(tier_rank)
+            if game == "cipher" and index > 0
+            else target_candidates
+        )
         for attempt in range(256):
             candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
             candidate = generator(candidate_seed, index, tier)
@@ -2847,11 +2891,22 @@ def build_session(game: str, difficulty: str, seed: int | str,
             candidate_pool_fingerprints.update(candidate_fingerprints)
             if len(candidate_pool) >= target_candidates:
                 break
+            if game == "cipher" and len(candidate_pool) >= minimum_candidates:
+                minimum_profile_count = (
+                    0 if len(profiles_seen) < required_profile_count
+                    else min(profile_counts.values(), default=0)
+                )
+                if _cipher_candidate_search_is_saturated(
+                    candidate_pool, structural_counts, profile_counts,
+                    signature_counts, minimum_profile_count,
+                ):
+                    break
         if candidate_pool:
-            # Prefer a structure that has appeared less often in this session.
-            # Attempt order is the deterministic tie-breaker; no candidate is
-            # invalidated merely because its structure has already appeared.
-            chosen = _select_structurally_novel_candidate(candidate_pool, structural_counts)
+            # Search stops early only when the current best reaches the objective's
+            # theoretical lower bound. Otherwise, retain the full tier budget.
+            chosen = _select_structurally_novel_candidate(
+                candidate_pool, structural_counts, profile_counts, signature_counts
+            )
             (
                 chosen_structure,
                 _,
@@ -2862,6 +2917,10 @@ def build_session(game: str, difficulty: str, seed: int | str,
             ) = chosen
             session_seen.update(candidate_fingerprints)
             structural_counts[chosen_structure] = structural_counts.get(chosen_structure, 0) + 1
+            if candidate_profile:
+                profile_counts[candidate_profile] = profile_counts.get(candidate_profile, 0) + 1
+            if candidate_signature:
+                signature_counts[candidate_signature] = signature_counts.get(candidate_signature, 0) + 1
             if require_profile_mix and candidate_profile:
                 profiles_seen.add(candidate_profile)
             profile_history.append(candidate_signature)
