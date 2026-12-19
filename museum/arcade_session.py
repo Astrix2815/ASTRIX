@@ -808,7 +808,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rng = _stable_rng(seed, "fracture", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    link_count = 3 if rank == 0 else 4 + rank
+    link_count = 3 + rank
     task_form = (
         rng.choice(("overload_scan", "single_link_check"))
         if rank == 0
@@ -1719,7 +1719,7 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
             * math.factorial(4) * relay_variants * source_reliability_variants
         )
     if game == "fracture":
-        links = 3 if rank == 0 else 4 + rank
+        links = 3 + rank
         # Global reactor limit × two variant families × per-link bus-cap
         # choices × safe load choices × overloaded-link evidence choices.
         safe_link_pairs = 25 * 42
