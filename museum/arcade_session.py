@@ -1113,10 +1113,10 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     if cipher_mode == "caesar_only":
         method_lines = f"Method: Caesar shift by {shift}.\n"
         decode_instruction = "Undo the Caesar shift; enter the exact decoded phrase only."
-        explanation_text = f"Reverse the Caesar shift by {shift} to recover the original phrase."
+        explanation_text = "Undo the listed Caesar shift to recover the original phrase."
         observation_hint = "A Caesar shift moves every letter by the same signed amount."
-        reasoning_hint = f"Undo the signed Caesar shift of {shift}; do not apply a repeating key."
-        guidance_hint = f"This is a Caesar-only signal. Reverse the shift of {shift}."
+        reasoning_hint = "Undo the listed Caesar shift; do not apply a repeating key."
+        guidance_hint = "This is a Caesar-only signal. Reverse the listed shift."
         key_length_line = ""
     elif cipher_mode == "vigenere_only":
         method_lines = (
@@ -1124,10 +1124,10 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             f"Key clue: {key_clue}.\n"
         )
         decode_instruction = "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only."
-        explanation_text = f"The key is {key}; reverse the repeating-key Vigenere layer to recover the phrase."
+        explanation_text = "Use the repeating key to reverse the Vigenere layer and recover the phrase."
         observation_hint = "Count only letters when aligning the repeating key; spaces do not advance the key."
         reasoning_hint = "Repeat the key over letters only, then reverse the Vigenere shifts."
-        guidance_hint = f"The key has {key_length} letters and is {key_clue}."
+        guidance_hint = "Use the key clue to identify the repeating key."
         key_length_line = f"Key length: {key_length} letters.\n"
     else:
         method_lines = (
