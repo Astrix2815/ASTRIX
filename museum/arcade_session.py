@@ -1075,9 +1075,10 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     tier = normalize_difficulty(difficulty)
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     minimum_letters = 7 + tier_rank * 2
+    maximum_letters = 12 + tier_rank * 4
     phrase_pool = [
         item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
-        if len(_letters_only(item)) >= minimum_letters
+        if minimum_letters <= len(_letters_only(item)) <= maximum_letters
     ]
     key_pool = [item for item in _CIPHER_KEYS if len(item) >= 3 + tier_rank]
     phrase = rng.choice(phrase_pool or list(_CIPHER_WORDS))
@@ -1191,6 +1192,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         mechanic="layered_vigenere_caesar",
         metadata={
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
+            "minimum_plaintext_letters": minimum_letters,
+            "maximum_plaintext_letters": maximum_letters,
             "key_offset": key_offset,
             "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
             # The decoded payload itself remains exact and machine-stable. These
@@ -1318,10 +1321,11 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
             * overload_pair_bound * math.factorial(links)
         )
     if game == "cipher":
-        minimum_letters = 10 + rank
+        minimum_letters = 7 + rank * 2
+        maximum_letters = 12 + rank * 4
         phrases = [
             item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
-            if len(_letters_only(item)) >= minimum_letters
+            if minimum_letters <= len(_letters_only(item)) <= maximum_letters
         ]
         keys = [item for item in _CIPHER_KEYS if len(item) >= 3 + rank]
         suffix_variants = 100000 if rank >= 3 else 1
