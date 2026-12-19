@@ -4434,3 +4434,69 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Final Community diagnostics terminology and survey identifier templates.
+for _locale, _entries in {
+    "vi": {
+        "Community Pulse · {pulse_id}": "Nhịp đập cộng đồng · {pulse_id}",
+        "Gateway": "Cổng kết nối",
+        "Latency": "Độ trễ",
+        "Servers": "Máy chủ",
+        "Cached users": "Người dùng trong bộ nhớ đệm",
+        "Yes": "Có",
+        "No": "Không",
+        "Review this server's community reports": "Xem xét báo cáo cộng đồng của máy chủ này",
+        "Update a report's triage status": "Cập nhật trạng thái phân loại báo cáo",
+        "Latency: **{latency} ms** · {status}": "Độ trễ: **{latency} ms** · {status}"
+    },
+    "ja": {
+        "Community Pulse · {pulse_id}": "コミュニティパルス · {pulse_id}",
+        "Gateway": "ゲートウェイ",
+        "Latency": "遅延",
+        "Servers": "サーバー",
+        "Cached users": "キャッシュ済みユーザー",
+        "Yes": "はい",
+        "No": "いいえ",
+        "Review this server's community reports": "このサーバーのコミュニティ報告を確認",
+        "Update a report's triage status": "報告のトリアージ状態を更新",
+        "Latency: **{latency} ms** · {status}": "遅延：**{latency} ms** · {status}"
+    },
+    "zh-CN": {
+        "Community Pulse · {pulse_id}": "社区动态 · {pulse_id}",
+        "Gateway": "网关",
+        "Latency": "延迟",
+        "Servers": "服务器",
+        "Cached users": "已缓存用户",
+        "Yes": "是",
+        "No": "否",
+        "Review this server's community reports": "查看此服务器的社区报告",
+        "Update a report's triage status": "更新报告的分流状态",
+        "Latency: **{latency} ms** · {status}": "延迟：**{latency} ms** · {status}"
+    },
+    "hi": {
+        "Community Pulse · {pulse_id}": "कम्युनिटी पल्स · {pulse_id}",
+        "Gateway": "गेटवे",
+        "Latency": "विलंब",
+        "Servers": "सर्वर",
+        "Cached users": "कैश किए गए उपयोगकर्ता",
+        "Yes": "हाँ",
+        "No": "नहीं",
+        "Review this server's community reports": "इस सर्वर की कम्युनिटी रिपोर्ट की समीक्षा करें",
+        "Update a report's triage status": "रिपोर्ट की ट्रायेज स्थिति अपडेट करें",
+        "Latency: **{latency} ms** · {status}": "विलंब: **{latency} ms** · {status}"
+    },
+    "ko": {
+        "Community Pulse · {pulse_id}": "커뮤니티 펄스 · {pulse_id}",
+        "Gateway": "게이트웨이",
+        "Latency": "지연 시간",
+        "Servers": "서버",
+        "Cached users": "캐시된 사용자",
+        "Yes": "예",
+        "No": "아니요",
+        "Review this server's community reports": "이 서버의 커뮤니티 신고 검토",
+        "Update a report's triage status": "신고 분류 상태 업데이트",
+        "Latency: **{latency} ms** · {status}": "지연 시간: **{latency} ms** · {status}"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
