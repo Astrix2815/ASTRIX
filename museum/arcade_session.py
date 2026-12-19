@@ -813,8 +813,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         answer = str(safe_link_count)
         options = tuple(str(value) for value in range(1, link_count + 1))
     elif task_form == "governing_limit":
-        answer = "1" if overload_source == "local_bus" else "2"
-        options = ("1", "2")
+        answer = f"LINK {chr(65 + answer_index)} IS OVERLOADED"
+        options = (answer, "1", "2")
     elif task_form == "boundary_link_scan":
         answer = telemetry_rows[boundary_index]
         options = telemetry_rows
@@ -849,16 +849,20 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         required_first_line = None
         required_first_line_aliases = []
     elif task_form == "governing_limit":
-        accepted_answers = (
-            [answer, "BUS CAP", "LOCAL BUS CAP", "LOCAL CAP"]
-            if overload_source == "local_bus"
-            else [answer, "REACTOR LIMIT", "GLOBAL REACTOR LIMIT", "REACTOR"]
-        )
+        accepted_answers = [
+            answer,
+            f"THE OVERLOADED LINK IS {chr(65 + answer_index)}",
+            f"LINK {chr(65 + answer_index)}",
+        ]
+        governing_name = "local BUS CAP" if overload_source == "local_bus" else "global REACTOR LIMIT"
         semantic_answer_aliases = (
             ["THE LOCAL BUS CAP IS BINDING", "LOCAL BUS CAP", "BUS CAP"]
             if overload_source == "local_bus"
             else ["THE GLOBAL REACTOR LIMIT IS BINDING", "GLOBAL REACTOR LIMIT", "REACTOR LIMIT"]
         )
+        required_first_line = answer
+        required_first_line_aliases = [f"THE OVERLOADED LINK IS {chr(65 + answer_index)}"]
+        evidence.append(governing_name)
         # Keep the diagnosis answer-first: identify the overloaded link, then
         # state which of its two limits is the binding cause.
     elif task_form == "boundary_link_scan":
@@ -1029,7 +1033,6 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "variant": variant,
             "overload_source": overload_source,
             "task_form": task_form,
-            "overload_source": overload_source,
             "boundary_index": boundary_index,
             "boundary_letter": boundary_letter,
             "rule_mix_version": 3,
