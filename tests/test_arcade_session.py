@@ -662,7 +662,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         filler = " ".join(["therefore"] * 20)
         wrong_letter = "Z" if letter != "Z" else "Y"
         wrong_first_line = (
-            f"LINK {wrong_letter} IS OVERLOADED\nLINK {letter} IS OVERLOADED because raw load {load} plus "
+            f"LINK {wrong_letter} IS OVERLOADED because raw load {load} plus "
             f"phase surcharge {int(effective_load) - int(load)} gives effective load "
             f"{effective_load}, which exceeds local bus cap {bus_cap}; global limit "
             f"{global_limit}. {filler}"
