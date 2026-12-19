@@ -582,14 +582,19 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         relay_delays[left][right] for left, right in zip(witness_path, witness_path[1:])
     )
     relay_window = witness_delay if rank >= 2 else None
+    reachable_by_source = {
+        left: _weighted_causal_reachable(
+            graph, relay_delays, left, max_cost=relay_window,
+        )
+        for left in events
+    }
+    # Preserve the original event-pair iteration order so the seeded shuffles
+    # below retain the same deterministic result as the pairwise-Dijkstra path.
     reachable = [
         (left, right)
         for left in events
-        for right in sorted(
-            _weighted_causal_reachable(
-                graph, relay_delays, left, max_cost=relay_window,
-            )
-        )
+        for right in events
+        if right != left and right in reachable_by_source[left]
     ]
     # Optional source-reliability modifier. Use a plausible but reversed
     # report that conflicts with a verified path; players must weigh evidence
