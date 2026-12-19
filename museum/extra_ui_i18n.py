@@ -5567,3 +5567,29 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Arcade admin used-state and daily-eligibility scope.
+for _locale, _entries in {
+    "vi": {
+        "Used": "Đã chơi",
+        "daily eligibility for all games": "điều kiện tham gia hằng ngày của tất cả trò chơi"
+    },
+    "ja": {
+        "Used": "プレイ済み",
+        "daily eligibility for all games": "全ゲームの日次参加資格"
+    },
+    "zh-CN": {
+        "Used": "已游玩",
+        "daily eligibility for all games": "所有游戏的每日参与资格"
+    },
+    "hi": {
+        "Used": "खेला गया",
+        "daily eligibility for all games": "सभी गेम की दैनिक पात्रता"
+    },
+    "ko": {
+        "Used": "플레이 완료",
+        "daily eligibility for all games": "모든 게임 일일 참가 자격"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
