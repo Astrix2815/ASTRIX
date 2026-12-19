@@ -5014,3 +5014,89 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Maintenance audit status and issue messages.
+for _locale, _entries in {
+    "vi": {
+        "OK": "TỐT",
+        "WARNING": "CẢNH BÁO",
+        "CRITICAL": "NGHIÊM TRỌNG",
+        "not configured": "chưa cấu hình",
+        "Primary save: Missing": "Bản lưu chính: Thiếu tệp",
+        "Primary save: Unreadable or invalid JSON": "Bản lưu chính: JSON không đọc được hoặc không hợp lệ",
+        "Local backup: Missing": "Bản sao lưu cục bộ: Thiếu tệp",
+        "Local backup: Unreadable or invalid JSON": "Bản sao lưu cục bộ: JSON không đọc được hoặc không hợp lệ",
+        "Disk headroom is low or unavailable": "Dung lượng đĩa trống thấp hoặc không khả dụng",
+        "{count} empty or unreadable artwork files": "{count} tệp artwork rỗng hoặc không đọc được",
+        "{count} expected artwork directories are missing": "Thiếu {count} thư mục artwork dự kiến",
+        "Remote backup conflict needs manual review": "Xung đột bản sao lưu từ xa cần được xem xét thủ công",
+        "Remote backup pushes are paused": "Đã tạm dừng đẩy bản sao lưu từ xa",
+        "Remote backup auth: **{remote_detail}**": "Xác thực sao lưu từ xa: **{remote_detail}**"
+    },
+    "ja": {
+        "OK": "正常",
+        "WARNING": "警告",
+        "CRITICAL": "重大",
+        "not configured": "未設定",
+        "Primary save: Missing": "メインセーブ：ファイルがありません",
+        "Primary save: Unreadable or invalid JSON": "メインセーブ：JSONを読み取れないか形式が無効です",
+        "Local backup: Missing": "ローカルバックアップ：ファイルがありません",
+        "Local backup: Unreadable or invalid JSON": "ローカルバックアップ：JSONを読み取れないか形式が無効です",
+        "Disk headroom is low or unavailable": "空きディスク容量が少ないか利用できません",
+        "{count} empty or unreadable artwork files": "空または読み取り不能なアートワークファイル：{count}件",
+        "{count} expected artwork directories are missing": "必要なアートワークフォルダーが{count}件不足しています",
+        "Remote backup conflict needs manual review": "リモートバックアップの競合を手動で確認する必要があります",
+        "Remote backup pushes are paused": "リモートバックアップのプッシュは一時停止中です",
+        "Remote backup auth: **{remote_detail}**": "リモートバックアップ認証：**{remote_detail}**"
+    },
+    "zh-CN": {
+        "OK": "正常",
+        "WARNING": "警告",
+        "CRITICAL": "严重",
+        "not configured": "未配置",
+        "Primary save: Missing": "主存档：文件缺失",
+        "Primary save: Unreadable or invalid JSON": "主存档：JSON 无法读取或格式无效",
+        "Local backup: Missing": "本地备份：文件缺失",
+        "Local backup: Unreadable or invalid JSON": "本地备份：JSON 无法读取或格式无效",
+        "Disk headroom is low or unavailable": "剩余磁盘空间不足或不可用",
+        "{count} empty or unreadable artwork files": "有 {count} 个美术文件为空或无法读取",
+        "{count} expected artwork directories are missing": "缺少 {count} 个预期的美术资源目录",
+        "Remote backup conflict needs manual review": "远程备份冲突需要人工审核",
+        "Remote backup pushes are paused": "远程备份推送已暂停",
+        "Remote backup auth: **{remote_detail}**": "远程备份认证：**{remote_detail}**"
+    },
+    "hi": {
+        "OK": "ठीक",
+        "WARNING": "चेतावनी",
+        "CRITICAL": "गंभीर",
+        "not configured": "कॉन्फ़िगर नहीं",
+        "Primary save: Missing": "मुख्य सेव: फ़ाइल मौजूद नहीं",
+        "Primary save: Unreadable or invalid JSON": "मुख्य सेव: JSON पढ़ने योग्य नहीं या अमान्य है",
+        "Local backup: Missing": "स्थानीय बैकअप: फ़ाइल मौजूद नहीं",
+        "Local backup: Unreadable or invalid JSON": "स्थानीय बैकअप: JSON पढ़ने योग्य नहीं या अमान्य है",
+        "Disk headroom is low or unavailable": "खाली डिस्क स्थान कम या अनुपलब्ध है",
+        "{count} empty or unreadable artwork files": "{count} आर्टवर्क फ़ाइलें खाली या अपठनीय हैं",
+        "{count} expected artwork directories are missing": "{count} अपेक्षित आर्टवर्क निर्देशिकाएँ गायब हैं",
+        "Remote backup conflict needs manual review": "रिमोट बैकअप विरोध की मैन्युअल समीक्षा आवश्यक है",
+        "Remote backup pushes are paused": "रिमोट बैकअप पुश रोक दिए गए हैं",
+        "Remote backup auth: **{remote_detail}**": "रिमोट बैकअप प्रमाणीकरण: **{remote_detail}**"
+    },
+    "ko": {
+        "OK": "정상",
+        "WARNING": "경고",
+        "CRITICAL": "심각",
+        "not configured": "설정되지 않음",
+        "Primary save: Missing": "기본 저장 파일: 없음",
+        "Primary save: Unreadable or invalid JSON": "기본 저장 파일: JSON을 읽을 수 없거나 형식이 잘못되었습니다",
+        "Local backup: Missing": "로컬 백업: 파일 없음",
+        "Local backup: Unreadable or invalid JSON": "로컬 백업: JSON을 읽을 수 없거나 형식이 잘못되었습니다",
+        "Disk headroom is low or unavailable": "남은 디스크 공간이 부족하거나 사용할 수 없습니다",
+        "{count} empty or unreadable artwork files": "비어 있거나 읽을 수 없는 아트워크 파일 {count}개",
+        "{count} expected artwork directories are missing": "필요한 아트워크 디렉터리 {count}개가 없습니다",
+        "Remote backup conflict needs manual review": "원격 백업 충돌을 수동으로 검토해야 합니다",
+        "Remote backup pushes are paused": "원격 백업 푸시가 일시 중지되었습니다",
+        "Remote backup auth: **{remote_detail}**": "원격 백업 인증: **{remote_detail}**"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
