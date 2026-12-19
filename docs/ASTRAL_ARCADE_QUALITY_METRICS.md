@@ -199,3 +199,13 @@ per encounter. These counts distinguish work caused by profile/anti-pattern
 rejection from the fixed candidate-pool target. Review them alongside p50/p95
 generation latency and within-session structural repeats; do not trade away
 solver correctness to meet a timing target.
+
+
+## Cipher Initiate Key Lab interaction fix
+
+Caesar-only and 2-rail-fence-only Initiate encounters do not require a repeating
+key. The Key Lab action now routes those methods directly into the existing
+validated transform path using the generator's internal sentinel, rather than
+asking players to enter a fake key. Vigenere and layered encounters continue to
+use the Key Lab modal. The transform output also omits the misleading
+"Vigenere intermediate" row for single-layer methods.

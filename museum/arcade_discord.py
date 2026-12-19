@@ -768,6 +768,13 @@ class ArcadeSessionView(discord.ui.View):
     async def _open_cipher_key_lab(self, interaction):
         if not await self._authorized(interaction):
             return
+        metadata = self.session.current.metadata if self.session.current else {}
+        if metadata.get("cipher_mode") in {"caesar_only", "rail_fence_only"}:
+            # These disclosed single-layer methods have no repeating key. Their
+            # internal sentinel key must never be presented as a player input.
+            self.cipher_candidate_key = str(metadata.get("key") or "A")
+            self.cipher_candidate_rails = None
+            return await self._cipher_transform(interaction, authorized=True)
         await interaction.response.send_modal(CipherKeyModal(self))
 
     async def _cipher_frequency(self, interaction):
@@ -796,11 +803,15 @@ class ArcadeSessionView(discord.ui.View):
         metadata = self.session.current.metadata
         intermediate = metadata.get("intermediate", "")
         plaintext = self.cipher_transformed_text
-        lines = [
-            f"**{ui_text(self.language, 'CIPHER TRANSFORM OUTPUT')}**",
-            f"**{ui_text(self.language, 'Vigenere intermediate')}:** {intermediate}",
-            f"**{ui_text(self.language, 'Recovered phrase')}:** {plaintext}",
-        ]
+        lines = [f"**{ui_text(self.language, 'CIPHER TRANSFORM OUTPUT')}**"]
+        # The intermediate is meaningful only when Vigenere is one of multiple
+        # layers. On one-layer Initiate methods it is either the final phrase or
+        # the same Caesar ciphertext, so the old label was misleading.
+        if metadata.get("cipher_mode") in {None, "classic_layers"}:
+            lines.append(
+                f"**{ui_text(self.language, 'Vigenere intermediate')}:** {intermediate}"
+            )
+        lines.append(f"**{ui_text(self.language, 'Recovered phrase')}:** {plaintext}")
         if include_checksum:
             checksum = sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
             expected_checksum = metadata.get("integrity_checksum")
@@ -816,8 +827,8 @@ class ArcadeSessionView(discord.ui.View):
         lines.append(ui_text(self.language, "Use Validate to check the recovered phrase."))
         return "\n".join(lines)
 
-    async def _cipher_transform(self, interaction):
-        if not await self._authorized(interaction):
+    async def _cipher_transform(self, interaction, *, authorized: bool = False):
+        if not authorized and not await self._authorized(interaction):
             return
         metadata = self.session.current.metadata
         candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())

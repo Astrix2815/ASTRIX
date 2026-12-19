@@ -2057,6 +2057,41 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertEqual(sum(isinstance(item, discord.ui.Label) for item in modal.children), 1)
         self.assertIsNone(modal.route_count)
 
+    def test_cipher_key_lab_auto_transforms_single_layer_methods_without_fake_keys(self):
+        sessions_by_mode = {}
+        for seed_index in range(64):
+            session = build_session("cipher", "initiate", f"keyless-key-lab-{seed_index}")
+            mode = session.current.metadata.get("cipher_mode")
+            if mode in {"caesar_only", "rail_fence_only"} and mode not in sessions_by_mode:
+                sessions_by_mode[mode] = session
+            if len(sessions_by_mode) == 2:
+                break
+        self.assertEqual(set(sessions_by_mode), {"caesar_only", "rail_fence_only"})
+
+        for mode, session in sessions_by_mode.items():
+            for phone_mode in (False, True):
+                with self.subTest(mode=mode, phone_mode=phone_mode):
+                    view = ArcadeSessionView(
+                        self.FakeCog(), 123, "en", "cipher", session,
+                        reward=30, reward_eligible=True, phone_mode=phone_mode,
+                    )
+                    calls = {}
+
+                    async def fake_transform(interaction, *, authorized=False):
+                        calls["interaction"] = interaction
+                        calls["authorized"] = authorized
+                        return "transformed"
+
+                    view._cipher_transform = fake_transform
+                    interaction = self._interaction(123)
+                    result = asyncio.run(view._open_cipher_key_lab(interaction))
+                    self.assertEqual(result, "transformed")
+                    self.assertEqual(view.cipher_candidate_key, "A")
+                    self.assertTrue(calls["authorized"])
+                    self.assertIs(calls["interaction"], interaction)
+                    self.assertEqual(interaction.response.sent, [])
+                    self.assertNotIn("Vigenere intermediate", view._cipher_output_message())
+
     def test_cipher_route_recovery_key_lab_requires_route_input_on_both_layouts(self):
         session = build_session("cipher", "nightmare", "cipher-route-key-lab-ui")
         route_index = next(
