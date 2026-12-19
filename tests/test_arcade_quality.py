@@ -136,6 +136,21 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         }
         self.assertEqual(modes, {"caesar_only", "vigenere_only", "rail_fence_only"})
 
+    def test_cipher_adept_bridges_one_and_two_layer_decoding(self):
+        session = build_session("cipher", "adept", "cipher-adept-bridge")
+        modes = {item.metadata["cipher_mode"] for item in session.encounters}
+        self.assertEqual(modes, {"vigenere_only", "classic_layers"})
+        for encounter in session.encounters:
+            self.assertEqual(encounter.metadata["rail_fence_rails"], 0)
+            if encounter.metadata["cipher_mode"] == "vigenere_only":
+                self.assertIn("Key clue:", encounter.prompt)
+                self.assertNotIn("Second layer: Caesar", encounter.prompt)
+            else:
+                self.assertIn("Second layer: Caesar", encounter.prompt)
+        mean_load = sum(estimate_cognitive_load(item)["score"] for item in session.encounters) / len(session.encounters)
+        self.assertGreater(mean_load, 25)
+        self.assertLess(mean_load, 45)
+
     def test_cipher_initiate_methods_are_measured_as_one_step(self):
         encounters = [
             generate_cipher_encounter(f"cipher-one-step-{seed}", 0, "initiate")
