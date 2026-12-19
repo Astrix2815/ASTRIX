@@ -742,9 +742,9 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
 
     def test_fracture_adept_boundary_scan_copy_is_localized(self):
         encounter = next(
-            generate_fracture_encounter("fracture-boundary-locales", index, 1, "adept")
+            generate_fracture_encounter("fracture-boundary-locales", index, "adept")
             for index in range(128)
-            if generate_fracture_encounter("fracture-boundary-locales", index, 1, "adept").metadata["task_form"] == "boundary_link_scan"
+            if generate_fracture_encounter("fracture-boundary-locales", index, "adept").metadata["task_form"] == "boundary_link_scan"
         )
         expected = {
             "vi": "Tìm liên kết duy nhất có LOAD bằng đúng",
@@ -764,9 +764,9 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
 
     def test_fracture_initiate_overload_scan_copy_is_localized(self):
         encounter = next(
-            generate_fracture_encounter("fracture-overload-locales", index, 0, "initiate")
+            generate_fracture_encounter("fracture-overload-locales", index, "initiate")
             for index in range(128)
-            if generate_fracture_encounter("fracture-overload-locales", index, 0, "initiate").metadata["task_form"] == "overload_scan"
+            if generate_fracture_encounter("fracture-overload-locales", index, "initiate").metadata["task_form"] == "overload_scan"
         )
         expected = {
             "vi": "Tìm liên kết duy nhất có LOAD vượt giới hạn lò phản ứng",
