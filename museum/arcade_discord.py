@@ -501,7 +501,13 @@ class ArcadeSessionView(discord.ui.View):
                 )
         elif self.record_key == "cipher":
             cipher_mode = str(encounter.metadata.get("cipher_mode") or "")
-            needs_key_lab = cipher_mode not in {"caesar_only", "rail_fence_only"}
+            tier_rank = int(encounter.metadata.get("tier_rank", 0) or 0)
+            key_disclosed = bool(encounter.metadata.get("key_disclosed"))
+            uses_disclosed_single_layer = (
+                cipher_mode in {"caesar_only", "rail_fence_only"}
+                or (cipher_mode == "vigenere_only" and tier_rank == 0 and key_disclosed)
+            )
+            needs_key_lab = not uses_disclosed_single_layer
             if needs_key_lab:
                 self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
             if not self.phone_mode:
@@ -794,9 +800,15 @@ class ArcadeSessionView(discord.ui.View):
         if not await self._authorized(interaction):
             return
         metadata = self.session.current.metadata if self.session.current else {}
-        if metadata.get("cipher_mode") in {"caesar_only", "rail_fence_only"}:
-            # These disclosed single-layer methods have no repeating key. Their
-            # internal sentinel key must never be presented as a player input.
+        mode = str(metadata.get("cipher_mode") or "")
+        beginner_vigenere = (
+            mode == "vigenere_only"
+            and int(metadata.get("tier_rank", 0) or 0) == 0
+            and bool(metadata.get("key_disclosed"))
+        )
+        if mode in {"caesar_only", "rail_fence_only"} or beginner_vigenere:
+            # Initiate displays its only key directly; do not ask the player to
+            # re-enter information already shown in the prompt.
             self.cipher_candidate_key = str(metadata.get("key") or "A")
             self.cipher_candidate_rails = None
             return await self._cipher_transform(interaction, authorized=True)
@@ -857,8 +869,14 @@ class ArcadeSessionView(discord.ui.View):
             return
         metadata = self.session.current.metadata
         cipher_mode = str(metadata.get("cipher_mode") or "")
-        if cipher_mode in {"caesar_only", "rail_fence_only"}:
-            # Single-layer Initiate modes have no player-entered repeating key.
+        beginner_vigenere = (
+            cipher_mode == "vigenere_only"
+            and int(metadata.get("tier_rank", 0) or 0) == 0
+            and bool(metadata.get("key_disclosed"))
+        )
+        if cipher_mode in {"caesar_only", "rail_fence_only"} or beginner_vigenere:
+            # Initiate's disclosed one-layer key is already supplied; no manual
+            # Key Lab input is needed for this beginner-only path.
             candidate = str(metadata.get("key") or "A")
         else:
             candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())
