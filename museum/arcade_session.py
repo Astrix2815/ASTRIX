@@ -659,6 +659,13 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
                 f"{false_pair[0]} comes before {false_pair[1]}",
                 f"{false_pair[0]} predates {false_pair[1]}",
             ],
+            "required_first_line_aliases": [
+                answer,
+                *(f"{false_pair[0]} {relation} {false_pair[1]}" for relation in (
+                    "before", "precedes", "happened before", "is earlier than",
+                    "comes before", "predates",
+                )),
+            ],
             "required_first_line": answer,
             "required_intermediate_events": witness_path[1:-1],
             "proof_path": witness_path,
@@ -857,6 +864,13 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 f"LINK {overloaded_letter} LOAD {overloaded_load}",
             ],
             "semantic_answer_aliases": [
+                f"THE OVERLOADED LINK IS {overloaded_letter}",
+                f"{overloaded_letter} IS THE OVERLOADED LINK",
+                f"ISOLATE LINK {overloaded_letter}",
+                f"LINK {overloaded_letter} IS THE OVERLOAD",
+            ],
+            "required_first_line_aliases": [
+                f"LINK {overloaded_letter} IS OVERLOADED",
                 f"THE OVERLOADED LINK IS {overloaded_letter}",
                 f"{overloaded_letter} IS THE OVERLOADED LINK",
                 f"ISOLATE LINK {overloaded_letter}",
@@ -1779,9 +1793,16 @@ class ArcadeSession:
         first_line_valid = True
         if requires_explanation and required_first_line:
             first_line = str(answer or "").strip().splitlines()[0].strip()
-            # A declared semantic alias is a valid first line too. The adapter
-            # canonicalizes supported locale labels before this engine check.
-            first_line_valid = normalize_semantic_answer(first_line) == matched_core
+            # Proof-bearing submissions must begin with a full diagnosis, not
+            # a short answer-only alias such as "LINK A". Each generator may
+            # explicitly list semantically equivalent full first lines.
+            valid_first_lines = [
+                required_first_line,
+                *(self.current.metadata.get("required_first_line_aliases") or ()),
+            ]
+            first_line_valid = normalize_semantic_answer(first_line) in {
+                normalize_semantic_answer(item) for item in valid_first_lines if item
+            }
         correct = matched_core is not None and first_line_valid and (
             not requires_explanation or explanation_valid
         )
