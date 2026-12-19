@@ -97,6 +97,6 @@ Branch `feat/arcade-new-reasoning-archetypes-20261219` layers four task families
 - **Cipher / known-plaintext integrity:** provide a short known-plaintext crib and a weighted character checksum modulo 997. The Discord transform reverses the configured Rail Fence layer before Vigenère/Caesar and checks both plaintext and checksum.
 - **Raid / turn-order carry-over:** a successful Interrupt schedules delayed damage that resolves before the following turn's action. Pending damage is included in the resumable Discord view checkpoint.
 
-The new families are optional and seeded from Expert upward. Session construction balances the new archetype against an existing profile instead of forcing every encounter into the same reasoning style. The generated task prompts and hint copy are localized for VI, JA, ZH-CN, HI, KO, ES, FR and DE.
+The new families are seeded from Expert upward. Every Expert+ session with at least two encounters is required to include at least one new archetype and one legacy profile; the remaining encounters still vary by seed. This prevents a full session from accidentally missing the new reasoning style while avoiding a forced identical archetype on every encounter. The generated task prompts and hint copy are localized for VI, JA, ZH-CN, HI, KO, ES, FR and DE.
 
 The follow-up branch bumps the generator version to 8. It does not rewrite serialized active encounters or change reward/scoring rules. Validation is tracked by stacked PR #380; temporary main-targeted CI PR #381 is validation-only and must never be merged.
