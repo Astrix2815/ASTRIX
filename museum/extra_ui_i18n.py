@@ -2362,3 +2362,74 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Manual progression-role administration and owner-only error feedback.
+for _locale, _entries in {
+    "vi": {
+        "This recovery command is restricted to the ASTRIX bot/application owner, or this server owner/administrator.": "Lệnh khôi phục này chỉ dành cho chủ sở hữu bot/ứng dụng ASTRIX hoặc chủ/quản trị viên máy chủ.",
+        "Progression sync failed: {error_type}. Check production logs.": "Đồng bộ tiến trình thất bại: {error_type}. Hãy kiểm tra log production.",
+        "Usage: `a progression_role @member <add|remove> <special role>`. Allowed: {allowed}": "Cách dùng: `a progression_role @member <add|remove> <special role>`. Vai trò được phép: {allowed}",
+        "Could not prepare special roles: {status}": "Không thể chuẩn bị vai trò đặc biệt: {status}",
+        "That special role does not exist.": "Vai trò đặc biệt này không tồn tại.",
+        "Granted **{role_name}** to {mention}.": "Đã cấp **{role_name}** cho {mention}.",
+        "Removed **{role_name}** from {mention}.": "Đã gỡ **{role_name}** khỏi {mention}.",
+        "I cannot manage that role. Move the bot role above it and check Manage Roles.": "Tôi không thể quản lý vai trò này. Hãy đưa vai trò bot lên trên và kiểm tra quyền Manage Roles.",
+        "Discord rejected the role change: {error_type}.": "Discord từ chối thay đổi vai trò: {error_type}.",
+        "This role management command is restricted to the ASTRIX bot/application owner.": "Lệnh quản lý vai trò này chỉ dành cho chủ sở hữu bot/ứng dụng ASTRIX.",
+        "Usage: `a progression_role @member <add|remove> <special role>`.": "Cách dùng: `a progression_role @member <add|remove> <special role>`."
+    },
+    "ja": {
+        "This recovery command is restricted to the ASTRIX bot/application owner, or this server owner/administrator.": "この復旧コマンドはASTRIXボット／アプリケーション所有者、またはこのサーバーの所有者／管理者のみ実行できます。",
+        "Progression sync failed: {error_type}. Check production logs.": "進行状況の同期に失敗しました：{error_type}。本番ログを確認してください。",
+        "Usage: `a progression_role @member <add|remove> <special role>`. Allowed: {allowed}": "使用方法：`a progression_role @member <add|remove> <special role>`。許可されているロール：{allowed}",
+        "Could not prepare special roles: {status}": "特別ロールを準備できませんでした：{status}",
+        "That special role does not exist.": "その特別ロールは存在しません。",
+        "Granted **{role_name}** to {mention}.": "{mention} に **{role_name}** を付与しました。",
+        "Removed **{role_name}** from {mention}.": "{mention} から **{role_name}** を削除しました。",
+        "I cannot manage that role. Move the bot role above it and check Manage Roles.": "そのロールを管理できません。ボットのロールを上位に移動し、Manage Roles権限を確認してください。",
+        "Discord rejected the role change: {error_type}.": "Discordがロール変更を拒否しました：{error_type}。",
+        "This role management command is restricted to the ASTRIX bot/application owner.": "このロール管理コマンドはASTRIXボット／アプリケーション所有者のみ実行できます。",
+        "Usage: `a progression_role @member <add|remove> <special role>`.": "使用方法：`a progression_role @member <add|remove> <special role>`。"
+    },
+    "zh-CN": {
+        "This recovery command is restricted to the ASTRIX bot/application owner, or this server owner/administrator.": "此恢复命令仅限 ASTRIX 机器人/应用所有者，或本服务器所有者/管理员使用。",
+        "Progression sync failed: {error_type}. Check production logs.": "成长同步失败：{error_type}。请检查生产环境日志。",
+        "Usage: `a progression_role @member <add|remove> <special role>`. Allowed: {allowed}": "用法：`a progression_role @member <add|remove> <special role>`。允许的身份组：{allowed}",
+        "Could not prepare special roles: {status}": "无法准备特殊身份组：{status}",
+        "That special role does not exist.": "该特殊身份组不存在。",
+        "Granted **{role_name}** to {mention}.": "已向 {mention} 授予 **{role_name}**。",
+        "Removed **{role_name}** from {mention}.": "已从 {mention} 移除 **{role_name}**。",
+        "I cannot manage that role. Move the bot role above it and check Manage Roles.": "无法管理该身份组。请将机器人身份组移动到其上方，并检查 Manage Roles 权限。",
+        "Discord rejected the role change: {error_type}.": "Discord 拒绝了身份组更改：{error_type}。",
+        "This role management command is restricted to the ASTRIX bot/application owner.": "此身份组管理命令仅限 ASTRIX 机器人/应用所有者使用。",
+        "Usage: `a progression_role @member <add|remove> <special role>`.": "用法：`a progression_role @member <add|remove> <special role>`。"
+    },
+    "hi": {
+        "This recovery command is restricted to the ASTRIX bot/application owner, or this server owner/administrator.": "यह रिकवरी कमांड केवल ASTRIX बॉट/एप्लिकेशन मालिक या इस सर्वर के मालिक/व्यवस्थापक के लिए है।",
+        "Progression sync failed: {error_type}. Check production logs.": "प्रगति सिंक विफल हुआ: {error_type}। प्रोडक्शन लॉग जाँचें।",
+        "Usage: `a progression_role @member <add|remove> <special role>`. Allowed: {allowed}": "उपयोग: `a progression_role @member <add|remove> <special role>`। अनुमत भूमिकाएँ: {allowed}",
+        "Could not prepare special roles: {status}": "विशेष भूमिकाएँ तैयार नहीं हो सकीं: {status}",
+        "That special role does not exist.": "यह विशेष भूमिका मौजूद नहीं है।",
+        "Granted **{role_name}** to {mention}.": "{mention} को **{role_name}** दिया गया।",
+        "Removed **{role_name}** from {mention}.": "{mention} से **{role_name}** हटाया गया।",
+        "I cannot manage that role. Move the bot role above it and check Manage Roles.": "मैं इस भूमिका को प्रबंधित नहीं कर सकता। बॉट की भूमिका को ऊपर रखें और Manage Roles अनुमति जाँचें।",
+        "Discord rejected the role change: {error_type}.": "Discord ने भूमिका परिवर्तन अस्वीकार किया: {error_type}।",
+        "This role management command is restricted to the ASTRIX bot/application owner.": "यह भूमिका प्रबंधन कमांड केवल ASTRIX बॉट/एप्लिकेशन मालिक के लिए है।",
+        "Usage: `a progression_role @member <add|remove> <special role>`.": "उपयोग: `a progression_role @member <add|remove> <special role>`।"
+    },
+    "ko": {
+        "This recovery command is restricted to the ASTRIX bot/application owner, or this server owner/administrator.": "이 복구 명령어는 ASTRIX 봇/애플리케이션 소유자 또는 이 서버의 소유자/관리자만 사용할 수 있습니다.",
+        "Progression sync failed: {error_type}. Check production logs.": "진행 동기화 실패: {error_type}. 프로덕션 로그를 확인하세요.",
+        "Usage: `a progression_role @member <add|remove> <special role>`. Allowed: {allowed}": "사용법: `a progression_role @member <add|remove> <special role>`. 허용 역할: {allowed}",
+        "Could not prepare special roles: {status}": "특별 역할을 준비할 수 없습니다: {status}",
+        "That special role does not exist.": "해당 특별 역할이 존재하지 않습니다.",
+        "Granted **{role_name}** to {mention}.": "{mention}에게 **{role_name}** 역할을 부여했습니다.",
+        "Removed **{role_name}** from {mention}.": "{mention}에게서 **{role_name}** 역할을 제거했습니다.",
+        "I cannot manage that role. Move the bot role above it and check Manage Roles.": "이 역할을 관리할 수 없습니다. 봇 역할을 위로 이동하고 Manage Roles 권한을 확인하세요.",
+        "Discord rejected the role change: {error_type}.": "Discord가 역할 변경을 거부했습니다: {error_type}.",
+        "This role management command is restricted to the ASTRIX bot/application owner.": "이 역할 관리 명령어는 ASTRIX 봇/애플리케이션 소유자만 사용할 수 있습니다.",
+        "Usage: `a progression_role @member <add|remove> <special role>`.": "사용법: `a progression_role @member <add|remove> <special role>`."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
