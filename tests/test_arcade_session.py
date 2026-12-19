@@ -177,10 +177,11 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             with self.subTest(game=game):
                 left = build_session(game, "initiate", f"soft-structural-{game}")
                 right = build_session(game, "initiate", f"soft-structural-{game}")
-                self.assertEqual(
-                    [question_fingerprint(item) for item in left.encounters],
-                    [question_fingerprint(item) for item in right.encounters],
-                )
+                left_fingerprints = [question_fingerprint(item) for item in left.encounters]
+                right_fingerprints = [question_fingerprint(item) for item in right.encounters]
+                self.assertEqual(len(left.encounters), encounter_count("initiate"))
+                self.assertEqual(left_fingerprints, right_fingerprints)
+                self.assertEqual(len(left_fingerprints), len(set(left_fingerprints)))
 
     def test_saved_question_fingerprints_force_new_questions_for_every_game(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
