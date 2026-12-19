@@ -160,6 +160,25 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertIn("Second layer: Caesar shift", layered.prompt)
         self.assertIn("Reverse Vigenere first, then Caesar", layered.prompt)
 
+    def test_fracture_initiate_single_limit_prompt_is_localized_in_all_eight_languages(self):
+        encounter = generate_fracture_encounter("fracture-initiate-locales", 0, "initiate")
+        expected = {
+            "vi": "LUẬT INITIATE",
+            "ja": "INITIATEルール",
+            "zh-CN": "INITIATE规则",
+            "hi": "INITIATE नियम",
+            "ko": "INITIATE 규칙",
+            "es": "REGLA INITIATE",
+            "fr": "RÈGLE INITIATE",
+            "de": "INITIATE-REGEL",
+        }
+        for locale, phrase in expected.items():
+            with self.subTest(locale=locale):
+                localized = localize_arcade_prompt(locale, encounter.prompt)
+                self.assertIn(phrase, localized)
+                self.assertNotIn("INITIATE RULE:", localized)
+                self.assertNotIn("FRACTURE / SINGLE-LIMIT SCAN", localized)
+
     def test_cipher_initiate_mode_copy_is_localized_in_all_nine_languages(self):
         encounters = [
             generate_cipher_encounter(f"cipher-localization-{seed}", 0, "initiate")
