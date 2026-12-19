@@ -1467,8 +1467,13 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 encounter = generate_raid_encounter(seed, seed % 8, tier)
                 encounter.validate()
                 self.assertEqual(set(encounter.metadata["intents"]), {"CHARGE", "GUARD", "CHANNEL"})
-                self.assertGreater(encounter.metadata["boss_hp"], 38 + 34)
-                self.assertLessEqual(encounter.metadata["boss_hp"], 96 + 5 * 2 + 2)
+                if tier == "initiate":
+                    self.assertEqual(encounter.metadata["boss_hp"], 64)
+                    self.assertEqual(encounter.metadata["required_correct_strikes"], 2)
+                else:
+                    self.assertGreater(encounter.metadata["boss_hp"], 38 + 34)
+                    self.assertLessEqual(encounter.metadata["boss_hp"], 96 + 5 * 2 + 2)
+                    self.assertEqual(encounter.metadata["required_correct_strikes"], 3)
                 self.assertEqual(encounter.metadata["turns"], 3)
                 self.assertIn(encounter.metadata["doctrine"], {
                     "Fortress Counter", "Disruption Breach",
@@ -1507,6 +1512,25 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     if state["finished"]:
                         break
                 self.assertTrue(state["victory"], (tier, seed, encounter.metadata, state))
+
+    def test_raid_initiate_can_defeat_the_warden_after_two_correct_strikes(self):
+        for seed in range(100):
+            encounter = generate_raid_encounter(seed, seed % 8, "initiate")
+            state = {
+                "boss_hp": encounter.metadata["boss_hp"],
+                "player_hp": encounter.metadata["player_hp"],
+                "energy": encounter.metadata["energy"],
+                "turn": 0,
+                "coordinate_bonus": False,
+                "log": [],
+            }
+            for intent in encounter.metadata["intents"][:2]:
+                action = encounter.metadata["solution"][intent]
+                state = resolve_raid_turn(
+                    encounter, state, action, targeted=(action == "attack"),
+                )
+            self.assertTrue(state["victory"], (seed, encounter.metadata, state))
+            self.assertEqual(state["turn"], 2)
 
     def test_phone_raid_has_a_winning_route_at_every_tier(self):
         for tier in DIFFICULTY_ENCOUNTERS:
