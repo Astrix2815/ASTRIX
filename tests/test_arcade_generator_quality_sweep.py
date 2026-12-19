@@ -80,8 +80,14 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                             )
                             self.assertTrue(set(encounter.metadata["question_type_tags"]).issubset(QUESTION_TYPE_CATALOG))
                             if game == "fracture" and encounter.metadata.get("reasoning_archetype") != "minimum_cut":
-                                for visible_link in encounter.options:
-                                    self.assertIn(f"\n{visible_link}\n", encounter.prompt)
+                                task_form = encounter.metadata.get("task_form", "overload_scan")
+                                if task_form in {"overload_scan", "governing_limit", "boundary_link_scan"}:
+                                    for visible_link in encounter.options:
+                                        self.assertIn(f"\n{visible_link}\n", encounter.prompt)
+                                elif task_form == "single_link_check":
+                                    self.assertIn("SAFE or OVERLOADED", encounter.prompt)
+                                elif task_form == "safe_link_count":
+                                    self.assertIn("Enter the count only", encounter.prompt)
                             self.assertNotIn(
                                 fingerprint,
                                 seen_fingerprints[(game, tier)],
@@ -264,7 +270,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             plaintext = metadata["plaintext"]
             self.assertEqual(metadata["tier_rank"], rank)
             self.assertEqual(metadata["key_length"], len(key))
-            if metadata.get("cipher_mode") == "caesar_only":
+            if metadata.get("cipher_mode") in {"caesar_only", "rail_fence_only"}:
                 self.assertEqual(key, "A")
                 self.assertEqual(len(key), 1)
             else:
@@ -308,6 +314,8 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 "finished": False,
             }
             for intent in metadata["intents"]:
+                if state.get("finished"):
+                    break
                 action = metadata["solution"][intent]
                 state = resolve_raid_turn(
                     encounter,
@@ -357,14 +365,16 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 )
 
             for rank, metadata in enumerate(cipher):
-                if metadata.get("cipher_mode") == "caesar_only":
+                single_layer = metadata.get("cipher_mode") in {"caesar_only", "rail_fence_only"}
+                if single_layer:
                     self.assertEqual(metadata["key_length"], 1)
+                    self.assertEqual(metadata["minimum_explanation_words"], 0)
                 else:
                     self.assertGreaterEqual(metadata["key_length"], 3 + rank)
-                self.assertGreaterEqual(
-                    metadata["minimum_explanation_words"],
-                    4 + rank * 10 if rank < 5 else 50,
-                )
+                    self.assertGreaterEqual(
+                        metadata["minimum_explanation_words"],
+                        4 + rank * 10 if rank < 5 else 50,
+                    )
                 self.assertGreaterEqual(
                     sum(char.isalpha() for char in metadata["plaintext"]),
                     7 if rank == 0 else 10 + rank,
