@@ -476,7 +476,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         }
         self.assertEqual(paradox_profiles, {False, True})
 
-        cipher_session = build_session("cipher", "expert", "cipher-profile-coverage")
+        cipher_session = build_session("cipher", "master", "cipher-profile-coverage")
         cipher_profiles = {bool(item.metadata.get("rail_fence_rails")) for item in cipher_session.encounters}
         self.assertEqual(cipher_profiles, {False, True})
 
@@ -2446,7 +2446,7 @@ class ArcadeCompactRuleMixTests(unittest.TestCase):
                     self.assertEqual(_rail_fence_decrypt(_rail_fence_encrypt(sample, rails), rails), sample)
         found = None
         for seed_index in range(100):
-            candidate = generate_cipher_encounter(f"rail-fence-{seed_index}", 0, "expert")
+            candidate = generate_cipher_encounter(f"rail-fence-{seed_index}", 0, "master")
             if candidate.metadata.get("rail_fence_rails"):
                 found = candidate
                 break
