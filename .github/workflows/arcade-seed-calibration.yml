@@ -48,7 +48,7 @@ jobs:
           python scripts/arcade_seed_sweep.py --seeds "$SEEDS" --start-seed 0 --output arcade-seed-sweep.json
       - name: Profile generator hot-path stages
         run: |
-          python scripts/arcade_profile_generation.py --games cipher --difficulties nightmare,impossible --seeds 64 --start-seed 0 --output arcade-generation-profile.json
+          python scripts/arcade_profile_generation.py --games paradox,fracture,cipher,raid --difficulties nightmare,impossible --seeds 64 --start-seed 0 --output arcade-generation-profile.json
       - name: Upload calibration and profiling reports
         uses: actions/upload-artifact@v4
         with:
