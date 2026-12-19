@@ -42,11 +42,16 @@ function cookie(req, name) {
   const item = raw.split(";").map(x => x.trim()).find(x => x.startsWith(name + "="));
   return item ? decodeURIComponent(item.slice(name.length + 1)) : "";
 }
+function appendCookie(res, value) {
+  const current = res.getHeader("Set-Cookie");
+  const values = current ? (Array.isArray(current) ? current : [current]) : [];
+  res.setHeader("Set-Cookie", [...values, value]);
+}
 function setCookie(res, name, value, maxAge = 60 * 60 * 24 * 7) {
-  res.setHeader("Set-Cookie", `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`);
+  appendCookie(res, `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`);
 }
 function clearCookie(res, name) {
-  res.setHeader("Set-Cookie", `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+  appendCookie(res, `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
 }
 function json(res, status, data) {
   res.writeHead(status, { "Content-Type":"application/json; charset=utf-8", "Cache-Control":"no-store" });
