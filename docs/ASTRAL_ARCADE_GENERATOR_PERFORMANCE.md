@@ -81,6 +81,22 @@ Cipher Master has one small diversity regression (10 within-session structural
 repeats versus 9 in baseline, and 5.844 versus 5.859 unique structures/session).
 This remains visible in the calibration report and is not hidden by the
 Nightmare/Impossible improvements.
+## Parallel candidate evaluation decision
+
+Candidate evaluation remains serial and deterministic. In the latest profile,
+mean pure-Python candidate-generation time was 0.065 ms for Cipher, 0.093 ms
+for Fracture, 0.229 ms for Paradox, and 0.038 ms for Raid. These workloads are
+too small to justify executor scheduling or process serialization in the
+measured path. Thread pools do not provide CPU parallelism for these Python
+sections under the standard CPython GIL, while process pools add startup and
+serialization overhead. Parallel eager generation would also spend work on
+candidates that deterministic branch-and-bound can avoid generating.
+
+This is an evidence-based deferral, not a missing optimization: retain serial
+candidate order and deterministic early stopping. Reconsider concurrency only
+if future profiling shows materially larger candidate tasks and an end-to-end
+benchmark demonstrates a net gain without changing deterministic selection.
+
 ## Structural fingerprint color caching
 
 The graph-shape fingerprint uses repeated Weisfeiler-Lehman color refinement.
