@@ -1,6 +1,7 @@
 import unittest
 
 from museum.build_i18n import build_text
+from museum.arcade_discord import ArcadeSessionView
 from museum.arcade_session import (
     _apply_reasoning_archetype,
     _minimum_cut,
@@ -149,6 +150,44 @@ class ArcadeReasoningArchetypeTests(unittest.TestCase):
                 self.assertNotIn(english_marker, translated_prompt, (game, locale))
                 translated_hint = build_text(locale, encounter.observation_hint)
                 self.assertNotEqual(translated_hint, encounter.observation_hint, (game, locale))
+
+    def test_new_archetypes_have_compact_discord_controls_on_phone_and_pc(self):
+        cases = (
+            ("paradox", "memory", "causal_intervention", "Written Answer"),
+            ("fracture", "expedition", "minimum_cut", "Written Diagnosis"),
+            ("cipher", "cipher", "known_plaintext_checksum", "Key Lab"),
+            ("raid", "raid", "turn_order_carryover", "Interrupt"),
+        )
+        for game, record_key, archetype, required_label in cases:
+            session = build_session(game, "expert", f"archetype-ui-{game}")
+            index = next(
+                i for i, item in enumerate(session.encounters)
+                if item.metadata.get("reasoning_archetype") == archetype
+            )
+            session.current_index = index
+            session.correct_answers = index
+            session.results = [True] * index
+            for phone_mode in (False, True):
+                view = ArcadeSessionView(
+                    object(), 123, "en", record_key, session,
+                    reward=30, reward_eligible=True, phone_mode=phone_mode,
+                )
+                labels = {getattr(item, "label", None) for item in view.children}
+                self.assertIn(required_label, labels, (game, phone_mode))
+                if archetype in {"causal_intervention", "minimum_cut"}:
+                    self.assertFalse(
+                        any(item.__class__.__name__ == "Select" for item in view.children),
+                        (game, phone_mode),
+                    )
+                if archetype == "minimum_cut":
+                    self.assertIn("Minimum cut", view._state_detail(session.current))
+                    self.assertNotIn("Simulate", labels)
+                if archetype == "known_plaintext_checksum":
+                    self.assertIn("KNOWN-PLAINTEXT CRIB", session.current.prompt)
+                    self.assertIn("Validate", labels)
+                if archetype == "turn_order_carryover":
+                    self.assertIn("TURN-ORDER LINK", session.current.prompt)
+                    self.assertIn("Carry-over", view._state_detail(session.current))
 
     def test_expert_sessions_include_new_and_existing_reasoning_profiles(self):
         # Seed sweep: each advanced run starts with the familiar encounter,
