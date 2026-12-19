@@ -905,6 +905,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "capacity": reactor_limit,
             "loads": loads,
             "bus_caps": bus_caps,
+            "telemetry_rows": list(telemetry_rows),
             "proof_loads": proof_loads,
             "proof_effective_loads": {
                 chr(65 + pos): load for pos, load in enumerate(effective_loads)
