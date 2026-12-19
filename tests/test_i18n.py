@@ -651,7 +651,13 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
             "✦ ASTRIX Field Guide", "📚 Index & Collection", "🏛️ Museum & Team",
             "🎲 Gameplay & Rewards", "⚙️ Help & Status",
         )
-        for locale in set(i18n.LANGUAGES) - {"en"}:
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        # Spanish, French and German remain future-update metadata only.
+        # They are deliberately excluded from the active UI localization matrix.
+        active_locales = set(SELECTABLE_LANGUAGE_CODES) - {"en"}
+        self.assertEqual(active_locales, {"vi", "ja", "zh-CN", "hi", "ko"})
+        for locale in sorted(active_locales):
             for source in samples:
                 with self.subTest(locale=locale, source=source):
                     self.assertNotEqual(ui_text(locale, source), source)
