@@ -1919,7 +1919,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             observation_hint="Trace every route from the source; do not assume a node depends on only one incoming edge.",
             reasoning_hint="Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.",
             guidance_hint=f"Compare reachability before and after removing {source} → {target}.",
-            mechanic="causal_intervention", metadata=metadata,
+            metadata=metadata,
         )
 
     if encounter.game == "fracture":
@@ -1982,7 +1982,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             observation_hint="A cut must block every directed route from S to T, not just one visible path.",
             reasoning_hint="Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.",
             guidance_hint="Check the two branches and the cross-links before choosing a cut.",
-            mechanic="minimum_cut_isolation", metadata=metadata,
+            metadata=metadata,
         )
 
     if encounter.game == "cipher":
@@ -2019,7 +2019,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             observation_hint=encounter.observation_hint + " Use the known-plaintext crib to verify the repeating-key alignment.",
             reasoning_hint=encounter.reasoning_hint + " After reversing every layer, recompute the weighted checksum modulo 997.",
             guidance_hint=encounter.guidance_hint + f" The expected integrity checksum is {checksum:03d}.",
-            mechanic="known_plaintext_checksum", metadata=metadata,
+            metadata=metadata,
         )
 
     if encounter.game == "raid":
