@@ -5017,7 +5017,7 @@ class AstralActivities(commands.Cog):
             return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
 
         display_game = _activity_label(language, key)
-        display_tier = build_text(language, tier.title())
+        display_tier = ui_text(language, tier.title())
         embed = discord.Embed(
             title=ui_text(
                 language, "Preview · {game} · {difficulty}"
@@ -5031,12 +5031,12 @@ class AstralActivities(commands.Cog):
         proof_min = encounter.metadata.get("minimum_explanation_words")
         proof_max = encounter.metadata.get("max_explanation_words")
         question_type = encounter.metadata.get("question_type", "logical_reasoning")
-        type_label = build_text(
+        type_label = ui_text(
             language,
             QUESTION_TYPE_CATALOG.get(question_type, {"label": str(question_type)})["label"],
         )
         supporting_types = [
-            build_text(language, QUESTION_TYPE_CATALOG[item]["label"])
+            ui_text(language, QUESTION_TYPE_CATALOG[item]["label"])
             for item in encounter.metadata.get("question_type_tags", ())
             if item in QUESTION_TYPE_CATALOG and item != question_type
         ]
