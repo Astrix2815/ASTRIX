@@ -53,6 +53,34 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertEqual(large["coverage_score"], small["coverage_score"])
         self.assertEqual(large["encounter_count"], len(session.encounters) * 20)
 
+    def test_initiate_raid_session_uses_multiple_doctrines_without_adjacent_repeat(self):
+        session = build_session("raid", "initiate", "raid-doctrine-mix")
+        doctrines = [item.metadata["doctrine"] for item in session.encounters]
+        self.assertGreaterEqual(len(set(doctrines)), 2)
+        self.assertTrue(all(left != right for left, right in zip(doctrines, doctrines[1:])))
+
+    def test_adept_fracture_session_uses_both_capacity_models(self):
+        session = build_session("fracture", "adept", "fracture-capacity-mix")
+        variants = {item.metadata["variant"] for item in session.encounters}
+        self.assertEqual(variants, {"global_reactor_limit", "dual_capacity_bus"})
+
+    def test_raid_load_estimate_scales_with_tier_for_same_seed(self):
+        tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
+        scores = [
+            estimate_cognitive_load(build_session("raid", tier, "raid-load-progression").current)["score"]
+            for tier in tiers
+        ]
+        self.assertEqual(scores, sorted(scores))
+        self.assertGreater(scores[-1], scores[0])
+
+    def test_raid_doctrines_are_distinct_cognitive_profiles(self):
+        doctrines = ("Fortress Counter", "Disruption Breach", "Overload Reversal", "Precision Guard")
+        profiles = {
+            cognitive_signature(SimpleNamespace(metadata={"doctrine": doctrine}, mechanic="raid"))
+            for doctrine in doctrines
+        }
+        self.assertEqual(len(profiles), 4)
+
     def test_initiate_raid_load_is_not_automatically_advanced(self):
         encounter = build_session("raid", "initiate", "quality-raid-load").current
         result = estimate_cognitive_load(encounter)
