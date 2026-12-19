@@ -722,29 +722,25 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertTrue(result["correct"])
 
     def test_fracture_adept_governing_limit_task_accepts_answer_first_proof(self):
-        checked = set()
-        for seed in range(128):
-            encounter = generate_fracture_encounter(
-                f"fracture-governing-proof-{seed}", 0, "adept"
+        for source in ("local_bus", "reactor"):
+            base = build_session("fracture", "adept", f"governing-proof-{source}")
+            encounter = next(
+                item for item in base.encounters
+                if item.metadata["task_form"] == "governing_limit"
+                and item.metadata["overload_source"] == source
             )
-            if encounter.metadata["task_form"] != "governing_limit":
-                continue
-            source = encounter.metadata["overload_source"]
-            if source in checked:
-                continue
-            encounters = (
+            ordered_encounters = (
                 encounter,
-                *(generate_fracture_encounter(
-                    f"fracture-governing-proof-{seed}", index, "adept"
-                ) for index in range(1, 4)),
+                *(item for item in base.encounters if item is not encounter),
             )
-            session = ArcadeSession("fracture", "adept", f"governing-{source}", encounters)
-            result = session.submit(_valid_submission(encounter), require_explanation=True)
+            session = ArcadeSession(
+                "fracture", "adept", base.seed, ordered_encounters,
+            )
+            result = session.submit(
+                _valid_submission(encounter), require_explanation=True,
+            )
             self.assertTrue(result["correct"], (source, encounter.answer, encounter.metadata))
-            checked.add(source)
-            if checked == {"local_bus", "reactor"}:
-                break
-        self.assertEqual(checked, {"local_bus", "reactor"})
+
 
     def test_impossible_fracture_requires_all_dual_limit_evidence_and_audit(self):
         encounter = generate_fracture_encounter("complete-fracture-proof", 0, "impossible")
