@@ -11,7 +11,7 @@ npm start
 
 Health check: `GET /health`
 
-The website sets a Content Security Policy and security response headers, including anti-framing and MIME-sniffing protections, a strict referrer policy, and a restrictive browser Permissions Policy. HSTS is emitted when the hosting proxy forwards an HTTPS request. OAuth/session cookies use the `__Host-` prefix with `Secure`, `HttpOnly`, `Path=/`, and `SameSite=Lax`. Public pages are listed in `/sitemap.xml`; `/robots.txt` excludes API and authentication routes from crawling.
+The website sets a Content Security Policy and security response headers, including anti-framing and MIME-sniffing protections, a strict referrer policy, and a restrictive browser Permissions Policy. HSTS is emitted when the hosting proxy forwards an HTTPS request. OAuth/session cookies use the `__Host-` prefix with `Secure`, `HttpOnly`, `Path=/`, and `SameSite=Lax`. Public pages are listed in `/sitemap.xml`; `/robots.txt` excludes API and authentication routes from crawling. Static text assets are gzip-compressed when supported by the browser, served with ETags for conditional requests, and cached with a short revalidation window. The web manifest is served with its registered JSON MIME type.
 
 ## Hosting
 
