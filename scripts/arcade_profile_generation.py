@@ -72,6 +72,10 @@ def _install_timers():
 
     for attribute, metric in (
         ("_apply_reasoning_archetype", "reasoning_archetype_overlay"),
+        ("_weighted_causal_path", "paradox_pairwise_dijkstra"),
+        ("_weighted_causal_reachable", "paradox_single_source_reachability"),
+        ("_causal_path", "paradox_witness_bfs"),
+        ("_minimum_cut", "fracture_minimum_cut"),
         ("question_fingerprint", "answer_question_fingerprint"),
         ("legacy_question_fingerprint", "legacy_question_fingerprint"),
         ("structural_fingerprint", "structural_fingerprint"),
@@ -132,7 +136,7 @@ def run_profile(games: list[str], difficulties: list[str], seeds: range) -> dict
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--games", default="cipher", help="comma-separated engine names")
+    parser.add_argument("--games", default="paradox,fracture,cipher,raid", help="comma-separated engine names")
     parser.add_argument(
         "--difficulties", default="nightmare,impossible",
         help="comma-separated difficulty tiers",
