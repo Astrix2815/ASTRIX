@@ -16,7 +16,7 @@ from pathlib import Path
 from functools import lru_cache
 from typing import Any
 
-from museum.i18n import ui_text
+from museum.i18n import PHRASES, ui_text
 from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 
 ACTIVE_LOCALES = tuple(code for code in SELECTABLE_LANGUAGE_CODES if code != "en")
@@ -207,8 +207,22 @@ def _untranslated_locales(value: str) -> list[str]:
     if _is_probably_nonprose(value):
         return []
     missing = []
+    has_template = "{" in value and "}" in value
+    extra_phrases = {}
+    if has_template:
+        try:
+            from museum.extra_ui_i18n import EXTRA_UI_PHRASES
+            extra_phrases = EXTRA_UI_PHRASES
+        except Exception:
+            extra_phrases = {}
     for locale in ACTIVE_LOCALES:
         try:
+            if has_template:
+                catalog = dict(PHRASES.get(locale, {}))
+                catalog.update(extra_phrases.get(locale, {}))
+                registered = catalog.get(value)
+                if isinstance(registered, str) and registered != value:
+                    continue
             translated = ui_text(locale, value)
         except Exception:
             translated = value

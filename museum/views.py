@@ -2983,7 +2983,10 @@ class SectionedMuseumView(AstrixLayoutView):
     self.logic.language = self.language
     self.logic.phone_mode = self.phone_mode
     if payload is None:
+      payload = getattr(self, "_pending_payload", None)
+    if payload is None:
       payload = self.logic.build_payload(self.player)
+    self._pending_payload = None
     embed, files = payload
     self.banner_files = list(files or [])
     if self.banner_files:
@@ -3100,7 +3103,8 @@ class SectionedMuseumView(AstrixLayoutView):
 
   async def _render_and_edit(self, interaction):
     payload = await asyncio.to_thread(self.logic.build_payload, self.player)
-    self._render(payload)
+    self._pending_payload = payload
+    self._render()
     await interaction.edit_original_response(view=self, attachments=self.banner_files)
 
   async def _check_owner(self, interaction) -> bool:
