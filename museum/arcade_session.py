@@ -2402,9 +2402,7 @@ def build_session(game: str, difficulty: str, seed: int | str,
             or ("source_reliability_filter" if "source_reliability_filter" in item.metadata.get("rule_mix", [])
                 else "verified_records_only")
         )),
-        "fracture": (True, lambda item: str(
-            item.metadata.get("task_form") or item.metadata.get("variant") or ""
-        )),
+        "fracture": (True, lambda item: str(item.metadata.get("variant") or "")),
         "cipher": (True, lambda item: (
             item.metadata.get("reasoning_archetype")
             or item.metadata.get("cipher_mode")
