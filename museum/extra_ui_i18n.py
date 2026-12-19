@@ -2160,3 +2160,104 @@ _STITCH_LAST_GAPS = {
 }
 for _locale, _copy in _STITCH_LAST_GAPS.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_copy)
+
+
+# Localized ASTRIX Field Guide copy (EN source keys; six active locales only).
+for _locale, _entries in {
+    "vi": {
+        "✦ ASTRIX Field Guide": "✦ Cẩm nang ASTRIX",
+        "Use prefix **`a `** (for example, `a index`) or the matching slash command. Start with `a start`, then choose a module.": "Dùng tiền tố **`a `** (ví dụ `a index`) hoặc lệnh slash tương ứng. Bắt đầu bằng `a start`, sau đó chọn một mục.",
+        "📚 Index & Collection": "📚 Index & Bộ sưu tập",
+        "`a index` — browse Characters, Armaments, Curios and Geodes\n`a unlock` — view your restored entries and fragments\n`a profile` — open your curator dashboard\n`a inventory` / `a progress` — inspect items and progress": "`a index` — tra cứu Nhân vật, Armament, Curio và Geode\n`a unlock` — xem mục đã khôi phục và mảnh vỡ\n`a profile` — mở bảng hồ sơ người sưu tầm\n`a inventory` / `a progress` — xem vật phẩm và tiến trình",
+        "🏛️ Museum & Team": "🏛️ Museum & Đội hình",
+        "`a museum` — view your Curios and Armaments exhibition\n`a team` — manage your character lineup\n`a team equip <character> | <armament>` — equip a restored Armament\n`a team unequip <character>` — remove its Armament": "`a museum` — xem khu trưng bày Curio và Armament\n`a team` — quản lý đội hình nhân vật\n`a team equip <character> | <armament>` — trang bị Armament đã khôi phục\n`a team unequip <character>` — gỡ Armament khỏi nhân vật",
+        "🎲 Gameplay & Rewards": "🎲 Gameplay & Phần thưởng",
+        "`a pull [count] [coins|shards]` — open Supply Crates\n`a dig` → `a claim` — start and claim an expedition\n`a geode` / `a crack` — buy, select and crack Rough, Astral or event-only Primordial stones\n`a daily`, `a quest`, `a shop`, `a ach`, `a title`": "`a pull [count] [coins|shards]` — mở Supply Crate\n`a dig` → `a claim` — bắt đầu và nhận thưởng Expedition\n`a geode` / `a crack` — mua, chọn và đập đá Rough, Astral hoặc Primordial chỉ xuất hiện trong sự kiện\n`a daily`, `a quest`, `a shop`, `a ach`, `a title`",
+        "⚙️ Help & Status": "⚙️ Trợ giúp & Trạng thái",
+        "`a cooldown` — view cooldowns, events and command rate limits\n`a help` — browse the command list\nThe Museum is for Curios and Armaments; Characters belong in Index and Team.": "`a cooldown` — xem thời gian hồi, sự kiện và giới hạn lệnh\n`a help` — xem danh sách lệnh\nMuseum dành cho Curio và Armament; Nhân vật được quản lý trong Index và Team.",
+        "ASTRIX • Explore the Multiverse Archive": "ASTRIX • Khám phá Kho lưu trữ Đa vũ trụ",
+        "ASTRIX — Field Guide": "ASTRIX — Cẩm nang",
+        "Quick command reference. Use prefix a or the matching slash command.": "Hướng dẫn lệnh nhanh. Dùng tiền tố a hoặc lệnh slash tương ứng.",
+        "Index & Collection — a index, a unlock, a profile, a inventory, a progress": "Index & Bộ sưu tập — a index, a unlock, a profile, a inventory, a progress",
+        "Museum & Team — a museum, a team, a team equip, a team unequip": "Museum & Đội hình — a museum, a team, a team equip, a team unequip",
+        "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title": "Gameplay & Phần thưởng — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title",
+        "Help & Status — a cooldown, a help, a phone, a language": "Trợ giúp & Trạng thái — a cooldown, a help, a phone, a language"
+    },
+    "ja": {
+        "✦ ASTRIX Field Guide": "✦ ASTRIX フィールドガイド",
+        "Use prefix **`a `** (for example, `a index`) or the matching slash command. Start with `a start`, then choose a module.": "接頭辞 **`a `**（例：`a index`）または対応するスラッシュコマンドを使用してください。`a start` から始め、機能を選択します。",
+        "📚 Index & Collection": "📚 Index・コレクション",
+        "`a index` — browse Characters, Armaments, Curios and Geodes\n`a unlock` — view your restored entries and fragments\n`a profile` — open your curator dashboard\n`a inventory` / `a progress` — inspect items and progress": "`a index` — キャラクター、Armament、Curio、Geodeを閲覧\n`a unlock` — 復元済み項目と欠片を確認\n`a profile` — キュレーター画面を開く\n`a inventory` / `a progress` — アイテムと進行状況を確認",
+        "🏛️ Museum & Team": "🏛️ Museum・チーム",
+        "`a museum` — view your Curios and Armaments exhibition\n`a team` — manage your character lineup\n`a team equip <character> | <armament>` — equip a restored Armament\n`a team unequip <character>` — remove its Armament": "`a museum` — CurioとArmamentの展示を確認\n`a team` — キャラクター編成を管理\n`a team equip <character> | <armament>` — 復元済みArmamentを装備\n`a team unequip <character>` — キャラクターのArmamentを解除",
+        "🎲 Gameplay & Rewards": "🎲 ゲームプレイ・報酬",
+        "`a pull [count] [coins|shards]` — open Supply Crates\n`a dig` → `a claim` — start and claim an expedition\n`a geode` / `a crack` — buy, select and crack Rough, Astral or event-only Primordial stones\n`a daily`, `a quest`, `a shop`, `a ach`, `a title`": "`a pull [count] [coins|shards]` — Supply Crateを開封\n`a dig` → `a claim` — Expeditionを開始して報酬を受け取る\n`a geode` / `a crack` — Rough、Astral、イベント限定Primordialを購入・選択・開封\n`a daily`、`a quest`、`a shop`、`a ach`、`a title`",
+        "⚙️ Help & Status": "⚙️ ヘルプ・ステータス",
+        "`a cooldown` — view cooldowns, events and command rate limits\n`a help` — browse the command list\nThe Museum is for Curios and Armaments; Characters belong in Index and Team.": "`a cooldown` — クールダウン、イベント、コマンド制限を確認\n`a help` — コマンド一覧を表示\nMuseumはCurioとArmament用です。キャラクターはIndexとTeamで管理します。",
+        "ASTRIX • Explore the Multiverse Archive": "ASTRIX • マルチバース・アーカイブを探索",
+        "ASTRIX — Field Guide": "ASTRIX — フィールドガイド",
+        "Quick command reference. Use prefix a or the matching slash command.": "コマンド早見表。接頭辞 a または対応するスラッシュコマンドを使用します。",
+        "Index & Collection — a index, a unlock, a profile, a inventory, a progress": "Index・コレクション — a index、a unlock、a profile、a inventory、a progress",
+        "Museum & Team — a museum, a team, a team equip, a team unequip": "Museum・チーム — a museum、a team、a team equip、a team unequip",
+        "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title": "ゲームプレイ・報酬 — a pull、a dig、a claim、a geode、a crack、a daily、a quest、a shop、a ach、a title",
+        "Help & Status — a cooldown, a help, a phone, a language": "ヘルプ・ステータス — a cooldown、a help、a phone、a language"
+    },
+    "zh-CN": {
+        "✦ ASTRIX Field Guide": "✦ ASTRIX 使用指南",
+        "Use prefix **`a `** (for example, `a index`) or the matching slash command. Start with `a start`, then choose a module.": "使用前缀 **`a `**（例如 `a index`）或对应的斜杠命令。先运行 `a start`，再选择功能模块。",
+        "📚 Index & Collection": "📚 Index 与收藏",
+        "`a index` — browse Characters, Armaments, Curios and Geodes\n`a unlock` — view your restored entries and fragments\n`a profile` — open your curator dashboard\n`a inventory` / `a progress` — inspect items and progress": "`a index` — 浏览角色、Armament、Curio 和 Geode\n`a unlock` — 查看已修复条目与碎片\n`a profile` — 打开收藏者个人面板\n`a inventory` / `a progress` — 查看物品与进度",
+        "🏛️ Museum & Team": "🏛️ Museum 与队伍",
+        "`a museum` — view your Curios and Armaments exhibition\n`a team` — manage your character lineup\n`a team equip <character> | <armament>` — equip a restored Armament\n`a team unequip <character>` — remove its Armament": "`a museum` — 查看 Curio 与 Armament 展览\n`a team` — 管理角色编队\n`a team equip <character> | <armament>` — 装备已修复的 Armament\n`a team unequip <character>` — 卸下角色的 Armament",
+        "🎲 Gameplay & Rewards": "🎲 游戏与奖励",
+        "`a pull [count] [coins|shards]` — open Supply Crates\n`a dig` → `a claim` — start and claim an expedition\n`a geode` / `a crack` — buy, select and crack Rough, Astral or event-only Primordial stones\n`a daily`, `a quest`, `a shop`, `a ach`, `a title`": "`a pull [count] [coins|shards]` — 开启 Supply Crate\n`a dig` → `a claim` — 开始并领取 Expedition 奖励\n`a geode` / `a crack` — 购买、选择并开启 Rough、Astral 或活动限定 Primordial 石\n`a daily`、`a quest`、`a shop`、`a ach`、`a title`",
+        "⚙️ Help & Status": "⚙️ 帮助与状态",
+        "`a cooldown` — view cooldowns, events and command rate limits\n`a help` — browse the command list\nThe Museum is for Curios and Armaments; Characters belong in Index and Team.": "`a cooldown` — 查看冷却时间、活动和命令频率限制\n`a help` — 浏览命令列表\nMuseum 用于展示 Curio 和 Armament；角色请在 Index 和 Team 中管理。",
+        "ASTRIX • Explore the Multiverse Archive": "ASTRIX • 探索多元宇宙档案馆",
+        "ASTRIX — Field Guide": "ASTRIX — 使用指南",
+        "Quick command reference. Use prefix a or the matching slash command.": "快速命令参考。使用前缀 a 或对应的斜杠命令。",
+        "Index & Collection — a index, a unlock, a profile, a inventory, a progress": "Index 与收藏 — a index、a unlock、a profile、a inventory、a progress",
+        "Museum & Team — a museum, a team, a team equip, a team unequip": "Museum 与队伍 — a museum、a team、a team equip、a team unequip",
+        "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title": "游戏与奖励 — a pull、a dig、a claim、a geode、a crack、a daily、a quest、a shop、a ach、a title",
+        "Help & Status — a cooldown, a help, a phone, a language": "帮助与状态 — a cooldown、a help、a phone、a language"
+    },
+    "hi": {
+        "✦ ASTRIX Field Guide": "✦ ASTRIX फ़ील्ड गाइड",
+        "Use prefix **`a `** (for example, `a index`) or the matching slash command. Start with `a start`, then choose a module.": "उपसर्ग **`a `** (उदाहरण: `a index`) या संबंधित स्लैश कमांड का उपयोग करें। `a start` से शुरू करें, फिर मॉड्यूल चुनें।",
+        "📚 Index & Collection": "📚 Index और संग्रह",
+        "`a index` — browse Characters, Armaments, Curios and Geodes\n`a unlock` — view your restored entries and fragments\n`a profile` — open your curator dashboard\n`a inventory` / `a progress` — inspect items and progress": "`a index` — पात्र, Armament, Curio और Geode देखें\n`a unlock` — पुनर्स्थापित प्रविष्टियाँ और टुकड़े देखें\n`a profile` — क्यूरेटर डैशबोर्ड खोलें\n`a inventory` / `a progress` — वस्तुएँ और प्रगति देखें",
+        "🏛️ Museum & Team": "🏛️ Museum और टीम",
+        "`a museum` — view your Curios and Armaments exhibition\n`a team` — manage your character lineup\n`a team equip <character> | <armament>` — equip a restored Armament\n`a team unequip <character>` — remove its Armament": "`a museum` — अपने Curio और Armament प्रदर्शन देखें\n`a team` — अपनी पात्र टीम प्रबंधित करें\n`a team equip <character> | <armament>` — पुनर्स्थापित Armament सुसज्जित करें\n`a team unequip <character>` — पात्र से Armament हटाएँ",
+        "🎲 Gameplay & Rewards": "🎲 गेमप्ले और पुरस्कार",
+        "`a pull [count] [coins|shards]` — open Supply Crates\n`a dig` → `a claim` — start and claim an expedition\n`a geode` / `a crack` — buy, select and crack Rough, Astral or event-only Primordial stones\n`a daily`, `a quest`, `a shop`, `a ach`, `a title`": "`a pull [count] [coins|shards]` — Supply Crate खोलें\n`a dig` → `a claim` — Expedition शुरू करें और पुरस्कार लें\n`a geode` / `a crack` — Rough, Astral या इवेंट-विशेष Primordial पत्थर खरीदें, चुनें और खोलें\n`a daily`, `a quest`, `a shop`, `a ach`, `a title`",
+        "⚙️ Help & Status": "⚙️ सहायता और स्थिति",
+        "`a cooldown` — view cooldowns, events and command rate limits\n`a help` — browse the command list\nThe Museum is for Curios and Armaments; Characters belong in Index and Team.": "`a cooldown` — कूलडाउन, इवेंट और कमांड सीमा देखें\n`a help` — कमांड सूची देखें\nMuseum Curio और Armament के लिए है; पात्रों को Index और Team में प्रबंधित करें।",
+        "ASTRIX • Explore the Multiverse Archive": "ASTRIX • मल्टीवर्स अभिलेखागार का अन्वेषण करें",
+        "ASTRIX — Field Guide": "ASTRIX — फ़ील्ड गाइड",
+        "Quick command reference. Use prefix a or the matching slash command.": "कमांड की त्वरित जानकारी। उपसर्ग a या संबंधित स्लैश कमांड का उपयोग करें।",
+        "Index & Collection — a index, a unlock, a profile, a inventory, a progress": "Index और संग्रह — a index, a unlock, a profile, a inventory, a progress",
+        "Museum & Team — a museum, a team, a team equip, a team unequip": "Museum और टीम — a museum, a team, a team equip, a team unequip",
+        "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title": "गेमप्ले और पुरस्कार — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title",
+        "Help & Status — a cooldown, a help, a phone, a language": "सहायता और स्थिति — a cooldown, a help, a phone, a language"
+    },
+    "ko": {
+        "✦ ASTRIX Field Guide": "✦ ASTRIX 필드 가이드",
+        "Use prefix **`a `** (for example, `a index`) or the matching slash command. Start with `a start`, then choose a module.": "접두사 **`a `**(예: `a index`) 또는 해당 슬래시 명령어를 사용하세요. `a start`로 시작한 뒤 기능을 선택하세요.",
+        "📚 Index & Collection": "📚 Index 및 컬렉션",
+        "`a index` — browse Characters, Armaments, Curios and Geodes\n`a unlock` — view your restored entries and fragments\n`a profile` — open your curator dashboard\n`a inventory` / `a progress` — inspect items and progress": "`a index` — 캐릭터, Armament, Curio, Geode 둘러보기\n`a unlock` — 복원된 항목과 조각 확인\n`a profile` — 큐레이터 대시보드 열기\n`a inventory` / `a progress` — 아이템과 진행 상황 확인",
+        "🏛️ Museum & Team": "🏛️ Museum 및 팀",
+        "`a museum` — view your Curios and Armaments exhibition\n`a team` — manage your character lineup\n`a team equip <character> | <armament>` — equip a restored Armament\n`a team unequip <character>` — remove its Armament": "`a museum` — Curio 및 Armament 전시 보기\n`a team` — 캐릭터 편성 관리\n`a team equip <character> | <armament>` — 복원된 Armament 장착\n`a team unequip <character>` — 캐릭터의 Armament 해제",
+        "🎲 Gameplay & Rewards": "🎲 게임플레이 및 보상",
+        "`a pull [count] [coins|shards]` — open Supply Crates\n`a dig` → `a claim` — start and claim an expedition\n`a geode` / `a crack` — buy, select and crack Rough, Astral or event-only Primordial stones\n`a daily`, `a quest`, `a shop`, `a ach`, `a title`": "`a pull [count] [coins|shards]` — Supply Crate 열기\n`a dig` → `a claim` — Expedition 시작 및 보상 수령\n`a geode` / `a crack` — Rough, Astral 또는 이벤트 전용 Primordial 스톤 구매·선택·개봉\n`a daily`, `a quest`, `a shop`, `a ach`, `a title`",
+        "⚙️ Help & Status": "⚙️ 도움말 및 상태",
+        "`a cooldown` — view cooldowns, events and command rate limits\n`a help` — browse the command list\nThe Museum is for Curios and Armaments; Characters belong in Index and Team.": "`a cooldown` — 쿨다운, 이벤트 및 명령어 제한 확인\n`a help` — 명령어 목록 보기\nMuseum은 Curio와 Armament 전시용이며, 캐릭터는 Index와 Team에서 관리합니다.",
+        "ASTRIX • Explore the Multiverse Archive": "ASTRIX • 멀티버스 아카이브 탐험",
+        "ASTRIX — Field Guide": "ASTRIX — 필드 가이드",
+        "Quick command reference. Use prefix a or the matching slash command.": "빠른 명령어 안내입니다. 접두사 a 또는 해당 슬래시 명령어를 사용하세요.",
+        "Index & Collection — a index, a unlock, a profile, a inventory, a progress": "Index 및 컬렉션 — a index, a unlock, a profile, a inventory, a progress",
+        "Museum & Team — a museum, a team, a team equip, a team unequip": "Museum 및 팀 — a museum, a team, a team equip, a team unequip",
+        "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title": "게임플레이 및 보상 — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title",
+        "Help & Status — a cooldown, a help, a phone, a language": "도움말 및 상태 — a cooldown, a help, a phone, a language"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
