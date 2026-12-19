@@ -138,8 +138,19 @@ def estimate_cognitive_load(encounter) -> dict:
         links = len(metadata.get("loads", ())) or len(metadata.get("minimum_cut_network", ()))
         cut_size = len(metadata.get("minimum_cut_edges", ()))
         steps = max(1, links)
-        components = {"links_to_audit": links, "cut_edges": cut_size}
-        raw = 10 + links * 3 + cut_size * 5 + len(rules) * 2
+        dual_limit = int(str(metadata.get("variant") or "") == "dual_capacity_bus")
+        phase_check = int(bool(metadata.get("phase_surcharge")))
+        comparison_steps = dual_limit + phase_check
+        components = {
+            "links_to_audit": links,
+            "cut_edges": cut_size,
+            "active_capacity_limits": 1 + dual_limit,
+            "phase_adjustments": phase_check,
+        }
+        raw = (
+            10 + links * 3 + cut_size * 5 + len(rules) * 2
+            + dual_limit * 7 + phase_check * 3
+        )
     elif game == "cipher":
         rails = int(metadata.get("rail_fence_rails", 0) or 0)
         cipher_mode = str(metadata.get("cipher_mode") or "")
