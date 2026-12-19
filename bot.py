@@ -821,6 +821,8 @@ async def _send_character_lookup(
     message = await ctx.send(embed=view.build_embed(), view=view)
     view.message = message
     return message
+  language = await _astrix_locale_for_async(ctx.author.id)
+  ctx._astrix_language = language
   guide = resolve_build_guide(clean_query, preferred_game=game_key)
   if not guide:
     names = GUIDE_ROSTERS.get(game_key, ())
@@ -829,23 +831,35 @@ async def _send_character_lookup(
         key in _normalize_key(name) or _normalize_key(name) in key
     )][:8]
     hint = (
-        "\nDid you mean: " + ", ".join("`%s`" % name for name in suggestions)
-        if suggestions else "\nRun `a %s` to browse this game's Build Data roster." % game_code
+        "\\n" + ui_text(language, "Did you mean: {names}").format(
+            names=", ".join("`%s`" % name for name in suggestions)
+        )
+        if suggestions else "\\n" + ui_text(
+            language,
+            "Run `a {game_code}` to browse this game's Build Data roster.",
+        ).format(game_code=game_code)
     )
-    return await ctx.send(
-        f"❌ No Build Data entry found for **{clean_query[:80]}** in **{game_title}**.{hint}"
-    )
+    return await ctx.send(ui_text(
+        language,
+        "❌ No Build Data entry found for **{name}** in **{game_title}**.{hint}"
+    ).format(name=clean_query[:80], game_title=game_title, hint=hint))
   canonical_name = guide["name"]
   # Character art belongs to this game's Build Data presentation only. The
   # Museum's separate `a build` feature resolves its own Build artwork.
   img_path, _ = _find_character_file(game_code, canonical_name)
   embed = discord.Embed(
-      title=f"✦ {canonical_name} — {game_title} Build Data",
-      description=(
-          f"**Equipment:** {guide.get('equipment', 'See source guide')}\n"
-          f"**Reference directory:** [{guide.get('source', 'Build source')}]"
-          f"({guide.get('index_url', '')})\n"
-          "External references are research links; open a source to review the current build."
+      title=ui_text(
+          language, "✦ {character} — {game_title} Build Data"
+      ).format(character=canonical_name, game_title=game_title),
+      description=ui_text(
+          language,
+          "**Equipment:** {equipment}\\n"
+          "**Reference directory:** [{source}]({url})\\n"
+          "External references are research links; open a source to review the current build.",
+      ).format(
+          equipment=guide.get("equipment", "See source guide"),
+          source=guide.get("source", "Build source"),
+          url=guide.get("index_url", ""),
       ),
       color=discord.Color.from_rgb(0, 168, 255),
   )
@@ -855,7 +869,9 @@ async def _send_character_lookup(
     if source_url.startswith("https://"):
       embed.add_field(
           name=source_name,
-          value=f"[Open {canonical_name} research]({source_url})",
+          value=ui_text(
+              language, "[Open {character} research]({url})"
+          ).format(character=canonical_name, url=source_url),
           inline=True,
       )
   if img_path and os.path.isfile(img_path):
@@ -865,8 +881,11 @@ async def _send_character_lookup(
     await ctx.send(embed=embed, file=file_obj)
   else:
     embed.add_field(
-        name="Character artwork",
-        value="No local portrait is available yet; Build Data links are still available above.",
+        name=ui_text(language, "Character artwork"),
+        value=ui_text(
+            language,
+            "No local portrait is available yet; Build Data links are still available above.",
+        ),
         inline=False,
     )
     await ctx.send(embed=embed)
