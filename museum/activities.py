@@ -4835,7 +4835,12 @@ class AstralActivities(commands.Cog):
             average_reward = stats["reward_total"] / scored if scored else 0.0
             samples = sorted(stats["score_samples"])
             score_p50 = samples[len(samples) // 2] if samples else 0
-            score_range = f"Score p50 {score_p50} · range {samples[0]}–{samples[-1]}" if samples else "Score distribution: no scored samples"
+            score_range = (
+                ui_text(language, "Score p50 {median} · range {minimum}–{maximum}").format(
+                    median=score_p50, minimum=samples[0], maximum=samples[-1],
+                )
+                if samples else ui_text(language, "Score distribution: no scored samples")
+            )
             tier_stats = stats["difficulty_stats"]
             tier_parts = []
             for tier in ("easy", "medium", "hard", "impossible"):
@@ -4847,32 +4852,77 @@ class AstralActivities(commands.Cog):
                     tier_data["duration_ms_total"] / tier_completed / 1000
                     if tier_completed else 0.0
                 )
-                tier_parts.append(
-                    f"{tier.title()} {tier_completed}/{tier_starts} · "
-                    f"win {tier_win_rate:.0f}% · {tier_average_seconds:.1f}s"
-                )
+                tier_name = {
+                    "easy": "Initiate", "medium": "Adept",
+                    "hard": "Expert", "impossible": "Impossible",
+                }[tier]
+                tier_parts.append(ui_text(
+                    language,
+                    "{tier} {completed}/{started} · win {win_rate}% · {seconds}s",
+                ).format(
+                    tier=ui_text(language, tier_name),
+                    completed=tier_completed,
+                    started=tier_starts,
+                    win_rate=f"{tier_win_rate:.0f}",
+                    seconds=f"{tier_average_seconds:.1f}",
+                ))
             tier_line = " / ".join(tier_parts)
             lines.append(
-                f"**{label}** — {completed}/{starts} completed ({completion_rate:.1f}%) · "
-                f"{scored} scored / {stats['practice_completed']} practice · "
-                f"{stats['abandoned']} abandoned ({abandon_rate:.1f}%) / {stats['timeouts']} timeouts · "
-                f"{stats['replays']} replays ({replay_rate:.1f}%)\n"
-                f"Avg {average_seconds:.1f}s · Avg score {average_score:.1f} · "
-                f"Avg AP {average_reward:.1f} · Errors {stats['errors']} ({error_rate:.1f}%) · Phone {phone_share:.1f}%\n"
-                f"{score_range}\nDifficulty calibration (completed/started · win rate · avg time): {tier_line}"
+                ui_text(
+                    language,
+                    "{game} — {completed}/{starts} completed ({completion_rate}%) · "
+                    "{scored} scored / {practice} practice · {abandoned} abandoned ({abandon_rate}%) / "
+                    "{timeouts} timeouts · {replays} replays ({replay_rate}%)",
+                ).format(
+                    game=_activity_label(language, game_name),
+                    completed=completed,
+                    starts=starts,
+                    completion_rate=f"{completion_rate:.1f}",
+                    scored=scored,
+                    practice=stats["practice_completed"],
+                    abandoned=stats["abandoned"],
+                    abandon_rate=f"{abandon_rate:.1f}",
+                    timeouts=stats["timeouts"],
+                    replays=stats["replays"],
+                    replay_rate=f"{replay_rate:.1f}",
+                )
+                + "\\n"
+                + ui_text(
+                    language,
+                    "Avg {average_seconds}s · Avg score {average_score} · Avg AP {average_reward} · Errors {errors} ({error_rate}%) · Phone {phone_share}%",
+                ).format(
+                    average_seconds=f"{average_seconds:.1f}",
+                    average_score=f"{average_score:.1f}",
+                    average_reward=f"{average_reward:.1f}",
+                    errors=stats["errors"],
+                    error_rate=f"{error_rate:.1f}",
+                    phone_share=f"{phone_share:.1f}",
+                )
+                + "\\n" + score_range
+                + "\\n" + ui_text(
+                    language,
+                    "Difficulty calibration (completed/started · win rate · avg time): {tier_line}",
+                ).format(tier_line=tier_line)
             )
         total_rate = totals["completed"] / totals["starts"] * 100 if totals["starts"] else 0.0
         total_avg = totals["duration_ms_total"] / totals["completed"] / 1000 if totals["completed"] else 0.0
         embed = discord.Embed(
             title=ui_text(language, "✦  A S T R A L   A R C A D E  ✦"),
             description=(
-                f"Aggregate player-save metrics · {totals['starts']:,} starts · "
-                f"{totals['completed']:,} completed · {total_rate:.1f}% completion · "
-                f"{total_avg:.1f}s average session\n\n" + "\n\n".join(lines)
+                ui_text(
+                    language,
+                    "Aggregate player-save metrics · {starts} starts · {completed} completed · {rate}% completion · {seconds}s average session",
+                ).format(
+                    starts=f"{totals['starts']:,}",
+                    completed=f"{totals['completed']:,}",
+                    rate=f"{total_rate:.1f}",
+                    seconds=f"{total_avg:.1f}",
+                )
+                + "\\n\\n" + "\\n\\n".join(lines)
             )[:4000],
             color=discord.Color.from_rgb(155, 123, 255),
         )
-        embed.set_footer(text="Bounded event history · no answers, message content, channel or guild identifiers stored.")
+        embed.set_footer(text=ui_text(language, "Bounded event history · no answers, message content, channel or guild identifiers stored."))
         await ctx.send(embed=embed)
 
     @activities_admin.command(name="player")
