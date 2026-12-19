@@ -2,7 +2,6 @@ import unittest
 
 from museum.arcade_session import (
     _apply_reasoning_archetype,
-    _archetype_reachable,
     _minimum_cut,
     _weighted_causal_path,
     build_session,
@@ -74,7 +73,7 @@ class ArcadeReasoningArchetypeTests(unittest.TestCase):
         while pending:
             node = pending.pop()
             for index, (left, right, _cost) in enumerate(edges):
-                if f"L{index + 1}" not in removed and left == node and right not in reachable:
+                if index not in removed and left == node and right not in reachable:
                     reachable.add(right)
                     pending.append(right)
         self.assertNotIn("T", reachable)
