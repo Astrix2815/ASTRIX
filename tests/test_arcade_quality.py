@@ -306,7 +306,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertEqual(encounter.metadata["minimum_explanation_words"], 0)
         self.assertIn("PROBE LINK: LINK ", encounter.prompt)
         expected = {
-            "vi": ("LINK THỬ:", "Chỉ kiểm tra liên kết được đánh dấu."),
+            "vi": ("LIÊN KẾT KIỂM TRA:", "Chỉ kiểm tra liên kết được đánh dấu."),
             "ja": ("プローブリンク：", "マークされたリンクだけを確認してください。"),
             "zh-CN": ("探测链路：", "只检查标记的链路。"),
             "hi": ("जाँच लिंक:", "केवल चिह्नित लिंक जाँचें।"),
