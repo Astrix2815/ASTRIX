@@ -8,6 +8,7 @@ its scoring or progression rules.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 import hashlib
 import heapq
 import math
@@ -22,7 +23,7 @@ from museum.arcade_structural import structural_fingerprint
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 15
+ARCADE_GENERATOR_VERSION = 16
 ARCADE_ANSWER_CONTRACT_VERSION = 7
 ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
@@ -1170,6 +1171,23 @@ _CIPHER_KEYS = (
 )
 
 
+@lru_cache(maxsize=6)
+def _cipher_phrase_pool(tier_rank: int) -> tuple[str, ...]:
+    """Cache the immutable phrase pool shared by every candidate at a tier."""
+    minimum_letters = 7 + int(tier_rank) * 2
+    maximum_letters = 12 + int(tier_rank) * 4
+    return tuple(
+        item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
+        if minimum_letters <= len(_letters_only(item)) <= maximum_letters
+    )
+
+
+@lru_cache(maxsize=6)
+def _cipher_key_pool(tier_rank: int) -> tuple[str, ...]:
+    """Cache the immutable key pool shared by every candidate at a tier."""
+    return tuple(item for item in _CIPHER_KEYS if len(item) >= 3 + int(tier_rank))
+
+
 def _letters_only(value: str) -> str:
     return "".join(char for char in value.upper() if "A" <= char <= "Z")
 
@@ -1270,18 +1288,19 @@ def decrypt_cipher_signal(ciphertext: str, key: str, shift: int, key_offset: int
     )
 
 
-def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
-    """Generate a layered Vigenere/Caesar ciphertext with a reproducible key clue."""
+def generate_cipher_encounter(
+    seed: int | str,
+    index: int = 0,
+    difficulty: str = "adept",
+    *,
+    force_rail_fence: bool = False,
+) -> Encounter:
+    """Generate a layered Cipher encounter with cached pools and reproducible clues."""
     rng = _stable_rng(seed, "cipher", index)
     tier = normalize_difficulty(difficulty)
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    minimum_letters = 7 + tier_rank * 2
-    maximum_letters = 12 + tier_rank * 4
-    phrase_pool = [
-        item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
-        if minimum_letters <= len(_letters_only(item)) <= maximum_letters
-    ]
-    key_pool = [item for item in _CIPHER_KEYS if len(item) >= 3 + tier_rank]
+    phrase_pool = _cipher_phrase_pool(tier_rank)
+    key_pool = _cipher_key_pool(tier_rank)
     phrase = rng.choice(phrase_pool or list(_CIPHER_WORDS))
     # Initiate teaches the same underlying cryptography through three genuinely
     # different workloads: one Caesar layer, one repeating-key layer, or both.
@@ -1310,7 +1329,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     intermediate = _caesar_encrypt(plaintext, shift)
     rail_fence_rails = (
         2 if cipher_mode == "rail_fence_only"
-        else 3 if tier_rank >= 3 and rng.choice((True, False))
+        else 3 if tier_rank >= 3 and (force_rail_fence or rng.choice((True, False)))
         else 0
     )
     ciphertext = _vigenere_encrypt(intermediate, key, key_offset)
@@ -2247,8 +2266,15 @@ def _minimum_cut(edges: list[tuple[str, str, int]], source: str, sink: str):
     return best_cost, sorted(best_cuts[0])
 
 
-def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int, difficulty: str) -> Encounter:
-    """Overlay a seeded, solver-checked task archetype on an existing encounter."""
+def _apply_reasoning_archetype(
+    encounter: Encounter,
+    seed: int | str,
+    index: int,
+    difficulty: str,
+    *,
+    preferred_archetype: str | None = None,
+) -> Encounter:
+    """Overlay a seeded, solver-checked archetype, optionally following a session plan."""
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(normalize_difficulty(difficulty))
     rng = _stable_rng(f"{seed}:reasoning-archetype", encounter.game, index)
     if rank == 0 and encounter.game == "paradox":
@@ -2313,8 +2339,14 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
     if (
         encounter.game == "cipher"
         and rank >= 4
-        and int(encounter.metadata.get("rail_fence_rails", 0) or 0) == 3
-        and rng.randrange(2) == 0
+        and (
+            preferred_archetype == "rail_fence_route_recovery"
+            or (
+                preferred_archetype is None
+                and int(encounter.metadata.get("rail_fence_rails", 0) or 0) == 3
+                and rng.randrange(2) == 0
+            )
+        )
     ):
         ciphertext = str(encounter.metadata.get("ciphertext", ""))
         pre_transposition = _rail_fence_decrypt(ciphertext, 3)
@@ -2371,7 +2403,13 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             metadata=metadata,
         )
 
-    if encounter.game == "cipher" and rank >= 4 and rng.randrange(4) == 0:
+    if (
+        encounter.game == "cipher" and rank >= 4
+        and (
+            preferred_archetype == "key_alignment_inference"
+            or (preferred_archetype is None and rng.randrange(4) == 0)
+        )
+    ):
         plaintext = str(encounter.metadata.get("plaintext", ""))
         key = str(encounter.metadata.get("key", ""))
         shift = int(encounter.metadata.get("caesar_shift", 0))
@@ -2418,7 +2456,13 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             metadata=metadata,
         )
 
-    if encounter.game == "cipher" and rank >= 4 and rng.randrange(3) == 0:
+    if (
+        encounter.game == "cipher" and rank >= 4
+        and (
+            preferred_archetype == "integrity_checksum_audit"
+            or (preferred_archetype is None and rng.randrange(3) == 0)
+        )
+    ):
         plaintext = str(encounter.metadata.get("plaintext", ""))
         checksum = sum(
             (position + 1) * ord(char)
@@ -2454,7 +2498,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             metadata=metadata,
         )
 
-    if not rng.choice((True, False)):
+    if preferred_archetype is None and not rng.choice((True, False)):
         return encounter
 
     if encounter.game == "paradox":
@@ -2606,6 +2650,8 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         )
 
     if encounter.game == "cipher":
+        if preferred_archetype not in (None, "known_plaintext_checksum"):
+            return encounter
         plaintext = str(encounter.metadata.get("plaintext", ""))
         key = str(encounter.metadata.get("key", ""))
         shift = int(encounter.metadata.get("caesar_shift", 0))
@@ -2678,15 +2724,90 @@ def _select_structurally_novel_candidate(candidate_pool, structural_counts):
 
 
 def _cipher_structural_candidate_window(tier_rank: int) -> int:
-    """Bound candidate sampling while preserving more search for complex Cipher tiers."""
+    """Bound the per-slot diversity sample; planned profiles reduce rejection work."""
     rank = max(0, min(5, int(tier_rank)))
-    if rank >= 5:
-        return 12
     if rank >= 4:
-        return 10
+        return 8
     if rank >= 2:
         return 6
     return 4
+
+
+_CIPHER_ADVANCED_PROFILES = (
+    "key_alignment_inference",
+    "integrity_checksum_audit",
+    "known_plaintext_checksum",
+    "rail_fence_route_recovery",
+)
+
+
+def _cipher_profile_schedule(
+    seed: int | str,
+    session_size: int,
+    excluded_profile: str | None = None,
+) -> tuple[str, ...]:
+    """Plan a deterministic, balanced Cipher profile mix before generating text."""
+    included = [
+        "base_decode",
+        *(
+            profile for profile in _CIPHER_ADVANCED_PROFILES
+            if profile != excluded_profile
+        ),
+    ]
+    if session_size <= 0:
+        return ()
+    planner_rng = _stable_rng(f"{seed}:cipher-profile-plan", "cipher", session_size)
+    advanced = included[1:]
+    planner_rng.shuffle(advanced)
+    schedule = ["base_decode", *advanced]
+    counts = {profile: schedule.count(profile) for profile in included}
+    while len(schedule) < session_size:
+        previous = schedule[-1]
+        eligible = [profile for profile in included if profile != previous]
+        least_used = min(counts[profile] for profile in eligible)
+        choices = [profile for profile in eligible if counts[profile] == least_used]
+        selected = planner_rng.choice(choices)
+        schedule.append(selected)
+        counts[selected] += 1
+    return tuple(schedule[:session_size])
+
+
+def _quality_diversity_descriptors(encounter: Encounter) -> tuple[str, ...]:
+    """Describe independently meaningful structure and Cipher variation axes."""
+    metadata = encounter.metadata or {}
+    structure = structural_fingerprint(encounter)
+    profile = reasoning_profile_signature(encounter)
+    descriptors = [f"structure:{structure}", f"profile:{profile}"]
+    if encounter.game == "cipher":
+        plaintext = str(metadata.get("plaintext") or metadata.get("answer") or "")
+        key_length = int(metadata.get("key_length", len(str(metadata.get("key") or ""))))
+        offset = int(metadata.get("key_offset", 0) or 0)
+        rails = int(metadata.get("rail_fence_rails", 0) or 0)
+        letter_count = len(_letters_only(plaintext))
+        descriptors.extend((
+            f"cipher:mode:{metadata.get('cipher_mode') or metadata.get('variant') or 'layered'}",
+            f"cipher:rails:{rails}",
+            f"cipher:key-band:{'short' if key_length <= 6 else 'medium' if key_length <= 10 else 'long'}",
+            f"cipher:offset-band:{'zero' if offset == 0 else 'low' if offset <= 3 else 'high'}",
+            f"cipher:payload-band:{'short' if letter_count < 18 else 'medium' if letter_count < 28 else 'long'}",
+            "cipher:rules:" + "+".join(sorted(map(str, metadata.get("rule_mix") or ()))),
+        ))
+    return tuple(descriptors)
+
+
+def _select_quality_diverse_candidate(candidate_pool, descriptor_counts):
+    """Select from a small quality-diversity archive with deterministic tie breaks."""
+    def selection_key(item):
+        descriptors = _quality_diversity_descriptors(item[2])
+        structure_count = descriptor_counts.get(descriptors[0], 0)
+        feature_counts = [descriptor_counts.get(value, 0) for value in descriptors[1:]]
+        return (
+            structure_count,
+            sum(feature_counts),
+            max(feature_counts, default=0),
+            item[1],
+        )
+    return min(candidate_pool, key=selection_key)
 
 
 def build_session(game: str, difficulty: str, seed: int | str,
@@ -2734,22 +2855,20 @@ def build_session(game: str, difficulty: str, seed: int | str,
         required_profile_count = 2
         profile_for = lambda item: str(item.metadata.get("overload_source") or "")
     excluded_profile = None
+    cipher_profile_schedule = None
     if game == "cipher" and tier_rank >= 4:
-        # Rotate across five real methods; each session uses four and omits
-        # one deterministically selected method, avoiding a fixed checklist.
+        # Keep the disclosed first encounter as the base anchor, then schedule
+        # three distinct advanced methods. One of the four is deterministically
+        # omitted per session so the mix rotates without stochastic rejection.
         required_profile_count = 4
         profile_for = lambda item: str(
             item.metadata.get("reasoning_archetype") or "base_decode"
         )
         rotation_rng = _stable_rng(f"{seed}:cipher-profile-rotation", game, tier_rank)
-        # The first encounter remains the disclosed base-decode anchor;
-        # rotate only among the four advanced methods that can be omitted.
-        excluded_profile = rotation_rng.choice((
-            "key_alignment_inference",
-            "integrity_checksum_audit",
-            "known_plaintext_checksum",
-            "rail_fence_route_recovery",
-        ))
+        excluded_profile = rotation_rng.choice(_CIPHER_ADVANCED_PROFILES)
+        cipher_profile_schedule = _cipher_profile_schedule(
+            seed, count, excluded_profile,
+        )
     if game == "fracture" and tier_rank == 0:
         # A three-question Initiate run samples three of four one-step forms;
         # seed sweeps must cover the full pool across sessions.
@@ -2769,6 +2888,7 @@ def build_session(game: str, difficulty: str, seed: int | str,
     # Keep the first encounter's seed behavior stable; for later slots, inspect a
     # small deterministic candidate window and choose the least-used structure.
     structural_counts: dict[str, int] = {}
+    quality_diversity_counts: dict[str, int] = {}
     structural_candidate_window = (
         _cipher_structural_candidate_window(tier_rank)
         if game == "cipher"
@@ -2780,12 +2900,29 @@ def build_session(game: str, difficulty: str, seed: int | str,
         candidate_pool = []
         candidate_pool_fingerprints: set[str] = set()
         target_candidates = structural_candidate_window if index > 0 else 1
+        target_profile = (
+            cipher_profile_schedule[index]
+            if cipher_profile_schedule is not None else None
+        )
         for attempt in range(256):
             candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
-            candidate = generator(candidate_seed, index, tier)
+            if game == "cipher" and target_profile == "rail_fence_route_recovery":
+                candidate = generator(
+                    candidate_seed, index, tier, force_rail_fence=True,
+                )
+            else:
+                candidate = generator(candidate_seed, index, tier)
             if index > 0:
-                candidate = _apply_reasoning_archetype(candidate, candidate_seed, index, tier)
+                candidate = _apply_reasoning_archetype(
+                    candidate,
+                    candidate_seed,
+                    index,
+                    tier,
+                    preferred_archetype=target_profile,
+                )
             candidate_profile = profile_for(candidate)
+            if target_profile is not None and candidate_profile != target_profile:
+                continue
             if (
                 excluded_profile
                 and candidate_profile == excluded_profile
@@ -2851,7 +2988,11 @@ def build_session(game: str, difficulty: str, seed: int | str,
             # Prefer a structure that has appeared less often in this session.
             # Attempt order is the deterministic tie-breaker; no candidate is
             # invalidated merely because its structure has already appeared.
-            chosen = _select_structurally_novel_candidate(candidate_pool, structural_counts)
+            chosen = (
+                _select_quality_diverse_candidate(candidate_pool, quality_diversity_counts)
+                if game == "cipher"
+                else _select_structurally_novel_candidate(candidate_pool, structural_counts)
+            )
             (
                 chosen_structure,
                 _,
@@ -2862,6 +3003,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
             ) = chosen
             session_seen.update(candidate_fingerprints)
             structural_counts[chosen_structure] = structural_counts.get(chosen_structure, 0) + 1
+            for descriptor in _quality_diversity_descriptors(encounter):
+                quality_diversity_counts[descriptor] = quality_diversity_counts.get(descriptor, 0) + 1
             if require_profile_mix and candidate_profile:
                 profiles_seen.add(candidate_profile)
             profile_history.append(candidate_signature)
