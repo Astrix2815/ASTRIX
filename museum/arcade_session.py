@@ -765,10 +765,20 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
 
     overloaded_phase = rng.choice(("A", "B", "C")) if phase_surcharge else None
     overload_surcharge = phase_surcharge if overloaded_phase == active_phase else 0
-    if variant == "dual_capacity_bus":
-        # The effective load breaches only the local bus cap, not the reactor.
+    overload_source = (
+        rng.choice(("local_bus", "reactor")) if rank == 1
+        else "local_bus" if variant == "dual_capacity_bus"
+        else "reactor"
+    )
+    if overload_source == "local_bus":
+        # Breach only the local bus cap while remaining under the reactor.
         overloaded_bus_cap = reactor_limit - rng.randint(4, 12)
         effective_overloaded_load = rng.randint(overloaded_bus_cap + 1, reactor_limit)
+    elif rank == 1:
+        # The local cap is present but not binding for this failure; the global
+        # reactor limit is the active bottleneck.
+        overloaded_bus_cap = reactor_limit + rng.randint(4, 12)
+        effective_overloaded_load = rng.randint(reactor_limit + 1, overloaded_bus_cap)
     else:
         overloaded_bus_cap = reactor_limit
         effective_overloaded_load = rng.randint(reactor_limit + 4, reactor_limit + 35)
@@ -881,11 +891,17 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             f"LINK {boundary_letter} has LOAD exactly equal to the reactor limit of "
             f"{reactor_limit}; equality is safe. The separate overload is {overloaded_answer}."
         )
-    elif variant == "dual_capacity_bus":
+    elif overload_source == "local_bus":
         reason = (
             f"{overloaded_answer} has effective load {overloaded_effective_load} and exceeds its "
             f"local bus cap of {overloaded_bus_cap} while remaining under the global "
             f"reactor limit of {reactor_limit}; every other link is within both limits."
+        )
+    elif rank == 1:
+        reason = (
+            f"{overloaded_answer} has effective load {overloaded_effective_load} and exceeds "
+            f"the global reactor limit of {reactor_limit} while remaining under its local "
+            f"bus cap of {overloaded_bus_cap}; every other link is within both limits."
         )
     else:
         reason = (
@@ -982,6 +998,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "boundary_limits": [reactor_limit, reactor_limit],
             "overloaded_governing_limit": overloaded_governing_limit,
             "variant": variant,
+            "overload_source": overload_source,
             "task_form": task_form,
             "boundary_index": boundary_index,
             "boundary_letter": boundary_letter,
@@ -2532,9 +2549,10 @@ def build_session(game: str, difficulty: str, seed: int | str,
     require_profile_mix, profile_for = profile_requirements[game]
     required_profile_count = 2
     if game == "fracture" and tier_rank == 1:
-        # Adept consistently introduces the second, local BUS CAP constraint;
-        # structural diversity is handled by the candidate selector instead.
-        required_profile_count = 1
+        # Adept exposes both failure modes under the same two-limit rule:
+        # a local BUS CAP breach and a global reactor-limit breach.
+        required_profile_count = 2
+        profile_for = lambda item: str(item.metadata.get("overload_source") or "")
     if game == "cipher" and tier_rank >= 4:
         # Nightmare/Impossible sessions must expose the full cryptanalytic
         # family: base decode, alignment inference, crib/checksum, and audit.
