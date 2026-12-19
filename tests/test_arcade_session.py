@@ -1426,6 +1426,9 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         self.assertEqual(fracture.metadata["variant"], "global_reactor_limit")
         self.assertFalse(fracture.metadata["requires_explanation"])
         self.assertEqual(fracture.metadata["minimum_explanation_words"], 0)
+        self.assertIn("compare LOAD with that one limit", fracture.prompt)
+        easy_fracture_session = ArcadeSession("fracture", "initiate", "tier-contract", (fracture,))
+        self.assertTrue(easy_fracture_session.submit(fracture.answer)["correct"])
         self.assertEqual(cipher.metadata["rail_fence_rails"], 0)
         self.assertEqual(cipher.metadata.get("key_offset", 0), 0)
         self.assertNotIn("Environmental anomaly:", raid.prompt)
@@ -1455,6 +1458,16 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 ),
                 item.metadata["plaintext"],
             )
+
+    def test_entry_tier_does_not_require_written_proofs_or_hidden_rules(self):
+        paradox = generate_paradox_encounter("easy-contract", 0, "initiate")
+        fracture = generate_fracture_encounter("easy-contract", 0, "initiate")
+        self.assertFalse(paradox.metadata["requires_explanation"])
+        self.assertFalse(fracture.metadata["requires_explanation"])
+        self.assertNotIn("RELAY WINDOW", paradox.prompt)
+        self.assertNotIn("UNVERIFIED REPORTS", paradox.prompt)
+        self.assertNotIn("PHASE:", fracture.prompt)
+        self.assertIn("INITIATE RULE", fracture.prompt)
 
     def test_raid_question_seeds_cover_multiple_doctrine_families(self):
         doctrines = {
