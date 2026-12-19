@@ -2672,6 +2672,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
         # Nightmare/Impossible sessions must expose distinct operations:
         # base decode, alignment inference, route recovery, crib/checksum, and audit.
         required_profile_count = 5
+        profile_for = lambda item: str(
+            item.metadata.get("reasoning_archetype") or "base_decode"
+        )
     if game == "fracture" and tier_rank == 0:
         # The three entry tasks all use one simple limit, but test different
         # one-step operations: above, at, or below the threshold.
