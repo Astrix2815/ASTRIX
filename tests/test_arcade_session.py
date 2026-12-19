@@ -1473,10 +1473,13 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         self.assertEqual(fracture.metadata["variant"], "global_reactor_limit")
         self.assertFalse(fracture.metadata["requires_explanation"])
         self.assertEqual(fracture.metadata["minimum_explanation_words"], 0)
-        self.assertTrue(
-            "compare LOAD with that one limit" in fracture.prompt
-            or "how many links have LOAD" in fracture.prompt
-        )
+        if fracture.metadata.get("task_form") == "single_link_check":
+            self.assertIn("Check the marked link only.", fracture.prompt)
+        else:
+            self.assertTrue(
+                "compare LOAD with that one limit" in fracture.prompt
+                or "how many links have LOAD" in fracture.prompt
+            )
         easy_fracture_session = build_session("fracture", "initiate", "tier-contract")
         self.assertTrue(easy_fracture_session.submit(easy_fracture_session.current.answer)["correct"])
         self.assertEqual(cipher.metadata["rail_fence_rails"], 0)
