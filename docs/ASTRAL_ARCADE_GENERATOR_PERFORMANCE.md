@@ -81,6 +81,17 @@ Cipher Master has one small diversity regression (10 within-session structural
 repeats versus 9 in baseline, and 5.844 versus 5.859 unique structures/session).
 This remains visible in the calibration report and is not hidden by the
 Nightmare/Impossible improvements.
+## Structural fingerprint color caching
+
+The graph-shape fingerprint uses repeated Weisfeiler-Lehman color refinement.
+Its initial degree colors and refined neighborhood colors are pure functions of
+small immutable signatures, and the same signatures recur across generated
+graphs. Bounded LRU caches now reuse those digests across candidates while
+preserving the exact serialized color values and fingerprint output. Cache
+bounds prevent unbounded process memory growth. Regression tests verify
+isomorphic relabelings retain the same fingerprint and that repeated
+refinements hit the bounded caches.
+
 ## Paradox weighted reachability
 
 Paradox graphs are generated as directed acyclic graphs. The generator already
