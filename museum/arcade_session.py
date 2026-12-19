@@ -2083,6 +2083,15 @@ def build_session(game: str, difficulty: str, seed: int | str,
             candidate = generator(candidate_seed, index, tier)
             candidate = _apply_reasoning_archetype(candidate, candidate_seed, index, tier)
             candidate_profile = profile_for(candidate) if require_profile_mix else ""
+            has_new_archetype = any(
+                bool(item.metadata.get("reasoning_archetype")) for item in encounters
+            )
+            if (
+                tier_rank >= 2 and count >= 2
+                and not has_new_archetype
+                and not candidate.metadata.get("reasoning_archetype")
+            ):
+                continue
             if (
                 require_profile_mix
                 and count >= 2
