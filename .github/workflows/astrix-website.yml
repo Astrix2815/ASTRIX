@@ -1,0 +1,26 @@
+name: ASTRIX Website
+on:
+  pull_request:
+    paths:
+      - "website/**"
+      - ".github/workflows/astrix-website.yml"
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/astrix-website.yml"
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check server syntax
+        run: node --check server.js
+      - name: Run HTTP smoke tests
+        run: npm test
