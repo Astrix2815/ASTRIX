@@ -535,7 +535,7 @@ class BuildCharacterPickerView(AstrixLayoutView):
                 for code in ("All", "HSR", "GI", "WUWA", "ZZZ", "AE")
             ]
             game_select = discord.ui.Select(
-                placeholder="Filter characters by game...",
+                placeholder=build_text(self.language, "Filter characters by game..."),
                 min_values=1,
                 max_values=1,
                 options=game_options
@@ -558,8 +558,11 @@ class BuildCharacterPickerView(AstrixLayoutView):
             for key, profile in chunk:
                 name = str(profile.get("name") or "Unknown")
                 game = str(profile.get("game") or "—").upper()
-                status = "Curated" if profile.get("status") == "astrix_curated" else (
-                    "Weapon verified" if profile.get("weapon_class") else "Research pending"
+                status = build_text(
+                    self.language,
+                    "Curated" if profile.get("status") == "astrix_curated" else (
+                        "Weapon verified" if profile.get("weapon_class") else "Research pending"
+                    ),
                 )
                 character_options.append(
                     discord.SelectOption(
@@ -569,7 +572,7 @@ class BuildCharacterPickerView(AstrixLayoutView):
                     )
                 )
             character_select = discord.ui.Select(
-                placeholder="Select a character to open its Build Guide...",
+                placeholder=build_text(self.language, "Select a character to open its Build Guide..."),
                 min_values=1,
                 max_values=1,
                 options=character_options
@@ -634,10 +637,10 @@ class BuildCharacterPickerView(AstrixLayoutView):
             self.add_item(discord.ui.ActionRow(character_select))
 
         search_button = discord.ui.Button(
-            label="Search", emoji="🔎", style=discord.ButtonStyle.primary
+            label=build_text(self.language, "Search"), emoji="🔎", style=discord.ButtonStyle.primary
         )
         clear_button = discord.ui.Button(
-            label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
+            label=build_text(self.language, "Clear Search"), emoji="✖", style=discord.ButtonStyle.secondary,
             disabled=not self.search_query,
         )
         previous = discord.ui.Button(
