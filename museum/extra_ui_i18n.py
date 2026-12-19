@@ -5172,3 +5172,94 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Owner Arcade reporting, reset, reload, AI review and slash-sync replies.
+for _locale, _entries in {
+    "vi": {
+        "❌ Museum save system is not loaded.": "❌ Hệ thống dữ liệu lưu của Museum chưa được tải.",
+        "Lifetime AP: **{lifetime}**\nSpendable AP: **{spendable}**\nDaily AP: **{daily_ap}/100**\nScored games: **{scored_games}**\nDaily wins: **{daily_wins}**\nWeekly AP: **{weekly_ap}**\nArcade wins by game: **{game_wins}**\nWeekly exchange: **{weekly_exchange}**": "AP trọn đời: **{lifetime}**\nAP có thể dùng: **{spendable}**\nAP hằng ngày: **{daily_ap}/100**\nTrò chơi đã tính điểm: **{scored_games}**\nSố trận thắng hôm nay: **{daily_wins}**\nAP tuần: **{weekly_ap}**\nSố trận thắng Arcade theo trò chơi: **{game_wins}**\nTuần đổi gần nhất: **{weekly_exchange}**",
+        "🎮 Astral Arcade · {display_name}": "🎮 Astral Arcade · {display_name}",
+        "Player ID: {player_id} · Read-only report": "ID người chơi: {player_id} · Báo cáo chỉ đọc",
+        "No ranked players yet.": "Chưa có người chơi được xếp hạng.",
+        "Ranked players: **{ranked}**\nPlayers active today: **{active_today}**\nDaily AP issued: **{daily_ap}**\nWeekly AP issued: **{weekly_ap}**\n\n**Hall of Explorers**\n{top}": "Người chơi có xếp hạng: **{ranked}**\nNgười chơi hoạt động hôm nay: **{active_today}**\nAP phát hôm nay: **{daily_ap}**\nAP phát trong tuần: **{weekly_ap}**\n\n**Sảnh Danh vọng Nhà thám hiểm**\n{top}",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Vận hành Astral Arcade",
+        "100 AP daily combined ceiling · no farmable currency": "Giới hạn tổng AP hằng ngày: 100 · Không có tiền tệ có thể farm",
+        "♻️ Reset only Astral Arcade records for {mention}. All other Museum progress was preserved.": "♻️ Đã đặt lại riêng dữ liệu Astral Arcade của {mention}. Mọi tiến trình Museum khác được giữ nguyên.",
+        "✅ Reloaded `{extension}`.": "✅ Đã tải lại `{extension}`.",
+        "❌ Reload error: `{error}`": "❌ Lỗi tải lại: `{error}`",
+        "❌ AI quality storage is unavailable.": "❌ Kho dữ liệu chất lượng AI không khả dụng.",
+        "✅ Review item resolved and removed from the queue.": "✅ Đã xử lý mục cần xem xét và xóa khỏi hàng chờ.",
+        "⚠️ No matching flagged answer was found.": "⚠️ Không tìm thấy câu trả lời bị gắn cờ phù hợp.",
+        "✅ Synced **{count}** slash commands.": "✅ Đã đồng bộ **{count}** lệnh slash."
+    },
+    "ja": {
+        "❌ Museum save system is not loaded.": "❌ Museumのセーブシステムが読み込まれていません。",
+        "Lifetime AP: **{lifetime}**\nSpendable AP: **{spendable}**\nDaily AP: **{daily_ap}/100**\nScored games: **{scored_games}**\nDaily wins: **{daily_wins}**\nWeekly AP: **{weekly_ap}**\nArcade wins by game: **{game_wins}**\nWeekly exchange: **{weekly_exchange}**": "累計AP：**{lifetime}**\n使用可能AP：**{spendable}**\n本日のAP：**{daily_ap}/100**\nスコア対象ゲーム：**{scored_games}**\n本日の勝利数：**{daily_wins}**\n週間AP：**{weekly_ap}**\nゲーム別Arcade勝利数：**{game_wins}**\n週間交換：**{weekly_exchange}**",
+        "🎮 Astral Arcade · {display_name}": "🎮 Astral Arcade · {display_name}",
+        "Player ID: {player_id} · Read-only report": "プレイヤーID：{player_id} · 読み取り専用レポート",
+        "No ranked players yet.": "ランキング対象のプレイヤーはまだいません。",
+        "Ranked players: **{ranked}**\nPlayers active today: **{active_today}**\nDaily AP issued: **{daily_ap}**\nWeekly AP issued: **{weekly_ap}**\n\n**Hall of Explorers**\n{top}": "ランキング入りプレイヤー：**{ranked}**\n本日のアクティブプレイヤー：**{active_today}**\n本日の発行AP：**{daily_ap}**\n今週の発行AP：**{weekly_ap}**\n\n**Explorersの殿堂**\n{top}",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Astral Arcade運用",
+        "100 AP daily combined ceiling · no farmable currency": "1日の合計AP上限：100 · ファーム可能な通貨はありません",
+        "♻️ Reset only Astral Arcade records for {mention}. All other Museum progress was preserved.": "♻️ {mention}のAstral Arcade記録のみをリセットしました。その他のMuseum進行は保持されています。",
+        "✅ Reloaded `{extension}`.": "✅ `{extension}` を再読み込みしました。",
+        "❌ Reload error: `{error}`": "❌ 再読み込みエラー：`{error}`",
+        "❌ AI quality storage is unavailable.": "❌ AI品質ストレージを利用できません。",
+        "✅ Review item resolved and removed from the queue.": "✅ レビューレコードを解決し、キューから削除しました。",
+        "⚠️ No matching flagged answer was found.": "⚠️ 該当するフラグ付き回答が見つかりません。",
+        "✅ Synced **{count}** slash commands.": "✅ スラッシュコマンドを **{count}** 件同期しました。"
+    },
+    "zh-CN": {
+        "❌ Museum save system is not loaded.": "❌ Museum 存档系统尚未加载。",
+        "Lifetime AP: **{lifetime}**\nSpendable AP: **{spendable}**\nDaily AP: **{daily_ap}/100**\nScored games: **{scored_games}**\nDaily wins: **{daily_wins}**\nWeekly AP: **{weekly_ap}**\nArcade wins by game: **{game_wins}**\nWeekly exchange: **{weekly_exchange}**": "累计 AP：**{lifetime}**\n可用 AP：**{spendable}**\n每日 AP：**{daily_ap}/100**\n已计分游戏：**{scored_games}**\n每日胜场：**{daily_wins}**\n每周 AP：**{weekly_ap}**\n各游戏 Arcade 胜场：**{game_wins}**\n每周兑换记录：**{weekly_exchange}**",
+        "🎮 Astral Arcade · {display_name}": "🎮 Astral Arcade · {display_name}",
+        "Player ID: {player_id} · Read-only report": "玩家 ID：{player_id} · 只读报告",
+        "No ranked players yet.": "目前还没有上榜玩家。",
+        "Ranked players: **{ranked}**\nPlayers active today: **{active_today}**\nDaily AP issued: **{daily_ap}**\nWeekly AP issued: **{weekly_ap}**\n\n**Hall of Explorers**\n{top}": "上榜玩家：**{ranked}**\n今日活跃玩家：**{active_today}**\n今日发放 AP：**{daily_ap}**\n本周发放 AP：**{weekly_ap}**\n\n**探索者名人堂**\n{top}",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Astral Arcade 运营",
+        "100 AP daily combined ceiling · no farmable currency": "每日 AP 总上限为 100 · 不存在可刷取的货币",
+        "♻️ Reset only Astral Arcade records for {mention}. All other Museum progress was preserved.": "♻️ 仅重置了 {mention} 的 Astral Arcade 记录。其他 Museum 进度保持不变。",
+        "✅ Reloaded `{extension}`.": "✅ 已重新加载 `{extension}`。",
+        "❌ Reload error: `{error}`": "❌ 重新加载错误：`{error}`",
+        "❌ AI quality storage is unavailable.": "❌ AI 质量存储不可用。",
+        "✅ Review item resolved and removed from the queue.": "✅ 已处理审核项目并将其从队列中移除。",
+        "⚠️ No matching flagged answer was found.": "⚠️ 找不到匹配的已标记回答。",
+        "✅ Synced **{count}** slash commands.": "✅ 已同步 **{count}** 个斜杠命令。"
+    },
+    "hi": {
+        "❌ Museum save system is not loaded.": "❌ Museum सेव सिस्टम लोड नहीं हुआ है।",
+        "Lifetime AP: **{lifetime}**\nSpendable AP: **{spendable}**\nDaily AP: **{daily_ap}/100**\nScored games: **{scored_games}**\nDaily wins: **{daily_wins}**\nWeekly AP: **{weekly_ap}**\nArcade wins by game: **{game_wins}**\nWeekly exchange: **{weekly_exchange}**": "लाइफटाइम AP: **{lifetime}**\nखर्च करने योग्य AP: **{spendable}**\nदैनिक AP: **{daily_ap}/100**\nस्कोर किए गए गेम: **{scored_games}**\nदैनिक जीत: **{daily_wins}**\nसाप्ताहिक AP: **{weekly_ap}**\nगेम के अनुसार Arcade जीत: **{game_wins}**\nसाप्ताहिक एक्सचेंज: **{weekly_exchange}**",
+        "🎮 Astral Arcade · {display_name}": "🎮 Astral Arcade · {display_name}",
+        "Player ID: {player_id} · Read-only report": "प्लेयर ID: {player_id} · केवल-पठन रिपोर्ट",
+        "No ranked players yet.": "अभी कोई रैंक वाला खिलाड़ी नहीं है।",
+        "Ranked players: **{ranked}**\nPlayers active today: **{active_today}**\nDaily AP issued: **{daily_ap}**\nWeekly AP issued: **{weekly_ap}**\n\n**Hall of Explorers**\n{top}": "रैंक वाले खिलाड़ी: **{ranked}**\nआज सक्रिय खिलाड़ी: **{active_today}**\nआज जारी AP: **{daily_ap}**\nइस सप्ताह जारी AP: **{weekly_ap}**\n\n**Explorers Hall of Fame**\n{top}",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Astral Arcade संचालन",
+        "100 AP daily combined ceiling · no farmable currency": "दैनिक संयुक्त AP सीमा: 100 · कोई फार्म करने योग्य मुद्रा नहीं",
+        "♻️ Reset only Astral Arcade records for {mention}. All other Museum progress was preserved.": "♻️ {mention} के केवल Astral Arcade रिकॉर्ड रीसेट किए गए। Museum की बाकी प्रगति सुरक्षित रही।",
+        "✅ Reloaded `{extension}`.": "✅ `{extension}` फिर से लोड हुआ।",
+        "❌ Reload error: `{error}`": "❌ रीलोड त्रुटि: `{error}`",
+        "❌ AI quality storage is unavailable.": "❌ AI गुणवत्ता स्टोरेज उपलब्ध नहीं है।",
+        "✅ Review item resolved and removed from the queue.": "✅ समीक्षा आइटम हल कर कतार से हटा दिया गया।",
+        "⚠️ No matching flagged answer was found.": "⚠️ कोई मेल खाता फ़्लैग किया गया उत्तर नहीं मिला।",
+        "✅ Synced **{count}** slash commands.": "✅ **{count}** स्लैश कमांड सिंक किए गए।"
+    },
+    "ko": {
+        "❌ Museum save system is not loaded.": "❌ Museum 저장 시스템이 로드되지 않았습니다.",
+        "Lifetime AP: **{lifetime}**\nSpendable AP: **{spendable}**\nDaily AP: **{daily_ap}/100**\nScored games: **{scored_games}**\nDaily wins: **{daily_wins}**\nWeekly AP: **{weekly_ap}**\nArcade wins by game: **{game_wins}**\nWeekly exchange: **{weekly_exchange}**": "누적 AP: **{lifetime}**\n사용 가능 AP: **{spendable}**\n일일 AP: **{daily_ap}/100**\n점수 기록 게임: **{scored_games}**\n일일 승리: **{daily_wins}**\n주간 AP: **{weekly_ap}**\n게임별 Arcade 승리: **{game_wins}**\n주간 교환: **{weekly_exchange}**",
+        "🎮 Astral Arcade · {display_name}": "🎮 Astral Arcade · {display_name}",
+        "Player ID: {player_id} · Read-only report": "플레이어 ID: {player_id} · 읽기 전용 보고서",
+        "No ranked players yet.": "아직 순위에 오른 플레이어가 없습니다.",
+        "Ranked players: **{ranked}**\nPlayers active today: **{active_today}**\nDaily AP issued: **{daily_ap}**\nWeekly AP issued: **{weekly_ap}**\n\n**Hall of Explorers**\n{top}": "순위 플레이어: **{ranked}**\n오늘 활동한 플레이어: **{active_today}**\n오늘 지급된 AP: **{daily_ap}**\n이번 주 지급된 AP: **{weekly_ap}**\n\n**탐험가 명예의 전당**\n{top}",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Astral Arcade 운영",
+        "100 AP daily combined ceiling · no farmable currency": "일일 합산 AP 한도: 100 · 파밍 가능한 화폐 없음",
+        "♻️ Reset only Astral Arcade records for {mention}. All other Museum progress was preserved.": "♻️ {mention}의 Astral Arcade 기록만 초기화했습니다. 나머지 Museum 진행 상황은 보존되었습니다.",
+        "✅ Reloaded `{extension}`.": "✅ `{extension}`을(를) 다시 로드했습니다.",
+        "❌ Reload error: `{error}`": "❌ 다시 로드 오류: `{error}`",
+        "❌ AI quality storage is unavailable.": "❌ AI 품질 저장소를 사용할 수 없습니다.",
+        "✅ Review item resolved and removed from the queue.": "✅ 검토 항목을 해결하고 대기열에서 제거했습니다.",
+        "⚠️ No matching flagged answer was found.": "⚠️ 일치하는 신고 답변을 찾을 수 없습니다.",
+        "✅ Synced **{count}** slash commands.": "✅ 슬래시 명령어 **{count}**개를 동기화했습니다."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
