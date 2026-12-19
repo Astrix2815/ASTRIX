@@ -4608,7 +4608,7 @@ class MuseumGame(commands.Cog):
     batch_summary = discord.Embed(
         title=ui_text(
             language, "{stone_emoji} Cracked {count}x {stone_name}"
-        ).format(stone_emoji=st["emoji"], count=count, stone_name=st["name"]),,
+        ).format(stone_emoji=st["emoji"], count=count, stone_name=st["name"]),
         color=discord.Color.gold(),
     )
     if shards_gained > 0:
