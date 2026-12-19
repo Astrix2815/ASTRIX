@@ -1786,11 +1786,11 @@ class PullBannerView(AstrixView):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class _MuseumSearchModal(AstrixModal, title="Search your exhibition"):
+class _MuseumSearchModal(AstrixModal, title="Search Curio archive"):
   query = discord.ui.Label(
-      text="Entry name",
+      text="Curio name",
       component=discord.ui.TextInput(
-          placeholder="Search characters, weapons or relics...",
+          placeholder="Search Curios, collections or categories...",
           required=False,
           max_length=80,
       ),
@@ -2914,6 +2914,320 @@ class MuseumView(AstrixView):
 
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
+
+
+class _SectionedMuseumSearchModal(AstrixModal):
+  def __init__(self, parent):
+    self.parent_view = parent
+    super().__init__(title=ui_text(parent.language, "Search Curio Archive"))
+    self.query_input = discord.ui.TextInput(
+        placeholder=ui_text(parent.language, "Search Curios, collections or categories..."),
+        required=False, max_length=80,
+    )
+    self.add_item(discord.ui.Label(
+        text=ui_text(parent.language, "Curio name or keyword"),
+        component=self.query_input,
+    ))
+    localize_modal(self, parent.language)
+
+  async def on_submit(self, interaction: discord.Interaction):
+    parent = self.parent_view
+    if not await parent._check_owner(interaction):
+      return
+    if not interaction_is_done(interaction):
+      await defer_interaction(interaction)
+    parent.logic.search_query = str(self.query_input.value or "").strip()
+    parent.logic.page = 0
+    payload = await asyncio.to_thread(parent.logic.build_payload, parent.player)
+    parent._render(payload)
+    message = getattr(parent, "message", None) or getattr(interaction, "message", None)
+    if message is None:
+      return await _localized_followup_send(
+          interaction, parent.language,
+          "The original Museum panel is no longer available. Run a museum command again.",
+          ephemeral=True,
+      )
+    await _localized_message_edit(
+        message, parent.language, view=parent, attachments=parent.banner_files
+    )
+    parent.message = message
+
+
+class SectionedMuseumView(AstrixLayoutView):
+  """Components V2 Curio Museum. Reuses the existing Curio renderer and save logic."""
+
+  def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
+    super().__init__(timeout=43200)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = dict(player or {})
+    self.display_name = display_name
+    self.language = normalize_language(self.player.get("language", "en"))
+    self.phone_mode = is_phone_mode(self.player)
+    self.logic = MuseumView(cog, user_id, self.player, display_name=display_name)
+    self.logic.clear_items()
+    self.logic.message = None
+    self.logic.image_message = None
+    self.banner_files: list[discord.File] = []
+    self.message = None
+    self._render()
+
+  def _page_count(self) -> int:
+    names = self.logic._get_displayed(self.player)
+    per_page = max(1, int(self.logic.PER_PAGE))
+    return max(1, (len(names) + per_page - 1) // per_page)
+
+  def _render(self, payload=None):
+    self.clear_items()
+    self.logic.player = self.player
+    self.logic.language = self.language
+    self.logic.phone_mode = self.phone_mode
+    if payload is None:
+      payload = self.logic.build_payload(self.player)
+    embed, files = payload
+    self.banner_files = list(files or [])
+    if self.banner_files:
+      for file in self.banner_files:
+        file.fp.seek(0)
+      gallery = discord.ui.MediaGallery()
+      gallery.add_item(media=self.banner_files[0])
+      self.add_item(gallery)
+
+    parts = []
+    if embed.title:
+      parts.append(f"# {embed.title}")
+    if embed.description:
+      parts.append(embed.description)
+    if not self.phone_mode:
+      for field in embed.fields:
+        parts.append(f"**{field.name}**\n{field.value}")
+      footer = getattr(embed, "footer", None)
+      if getattr(footer, "text", None):
+        parts.append(f"*{footer.text}*")
+    self.add_item(discord.ui.TextDisplay("\n\n".join(parts)[:3900]))
+    self.add_item(discord.ui.Separator())
+
+    categories = sorted({
+        str(item.get("category") or "Curios")
+        for item in ASTRIX_CURIO_ARCHIVE if item.get("category")
+    }, key=str.casefold)
+    options = [discord.SelectOption(
+        label=ui_text(self.language, "All Curio Collections"),
+        value="All", emoji="🌌", default=self.logic.category_filter == "All",
+    )]
+    options.extend(discord.SelectOption(
+        label=translate_catalog_description(self.language, category)[:100],
+        value=category[:100], emoji="🏛️",
+        default=self.logic.category_filter == category,
+    ) for category in categories)
+    category_select = discord.ui.Select(
+        placeholder=ui_text(self.language, "Choose a Curio collection..."),
+        min_values=1, max_values=1, options=options[:25],
+    )
+    category_select.callback = single_flight_callback(self, self._on_category)
+    self.add_item(discord.ui.ActionRow(category_select))
+
+    sort_select = discord.ui.Select(
+        placeholder=ui_text(self.language, "Sort Curios..."),
+        min_values=1, max_values=1,
+        options=[
+            discord.SelectOption(label=ui_text(self.language, "A–Z"), value="az", emoji="🔤",
+                                 default=self.logic.sort_order == "az"),
+            discord.SelectOption(label=ui_text(self.language, "Z–A"), value="za", emoji="🔠",
+                                 default=self.logic.sort_order == "za"),
+        ],
+    )
+    sort_select.callback = single_flight_callback(self, self._on_sort)
+    self.add_item(discord.ui.ActionRow(sort_select))
+
+    page_count = self._page_count()
+    self.logic.page = max(0, min(int(self.logic.page), page_count - 1))
+    search = discord.ui.Button(label=ui_text(self.language, "Search"), emoji="🔎",
+                               style=discord.ButtonStyle.primary)
+    previous = discord.ui.Button(label=None, emoji="◀️", style=discord.ButtonStyle.secondary,
+                                  disabled=self.logic.page <= 0)
+    previous._astrix_icon_only = True
+    page = discord.ui.Button(label=f"{self.logic.page + 1}/{page_count}",
+                             style=discord.ButtonStyle.secondary, disabled=True)
+    next_button = discord.ui.Button(label=None, emoji="▶️", style=discord.ButtonStyle.secondary,
+                                    disabled=self.logic.page >= page_count - 1)
+    next_button._astrix_icon_only = True
+    reset = discord.ui.Button(label=ui_text(self.language, "Reset"), emoji="🔄",
+                              style=discord.ButtonStyle.secondary,
+                              disabled=(self.logic.category_filter == "All"
+                                        and self.logic.sort_order == "az"
+                                        and not self.logic.search_query))
+    search.callback = single_flight_callback(self, self._search)
+    previous.callback = single_flight_callback(self, self._previous)
+    next_button.callback = single_flight_callback(self, self._next)
+    reset.callback = single_flight_callback(self, self._reset)
+    self.add_item(discord.ui.ActionRow(search, previous, page, next_button, reset))
+
+    owned = set(self.player.get("owned_items") or [])
+    toggles = self.player.get("item_toggles") or {}
+    actions = [
+        discord.ui.Button(label=ui_text(self.language, "Upgrades"), emoji="⬆️",
+                          style=discord.ButtonStyle.primary),
+        discord.ui.Button(label=ui_text(self.language, "Refresh"), emoji="🔄",
+                          style=discord.ButtonStyle.secondary),
+    ]
+    has_curate = (hasattr(self.cog, "_has_active_item")
+                  and self.cog._has_active_item(self.player, "auto_curate"))
+    if has_curate:
+      actions.append(discord.ui.Button(label=ui_text(self.language, "Curate Now"),
+                                       emoji="✨", style=discord.ButtonStyle.success))
+    if "auto_curate" in owned:
+      actions.append(discord.ui.Button(
+          label=ui_text(self.language, "Auto-Curate") + ": " + ui_text(self.language, "ON" if toggles.get("auto_curate", False) else "OFF"),
+          emoji="🖼️", style=discord.ButtonStyle.secondary))
+    if "auto_upgrade" in owned:
+      actions.append(discord.ui.Button(
+          label=ui_text(self.language, "Auto-Upgrade") + ": " + ui_text(self.language, "ON" if toggles.get("auto_upgrade", False) else "OFF"),
+          emoji="⚙️", style=discord.ButtonStyle.secondary))
+    actions[0].callback = single_flight_callback(self, self._open_upgrades)
+    actions[1].callback = single_flight_callback(self, self._refresh)
+    cursor = 2
+    if has_curate:
+      actions[cursor].callback = single_flight_callback(self, self._auto_curate)
+      cursor += 1
+    if "auto_curate" in owned:
+      actions[cursor].callback = single_flight_callback(self, lambda i: self._toggle_automation(i, "auto_curate"))
+      cursor += 1
+    if "auto_upgrade" in owned:
+      actions[cursor].callback = single_flight_callback(self, lambda i: self._toggle_automation(i, "auto_upgrade"))
+    self.add_item(discord.ui.ActionRow(*actions[:5]))
+    localize_view(self, self.language)
+
+  async def _render_and_edit(self, interaction):
+    payload = await asyncio.to_thread(self.logic.build_payload, self.player)
+    self._render(payload)
+    await interaction.edit_original_response(view=self, attachments=self.banner_files)
+
+  async def _check_owner(self, interaction) -> bool:
+    return await self.logic._check_owner(interaction)
+
+  async def _on_category(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    selected = str((interaction.data or {}).get("values", ["All"])[0])
+    categories = {str(item.get("category") or "Curios") for item in ASTRIX_CURIO_ARCHIVE}
+    if selected == "All" or selected in categories:
+      self.logic.category_filter = selected
+    self.logic.page = 0
+    await self._update(interaction)
+
+  async def _on_sort(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    selected = str((interaction.data or {}).get("values", ["az"])[0])
+    if selected in {"az", "za"}:
+      self.logic.sort_order = selected
+    self.logic.page = 0
+    await self._update(interaction)
+
+  async def _update(self, interaction):
+    await defer_interaction(interaction)
+    await self._render_and_edit(interaction)
+
+  async def _search(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.send_modal(_SectionedMuseumSearchModal(self))
+
+  async def _previous(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.page = max(0, self.logic.page - 1)
+    await self._update(interaction)
+
+  async def _next(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.page = min(self._page_count() - 1, self.logic.page + 1)
+    await self._update(interaction)
+
+  async def _reset(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.category_filter = "All"
+    self.logic.sort_order = "az"
+    self.logic.search_query = ""
+    self.logic.page = 0
+    await self._update(interaction)
+
+  async def _refresh(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    await defer_interaction(interaction)
+    async with _player_lock(self.cog, self.uid):
+      data = await asyncio.to_thread(self.cog._load_saves)
+      self.player = self.cog._get_player(self.uid, data)
+    self.language = normalize_language(self.player.get("language", "en"))
+    self.phone_mode = is_phone_mode(self.player)
+    self.logic.player = self.player
+    self.logic.language = self.language
+    self.logic.phone_mode = self.phone_mode
+    await self._render_and_edit(interaction)
+
+  async def _auto_curate(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    await defer_interaction(interaction)
+    async with _player_lock(self.cog, self.uid):
+      data = await asyncio.to_thread(self.cog._load_saves)
+      player = self.cog._get_player(self.uid, data)
+      if hasattr(self.cog, "_auto_curate_displays"):
+        self.cog._auto_curate_displays(player)
+      await self.cog._save_data(data)
+    self.player = player
+    self.logic.player = player
+    self.logic.page = 0
+    await self._render_and_edit(interaction)
+
+  async def _toggle_automation(self, interaction, item_id: str):
+    if not await self._check_owner(interaction):
+      return
+    await defer_interaction(interaction)
+    logs = []
+    async with _player_lock(self.cog, self.uid):
+      data = await asyncio.to_thread(self.cog._load_saves)
+      player = self.cog._get_player(self.uid, data)
+      if item_id not in (player.get("owned_items") or []):
+        return await _localized_followup_send(interaction, self.language,
+            "You need to own this pass before toggling it.", ephemeral=True)
+      toggles = player.setdefault("item_toggles", {})
+      current = bool(toggles.get(item_id, self.cog._item_toggle_default(item_id)))
+      toggles[item_id] = not current
+      if not current:
+        if item_id == "auto_curate":
+          self.cog._auto_curate_displays(player)
+        elif item_id == "auto_upgrade":
+          logs.extend(self.cog._run_auto_upgrade(player))
+      await self.cog._save_data(data)
+    self.player = player
+    self.logic.player = player
+    await self._render_and_edit(interaction)
+    message = ui_text(self.language, f"{SHOP_ITEMS[item_id]['name']} is now {'ON' if not current else 'OFF'}.")
+    if logs:
+      message += "\n" + "\n".join(logs)
+    await _localized_followup_send(interaction, self.language, message, ephemeral=True)
+
+  async def _open_upgrades(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
+    data = await asyncio.to_thread(self.cog._load_saves)
+    player = self.cog._get_player(self.uid, data)
+    progression = MuseumProgressionView(self.cog, interaction.user.id, player, parent_view=self.logic)
+    sent = await interaction.followup.send(
+        embed=progression.build_embed(), view=progression, ephemeral=True, wait=True
+    )
+    progression.message = sent
+
+  async def on_timeout(self):
+    await _disable_view_on_timeout(self)
+
+
 
 class _InventorySearchModal(AstrixModal, title="Search Inventory"):
   query_input = discord.ui.Label(
@@ -5392,7 +5706,7 @@ class MuseumIndexView(AstrixView):
   CATEGORY_TABS = [
       ("characters", "Characters", "🧙"),
       ("light_cones", "Armaments", "⚔️"),
-      ("relics", "Relics & Curios", "🏺"),
+      ("relics", "ASTRIX Curios", "🏺"),
       ("geodes", "Geodes", "💎"),
   ]
 
@@ -5445,13 +5759,11 @@ class MuseumIndexView(AstrixView):
 
   def _format_section_label(self, raw_section: str | None) -> str:
     sec_low = (raw_section or "").strip().lower()
-    if sec_low in {"curios", "curio"}:
-      return "Curios (Relics)"
+    if self.cat_key == "relics" or sec_low in {"curios", "curio"}:
+      return "ASTRIX Curios"
     if sec_low in {"relics", "relic", "artifacts", "artifact"}:
-      return "Relics & Curios"
-    if self.cat_key == "relics":
-      return "Relics & Curios"
-    return (raw_section or "Relics & Curios").strip()
+      return "Game Relics"
+    return (raw_section or "Entry").strip()
 
   def _merge_auto_characters(
       self, base_items: list[dict], game_filter: str | None = None
@@ -5557,7 +5869,7 @@ class MuseumIndexView(AstrixView):
                 "rarity": "Unrated",
                 "subtitle": "Original ASTRIX Curio",
                 "lore": (
-                    f"Original ASTRIX collectible artifact from the "
+                    f"Original ASTRIX Curio from the "
                     f"{archive_item['category']} archive."
                 ),
             }
@@ -8344,7 +8656,7 @@ class MuseumHubView(AstrixView):
 
   MENU_OPTIONS = [
       ("profile", "Curator Profile", "🪪", "Your collection, stats and showcase"),
-      ("index", "Multiverse Index", "📚", "Browse characters, armaments and relics"),
+      ("index", "Multiverse Index", "📚", "Browse Characters, Armaments, ASTRIX Curios & Geodes"),
       ("collection", "My Collection", "🔓", "Owned entries and missing discoveries"),
       ("pull", "Summon", "🎲", "View rates, pity and summon options"),
       ("museum", "Museum", "🏛️", "Manage your exhibition and upgrades"),
@@ -8470,11 +8782,11 @@ class MuseumHubView(AstrixView):
           embed, files = await asyncio.to_thread(target_view.build_payload)
 
         elif destination == "museum":
-          target_view = MuseumView(
+          target_view = SectionedMuseumView(
               self.cog, int(self.uid), player,
               display_name=interaction.user.display_name,
           )
-          embed, files = await asyncio.to_thread(target_view.build_payload, player)
+          embed, files = None, []
 
         elif destination == "shop":
           target_view = MuseumShopView(self.cog, int(self.uid), player)

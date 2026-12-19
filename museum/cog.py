@@ -76,6 +76,7 @@ from museum.views import (
     SectionedUnlockView,
     SectionedIndexView,
     SectionedTeamView,
+    SectionedMuseumView,
     GeodeView,
     GeodeSectionView,
     GeodeCrackResultsView,
@@ -969,7 +970,11 @@ class MuseumGame(commands.Cog):
     if not loaded_from_catalog:
       self.artifact_pool, self.index_entries = _default_registry()
 
-    self._merge_preloaded_roster()
+    # The file-backed registry already includes versioned game rosters and
+    # armaments. PRELOADED_ROSTER is now only a last-resort compatibility
+    # source for installations whose JSON catalog cannot be loaded.
+    if not loaded_from_catalog:
+      self._merge_preloaded_roster()
     # The Museum's curated collection is the original 30-item ASTRIX archive.
     # Game relic sets remain available to their own systems, but are not Museum
     # exhibits. Register the curated records with stable CUR-### IDs and artwork.
@@ -3821,7 +3826,7 @@ class MuseumGame(commands.Cog):
         ),
         color=discord.Color.green(),
     )
-    safe_add_fields(embed, "📦 Excavated Relics", found_lines)
+    safe_add_fields(embed, "📦 Excavated Discoveries", found_lines)
     active_bonds = team_buffs.get("cross_game_bonds") or []
     if active_bonds:
       bond_lines = []
@@ -3903,7 +3908,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="museum",
       aliases=["m"],
-      description="View and manage your Museum exhibits, level and display synergy",
+      description="View and manage your ASTRIX Curio exhibits, level and display synergy",
   )
   async def museum_cmd(self, ctx: commands.Context, action: str = ""):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
@@ -3992,8 +3997,8 @@ class MuseumGame(commands.Cog):
         )
         player["displayed"] = best[:max_slots]
         await self._save_data(data)
-        return await self._send_localized(ctx, 
-            f"✨ Auto-equipped your top **{len(player['displayed'])}** relics"
+        return await self._send_localized(ctx,
+            f"✨ Auto-equipped your top **{len(player['displayed'])}** Curios"
             " onto Museum pedestals!"
         )
 
@@ -4007,22 +4012,19 @@ class MuseumGame(commands.Cog):
         player["displayed"] = eligible_completed[:max_slots]
         await self._save_data(data)
 
-      view = MuseumView(
+      view = SectionedMuseumView(
           self, ctx.author.id, player, display_name=ctx.author.display_name
       )
-      embed, files = await asyncio.to_thread(view.build_payload, player)
-      view.image_message = await self._send_localized(
-          ctx, files=files, _language=player.get("language", "en")
-      )
       view.message = await self._send_localized(
-          ctx, embed=embed, view=view, _language=player.get("language", "en")
+          ctx, files=view.banner_files, view=view,
+          _language=player.get("language", "en")
       )
 
   @commands.hybrid_command(
       name="index",
       aliases=["dex"],
       description=(
-          "Browse or search Weapons, Light Cones, Artifacts & Characters"
+          "Browse Characters, Armaments, ASTRIX Curios & Geodes"
       ),
   )
   async def index_cmd(self, ctx: commands.Context, *, query: str = ""):
@@ -4393,7 +4395,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="crack",
       aliases=["open"],
-      description="Crack open Ancient Geode Stones for Rare+ relics",
+      description="Crack Geode Stones for collection entries and fragments",
   )
   @commands.cooldown(1, 3.0, commands.BucketType.user)
   async def crack_cmd(
