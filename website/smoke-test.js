@@ -72,6 +72,7 @@ async function startServer(extraEnv = {}) {
     assert.equal(sitemap.status, 200);
     assert.match(await sitemap.text(), /<urlset/);
     const favicon = await fetch(first.base + "/favicon.svg");
+    assert.equal((await favicon.headers?.get?.("content-type")) || "", "");
     assert.equal(favicon.status, 200);
     assert.match(favicon.headers.get("content-type") || "", /image\/svg\+xml/);
 
