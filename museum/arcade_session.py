@@ -1047,7 +1047,6 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "overload_source": overload_source,
             "governing_option": governing_option if task_form == "governing_limit" else None,
             "governing_name": governing_name if task_form == "governing_limit" else None,
-            "governing_name": governing_name if task_form == "governing_limit" else None,
             "task_form": task_form,
             "boundary_index": boundary_index,
             "boundary_letter": boundary_letter,
