@@ -5675,3 +5675,24 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Curator balance panel with dynamic currency, title, streak and Geode counts.
+for _locale, _entries in {
+    "vi": {
+        "💰 **{username}'s Balance:** **{coins} Coins** • {shard_emoji} **{shard_name}:** **{shards}** | Streak: **{streak}d**\n🎖️ Active Title: `{title}`\n🪨 Stones: Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**": "💰 **Số dư của {username}:** **{coins} Coins** • {shard_emoji} **{shard_name}:** **{shards}** | Chuỗi ngày: **{streak} ngày**\n🎖️ Danh hiệu đang trang bị: `{title}`\n🪨 Đá: Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**"
+    },
+    "ja": {
+        "💰 **{username}'s Balance:** **{coins} Coins** • {shard_emoji} **{shard_name}:** **{shards}** | Streak: **{streak}d**\n🎖️ Active Title: `{title}`\n🪨 Stones: Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**": "💰 **{username}の残高：** **{coins} Coins** • {shard_emoji} **{shard_name}：** **{shards}** | 連続日数：**{streak}日**\n🎖️ 装備中の称号：`{title}`\n🪨 所持石：Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**"
+    },
+    "zh-CN": {
+        "💰 **{username}'s Balance:** **{coins} Coins** • {shard_emoji} **{shard_name}:** **{shards}** | Streak: **{streak}d**\n🎖️ Active Title: `{title}`\n🪨 Stones: Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**": "💰 **{username}的余额：** **{coins} Coins** • {shard_emoji} **{shard_name}：** **{shards}** | 连续签到：**{streak} 天**\n🎖️ 已装备称号：`{title}`\n🪨 石头：Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**"
+    },
+    "hi": {
+        "💰 **{username}'s Balance:** **{coins} Coins** • {shard_emoji} **{shard_name}:** **{shards}** | Streak: **{streak}d**\n🎖️ Active Title: `{title}`\n🪨 Stones: Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**": "💰 **{username} का बैलेंस:** **{coins} Coins** • {shard_emoji} **{shard_name}:** **{shards}** | दैनिक स्ट्रीक: **{streak} दिन**\n🎖️ सुसज्जित शीर्षक: `{title}`\n🪨 पत्थर: Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**"
+    },
+    "ko": {
+        "💰 **{username}'s Balance:** **{coins} Coins** • {shard_emoji} **{shard_name}:** **{shards}** | Streak: **{streak}d**\n🎖️ Active Title: `{title}`\n🪨 Stones: Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**": "💰 **{username} 잔액:** **{coins} Coins** • {shard_emoji} **{shard_name}:** **{shards}** | 연속 출석: **{streak}일**\n🎖️ 장착한 칭호: `{title}`\n🪨 보유 스톤: Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
