@@ -5696,3 +5696,89 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Geode Components V2 descriptions, status and Crack Results details.
+for _locale, _entries in {
+    "vi": {
+        "Unknown Relic": "Di vật chưa xác định",
+        "Unknown game": "Trò chơi chưa xác định",
+        "Relic discovered.": "Đã tìm thấy di vật.",
+        "Discovery": "Khám phá",
+        "Batch Summary": "Tổng kết lượt đập",
+        "Event exclusive — currently unavailable": "Chỉ dành cho sự kiện — hiện không khả dụng",
+        "Geode Event active": "Sự kiện Geode đang diễn ra",
+        "Choose which stone to crack...": "Chọn loại đá muốn đập...",
+        "**Crack stones**\nSelected: **{name}** · Owned: **×{owned}**": "**Đá có thể đập**\nĐang chọn: **{name}** · Sở hữu: **×{owned}**",
+        "Purchases and cracks are saved to your Curator profile. Only the person who opened this panel can use its controls.": "Giao dịch mua và đập được lưu vào hồ sơ người sưu tầm. Chỉ người mở bảng này mới có thể sử dụng các nút.",
+        "# 💎 ASTRIX / GEODE ARCHIVE\n**Wallet:** {coins} Coins\nChoose a stone below. Each Buy button stays beside its item description.": "# 💎 ASTRIX / KHO LƯU TRỮ GEODE\n**Số dư:** {coins} Coins\nChọn một loại đá bên dưới. Nút Mua luôn nằm cạnh mô tả của vật phẩm.",
+        "## {emoji} {name}  ·  ×{owned}\nMinimum rarity: **{rarity}+** · **{cost} Coins**\nDirect unlock: **{chance}** · Bonus fragments: **+{fragments}**\n{status}\n\nSelect another stone below to inspect it. Buy and Crack actions stay together here.": "## {emoji} {name}  ·  ×{owned}\nĐộ hiếm tối thiểu: **{rarity}+** · **{cost} Coins**\nMở khóa trực tiếp: **{chance}** · Mảnh thưởng thêm: **+{fragments}**\n{status}\n\nChọn loại đá khác bên dưới để xem chi tiết. Nút Mua và Đập được đặt cạnh nhau tại đây.",
+        "**{emoji} {name}** · Owned: **×{owned}**\n{description}\nMinimum rarity: **{rarity}+** · Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\nPrice: **{cost} Coins** · {status}": "**{emoji} {name}** · Sở hữu: **×{owned}**\n{description}\nĐộ hiếm tối thiểu: **{rarity}+** · Mở khóa trực tiếp: **{chance}** · Mảnh thưởng thêm: **+{fragments}**\nGiá: **{cost} Coins** · {status}",
+        "Crack Result {page}/{total} · {stone_name}": "Kết quả đập {page}/{total} · {stone_name}"
+    },
+    "ja": {
+        "Unknown Relic": "不明な遺物",
+        "Unknown game": "不明なゲーム",
+        "Relic discovered.": "遺物を発見しました。",
+        "Discovery": "発見",
+        "Batch Summary": "バッチ概要",
+        "Event exclusive — currently unavailable": "イベント限定 — 現在利用できません",
+        "Geode Event active": "Geodeイベント開催中",
+        "Choose which stone to crack...": "クラックする石を選択...",
+        "**Crack stones**\nSelected: **{name}** · Owned: **×{owned}**": "**クラックする石**\n選択中：**{name}** · 所持：**×{owned}**",
+        "Purchases and cracks are saved to your Curator profile. Only the person who opened this panel can use its controls.": "購入とクラックはキュレータープロフィールに保存されます。このパネルを開いたユーザーのみ操作できます。",
+        "# 💎 ASTRIX / GEODE ARCHIVE\n**Wallet:** {coins} Coins\nChoose a stone below. Each Buy button stays beside its item description.": "# 💎 ASTRIX / GEODEアーカイブ\n**所持Coins：** {coins}\n下から石を選択してください。購入ボタンは各アイテムの説明の横に表示されます。",
+        "## {emoji} {name}  ·  ×{owned}\nMinimum rarity: **{rarity}+** · **{cost} Coins**\nDirect unlock: **{chance}** · Bonus fragments: **+{fragments}**\n{status}\n\nSelect another stone below to inspect it. Buy and Crack actions stay together here.": "## {emoji} {name}  ·  ×{owned}\n最低レア度：**{rarity}+** · **{cost} Coins**\n直接解放：**{chance}** · 追加欠片：**+{fragments}**\n{status}\n\n下から別の石を選んで詳細を確認してください。購入とクラックの操作はここにまとめています。",
+        "**{emoji} {name}** · Owned: **×{owned}**\n{description}\nMinimum rarity: **{rarity}+** · Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\nPrice: **{cost} Coins** · {status}": "**{emoji} {name}** · 所持：**×{owned}**\n{description}\n最低レア度：**{rarity}+** · 直接解放：**{chance}** · 追加欠片：**+{fragments}**\n価格：**{cost} Coins** · {status}",
+        "Crack Result {page}/{total} · {stone_name}": "クラック結果 {page}/{total} · {stone_name}"
+    },
+    "zh-CN": {
+        "Unknown Relic": "未知遗物",
+        "Unknown game": "未知游戏",
+        "Relic discovered.": "发现遗物。",
+        "Discovery": "发现",
+        "Batch Summary": "本批次汇总",
+        "Event exclusive — currently unavailable": "活动限定 — 当前不可用",
+        "Geode Event active": "Geode 活动进行中",
+        "Choose which stone to crack...": "选择要开启的石头...",
+        "**Crack stones**\nSelected: **{name}** · Owned: **×{owned}**": "**可开启的石头**\n已选择：**{name}** · 拥有：**×{owned}**",
+        "Purchases and cracks are saved to your Curator profile. Only the person who opened this panel can use its controls.": "购买和开启记录会保存到收藏者资料。只有打开此面板的用户可以使用这些控件。",
+        "# 💎 ASTRIX / GEODE ARCHIVE\n**Wallet:** {coins} Coins\nChoose a stone below. Each Buy button stays beside its item description.": "# 💎 ASTRIX / GEODE 档案库\n**金币余额：** {coins} Coins\n请在下方选择石头。每个购买按钮都位于对应物品说明旁边。",
+        "## {emoji} {name}  ·  ×{owned}\nMinimum rarity: **{rarity}+** · **{cost} Coins**\nDirect unlock: **{chance}** · Bonus fragments: **+{fragments}**\n{status}\n\nSelect another stone below to inspect it. Buy and Crack actions stay together here.": "## {emoji} {name}  ·  ×{owned}\n最低稀有度：**{rarity}+** · **{cost} Coins**\n直接解锁：**{chance}** · 额外碎片：**+{fragments}**\n{status}\n\n在下方选择其他石头以查看详情。购买和开启操作集中显示在这里。",
+        "**{emoji} {name}** · Owned: **×{owned}**\n{description}\nMinimum rarity: **{rarity}+** · Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\nPrice: **{cost} Coins** · {status}": "**{emoji} {name}** · 拥有：**×{owned}**\n{description}\n最低稀有度：**{rarity}+** · 直接解锁：**{chance}** · 额外碎片：**+{fragments}**\n价格：**{cost} Coins** · {status}",
+        "Crack Result {page}/{total} · {stone_name}": "开启结果 {page}/{total} · {stone_name}"
+    },
+    "hi": {
+        "Unknown Relic": "अज्ञात अवशेष",
+        "Unknown game": "अज्ञात गेम",
+        "Relic discovered.": "अवशेष मिला।",
+        "Discovery": "खोज",
+        "Batch Summary": "बैच सारांश",
+        "Event exclusive — currently unavailable": "इवेंट-विशेष — अभी उपलब्ध नहीं",
+        "Geode Event active": "Geode इवेंट सक्रिय",
+        "Choose which stone to crack...": "क्रैक करने के लिए पत्थर चुनें...",
+        "**Crack stones**\nSelected: **{name}** · Owned: **×{owned}**": "**क्रैक करने वाले पत्थर**\nचयनित: **{name}** · स्वामित्व: **×{owned}**",
+        "Purchases and cracks are saved to your Curator profile. Only the person who opened this panel can use its controls.": "खरीद और क्रैक आपके क्यूरेटर प्रोफ़ाइल में सहेजे जाते हैं। केवल इस पैनल को खोलने वाला व्यक्ति इसके नियंत्रणों का उपयोग कर सकता है।",
+        "# 💎 ASTRIX / GEODE ARCHIVE\n**Wallet:** {coins} Coins\nChoose a stone below. Each Buy button stays beside its item description.": "# 💎 ASTRIX / GEODE अभिलेखागार\n**वॉलेट:** {coins} Coins\nनीचे एक पत्थर चुनें। प्रत्येक खरीद बटन उसके विवरण के पास रहता है।",
+        "## {emoji} {name}  ·  ×{owned}\nMinimum rarity: **{rarity}+** · **{cost} Coins**\nDirect unlock: **{chance}** · Bonus fragments: **+{fragments}**\n{status}\n\nSelect another stone below to inspect it. Buy and Crack actions stay together here.": "## {emoji} {name}  ·  ×{owned}\nन्यूनतम दुर्लभता: **{rarity}+** · **{cost} Coins**\nसीधा अनलॉक: **{chance}** · अतिरिक्त टुकड़े: **+{fragments}**\n{status}\n\nविवरण देखने के लिए नीचे दूसरा पत्थर चुनें। खरीदें और क्रैक करें बटन यहीं साथ में हैं।",
+        "**{emoji} {name}** · Owned: **×{owned}**\n{description}\nMinimum rarity: **{rarity}+** · Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\nPrice: **{cost} Coins** · {status}": "**{emoji} {name}** · स्वामित्व: **×{owned}**\n{description}\nन्यूनतम दुर्लभता: **{rarity}+** · सीधा अनलॉक: **{chance}** · अतिरिक्त टुकड़े: **+{fragments}**\nमूल्य: **{cost} Coins** · {status}",
+        "Crack Result {page}/{total} · {stone_name}": "क्रैक परिणाम {page}/{total} · {stone_name}"
+    },
+    "ko": {
+        "Unknown Relic": "알 수 없는 유물",
+        "Unknown game": "알 수 없는 게임",
+        "Relic discovered.": "유물을 발견했습니다.",
+        "Discovery": "발견",
+        "Batch Summary": "일괄 결과 요약",
+        "Event exclusive — currently unavailable": "이벤트 전용 — 현재 이용 불가",
+        "Geode Event active": "Geode 이벤트 진행 중",
+        "Choose which stone to crack...": "균열할 스톤을 선택하세요...",
+        "**Crack stones**\nSelected: **{name}** · Owned: **×{owned}**": "**균열할 스톤**\n선택 항목: **{name}** · 보유: **×{owned}**",
+        "Purchases and cracks are saved to your Curator profile. Only the person who opened this panel can use its controls.": "구매 및 균열 내역은 큐레이터 프로필에 저장됩니다. 이 패널을 연 사용자만 컨트롤을 사용할 수 있습니다.",
+        "# 💎 ASTRIX / GEODE ARCHIVE\n**Wallet:** {coins} Coins\nChoose a stone below. Each Buy button stays beside its item description.": "# 💎 ASTRIX / GEODE 아카이브\n**보유 Coins:** {coins}\n아래에서 돌을 선택하세요. 각 구매 버튼은 해당 아이템 설명 옆에 표시됩니다.",
+        "## {emoji} {name}  ·  ×{owned}\nMinimum rarity: **{rarity}+** · **{cost} Coins**\nDirect unlock: **{chance}** · Bonus fragments: **+{fragments}**\n{status}\n\nSelect another stone below to inspect it. Buy and Crack actions stay together here.": "## {emoji} {name}  ·  ×{owned}\n최소 희귀도: **{rarity}+** · **{cost} Coins**\n직접 해금: **{chance}** · 추가 조각: **+{fragments}**\n{status}\n\n아래에서 다른 돌을 선택해 세부 정보를 확인하세요. 구매와 균열 버튼은 여기에 함께 배치됩니다.",
+        "**{emoji} {name}** · Owned: **×{owned}**\n{description}\nMinimum rarity: **{rarity}+** · Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\nPrice: **{cost} Coins** · {status}": "**{emoji} {name}** · 보유: **×{owned}**\n{description}\n최소 희귀도: **{rarity}+** · 직접 해금: **{chance}** · 추가 조각: **+{fragments}**\n가격: **{cost} Coins** · {status}",
+        "Crack Result {page}/{total} · {stone_name}": "균열 결과 {page}/{total} · {stone_name}"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
