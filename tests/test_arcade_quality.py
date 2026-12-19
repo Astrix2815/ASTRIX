@@ -145,7 +145,35 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertIn("key_alignment_inference", profiles)
         self.assertIn("integrity_checksum_audit", profiles)
         self.assertIn("known_plaintext_checksum", profiles)
-        self.assertGreaterEqual(len(profiles), 4)
+        self.assertIn("rail_fence_route_recovery", profiles)
+        self.assertGreaterEqual(len(profiles), 5)
+
+        route_encounters = [
+            item for item in session.encounters
+            if item.metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
+        ]
+        self.assertTrue(route_encounters)
+        for item in route_encounters:
+            metadata = item.metadata
+            self.assertTrue(metadata["route_rails_inferred"])
+            self.assertEqual(metadata["route_candidates"], [2, 3, 4])
+            self.assertEqual(metadata["rail_fence_rails"], 3)
+            matching_routes = [
+                rails for rails in metadata["route_candidates"]
+                if _rail_fence_decrypt(metadata["ciphertext"], rails)
+                .replace(" ", "").replace("-", "").startswith(metadata["route_crib"])
+            ]
+            self.assertEqual(matching_routes, [3])
+            self.assertEqual(
+                decrypt_cipher_signal(
+                    metadata["ciphertext"], metadata["key"],
+                    metadata["caesar_shift"], metadata["key_offset"],
+                    metadata["rail_fence_rails"],
+                ),
+                metadata["plaintext"],
+            )
+            self.assertNotIn("Rail-fence layer: 3-rail", item.prompt)
+            self.assertIn("ROUTE RECOVERY:", item.prompt)
 
         for item in session.encounters:
             archetype = item.metadata.get("reasoning_archetype")
