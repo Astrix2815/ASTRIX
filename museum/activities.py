@@ -4898,8 +4898,8 @@ class AstralActivities(commands.Cog):
                     error_rate=f"{error_rate:.1f}",
                     phone_share=f"{phone_share:.1f}",
                 )
-                + "\\n" + score_range
-                + "\\n" + ui_text(
+                + "\n" + score_range
+                + "\n" + ui_text(
                     language,
                     "Difficulty calibration (completed/started · win rate · avg time): {tier_line}",
                 ).format(tier_line=tier_line)
