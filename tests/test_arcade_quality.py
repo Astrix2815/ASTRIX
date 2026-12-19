@@ -12,6 +12,18 @@ from museum.arcade_session import (
 from museum.arcade_i18n import localize_arcade_prompt
 from museum.arcade_structural import structural_fingerprint
 
+def _without_generation_latency(report):
+    """Copy deterministic calibration fields without non-repeatable wall-clock timings."""
+    normalized = dict(report)
+    normalized.pop("generation_latency_ms", None)
+    if isinstance(normalized.get("cells"), list):
+        normalized["cells"] = [
+            {key: value for key, value in cell.items() if key != "generation_latency_ms"}
+            for cell in normalized["cells"]
+        ]
+    return normalized
+
+
 class ArcadeQualityMetricsTests(unittest.TestCase):
     def test_cognitive_diversity_reports_multiple_families(self):
         session = build_session("paradox", "expert", "quality-diversity")
@@ -757,7 +769,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
     def test_seed_sweep_is_reproducible_and_has_no_duplicate_fingerprints(self):
         first = run_seed_sweep("raid", "expert", range(8))
         second = run_seed_sweep("raid", "expert", range(8))
-        self.assertEqual(first, second)
+        self.assertEqual(_without_generation_latency(first), _without_generation_latency(second))
         self.assertEqual(first["seeds_checked"], 8)
         self.assertEqual(first["duplicate_question_count"], 0)
         self.assertEqual(first["encounters_checked"], first["unique_question_fingerprints"])
@@ -788,7 +800,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
         first = run_calibration_matrix(games, tiers, range(3))
         second = run_calibration_matrix(games, tiers, range(3))
-        self.assertEqual(first, second)
+        self.assertEqual(_without_generation_latency(first), _without_generation_latency(second))
         self.assertEqual(first["matrix_cells"], 24)
         self.assertEqual(first["seeds_per_cell"], 3)
         self.assertEqual(len(first["cells"]), 24)
