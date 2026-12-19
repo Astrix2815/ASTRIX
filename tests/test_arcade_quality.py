@@ -10,7 +10,8 @@ from museum.arcade_session import (
     _cipher_structural_minimum_candidate_window, _select_structurally_novel_candidate,
     _cipher_candidate_search_is_saturated, _cipher_phrase_pool, _cipher_key_pool,
     _cipher_route_recovery_crib, _cipher_integrity_checksum, _cipher_pre_transposition,
-    _letters_only, _apply_reasoning_archetype, generate_paradox_encounter,
+    _letters_only, _apply_reasoning_archetype, _weighted_causal_reachable,
+    _weighted_causal_path, generate_paradox_encounter,
     generate_fracture_encounter, generate_cipher_encounter, generate_raid_encounter,
 )
 from museum.arcade_i18n import localize_arcade_prompt
@@ -34,6 +35,27 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             [_cipher_structural_candidate_window(rank) for rank in range(6)],
             [4, 4, 6, 6, 10, 12],
         )
+
+    def test_weighted_causal_reachability_matches_pairwise_dijkstra(self):
+        for difficulty in ("expert", "nightmare", "impossible"):
+            for seed in range(12):
+                encounter = generate_paradox_encounter(
+                    f"reachability-equivalence:{difficulty}:{seed}", 0, difficulty
+                )
+                graph = encounter.metadata["graph"]
+                delays = encounter.metadata["relay_delays"]
+                window = encounter.metadata["relay_window"]
+                for source in graph:
+                    expected = {
+                        target for target in graph
+                        if target != source and _weighted_causal_path(
+                            graph, delays, source, target, max_cost=window
+                        ) is not None
+                    }
+                    actual = _weighted_causal_reachable(
+                        graph, delays, source, max_cost=window
+                    )
+                    self.assertEqual(actual, expected)
 
     def test_cipher_search_uses_small_floor_with_larger_safety_cap(self):
         self.assertEqual(
