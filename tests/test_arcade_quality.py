@@ -363,9 +363,23 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             for seed in range(64)
         ]
         self.assertTrue(all(item.metadata["variant"] == "dual_capacity_bus" for item in encounters))
+        self.assertEqual(
+            {item.metadata["overload_source"] for item in encounters},
+            {"local_bus", "reactor"},
+        )
         for item in encounters:
             load = estimate_cognitive_load(item)
             self.assertEqual(load["components"]["active_capacity_limits"], 2)
+
+    def test_fracture_adept_session_exposes_both_overload_sources(self):
+        session = build_session("fracture", "adept", "fracture-adept-source-mix")
+        self.assertEqual(
+            {item.metadata["overload_source"] for item in session.encounters},
+            {"local_bus", "reactor"},
+        )
+        for item in session.encounters:
+            self.assertEqual(item.metadata["variant"], "dual_capacity_bus")
+            self.assertIn("BUS CAP", item.prompt)
 
     def test_fracture_load_estimate_scales_with_tier_for_same_seed(self):
         tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
