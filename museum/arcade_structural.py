@@ -82,6 +82,13 @@ def _fracture_shape(metadata: dict) -> dict:
             if phase and phase == metadata.get("active_phase")
         ),
         "link_relations": sorted(rows),
+        # Keep position-sensitive topology separately: two puzzles with the
+        # same multiset of safe/equal/overloaded links can still present a
+        # different scan pattern to the player.
+        "link_relations_by_position": rows,
+        "overload_positions": [
+            index for index, (relation, _) in enumerate(rows) if relation == "over"
+        ],
         "overload_count": sum(1 for relation, _ in rows if relation == "over"),
         "overload_source": str(metadata.get("overload_source") or "unspecified"),
         "probe_status": str(metadata.get("probe_status") or "none"),
