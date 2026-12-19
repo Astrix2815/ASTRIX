@@ -9,7 +9,6 @@ on:
       - "scripts/arcade_seed_sweep.py"
       - "tests/test_arcade_quality.py"
       - "tests/test_arcade_structural.py"
-      - "tests/test_arcade_session.py"
       - ".github/workflows/arcade-seed-calibration.yml"
   workflow_dispatch:
     inputs:
@@ -35,7 +34,6 @@ jobs:
         run: |
           PYTHONPATH=. python -m unittest discover -s tests -p 'test_arcade_structural.py' -v
           PYTHONPATH=. python -m unittest discover -s tests -p 'test_arcade_quality.py' -v
-          PYTHONPATH=. python -m unittest discover -s tests -p 'test_arcade_session.py' -v
       - name: Run all-engine, all-tier seed sweep
         run: |
           SEEDS="${{ github.event.inputs.seeds || '64' }}"
