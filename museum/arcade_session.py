@@ -715,7 +715,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     link_count = 4 + rank
     task_form = (
-        rng.choice(("overload_scan", "safe_link_count"))
+        rng.choice(("overload_scan", "safe_link_count", "boundary_link_scan"))
         if rank == 0 else "overload_scan"
     )
     reactor_limit = rng.randint(84, 112)
