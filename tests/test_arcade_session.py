@@ -2083,7 +2083,7 @@ class ParadoxSubmitGuardTests(unittest.IsolatedAsyncioTestCase):
             self.sent.append((content, kwargs))
 
     async def test_direct_pc_submit_is_rejected_without_comparison(self):
-        session = build_session("paradox", "expert", "paradox-submit-guard")
+        session = build_session("paradox", "adept", "paradox-submit-guard")
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "memory", session, reward=30,
             reward_eligible=True, phone_mode=False,
