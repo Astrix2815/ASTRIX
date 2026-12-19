@@ -9,6 +9,7 @@ from museum.arcade_session import (
     build_session,
     decrypt_cipher_signal,
     encounter_count,
+    estimate_cognitive_load,
     question_fingerprint,
     resolve_raid_turn,
     validate_impossible_proof,
@@ -356,6 +357,19 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 base = dict(metadata["base_solution"])
                 base[pair[0]], base[pair[1]] = base[pair[1]], base[pair[0]]
                 self.assertEqual(base, metadata["solution"])
+
+    def test_initiate_cognitive_load_stays_introductory_across_seed_matrix(self):
+        for seed_index in range(32):
+            seed = f"arcade-initiate-load-{seed_index:03d}"
+            for game in self.GAMES:
+                session = build_session(game, "initiate", seed)
+                for encounter in session.encounters:
+                    load = estimate_cognitive_load(encounter)
+                    self.assertLess(
+                        load["score"], 30,
+                        (game, seed, load),
+                    )
+                    self.assertEqual(load["band"], "introductory")
 
     def test_substantive_difficulty_signals_increase_with_each_tier(self):
         for seed_index in range(self.SEED_COUNT):
