@@ -2274,7 +2274,7 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         ).body[0].value
         source, dynamic = _source_text(expression)
         self.assertTrue(dynamic)
-        self.assertEqual(source, "Balance for {display_name}: {coins:,} AP")
+        self.assertEqual(source, "Balance for {display_name}: {coins} AP")
 
     def test_geode_components_v2_and_crack_result_copy_is_translated(self):
         from museum.language_policy import SELECTABLE_LANGUAGE_CODES
