@@ -3207,7 +3207,10 @@ class SectionedMuseumView(AstrixLayoutView):
     self.player = player
     self.logic.player = player
     await self._render_and_edit(interaction)
-    message = ui_text(self.language, f"{SHOP_ITEMS[item_id]['name']} is now {'ON' if not current else 'OFF'}.")
+    message = ui_text(self.language, "Automation setting updated: {item} is now {state}.").format(
+        item=ui_text(self.language, SHOP_ITEMS[item_id]["name"]),
+        state=ui_text(self.language, "ON" if not current else "OFF"),
+    )
     if logs:
       message += "\n" + "\n".join(logs)
     await _localized_followup_send(interaction, self.language, message, ephemeral=True)
