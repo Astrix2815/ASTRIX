@@ -1181,7 +1181,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     intermediate = _caesar_encrypt(plaintext, shift)
     rail_fence_rails = (
         2 if cipher_mode == "rail_fence_only"
-        else 3 if tier_rank >= 2 and rng.choice((True, False))
+        else 3 if tier_rank >= 3 and rng.choice((True, False))
         else 0
     )
     ciphertext = _vigenere_encrypt(intermediate, key, key_offset)
