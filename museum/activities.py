@@ -4732,43 +4732,63 @@ class AstralActivities(commands.Cog):
             for key in LABELS
         }
         embed = discord.Embed(
-            title="ASTRIX · Mini-Game Operations",
-            description=f"UTC day: **{today}**\nRegistered player records: **{len(players):,}**",
+            title=ui_text(language, "ASTRIX · Mini-Game Operations"),
+            description=ui_text(
+                language,
+                "UTC day: **{date}**\nRegistered player records: **{players}**",
+            ).format(date=today, players=f"{len(players):,}"),
             color=discord.Color.from_rgb(155, 123, 255),
         )
         embed.add_field(
-            name="Today's activity",
-            value=(
-                f"Players with a daily record: **{len(daily):,}**\n"
-                f"Score-eligible games completed: **{played:,}/{len(daily) * len(LABELS):,}**\n"
-                f"AP awarded today: **{daily_ap:,}/{len(daily) * DAILY_CAP:,}**"
+            name=ui_text(language, "Today's activity"),
+            value=ui_text(
+                language,
+                "Players with a daily record: **{daily}**\n"
+                "Score-eligible games completed: **{played}/{possible}**\n"
+                "AP awarded today: **{ap}/{cap}**",
+            ).format(
+                daily=f"{len(daily):,}",
+                played=f"{played:,}",
+                possible=f"{len(daily) * len(LABELS):,}",
+                ap=f"{daily_ap:,}",
+                cap=f"{len(daily) * DAILY_CAP:,}",
             ),
             inline=False,
         )
+        reward_line = " · ".join(
+            f"{_activity_label(language, key)}: {REWARDS[key]} AP max"
+            for key in LABELS
+        )
+        difficulty_line = ui_text(
+            language,
+            "Initiate 50% · Adept 75% · Expert 100% · Master 125% · Nightmare 150% · Impossible 200%",
+        )
         embed.add_field(
-            name="Configured limits",
-            value=(
-                f"Daily cap: **{DAILY_CAP} AP/player**\n"
-                + " · ".join(
-                    f"{LABELS[key]}: {REWARDS[key]} AP max"
-                    for key in LABELS
+            name=ui_text(language, "Configured limits"),
+            value=ui_text(
+                language,
+                "Daily cap: **{cap} AP/player**\n{rewards}\nDifficulty: {difficulty}",
+            ).format(cap=DAILY_CAP, rewards=reward_line, difficulty=difficulty_line),
+            inline=False,
+        )
+        embed.add_field(
+            name=ui_text(language, "Daily game breakdown"),
+            value="\n".join(
+                ui_text(language, "{game}: **{count}** scored plays").format(
+                    game=_activity_label(language, key),
+                    count=game_counts[key],
                 )
-                + "\nDifficulty: Initiate 50% · Adept 75% · Expert 100% · Master 125% · Nightmare 150% · Impossible 200%"
+                for key in LABELS
             ),
             inline=False,
         )
         embed.add_field(
-            name="Daily game breakdown",
-            value="\n".join(f"{LABELS[key]}: **{game_counts[key]}** scored plays" for key in LABELS),
-            inline=False,
-        )
-        embed.add_field(
-            name="Owner commands",
+            name=ui_text(language, "Owner commands"),
             value=(
-                "`a arcade admin player @user` · "
-                "`a arcade admin reset @user [game|all]` · "
-                "`a arcade admin preview [game] [difficulty]` · "
-                "`a arcade admin telemetry [game|all]`"
+                "a arcade admin player @user · "
+                "a arcade admin reset @user [game|all] · "
+                "a arcade admin preview [game] [difficulty] · "
+                "a arcade admin telemetry [game|all]"
             ),
             inline=False,
         )
@@ -4872,35 +4892,56 @@ class AstralActivities(commands.Cog):
         weekly_points = int(weekly.get("points", 0) or 0) if isinstance(weekly, dict) and weekly.get("week") == _week() else 0
         played_today = set(daily.get("played", []))
         game_stats = player.get("arcade_game_stats") if isinstance(player.get("arcade_game_stats"), dict) else {}
-        lines = []
+        game_lines = []
         for key in LABELS:
             stats = game_stats.get(key) if isinstance(game_stats.get(key), dict) else {}
-            lines.append(
-                f"**{LABELS[key]}:** {'Used' if key in played_today else 'Available'} today · "
-                f"{int(stats.get('wins', 0) or 0)}/{int(stats.get('plays', 0) or 0)} wins · "
-                f"{int(stats.get('points', 0) or 0)} lifetime AP"
+            game_lines.append(
+                ui_text(
+                    language,
+                    "**{game}:** {availability} today · {wins}/{plays} wins · {points} lifetime AP",
+                ).format(
+                    game=_activity_label(language, key),
+                    availability=ui_text(language, "Used" if key in played_today else "Available"),
+                    wins=int(stats.get("wins", 0) or 0),
+                    plays=int(stats.get("plays", 0) or 0),
+                    points=int(stats.get("points", 0) or 0),
+                )
             )
         achievements = [
             value for value in player.get("achievements", [])
             if isinstance(value, str) and value.startswith("arcade_")
         ]
-        embed = discord.Embed(title=f"Mini-game record · {member}", color=discord.Color.from_rgb(155, 123, 255))
+        embed = discord.Embed(
+            title=ui_text(language, "Mini-game record · {member}").format(member=member),
+            color=discord.Color.from_rgb(155, 123, 255),
+        )
         embed.add_field(
-            name="Daily record (local timezone)",
-            value=(
-                f"Date: **{today}**\nAP: **{int(daily.get('points', 0) or 0)}/{DAILY_CAP}**\n"
-                f"Correct answers: **{int(daily.get('wins', 0) or 0)}**\n"
-                + "\n".join(lines)
+            name=ui_text(language, "Daily record (local timezone)"),
+            value=ui_text(
+                language,
+                "Date: **{date}**\nAP: **{points}/{cap}**\nCorrect answers: **{wins}**\n{game_lines}",
+            ).format(
+                date=today,
+                points=int(daily.get("points", 0) or 0),
+                cap=DAILY_CAP,
+                wins=int(daily.get("wins", 0) or 0),
+                game_lines="\n".join(game_lines),
             ),
             inline=False,
         )
         embed.add_field(
-            name="Long-term progression",
-            value=(
-                f"Lifetime AP: **{int(player.get('astral_activity_points', 0) or 0):,}**\n"
-                f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0) or 0):,}**\n"
-                f"This week's AP: **{weekly_points:,}**\n"
-                f"Arcade achievements: **{len(achievements)}**"
+            name=ui_text(language, "Long-term progression"),
+            value=ui_text(
+                language,
+                "Lifetime AP: **{lifetime}**\n"
+                "Spendable AP: **{spendable}**\n"
+                "This week's AP: **{weekly}**\n"
+                "Arcade achievements: **{achievements}**",
+            ).format(
+                lifetime=f"{int(player.get('astral_activity_points', 0) or 0):,}",
+                spendable=f"{int(player.get('astral_activity_spendable_ap', 0) or 0):,}",
+                weekly=f"{weekly_points:,}",
+                achievements=len(achievements),
             ),
             inline=False,
         )
