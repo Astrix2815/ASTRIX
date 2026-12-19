@@ -114,6 +114,41 @@ def normalize_answer(value: object) -> str:
     return " ".join(text.split())
 
 
+def normalize_semantic_answer(value: object) -> str:
+    """Normalize presentation-only differences without erasing meaningful tokens."""
+    text = unicodedata.normalize("NFKC", str(value or "")).strip().casefold()
+    text = text.translate(str.maketrans({
+        "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-",
+        "‘": "'", "’": "'", "“": '"', "”": '"',
+    }))
+    text = re.sub(r"^[\"']+|[\"']+$", "", text)
+    text = re.sub(r"[.!?。！？,;:]+$", "", text).strip()
+    return " ".join(text.split())
+
+
+def _semantic_answer_candidates(encounter: "Encounter") -> list[str]:
+    """Return explicit, bounded equivalences authored with an encounter."""
+    metadata = encounter.metadata or {}
+    values = [encounter.answer]
+    values.extend(metadata.get("accepted_answers") or ())
+    values.extend(metadata.get("semantic_answer_aliases") or ())
+    for group in metadata.get("answer_equivalence_groups") or ():
+        if isinstance(group, (list, tuple, set)):
+            values.extend(group)
+    candidates = []
+    seen = set()
+    for value in values[:96]:
+        if not isinstance(value, str) or not value.strip() or len(value) > 240:
+            continue
+        normalized = normalize_semantic_answer(value)
+        if normalized and normalized not in seen:
+            seen.add(normalized)
+            candidates.append(normalized)
+    # Prefer the most specific phrase so short aliases do not swallow a longer
+    # canonical answer and accidentally classify its remainder as explanation.
+    return sorted(candidates, key=lambda item: (-len(item), item))
+
+
 def _fingerprint_prompt(encounter: "Encounter") -> str:
     """Normalize presentation-only Fracture evidence additions for anti-repeat hashes.
 
@@ -1626,18 +1661,19 @@ class ArcadeSession:
         self.encounter_attempts[encounter_index] = encounter_attempt
         self.action_count += 1
         self.attempts += 1
-        accepted = [self.current.answer, *self.current.metadata.get("accepted_answers", ())]
-        candidate = normalize_answer(answer)
+        accepted = _semantic_answer_candidates(self.current)
+        candidate = normalize_semantic_answer(answer)
         raw_candidate = unicodedata.normalize(
             "NFKC", str(answer or "")
         ).strip().casefold()
-        # Accept a correct core conclusion followed by the player's explanation.
+        # Accept an explicitly equivalent conclusion followed by an explanation.
+        # This is deterministic metadata matching, not fuzzy/AI grading.
         matched_core = next((
-            normalize_answer(item) for item in accepted
-            if candidate == normalize_answer(item)
+            item for item in accepted
+            if candidate == item
             or (
-                candidate.startswith(normalize_answer(item))
-                and candidate[len(normalize_answer(item)):].startswith((" ", ".", ",", ";", ":"))
+                candidate.startswith(item)
+                and candidate[len(item):].startswith((" ", ".", ",", ";", ":", "\\n"))
             )
         ), None)
         if matched_core:
@@ -1732,10 +1768,9 @@ class ArcadeSession:
         first_line_valid = True
         if requires_explanation and required_first_line:
             first_line = str(answer or "").strip().splitlines()[0].strip()
-            # Localized first lines are normalized by the Discord adapter
-            # before reaching the engine. Permit only harmless terminal marks.
-            first_line = first_line.rstrip(" .!?。！？")
-            first_line_valid = normalize_answer(first_line) == normalize_answer(required_first_line)
+            # A declared semantic alias is a valid first line too. The adapter
+            # canonicalizes supported locale labels before this engine check.
+            first_line_valid = normalize_semantic_answer(first_line) == matched_core
         correct = matched_core is not None and first_line_valid and (
             not requires_explanation or explanation_valid
         )
