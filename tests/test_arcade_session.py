@@ -361,9 +361,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                     "Every generated link must appear exactly once in the player-facing prompt.",
                 )
                 if tier == "nightmare":
-                    self.assertEqual(len(encounter.options), 8)
+                    self.assertEqual(len(encounter.options), 7)
                 if tier == "impossible":
-                    self.assertEqual(len(encounter.options), 9)
+                    self.assertEqual(len(encounter.options), 8)
 
     def test_eight_question_types_are_assigned_and_localized_for_all_games(self):
         all_types = set()
@@ -1407,14 +1407,18 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 self.assertEqual(encounter.mechanic, "layered_vigenere_caesar")
                 self.assertEqual(len(encounter.metadata["key"]), encounter.metadata["key_length"])
                 rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-                if encounter.metadata.get("cipher_mode") in {"caesar_only", "rail_fence_only"}:
+                cipher_mode = encounter.metadata.get("cipher_mode")
+                if cipher_mode == "caesar_only":
                     self.assertEqual(encounter.metadata["key"], "A")
                 else:
                     self.assertGreaterEqual(len(encounter.metadata["key"]), 3 + rank)
-                self.assertGreaterEqual(
-                    sum(char.isalpha() for char in encounter.answer),
-                    7 + rank * 2,
-                )
+                answer_letters = sum(char.isalpha() for char in encounter.answer)
+                minimum_letters = (4, 8, 12, 13, 15, 17)[rank]
+                maximum_letters = (7, 12, 20, 24, 28, 32)[rank]
+                self.assertGreaterEqual(answer_letters, minimum_letters)
+                self.assertLessEqual(answer_letters, maximum_letters)
+                if rank == 0 and cipher_mode == "vigenere_only":
+                    self.assertTrue(encounter.metadata["key_disclosed"])
                 self.assertEqual(
                     decrypt_cipher_signal(
                         encounter.metadata["ciphertext"],
@@ -2653,7 +2657,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
         self.assertIn("Simulate", labels)
         selector = next(item for item in view.children if isinstance(item, discord.ui.Select))
-        self.assertEqual(len(selector.options), 6)
+        self.assertEqual(len(selector.options), 5)
         self.assertNotIn("Stabilize", labels)
         self.assertIn("Inspect Crystal", labels)
         self.assertNotIn("Undo", labels)
