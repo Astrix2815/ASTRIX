@@ -2261,7 +2261,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         encounter.game == "cipher"
         and rank >= 4
         and int(encounter.metadata.get("rail_fence_rails", 0) or 0) == 3
-        and rng.randrange(3) == 0
+        and rng.randrange(2) == 0
     ):
         ciphertext = str(encounter.metadata.get("ciphertext", ""))
         pre_transposition = _rail_fence_decrypt(ciphertext, 3)
@@ -2669,9 +2669,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
         required_profile_count = 2
         profile_for = lambda item: str(item.metadata.get("overload_source") or "")
     if game == "cipher" and tier_rank >= 4:
-        # Nightmare/Impossible sessions must expose distinct operations:
-        # base decode, alignment inference, route recovery, crib/checksum, and audit.
-        required_profile_count = 5
+        # Rotate across five real methods; each session must use four, leaving
+        # one method out so high-tier runs do not become a fixed checklist.
+        required_profile_count = 4
         profile_for = lambda item: str(
             item.metadata.get("reasoning_archetype") or "base_decode"
         )
