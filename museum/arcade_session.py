@@ -1971,8 +1971,6 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             "required_first_line": None,
             "required_evidence": [],
             "required_intermediate_events": [],
-            "minimum_explanation_words": 0,
-            "max_explanation_words": None,
             "rule_mix": [*metadata.get("rule_mix", []), "minimum_cut"],
         })
         return replace(
@@ -2095,14 +2093,17 @@ def build_session(game: str, difficulty: str, seed: int | str,
         for attempt in range(256):
             candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
             candidate = generator(candidate_seed, index, tier)
-            candidate = _apply_reasoning_archetype(candidate, candidate_seed, index, tier)
+            if index > 0:
+                candidate = _apply_reasoning_archetype(candidate, candidate_seed, index, tier)
             candidate_profile = profile_for(candidate) if require_profile_mix else ""
             has_new_archetype = any(
                 bool(item.metadata.get("reasoning_archetype")) for item in encounters
             )
+            remaining_slots = count - len(encounters)
             if (
                 tier_rank >= 2 and count >= 2
                 and not has_new_archetype
+                and remaining_slots <= 1
                 and not candidate.metadata.get("reasoning_archetype")
             ):
                 continue
