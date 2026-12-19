@@ -2505,10 +2505,11 @@ async def feedback_digest_cmd(ctx: commands.Context):
   if not await _is_bot_owner(ctx.author):
     return
   sent = await _deliver_feedback_digest(force=True)
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   if sent:
-    await ctx.send("Feedback digest sent to your DMs.")
+    await ctx.send(ui_text(language, "Feedback digest sent to your DMs."))
   else:
-    await ctx.send("No new feedback to summarize, or the feedback store is unavailable.")
+    await ctx.send(ui_text(language, "No new feedback to summarize, or the feedback store is unavailable."))
 
 @bot.command(name="admin_instance", aliases=["instance"], hidden=True)
 async def instance_cmd(ctx: commands.Context):
