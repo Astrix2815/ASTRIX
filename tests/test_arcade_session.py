@@ -740,23 +740,20 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
     def test_fracture_adept_governing_limit_task_accepts_answer_first_proof(self):
         for source in ("local_bus", "reactor"):
+            seed = f"governing-proof-{source}"
+            candidates = [
+                generate_fracture_encounter(seed, index, "adept")
+                for index in range(64)
+            ]
             encounter = next(
-                generate_fracture_encounter(
-                    f"governing-proof-{source}", index, "adept"
-                )
-                for index in range(256)
-                if (
-                    generate_fracture_encounter(
-                        f"governing-proof-{source}", index, "adept"
-                    ).metadata["task_form"] == "governing_limit"
-                    and generate_fracture_encounter(
-                        f"governing-proof-{source}", index, "adept"
-                    ).metadata["overload_source"] == source
-                )
+                item for item in candidates
+                if item.metadata["task_form"] == "governing_limit"
+                and item.metadata["overload_source"] == source
             )
-            session = ArcadeSession(
-                "fracture", "adept", f"governing-proof-{source}", (encounter,),
+            session_encounters = (
+                encounter, *(item for item in candidates if item is not encounter)[:3]
             )
+            session = ArcadeSession("fracture", "adept", seed, session_encounters)
             result = session.submit(
                 _valid_submission(encounter), require_explanation=True,
             )
@@ -764,18 +761,19 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
 
     def test_fracture_adept_boundary_task_accepts_overload_and_boundary_proof(self):
+        seed = "fracture-adept-boundary-proof"
+        candidates = [
+            generate_fracture_encounter(seed, index, "adept")
+            for index in range(64)
+        ]
         encounter = next(
-            generate_fracture_encounter(
-                "fracture-adept-boundary-proof", index, "adept"
-            )
-            for index in range(128)
-            if generate_fracture_encounter(
-                "fracture-adept-boundary-proof", index, "adept"
-            ).metadata["task_form"] == "boundary_link_scan"
+            item for item in candidates
+            if item.metadata["task_form"] == "boundary_link_scan"
         )
-        session = ArcadeSession(
-            "fracture", "adept", "fracture-adept-boundary-proof", (encounter,)
+        session_encounters = (
+            encounter, *(item for item in candidates if item is not encounter)[:3]
         )
+        session = ArcadeSession("fracture", "adept", seed, session_encounters)
         result = session.submit(_valid_submission(encounter), require_explanation=True)
         self.assertTrue(result["correct"], (encounter.answer, encounter.metadata))
 
