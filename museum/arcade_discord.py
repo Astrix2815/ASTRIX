@@ -495,12 +495,17 @@ class ArcadeSessionView(discord.ui.View):
                     style=discord.ButtonStyle.primary,
                 )
         elif self.record_key == "cipher":
-            self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
+            cipher_mode = str(encounter.metadata.get("cipher_mode") or "")
+            needs_key_lab = cipher_mode not in {"caesar_only", "rail_fence_only"}
+            if needs_key_lab:
+                self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
             if not self.phone_mode:
                 self._add_button("Frequency", self._cipher_frequency, row=0)
                 self._add_button("Pattern", self._cipher_pattern, row=0)
                 self._add_button("Transform", self._cipher_transform, row=0)
                 self._add_button("Compare", self._cipher_compare, row=0)
+            elif not needs_key_lab:
+                self._add_button("Transform", self._cipher_transform, row=0, style=discord.ButtonStyle.primary)
             self._add_button("Validate", self._cipher_validate, row=1 if not self.phone_mode else 0,
                              disabled=not self.cipher_transform_ready)
             self._add_button("Submit", self._open_answer_modal, row=1 if not self.phone_mode else 0,
