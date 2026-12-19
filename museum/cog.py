@@ -4049,7 +4049,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="progress",
       aliases=["pro", "prog", "pr"],
-      description="Track your artifact restoration progress",
+      description="Track your collection restoration progress",
   )
   async def progress_cmd(self, ctx: commands.Context):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
@@ -4819,18 +4819,20 @@ class MuseumGame(commands.Cog):
         continue
       rows.append((uid, p.get("coins", 0), len(p.get("completed", []))))
     rows.sort(key=lambda x: (x[2], x[1]), reverse=True)
+    player = self._get_player(str(ctx.author.id), data)
+    language = normalize_language(player.get("language"))
+    def _collection_count(value: int) -> str:
+      return ui_text(language, "{count} collection entries").format(count=value)
     lines = [
         (
             f"{'🥇' if i == 1 else '🥈' if i == 2 else '🥉' if i == 3 else f'**#{i}**'}"
-            f" <@{uid}> — **{rels}** relics • **{coins:,}** Coins"
+            f" <@{uid}> — **{_collection_count(rels)}** • **{coins:,}** Coins"
         )
         for i, (uid, coins, rels) in enumerate(rows[:10], start=1)
     ]
-    player = self._get_player(str(ctx.author.id), data)
     if is_phone_mode(player):
-      language = normalize_language(player.get("language"))
       phone_lines = [
-          f"#{index} — <@{uid}> — {relics} relics — {coins:,} Coins"
+          f"#{index} — <@{uid}> — {_collection_count(relics)} — {coins:,} Coins"
           for index, (uid, coins, relics) in enumerate(rows[:10], start=1)
       ]
       text_view = PhoneTextPager(

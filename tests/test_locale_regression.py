@@ -22,6 +22,23 @@ class LocalizationClosureTests(unittest.TestCase):
         translated = ui_text("vi", "Special Bond: **{bond}**").format(bond="Example")
         self.assertEqual(translated, "Liên kết đặc biệt: **Example**")
 
+
+    def test_collection_count_and_crack_fallback_are_localized(self):
+        for locale, expected in (
+            ("vi", "12 mục trong bộ sưu tập"),
+            ("ja", "コレクション項目 12 件"),
+            ("zh-CN", "12 个收藏条目"),
+            ("hi", "संग्रह की 12 प्रविष्टियाँ"),
+            ("ko", "컬렉션 항목 12개"),
+        ):
+            with self.subTest(locale=locale):
+                self.assertEqual(
+                    ui_text(locale, "{count} collection entries").format(count=12),
+                    expected,
+                )
+                self.assertNotEqual(ui_text(locale, "Unknown Entry"), "Unknown Entry")
+                self.assertNotEqual(ui_text(locale, "Entry discovered."), "Entry discovered.")
+
     def test_dynamic_fstring_templates_use_registered_translations(self):
         from scripts.audit_ui_localization import scan_python_file
         with tempfile.TemporaryDirectory() as directory:

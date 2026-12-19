@@ -39068,3 +39068,39 @@ for _locale, _phrases in {
 }.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+
+# Generic collection wording; the Museum, Index and leaderboard count mixed entry types.
+for _locale, _phrases in {
+    "vi": {
+        "Unknown Entry":"Mục không xác định",
+        "Entry discovered.":"Đã phát hiện mục mới.",
+        "Track your collection restoration progress":"Theo dõi tiến độ khôi phục bộ sưu tập",
+        "{count} collection entries":"{count} mục trong bộ sưu tập",
+    },
+    "ja": {
+        "Unknown Entry":"不明な項目",
+        "Entry discovered.":"項目を発見しました。",
+        "Track your collection restoration progress":"コレクションの復元状況を確認",
+        "{count} collection entries":"コレクション項目 {count} 件",
+    },
+    "zh-CN": {
+        "Unknown Entry":"未知条目",
+        "Entry discovered.":"发现新条目。",
+        "Track your collection restoration progress":"追踪收藏修复进度",
+        "{count} collection entries":"{count} 个收藏条目",
+    },
+    "hi": {
+        "Unknown Entry":"अज्ञात प्रविष्टि",
+        "Entry discovered.":"नई प्रविष्टि मिली।",
+        "Track your collection restoration progress":"अपने संग्रह की पुनर्स्थापन प्रगति देखें",
+        "{count} collection entries":"संग्रह की {count} प्रविष्टियाँ",
+    },
+    "ko": {
+        "Unknown Entry":"알 수 없는 항목",
+        "Entry discovered.":"새 항목을 발견했습니다.",
+        "Track your collection restoration progress":"컬렉션 복원 진행 상황 확인",
+        "{count} collection entries":"컬렉션 항목 {count}개",
+    },
+}.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+

@@ -1798,7 +1798,7 @@ class _MuseumSearchModal(AstrixModal, title="Search Curio archive"):
 
   def __init__(self, view):
     language = normalize_language(getattr(view, "language", "en"))
-    super().__init__(title=ui_text(language, "Search your exhibition"))
+    super().__init__(title=ui_text(language, "Search Curio Archive"))
     localize_modal(self, language)
     self.gallery_view = view
 
@@ -3759,12 +3759,12 @@ class GeodeCrackResultsView(AstrixView):
 
     self.page = max(0, min(self.page, total - 1))
     result = self.results[self.page]
-    name = str(result.get("name") or ui_text(self.language, "Unknown Relic"))
+    name = str(result.get("name") or ui_text(self.language, "Unknown Entry"))
     game = str(result.get("game") or ui_text(self.language, "Unknown game"))
     rarity = ui_text(self.language, str(result.get("rarity") or "Common"))
     embed = discord.Embed(
         title=f"{self.stone_emoji} {name}",
-        description=ui_text(self.language, str(result.get("result") or "Relic discovered.")),
+        description=ui_text(self.language, str(result.get("result") or "Entry discovered.")),
         color=discord.Color.gold(),
     )
     embed.set_author(

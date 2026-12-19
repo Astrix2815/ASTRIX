@@ -249,7 +249,7 @@ class UiLiteralVisitor(ast.NodeVisitor):
                 value, dynamic = _source_text(value_node)
                 if not value or _is_probably_nonprose(value):
                     continue
-                missing = _untranslated_locales(value) if not dynamic else list(ACTIVE_LOCALES)
+                missing = _untranslated_locales(value)
                 if missing:
                     self.findings.append({
                         "file": self.path,
