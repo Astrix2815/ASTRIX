@@ -1535,15 +1535,15 @@ def normalize_localized_arcade_answer(language: str, value: object) -> str:
     # Raid's outcome is invariant across locales; accept natural localized
     # conclusions while keeping one canonical, deterministic game result.
     raid_answers = {
-        "en": ("TACTICAL VICTORY", "WARDEN DEFEATED", "THE WARDEN IS DEFEATED"),
-        "vi": ("CHIẾN THẮNG CHIẾN THUẬT", "ĐÃ ĐÁNH BẠI WARDEN", "WARDEN BỊ ĐÁNH BẠI"),
-        "ja": ("戦術的勝利", "ウォーデンを撃破", "ウォーデン撃破"),
-        "zh-CN": ("战术胜利", "击败守卫者", "守卫者已被击败"),
-        "hi": ("रणनीतिक जीत", "वार्डन को हराया", "वार्डन पर विजय"),
-        "ko": ("전술적 승리", "워든 격파", "워든을 물리쳤다"),
-        "es": ("VICTORIA TÁCTICA", "GUARDIÁN DERROTADO", "EL GUARDIÁN HA SIDO DERROTADO"),
-        "fr": ("VICTOIRE TACTIQUE", "GARDIEN VAINCU", "LE GARDIEN EST VAINCU"),
-        "de": ("TAKTISCHER SIEG", "WÄCHTER BESIEGT", "DER WÄCHTER WURDE BESIEGT"),
+        "en": ("TACTICAL VICTORY", "THE PARTY SURVIVES AND THE WARDEN FALLS", "THE WARDEN FALLS WHILE THE PARTY SURVIVES"),
+        "vi": ("CHIẾN THẮNG TOÀN ĐỘI", "ĐỘI SỐNG SÓT VÀ WARDEN BỊ ĐÁNH BẠI", "WARDEN GỤC NGÃ, CẢ ĐỘI VẪN SỐNG SÓT"),
+        "ja": ("部隊は生存し、ウォーデンを撃破", "全員が生き残り、ウォーデンを倒した"),
+        "zh-CN": ("队伍存活并击败守卫者", "全队幸存，守卫者被击败"),
+        "hi": ("दल सुरक्षित रहा और वार्डन हार गया", "पूरी टीम बची और वार्डन पराजित हुआ"),
+        "ko": ("파티가 생존하고 워든을 격파했다", "팀 전원이 살아남고 워든을 물리쳤다"),
+        "es": ("EL GRUPO SOBREVIVE Y EL GUARDIÁN CAE", "EL EQUIPO SOBREVIVE Y DERROTA AL GUARDIÁN"),
+        "fr": ("LE GROUPE SURVIT ET LE GARDIEN TOMBE", "L'ÉQUIPE SURVIT ET VAINC LE GARDIEN"),
+        "de": ("DIE GRUPPE ÜBERLEBT UND DER WÄCHTER FÄLLT", "DAS TEAM ÜBERLEBT UND BESIEGT DEN WÄCHTER"),
     }
     if first.casefold() in {item.casefold() for item in raid_answers.get(locale, ())}:
         lines[0] = "TACTICAL VICTORY"
