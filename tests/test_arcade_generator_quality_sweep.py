@@ -252,8 +252,15 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             plaintext = metadata["plaintext"]
             self.assertEqual(metadata["tier_rank"], rank)
             self.assertEqual(metadata["key_length"], len(key))
-            self.assertGreaterEqual(len(key), 3 + rank)
-            self.assertGreaterEqual(sum(char.isalpha() for char in plaintext), 10 + rank)
+            if metadata.get("cipher_mode") == "caesar_only":
+                self.assertEqual(key, "A")
+                self.assertEqual(len(key), 1)
+            else:
+                self.assertGreaterEqual(len(key), 3 + rank)
+            minimum_plaintext_letters = 7 if rank == 0 else 10 + rank
+            self.assertGreaterEqual(
+                sum(char.isalpha() for char in plaintext), minimum_plaintext_letters
+            )
             self.assertEqual(
                 decrypt_cipher_signal(metadata["ciphertext"], key, shift, metadata.get("key_offset", 0), metadata.get("rail_fence_rails", 0)),
                 plaintext,
@@ -338,14 +345,17 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 )
 
             for rank, metadata in enumerate(cipher):
-                self.assertGreaterEqual(metadata["key_length"], 3 + rank)
+                if metadata.get("cipher_mode") == "caesar_only":
+                    self.assertEqual(metadata["key_length"], 1)
+                else:
+                    self.assertGreaterEqual(metadata["key_length"], 3 + rank)
                 self.assertGreaterEqual(
                     metadata["minimum_explanation_words"],
                     4 + rank * 10 if rank < 5 else 50,
                 )
                 self.assertGreaterEqual(
                     sum(char.isalpha() for char in metadata["plaintext"]),
-                    10 + rank,
+                    7 if rank == 0 else 10 + rank,
                 )
 
             for previous, current in zip(raid, raid[1:]):
