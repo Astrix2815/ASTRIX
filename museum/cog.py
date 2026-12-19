@@ -3255,40 +3255,65 @@ class MuseumGame(commands.Cog):
     self._sync_character_registry()
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(target.id), data)
+    requester = data.get(str(ctx.author.id), {})
+    language = normalize_language(
+        requester.get("language") if isinstance(requester, dict) else "en"
+    )
     shard_k = self._shard_key()
     stones = player.get("stones") or {}
     cons = player.get("consumables") or {}
+    shard_name = ui_text(
+        language, str(SHARD_CURRENCY.get("name", "Astral Shards"))
+    )
+    geode_items = " • ".join(
+        f"{(st or {}).get('emoji', '🪨')} **{int(stones.get(k, 0) or 0):,}**"
+        for k, st in GEODE_STONES.items()
+    )
     lines = [
-        f"💰 Coins: **{int(player.get('coins', 0)):,}** •"
-        f" {SHARD_CURRENCY.get('emoji', '💠')}"
-        f" {SHARD_CURRENCY.get('name', 'Astral Shards')}:"
-        f" **{int(player.get(shard_k, 0)):,}**",
-        "🪨 Geodes: "
-        + " • ".join(
-            f"{st.get('emoji', '🪨')} **{int(stones.get(k, 0)):,}**"
-            for k, st in GEODE_STONES.items()
+        ui_text(language, "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**").format(
+            coins=f"{int(player.get('coins', 0) or 0):,}",
+            shard_emoji=SHARD_CURRENCY.get("emoji", "💠"),
+            shard_name=shard_name,
+            shards=f"{int(player.get(shard_k, 0) or 0):,}",
         ),
-        f"🏛️ Museum Lv.**{player.get('museum_lv', 1)}** • ⛏️ Dig"
-        f" Lv.**{player.get('dig_lv', 1)}**",
-        f"📚 Completed: **{len(player.get('completed') or [])}** /"
-        f" {len(self.artifact_pool)} • Fragment entries:"
-        f" **{len(player.get('fragments') or {})}**",
-        f"🛍️ Passes: **{len(player.get('owned_items') or [])}** •"
-        f" Consumables: **{sum(int(v) for v in cons.values())}**",
-        f"🏆 Achievements: **{len(player.get('achievements') or [])}** /"
-        f" {len(ACHIEVEMENTS)} • Title:"
-        f" `{player.get('equipped_title') or 'None'}`",
-        f"🔥 Daily streak: **{player.get('daily_streak', 0)}** • last daily:"
-        f" `{player.get('last_daily') or '-'}`",
-        f"🗳️ Last vote: `{player.get('last_vote') or '-'}`",
-        f"⏳ Expedition end: `{player.get('expedition_end') or '-'}`",
+        ui_text(language, "🪨 Geodes: {items}").format(items=geode_items),
+        ui_text(language, "🏛️ Museum level: **{museum_level}** • ⛏️ Excavation level: **{dig_level}**").format(
+            museum_level=int(player.get("museum_lv", 1) or 1),
+            dig_level=int(player.get("dig_lv", 1) or 1),
+        ),
+        ui_text(language, "📚 Completed: **{completed}** / {total} • Fragment entries: **{fragments}**").format(
+            completed=len(player.get("completed") or []),
+            total=len(self.artifact_pool),
+            fragments=len(player.get("fragments") or {}),
+        ),
+        ui_text(language, "🛍️ Passes: **{passes}** • Consumables: **{consumables}**").format(
+            passes=len(player.get("owned_items") or []),
+            consumables=sum(int(value) for value in cons.values()),
+        ),
+        ui_text(language, "🏆 Achievements: **{achievements}** / {achievement_total} • Title: \`{title}\`").format(
+            achievements=len(player.get("achievements") or []),
+            achievement_total=len(ACHIEVEMENTS),
+            title=str(player.get("equipped_title") or "None"),
+        ),
+        ui_text(language, "🔥 Daily streak: **{streak}** • Last daily: \`{last_daily}\`").format(
+            streak=int(player.get("daily_streak", 0) or 0),
+            last_daily=str(player.get("last_daily") or "-"),
+        ),
+        ui_text(language, "🗳️ Last vote: \`{last_vote}\`").format(
+            last_vote=str(player.get("last_vote") or "-"),
+        ),
+        ui_text(language, "⏳ Expedition end: \`{expedition_end}\`").format(
+            expedition_end=str(player.get("expedition_end") or "-"),
+        ),
     ]
     embed = discord.Embed(
-        title=f"🔎 Admin Info — {target.display_name}",
+        title=ui_text(language, "🔎 Admin Info — {username}").format(
+            username=discord.utils.escape_markdown(target.display_name)
+        ),
         description="\n".join(lines),
         color=discord.Color.dark_gold(),
     )
-    await self._send_localized(ctx, embed=embed)
+    await self._send_localized(ctx, embed=embed, _language=language)
 
   @commands.command(name="admin_ach", hidden=True)
   @commands.is_owner()
