@@ -117,6 +117,14 @@ class SlowCallbackAcknowledgementTests(unittest.IsolatedAsyncioTestCase):
         load = next(node for node in calls if ast.unparse(node.func) == "asyncio.to_thread")
         self.assertLess(defer.lineno, load.lineno)
 
+
+    def test_arcade_cog_check_defers_disallowed_slash_commands_before_storage(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        check = source.split("async def cog_check", 1)[1].split("async def interaction_check", 1)[0]
+        self.assertLess(check.index("await defer_interaction"), check.index("await self._language"))
+        self.assertIn("interaction.followup.send", check)
+
     def test_owner_reload_button_defers_before_loading_extension(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         tree = ast.parse(source)

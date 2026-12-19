@@ -313,6 +313,59 @@ class ArcadeResumeIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(telemetry["resumes"], 1)
 
 
+    async def test_resume_transfers_existing_in_process_view_from_hub(self):
+        player = {"language": "en", "phone_mode": False}
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: None))
+        game = self._Game({"42": player})
+        cog._game = lambda: game
+
+        original = ArcadeSessionView(
+            cog, 42, "en", "raid",
+            build_session("raid", "expert", "resume-live-view"),
+            reward=35, reward_eligible=True, phone_mode=False,
+        )
+        original.run_id = "live-process-transfer"
+        checkpoint = original.to_checkpoint()
+        checkpoint["updated_at"] = time.time()
+        checkpoint["resume_process_id"] = activities.ARCADE_RESUME_PROCESS_ID
+        player["astral_arcade_active_session"] = checkpoint
+        original.message = SimpleNamespace(edit=AsyncMock())
+        cog.register_arcade_view(original)
+
+        restored = []
+
+        async def fake_start(view, _interaction):
+            restored.append(view)
+            cog.register_arcade_view(view)
+
+        interaction = self._Interaction()
+        with patch.object(ArcadeSessionView, "start", new=fake_start):
+            await cog.resume_session(interaction)
+
+        self.assertEqual(len(restored), 1)
+        self.assertEqual(restored[0].run_id, original.run_id)
+        self.assertIs(cog._active_arcade_view(42, original.run_id), restored[0])
+        self.assertTrue(original.finished)
+        original.message.edit.assert_awaited_once_with(view=None)
+        self.assertEqual(
+            player["astral_activity_telemetry"]["games"]["raid"]["resumes"], 1,
+        )
+
+    def test_hub_offers_resume_for_a_live_view_saved_by_this_process(self):
+        player = {"language": "en", "phone_mode": False}
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: None))
+        view = ArcadeSessionView(
+            cog, 42, "en", "raid",
+            build_session("raid", "expert", "hub-resume-live-view"),
+            reward=35, reward_eligible=True,
+        )
+        checkpoint = view.to_checkpoint()
+        checkpoint["updated_at"] = time.time()
+        checkpoint["resume_process_id"] = activities.ARCADE_RESUME_PROCESS_ID
+        cog.register_arcade_view(view)
+        self.assertTrue(cog._arcade_resume_available(42, checkpoint))
+        self.assertFalse(cog._arcade_resume_available(42, None))
+
 class ActivityNavigationLayoutTests(unittest.TestCase):
     def test_activity_views_use_selectors_instead_of_button_grids(self):
         cog = SimpleNamespace()
@@ -1498,6 +1551,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("class ActivityDifficultyView", source)
         self.assertIn("is_phone_mode(player)", source)
         self.assertIn("render_activity_banner", source)
+        self.assertIn("self._arcade_resume_available(", source)
 
     def test_prefix_activities_posts_owner_locked_panel_in_invoking_channel(self):
         from pathlib import Path
@@ -1512,18 +1566,18 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn('if getattr(ctx, "interaction", None) is not None:', source)
         self.assertIn("interaction.user.id != self.owner_id", source)
 
-    def test_activity_views_and_answer_modals_have_longer_idle_timeouts(self):
+    def test_activity_views_and_answer_modals_have_one_hour_idle_timeouts(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
-        # Hub: 2h; briefing/difficulty/result/raid: 1h; active game: 30m;
-        # memory-ready, cosmetic shop and exact-answer modals: 15m.
-        self.assertIn("super().__init__(timeout=7200)", source)
-        self.assertEqual(source.count("super().__init__(timeout=3600)"), 4)
-        self.assertIn("super().__init__(timeout=1800)", source)
-        self.assertEqual(source.count("super().__init__(timeout=900)"), 2)
+        # All interactive Arcade Views remain usable for one hour. Exact-answer
+        # modals keep their separate 15-minute interaction window.
+        self.assertEqual(source.count("super().__init__(timeout=3600)"), 8)
+        self.assertNotIn("timeout=7200", source)
+        self.assertNotIn("timeout=1800", source)
+        self.assertNotIn("super().__init__(timeout=900)", source)
         shop_view = source.split("class CosmeticShopView", 1)[1].split("class ActivitiesHub", 1)[0]
-        self.assertIn("super().__init__(timeout=900)", shop_view)
-        self.assertEqual(source.count("timeout=900"), 4)
+        self.assertIn("super().__init__(timeout=3600)", shop_view)
+        self.assertEqual(source.count("timeout=900"), 2)
 
     def test_activities_acknowledge_before_slow_player_storage_lookups(self):
         from pathlib import Path

@@ -1438,7 +1438,7 @@ class CosmeticShopView(discord.ui.View):
     )
 
     def __init__(self, cog, owner_id, language, player=None, phone_mode=False):
-        super().__init__(timeout=900)
+        super().__init__(timeout=3600)
         self.cog = cog
         self.owner_id = int(owner_id)
         self.language = language
@@ -1942,7 +1942,7 @@ class CosmeticShopView(discord.ui.View):
 
 class ActivitiesHub(discord.ui.View):
     def __init__(self, cog, owner_id, language, phone_mode=False, resume_available=False):
-        super().__init__(timeout=7200)
+        super().__init__(timeout=3600)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.phone_mode = bool(phone_mode)
         self.resume_available = bool(resume_available)
@@ -2451,7 +2451,7 @@ class ActivityAnswerModal(discord.ui.Modal):
 class ActivityGameView(discord.ui.View):
     def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation,
                  reward_eligible=True, difficulty="medium", phone_mode=False):
-        super().__init__(timeout=1800)
+        super().__init__(timeout=3600)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.answer, self.reward = key, str(answer), int(reward)
         self.reward_eligible = bool(reward_eligible)
@@ -3179,7 +3179,7 @@ def _make_raid_challenge(language, difficulty="medium"):
 class MemoryReadyView(discord.ui.View):
     def __init__(self, cog, owner_id, language, question, answer, options, explanation,
                  reward_eligible=True, difficulty="medium", reward=30, phone_mode=False):
-        super().__init__(timeout=900)
+        super().__init__(timeout=3600)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.reward_eligible = bool(reward_eligible)
         self.difficulty, self.phone_mode = str(difficulty), bool(phone_mode)
@@ -3295,6 +3295,43 @@ class AstralActivities(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self._progression_reconcile_started = False
+        # A checkpoint's process lease says which process last saved it; this
+        # registry tells us whether that process still has a live Discord View
+        # that can be safely handed back to the player's hub.
+        self._active_arcade_views = {}
+        self._arcade_resume_transfers = set()
+
+    def register_arcade_view(self, view):
+        self._active_arcade_views[int(view.owner_id)] = view
+
+    def release_arcade_view(self, view):
+        owner_id = int(getattr(view, "owner_id", 0))
+        if self._active_arcade_views.get(owner_id) is view:
+            self._active_arcade_views.pop(owner_id, None)
+
+    def _active_arcade_view(self, owner_id, run_id=None):
+        view = self._active_arcade_views.get(int(owner_id))
+        if view is None:
+            return None
+        finished = getattr(view, "is_finished", None)
+        if (
+            bool(getattr(view, "finished", False))
+            or (callable(finished) and finished())
+        ):
+            self.release_arcade_view(view)
+            return None
+        if run_id is not None and str(getattr(view, "run_id", "")) != str(run_id):
+            self.release_arcade_view(view)
+            return None
+        return view
+
+    def _arcade_resume_available(self, owner_id, checkpoint):
+        if not _arcade_checkpoint_is_live(checkpoint):
+            return False
+        return bool(
+            _arcade_checkpoint_can_resume(checkpoint, ARCADE_RESUME_PROCESS_ID)
+            or self._active_arcade_view(owner_id, checkpoint.get("run_id")) is not None
+        )
 
     _PROGRESSION_ROLE_TIERS = MAIN_ROLE_LADDER
     _COLLECTION_ROLE_NAMES = (
@@ -3834,11 +3871,18 @@ class AstralActivities(commands.Cog):
             return True
         if is_allowed_gameplay_channel(ctx.channel):
             return True
+        interaction = getattr(ctx, "interaction", None)
+        if interaction is not None and not interaction_is_done(interaction):
+            await defer_interaction(interaction, ephemeral=True, thinking=True)
         language = await self._language(ctx.author.id)
-        await ctx.send(ui_text(
+        message = ui_text(
             language,
             "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
-        ))
+        )
+        if interaction is not None:
+            await interaction.followup.send(message, ephemeral=True)
+        else:
+            await ctx.send(message)
         return False
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
@@ -3903,15 +3947,20 @@ class AstralActivities(commands.Cog):
 
     async def release_arcade_resume_claim(self, view):
         """Release a live-view claim when Discord expires its controls."""
+        return await self._release_arcade_resume_claim_for_user(
+            view.owner_id, view.run_id,
+        )
+
+    async def _release_arcade_resume_claim_for_user(self, owner_id, run_id):
         game = self._game()
         if game is None:
             return False
-        async with game._user_lock(view.owner_id):
+        async with game._user_lock(owner_id):
             data = await asyncio.to_thread(game._load_saves)
-            player = game._get_player(str(view.owner_id), data)
+            player = game._get_player(str(owner_id), data)
             checkpoint = player.get("astral_arcade_active_session")
             released = _release_arcade_resume(
-                checkpoint, ARCADE_RESUME_PROCESS_ID, view.run_id,
+                checkpoint, ARCADE_RESUME_PROCESS_ID, run_id,
             )
             if released:
                 await game._save_data(data)
@@ -3971,8 +4020,8 @@ class AstralActivities(commands.Cog):
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         _, player = await self._load_player(interaction.user.id)
         phone_mode = is_phone_mode(player)
-        resume_available = _arcade_checkpoint_can_resume(
-            player.get("astral_arcade_active_session"), ARCADE_RESUME_PROCESS_ID,
+        resume_available = self._arcade_resume_available(
+            interaction.user.id, player.get("astral_arcade_active_session"),
         )
         played = set(record.get("played", []))
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
@@ -4014,7 +4063,7 @@ class AstralActivities(commands.Cog):
             pass
 
     async def resume_session(self, interaction):
-        """Restore the player's most recent unexpired Arcade run from their save."""
+        """Restore a saved run, or transfer its live in-process View to this hub."""
         if not await self._interaction_allowed(interaction):
             return
         await _defer_component(
@@ -4026,21 +4075,43 @@ class AstralActivities(commands.Cog):
                 content=ui_text("en", "The Museum systems are still loading. Please try again."),
                 embed=None, view=None, attachments=[],
             )
+
+        owner_id = int(interaction.user.id)
         checkpoint = None
         expired_key = None
         expired = False
         already_open = False
-        async with game._user_lock(interaction.user.id):
+        transfer_claimed = False
+        active_view_to_detach = None
+        view = None
+
+        async with game._user_lock(owner_id):
             data = await asyncio.to_thread(game._load_saves)
-            player = game._get_player(str(interaction.user.id), data)
+            player = game._get_player(str(owner_id), data)
             stored = player.get("astral_arcade_active_session")
             if (
                 _arcade_checkpoint_is_live(stored)
-                and int(stored.get("owner_id", -1)) == int(interaction.user.id)
+                and int(stored.get("owner_id", -1)) == owner_id
             ):
-                if _claim_arcade_resume(stored, ARCADE_RESUME_PROCESS_ID):
+                run_id = str(stored.get("run_id") or "")
+                active_view = self._active_arcade_view(owner_id, run_id)
+                if owner_id in self._arcade_resume_transfers:
+                    already_open = True
+                elif active_view is not None:
+                    # Never snapshot halfway through a button callback or answer
+                    # submission: its latest state may not yet be checkpointed.
+                    if (
+                        bool(getattr(active_view, "_resolving", False))
+                        or bool(getattr(active_view, "_astrix_interaction_processing", False))
+                    ):
+                        already_open = True
+                    else:
+                        self._arcade_resume_transfers.add(owner_id)
+                        transfer_claimed = True
+                        active_view_to_detach = active_view
+                        checkpoint = dict(stored)
+                elif _claim_arcade_resume(stored, ARCADE_RESUME_PROCESS_ID):
                     checkpoint = dict(stored)
-                    player["astral_arcade_active_session"] = stored
                     await game._save_data(data)
                 else:
                     already_open = True
@@ -4056,13 +4127,14 @@ class AstralActivities(commands.Cog):
             return await interaction.edit_original_response(
                 content=ui_text(
                     language,
-                    "You already have an active Arcade run. Resume it from the hub before starting another challenge.",
+                    "Your Arcade run is already open or another Resume action is in progress. "
+                    "Wait for that action to finish, then use the newest Arcade panel.",
                 ),
                 embed=None, view=None, attachments=[],
             )
         if expired:
             if expired_key in LABELS:
-                await self.record_activity_timeout(interaction.user.id, expired_key)
+                await self.record_activity_timeout(owner_id, expired_key)
             return await interaction.edit_original_response(
                 content=ui_text(language, "Your previous Arcade session expired. Start a new challenge from the hub."),
                 embed=None, view=None, attachments=[],
@@ -4074,10 +4146,22 @@ class AstralActivities(commands.Cog):
             )
 
         try:
+            if active_view_to_detach is not None:
+                active_view_to_detach.finished = True
+                active_view_to_detach.stop()
+                disable_view(active_view_to_detach)
+                old_message = getattr(active_view_to_detach, "message", None)
+                if old_message is not None:
+                    try:
+                        await old_message.edit(view=None)
+                    except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                        pass
+                self.release_arcade_view(active_view_to_detach)
+
             from museum.arcade_discord import ArcadeSessionView
             view = ArcadeSessionView.from_checkpoint(self, checkpoint)
-            # The puzzle state is immutable across layout/language changes;
-            # only its current presentation follows the player's saved settings.
+            # Puzzle state is restored from the durable checkpoint; presentation
+            # follows the player's current language and saved Phone/PC setting.
             view.language = language
             view.phone_mode = phone_mode
             view._build_controls()
@@ -4088,24 +4172,38 @@ class AstralActivities(commands.Cog):
                 checkpoint_difficulty = session_checkpoint.get("difficulty")
             await view.start(interaction)
             if record_key in LABELS and not view.finished:
-                # Count only a successful resume: start() first persists the
-                # restored view before exposing the controls to the player.
                 await self._record_activity_event(
-                    interaction.user.id, "resumed", record_key,
+                    owner_id, "resumed", record_key,
                     difficulty=checkpoint_difficulty or "adept",
                     phone_mode=phone_mode,
                     reward_eligible=bool(checkpoint.get("reward_eligible", False)),
                 )
         except Exception as exc:
-            await self.clear_arcade_checkpoint(interaction.user.id)
+            # Keep the last durable progress. A rendering/Discord API failure
+            # must not silently delete the player's challenge or reward state.
+            if view is not None:
+                self.release_arcade_view(view)
+            try:
+                await self._release_arcade_resume_claim_for_user(
+                    owner_id, str(checkpoint.get("run_id") or ""),
+                )
+            except Exception:
+                pass
             print(
                 f"[ASTRIX] Arcade resume failed: {type(exc).__name__}: {exc}",
                 flush=True,
             )
             await interaction.edit_original_response(
-                content=ui_text(language, "The saved Arcade session could not be restored. Your daily reward eligibility is unchanged; start a new challenge from the hub."),
+                content=ui_text(
+                    language,
+                    "The saved Arcade session could not be displayed. Your progress was preserved; "
+                    "return to the hub and try Resume again.",
+                ),
                 embed=None, view=None, attachments=[],
             )
+        finally:
+            if transfer_claimed:
+                self._arcade_resume_transfers.discard(owner_id)
 
     async def open_intro(self, interaction, key):
         if not await self._interaction_allowed(interaction):
@@ -4237,9 +4335,9 @@ class AstralActivities(commands.Cog):
             if not isinstance(history, list):
                 history = []
             session_seed = secrets.token_hex(16)
-            session = build_session(
-                game_id, difficulty, session_seed, language=language,
-                seen_fingerprints=history,
+            session = await asyncio.to_thread(
+                build_session, game_id, difficulty, session_seed,
+                language=language, seen_fingerprints=history,
             )
             fingerprints = [
                 fingerprint
@@ -4301,6 +4399,7 @@ class AstralActivities(commands.Cog):
         reward = _difficulty_reward(key, difficulty)
         game_id = {"memory": "paradox", "expedition": "fracture"}.get(key, key)
 
+        view = None
         try:
             from museum.arcade_discord import ArcadeSessionView
 
@@ -4325,6 +4424,12 @@ class AstralActivities(commands.Cog):
                     ui_text(language, "You already have an active Arcade run. Resume it from the hub before starting another challenge."),
                     ephemeral=True,
                 )
+            if view is not None:
+                self.release_arcade_view(view)
+                try:
+                    await self.release_arcade_resume_claim(view)
+                except Exception:
+                    pass
             try:
                 await self.record_activity_error(interaction.user.id, key)
             except Exception:
@@ -4530,7 +4635,9 @@ class AstralActivities(commands.Cog):
         )
         view = ActivitiesHub(
             self, ctx.author.id, language, phone_mode=phone_mode,
-            resume_available=_arcade_checkpoint_is_live(player.get("astral_arcade_active_session")),
+            resume_available=self._arcade_resume_available(
+                ctx.author.id, player.get("astral_arcade_active_session"),
+            ),
         )
         if visual is not None:
             embed.description = None  # The banner already contains this screen's prompt and details.

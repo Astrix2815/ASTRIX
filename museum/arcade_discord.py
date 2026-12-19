@@ -16,7 +16,9 @@ from museum.arcade_session import ArcadeSession, decrypt_cipher_signal, resolve_
 from museum.arcade_adaptation import adaptive_guidance_line
 from museum.arcade_i18n import (normalize_localized_arcade_answer, question_type_guide, question_type_summary)
 from museum.i18n import localize_view, ui_text
-from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
+from museum.ui_policy import (
+    disable_view, defer_interaction, interaction_is_done, single_flight_callback,
+)
 
 
 _ARCADE_AI_HINT_CALLS = deque()
@@ -189,7 +191,7 @@ class ArcadeSessionView(discord.ui.View):
     ):
         # Keep long-running score runs usable; each button click receives a fresh
         # Discord interaction token, so this is the in-process view lifetime only.
-        super().__init__(timeout=21600)
+        super().__init__(timeout=3600)
         self.cog = cog
         self.owner_id = int(owner_id)
         self.language = language
@@ -376,6 +378,9 @@ class ArcadeSessionView(discord.ui.View):
         self._resolving = False
         self.stop()
         disable_view(self)
+        releaser_view = getattr(self.cog, "release_arcade_view", None)
+        if callable(releaser_view):
+            releaser_view(self)
 
         # If this was a resumed run, release this process's view claim so the
         # saved, last-confirmed checkpoint can be resumed from the hub again.
@@ -437,7 +442,7 @@ class ArcadeSessionView(discord.ui.View):
                     ],
                     row=0,
                 )
-                selector.callback = self._select_answer
+                selector.callback = single_flight_callback(self, self._select_answer)
                 self.add_item(selector)
                 self._add_button("Timeline", self._show_timeline, row=1)
                 self._add_button(
@@ -470,7 +475,7 @@ class ArcadeSessionView(discord.ui.View):
                     ],
                     row=0,
                 )
-                selector.callback = self._select_answer
+                selector.callback = single_flight_callback(self, self._select_answer)
                 self.add_item(selector)
                 self._add_button(
                     "Inspect Crystal", self._inspect_selected, row=1,
@@ -557,7 +562,7 @@ class ArcadeSessionView(discord.ui.View):
             row=row,
             disabled=disabled,
         )
-        button.callback = callback
+        button.callback = single_flight_callback(self, callback)
         self.add_item(button)
 
     async def _authorized(self, interaction):
@@ -1345,6 +1350,9 @@ class ArcadeSessionView(discord.ui.View):
         if not await self._persist_checkpoint():
             await self._pause_after_checkpoint_failure(interaction)
             return
+        register = getattr(self.cog, "register_arcade_view", None)
+        if callable(register):
+            register(self)
         embed = self._embed()
         visual = await self._visual()
         self._attach_visual(embed, visual)
@@ -1442,6 +1450,9 @@ class ArcadeSessionView(discord.ui.View):
     async def _finish(self, interaction):
         self.finished = True
         self.stop()
+        releaser_view = getattr(self.cog, "release_arcade_view", None)
+        if callable(releaser_view):
+            releaser_view(self)
         for item in self.children:
             item.disabled = True
         summary = self.session.summary()
@@ -1676,6 +1687,9 @@ class ArcadeSessionView(discord.ui.View):
             )
         self.finished = True
         self.stop()
+        releaser_view = getattr(self.cog, "release_arcade_view", None)
+        if callable(releaser_view):
+            releaser_view(self)
         await defer_interaction(interaction, update_source=True)
         if hasattr(self.cog, "record_activity_abandon"):
             await self.cog.record_activity_abandon(self.owner_id, self.record_key)
@@ -1702,6 +1716,9 @@ class ArcadeSessionView(discord.ui.View):
         # remains resumable from the next Arcade hub after a bot/view restart.
         self.finished = True
         self.stop()
+        releaser_view = getattr(self.cog, "release_arcade_view", None)
+        if callable(releaser_view):
+            releaser_view(self)
         releaser = getattr(self.cog, "release_arcade_resume_claim", None)
         if releaser is not None:
             try:
