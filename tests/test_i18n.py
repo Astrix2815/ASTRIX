@@ -1528,7 +1528,6 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
             "Gateway",
             "Latency",
             "Persistent Save",
-            "Neon PostgreSQL",
             "Private Backup Verification",
             "Online",
             "Not ready",
@@ -1615,6 +1614,8 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         for locale in SELECTABLE_LANGUAGE_CODES:
             if locale == "en":
                 continue
+            # Product/technology names remain canonical; only adjacent status copy is localized.
+            self.assertEqual(ui_text(locale, "Neon PostgreSQL"), "Neon PostgreSQL")
             for phrase in fixed:
                 with self.subTest(locale=locale, phrase=phrase):
                     self.assertNotEqual(ui_text(locale, phrase), phrase)
