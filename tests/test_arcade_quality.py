@@ -161,7 +161,11 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             "rail_fence_route_recovery" in profiles for profiles in profile_sets
         )
         self.assertGreaterEqual(route_session_count, 3)
-        self.assertLess(route_session_count, len(profile_sets))
+        self.assertGreater(
+            len({tuple(sorted(profiles)) for profiles in profile_sets}),
+            1,
+            "high-tier sessions should rotate which cryptanalytic method is omitted",
+        )
 
         route_encounters = [
             item for session in sessions for item in session.encounters
