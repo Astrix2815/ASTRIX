@@ -4538,7 +4538,7 @@ class _SectionedCatalogView(AstrixLayoutView):
     else:
       # Stitch-style action directory: explain each action on the left and put
       # its single, obvious button on the right instead of stacking a button bar.
-      search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+      search = discord.ui.Button(label=ui_text(self.language, "Search"), emoji="🔎", style=discord.ButtonStyle.primary)
       search.callback = single_flight_callback(self, self._search)
       self.add_item(discord.ui.Section(
           discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
@@ -4625,46 +4625,46 @@ class _SectionedCatalogView(AstrixLayoutView):
       filter_options = []
       if self.kind == "unlock":
         filter_options.extend(
-            discord.SelectOption(label=f"Type · {label}", value=f"type:{key}", emoji=emoji)
+            discord.SelectOption(label=ui_text(self.language, "Type · {type}").format(type=ui_text(self.language, label)), value=f"type:{key}", emoji=emoji)
             for key, label, emoji in self.logic.TYPE_FILTERS
         )
         filter_options.extend(
-            discord.SelectOption(label=f"Status · {status}", value=f"status:{status}")
+            discord.SelectOption(label=ui_text(self.language, "Status · {status}").format(status=ui_text(self.language, status)), value=f"status:{status}")
             for status in ("All", "Unlocked", "Missing")
         )
         games = self.logic._available_games()
-        filter_options.append(discord.SelectOption(label="Game: All", value="game:All"))
+        filter_options.append(discord.SelectOption(label=ui_text(self.language, "Game: All"), value="game:All"))
         filter_options.extend(
-            discord.SelectOption(label=f"Game · {game}", value=f"game:{game}")
+            discord.SelectOption(label=ui_text(self.language, "Game · {game}").format(game=game), value=f"game:{game}")
             for game in games[:10]
         )
         filter_options.extend([
-            discord.SelectOption(label="Sort: A–Z", value="sort:az"),
-            discord.SelectOption(label="Sort: Z–A", value="sort:za"),
+            discord.SelectOption(label=ui_text(self.language, "Sort: A–Z"), value="sort:az"),
+            discord.SelectOption(label=ui_text(self.language, "Sort: Z–A"), value="sort:za"),
         ])
-        placeholder = f"Filters · {self.logic.type_filter} · {self.logic.status_filter} · {self.logic.game_filter}"
+        placeholder = ui_text(self.language, "Filters · {type_filter} · {status_filter} · {game_filter}").format(type_filter=ui_text(self.language, str(self.logic.type_filter)), status_filter=ui_text(self.language, str(self.logic.status_filter)), game_filter=self.logic.game_filter)
       else:
         filter_options.extend(
-            discord.SelectOption(label=f"Category · {label}", value=f"category:{key}", emoji=emoji)
+            discord.SelectOption(label=ui_text(self.language, "Category · {category}").format(category=ui_text(self.language, label)), value=f"category:{key}", emoji=emoji)
             for key, label, emoji in self.logic.CATEGORY_TABS
         )
         games = self.logic._available_games(self.logic._category_items())
-        filter_options.append(discord.SelectOption(label="Game: All", value="game:All"))
+        filter_options.append(discord.SelectOption(label=ui_text(self.language, "Game: All"), value="game:All"))
         filter_options.extend(
-            discord.SelectOption(label=f"Game · {game}", value=f"game:{game}")
+            discord.SelectOption(label=ui_text(self.language, "Game · {game}").format(game=game), value=f"game:{game}")
             for game in games[:10]
         )
         filter_options.extend(
-            discord.SelectOption(label=f"Rarity · {tier}", value=f"tier:{tier}")
+            discord.SelectOption(label=ui_text(self.language, "Rarity · {rarity}").format(rarity=ui_text(self.language, tier)), value=f"tier:{tier}")
             for tier in self.logic.TIER_FILTERS
         )
         filter_options.extend([
-            discord.SelectOption(label="Sort: A–Z", value="sort:az"),
-            discord.SelectOption(label="Sort: Z–A", value="sort:za"),
+            discord.SelectOption(label=ui_text(self.language, "Sort: A–Z"), value="sort:az"),
+            discord.SelectOption(label=ui_text(self.language, "Sort: Z–A"), value="sort:za"),
         ])
-        placeholder = f"Filters · {self.logic.cat_key.replace('_', ' ').title()} · {self.logic.game_filter} · {self.logic.tier_filter}"
+        placeholder = ui_text(self.language, "Filters · {category} · {game_filter} · {rarity_filter}").format(category=ui_text(self.language, self.logic.cat_key.replace("_", " ").title()), game_filter=self.logic.game_filter, rarity_filter=ui_text(self.language, str(self.logic.tier_filter)))
       filter_options.append(discord.SelectOption(
-          label="Reset filters", value="reset:all", emoji="🔄",
+          label=ui_text(self.language, "Reset filters"), value="reset:all", emoji="🔄",
       ))
       filter_select = discord.ui.Select(
           placeholder=placeholder[:150],
@@ -4682,15 +4682,15 @@ class _SectionedCatalogView(AstrixLayoutView):
         ]
         self._add_select("Collection type...", type_options, self._on_type)
         status_options = [
-            discord.SelectOption(label="All Entries", value="All", default=self.logic.status_filter == "All"),
-            discord.SelectOption(label="Unlocked", value="Unlocked", default=self.logic.status_filter == "Unlocked"),
-            discord.SelectOption(label="Missing", value="Missing", default=self.logic.status_filter == "Missing"),
-            discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
-            discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
+            discord.SelectOption(label=ui_text(self.language, "All Entries"), value="All", default=self.logic.status_filter == "All"),
+            discord.SelectOption(label=ui_text(self.language, "Unlocked"), value="Unlocked", default=self.logic.status_filter == "Unlocked"),
+            discord.SelectOption(label=ui_text(self.language, "Missing"), value="Missing", default=self.logic.status_filter == "Missing"),
+            discord.SelectOption(label=ui_text(self.language, "Sort A–Z"), value="__SORT_AZ__"),
+            discord.SelectOption(label=ui_text(self.language, "Sort Z–A"), value="__SORT_ZA__"),
         ]
         self._add_select("Status / Sort...", status_options, self._on_status)
         games = self.logic._available_games()
-        game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
+        game_options = [discord.SelectOption(label=ui_text(self.language, "All Games"), value="All", default=self.logic.game_filter == "All")]
         game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
         self._add_select("Filter by Game...", game_options, self._on_game)
       else:
@@ -4700,16 +4700,16 @@ class _SectionedCatalogView(AstrixLayoutView):
         ]
         self._add_select("Index category...", category_options, self._on_category)
         games = self.logic._available_games(self.logic._category_items())
-        game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
+        game_options = [discord.SelectOption(label=ui_text(self.language, "All Games"), value="All", default=self.logic.game_filter == "All")]
         game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
         self._add_select("Filter by Game...", game_options, self._on_game)
         tier_options = [
-            discord.SelectOption(label=f"Rarity: {tier}", value=tier, default=self.logic.tier_filter == tier)
+            discord.SelectOption(label=ui_text(self.language, "Rarity: {rarity}").format(rarity=ui_text(self.language, tier)), value=tier, default=self.logic.tier_filter == tier)
             for tier in self.logic.TIER_FILTERS
         ]
         tier_options.extend([
-            discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
-            discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
+            discord.SelectOption(label=ui_text(self.language, "Sort A–Z"), value="__SORT_AZ__"),
+            discord.SelectOption(label=ui_text(self.language, "Sort Z–A"), value="__SORT_ZA__"),
         ])
         self._add_select("Rarity / Sort...", tier_options, self._on_tier)
 
