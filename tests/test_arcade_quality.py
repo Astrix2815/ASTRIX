@@ -6,6 +6,7 @@ from museum.arcade_quality import (
     estimate_cognitive_load, run_calibration_matrix, run_seed_sweep,
 )
 from museum.arcade_session import build_session, decrypt_cipher_signal, generate_cipher_encounter
+from museum.arcade_i18n import localize_arcade_prompt
 
 class ArcadeQualityMetricsTests(unittest.TestCase):
     def test_cognitive_diversity_reports_multiple_families(self):
@@ -153,6 +154,21 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertIn("Second layer: Caesar shift", layered.prompt)
         self.assertIn("Reverse Vigenere first, then Caesar", layered.prompt)
 
+    def test_cipher_initiate_mode_copy_is_localized_in_all_nine_languages(self):
+        encounters = [
+            generate_cipher_encounter(f"cipher-localization-{seed}", 0, "initiate")
+            for seed in range(64)
+        ]
+        by_mode = {item.metadata["cipher_mode"]: item for item in encounters}
+        locales = ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
+        for locale in locales:
+            caesar_prompt = localize_arcade_prompt(locale, by_mode["caesar_only"].prompt)
+            vigenere_prompt = localize_arcade_prompt(locale, by_mode["vigenere_only"].prompt)
+            self.assertNotIn("CIPHER WORKBENCH", caesar_prompt, locale)
+            self.assertNotIn("Undo the Caesar shift", caesar_prompt, locale)
+            self.assertNotIn("Repeating-key Vigenere", vigenere_prompt, locale)
+            self.assertNotIn("Undo the repeating-key Vigenere", vigenere_prompt, locale)
+            self.assertNotIn("Caesar shift by", caesar_prompt, locale)
     def test_raid_load_estimate_scales_with_tier_for_same_seed(self):
         tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
         scores = [
