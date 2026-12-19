@@ -1496,7 +1496,13 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
 
         self.assertEqual([len(item.metadata["events"]) for item in paradox],
                          sorted(len(item.metadata["events"]) for item in paradox))
-        self.assertEqual([len(item.options) for item in fracture], [4, 5, 6, 7, 8, 9])
+        expected_fracture_options = [
+            2 if fracture[0].metadata.get("task_form") == "single_link_check" else 4,
+            5, 6, 7, 8, 9,
+        ]
+        self.assertEqual(
+            [len(item.options) for item in fracture], expected_fracture_options
+        )
         self.assertEqual(
             [item.metadata["minimum_plaintext_letters"] for item in cipher],
             sorted(item.metadata["minimum_plaintext_letters"] for item in cipher),
