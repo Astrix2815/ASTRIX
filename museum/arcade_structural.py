@@ -9,11 +9,32 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import Counter
+from functools import lru_cache
 
 
 def _digest(payload: dict) -> str:
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:20]
+
+
+@lru_cache(maxsize=512)
+def _initial_graph_color(in_degree: int, out_degree: int) -> str:
+    """Cache the stable first-round Weisfeiler-Lehman node color."""
+    return _digest({"in": int(in_degree), "out": int(out_degree)})
+
+
+@lru_cache(maxsize=16384)
+def _refined_graph_color(
+    self_color: str,
+    parent_colors: tuple[str, ...],
+    child_colors: tuple[str, ...],
+) -> str:
+    """Cache a pure WL refinement keyed by the three color neighborhoods."""
+    return _digest({
+        "self": self_color,
+        "parents": parent_colors,
+        "children": child_colors,
+    })
 
 
 def _graph_shape(graph) -> dict:
@@ -31,18 +52,18 @@ def _graph_shape(graph) -> dict:
         for target in targets:
             incoming[target].add(source)
     colors = {
-        node: _digest({"in": len(incoming[node]), "out": len(adjacency[node])})
+        node: _initial_graph_color(len(incoming[node]), len(adjacency[node]))
         for node in adjacency
     }
     rounds = min(6, max(1, len(adjacency)))
     for _ in range(rounds):
         refined = {}
         for node in adjacency:
-            refined[node] = _digest({
-                "self": colors[node],
-                "parents": sorted(colors[parent] for parent in incoming[node]),
-                "children": sorted(colors[child] for child in adjacency[node]),
-            })
+            refined[node] = _refined_graph_color(
+                colors[node],
+                tuple(sorted(colors[parent] for parent in incoming[node])),
+                tuple(sorted(colors[child] for child in adjacency[node])),
+            )
         if refined == colors:
             break
         colors = refined
