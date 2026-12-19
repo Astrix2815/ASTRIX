@@ -13,6 +13,7 @@ from museum.arcade_session import (
     resolve_raid_turn,
     validate_impossible_proof,
     _weighted_causal_path,
+    _minimum_cut,
 )
 
 
@@ -78,7 +79,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                                 expected_taxonomy["question_type_tags"],
                             )
                             self.assertTrue(set(encounter.metadata["question_type_tags"]).issubset(QUESTION_TYPE_CATALOG))
-                            if game == "fracture":
+                            if game == "fracture" and encounter.metadata.get("reasoning_archetype") != "minimum_cut":
                                 for visible_link in encounter.options:
                                     self.assertIn(f"\n{visible_link}\n", encounter.prompt)
                             self.assertNotIn(
@@ -97,6 +98,29 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
 
     def _validate_ground_truth(self, encounter, rank):
         metadata = encounter.metadata
+
+        if encounter.game == "paradox" and metadata.get("reasoning_archetype") == "causal_intervention":
+            graph = metadata["graph"]
+            source = metadata["intervention_source"]
+            left, right = metadata["intervention_edge"]
+            delays = metadata.get("relay_delays", {})
+            window = metadata.get("relay_window")
+            before = {
+                node for node in graph
+                if node != source and _weighted_causal_path(graph, delays, source, node, max_cost=window)
+            }
+            reduced = {
+                key: [value for value in values if (key, value) != (left, right)]
+                for key, values in graph.items()
+            }
+            after = {
+                node for node in graph
+                if node != source and _weighted_causal_path(reduced, delays, source, node, max_cost=window)
+            }
+            self.assertEqual(sorted(before - after), metadata["intervention_affected"])
+            self.assertEqual(encounter.answer, " ".join(metadata["intervention_affected"]))
+            self.assertEqual(metadata["tier_rank"], rank)
+            return
 
         if encounter.game == "paradox":
             graph = metadata["graph"]
@@ -144,6 +168,25 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                     + "\nPATH: " + " > ".join(reversed(path))
                 )
                 self.assertFalse(validate_impossible_proof(encounter, tampered))
+
+        elif encounter.game == "fracture" and metadata.get("reasoning_archetype") == "minimum_cut":
+            edges = [
+                (item["source"], item["target"], item["cost"])
+                for item in metadata["minimum_cut_network"]
+            ]
+            cut = _minimum_cut(edges, "S", "T")
+            self.assertIsNotNone(cut)
+            self.assertEqual(cut[0], metadata["minimum_cut_cost"])
+            self.assertEqual(
+                [f"L{index + 1}" for index in cut[1]],
+                metadata["minimum_cut_edges"],
+            )
+            self.assertEqual(
+                encounter.answer,
+                " ".join(metadata["minimum_cut_edges"]) + f" {metadata['minimum_cut_cost']}",
+            )
+            self.assertEqual(metadata["tier_rank"], rank)
+            return
 
         elif encounter.game == "fracture":
             loads = metadata["proof_loads"]
