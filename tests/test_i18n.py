@@ -2362,3 +2362,115 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
             with self.subTest(class_name=class_name):
                 self.assertIn("ui_text(", method_source)
 
+
+    def test_admin_info_collection_milestones_and_desktop_crack_copy(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        fixed = (
+            "🏛️ Collection Milestones",
+            "🎉 Rewards claimed",
+            "Each collection milestone can be claimed once.",
+            "No collection milestones available.",
+            "🔨 Partial Fragments",
+            "🏆 Unlocked",
+            "💠 Bonus reward",
+            "⚙️ Auto-Pass Actions",
+        )
+        templates = (
+            ("🔎 Admin Info — {username}", {"username": "Curator"}),
+            ("💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**", {
+                "coins": "12,500", "shard_emoji": "💠", "shard_name": "Astral Shards", "shards": "75",
+            }),
+            ("🪨 Geodes: {items}", {"items": "🪨 **2** • 💎 **1**"}),
+            ("🏛️ Museum level: **{museum_level}** • ⛏️ Excavation level: **{dig_level}**", {
+                "museum_level": 12, "dig_level": 8,
+            }),
+            ("📚 Completed: **{completed}** / {total} • Fragment entries: **{fragments}**", {
+                "completed": 150, "total": 400, "fragments": 3,
+            }),
+            ("🛍️ Passes: **{passes}** • Consumables: **{consumables}**", {"passes": 4, "consumables": 9}),
+            ("🏆 Achievements: **{achievements}** / {achievement_total} • Title: `{title}`", {
+                "achievements": 12, "achievement_total": 30, "title": "Archive Keeper",
+            }),
+            ("🔥 Daily streak: **{streak}** • Last daily: `{last_daily}`", {
+                "streak": 7, "last_daily": "2026-12-20",
+            }),
+            ("🗳️ Last vote: `{last_vote}`", {"last_vote": "2026-12-19"}),
+            ("⏳ Expedition end: `{expedition_end}`", {"expedition_end": "2026-12-21T12:00:00Z"}),
+            ("ASTRIX — Collection Milestones", {}),
+            ("Restored entries: {restored}. Each milestone can be claimed once.", {"restored": "1,250"}),
+            ("Restored entries: **{restored}**\n\n{milestones}", {
+                "restored": "1,250", "milestones": "✅ **10 entries** — 500 Coins",
+            }),
+            ("{mark} **{need} entries** — {coins} Coins{shard_reward}", {
+                "mark": "✅", "need": 100, "coins": "5,000", "shard_reward": " + 50 Astral Shards",
+            }),
+            ("Rewards claimed: {entries}", {"entries": "100 entries, 250 entries"}),
+            ("{count} entries", {"count": 100}),
+            ("{emoji} ✨ **JACKPOT FULL RESTORATION:** **{name}** `[{game}]`!", {
+                "emoji": "✨", "name": "Firefly", "game": "HSR",
+            }),
+            ("{emoji} Duplicate **{name}** → Refunded **+{refund} Coins**!", {
+                "emoji": "✨", "name": "Firefly", "refund": "2,500",
+            }),
+            ("{emoji} ✨ **COMPLETED ({required}/{required}):** **{name}**!", {
+                "emoji": "✨", "required": 12, "name": "Acheron",
+            }),
+            ("{emoji} **+{fragments}x [{name}]** (`{current}/{required}`)", {
+                "emoji": "💎", "fragments": 3, "name": "Sunday", "current": 9, "required": 12,
+            }),
+            ("{shard_emoji} Found **+{amount} {shard_name}** inside the geode!", {
+                "shard_emoji": "💠", "amount": 5, "shard_name": "Astral Shards",
+            }),
+            ("Auto-Pass: {items}", {"items": "Unlocked Curio"}),
+            ("Achievements: {items}", {"items": "First Discovery"}),
+            ("{stone_emoji} Crack Result {index}/{count} • {stone_name}", {
+                "stone_emoji": "💎", "index": 2, "count": 5, "stone_name": "Astral Geode",
+            }),
+            ("{game} • {rarity}", {"game": "HSR", "rarity": "Epic"}),
+            ("{stone_emoji} Cracked {count}x {stone_name}", {
+                "stone_emoji": "💎", "count": 5, "stone_name": "Astral Geode",
+            }),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template[:70]):
+                    translated = ui_text(locale, template)
+                    self.assertNotEqual(translated, template)
+                    rendered = translated.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
+
+    def test_admin_info_collection_and_crack_commands_use_player_or_invoker_locale(self):
+        source = Path("museum/cog.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        museum_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "MuseumGame"
+        )
+
+        def method(name):
+            return next(
+                node for node in museum_class.body
+                if isinstance(node, ast.AsyncFunctionDef) and node.name == name
+            )
+
+        admin_info = ast.get_source_segment(source, method("admin_info_cmd")) or ""
+        self.assertIn('normalize_language(', admin_info)
+        self.assertIn('requester.get("language")', admin_info)
+        self.assertIn("_language=language", admin_info)
+
+        collection = ast.get_source_segment(source, method("collection_cmd")) or ""
+        self.assertIn('normalize_language(player.get("language"))', collection)
+        self.assertIn("ui_text(language", collection)
+        self.assertIn("PhoneTextPager", collection)
+
+        crack = ast.get_source_segment(source, method("_crack_cmd_locked")) or ""
+        self.assertIn('normalize_language(player.get("language"))', crack)
+        self.assertIn("Crack Result {index}/{count}", crack)
+        self.assertIn("Cracked {count}x {stone_name}", crack)
