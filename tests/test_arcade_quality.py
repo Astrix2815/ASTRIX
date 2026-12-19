@@ -262,15 +262,12 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             self.assertGreater(encounter.metadata["minimum_explanation_words"], 0)
             if encounter.metadata["task_form"] == "governing_limit":
                 self.assertIn("1 = local BUS CAP; 2 = global REACTOR LIMIT", encounter.prompt)
-                self.assertIn("1", encounter.options)
-                self.assertIn("2", encounter.options)
+                self.assertEqual(encounter.options, tuple(encounter.metadata["telemetry_rows"]))
                 self.assertIn(encounter.answer, encounter.options)
                 expected_code = "1" if encounter.metadata["overload_source"] == "local_bus" else "2"
                 self.assertEqual(encounter.metadata["governing_option"], expected_code)
-                self.assertEqual(
-                    encounter.answer,
-                    f"LINK {chr(65 + encounter.metadata['overloaded_index'])} IS OVERLOADED",
-                )
+                self.assertIn(expected_code, encounter.metadata["accepted_answers"])
+                self.assertIn(encounter.metadata["required_first_line"], encounter.metadata["accepted_answers"])
                 self.assertIn(f"OPTION {expected_code}", encounter.metadata["required_evidence"])
                 self.assertTrue(encounter.metadata["required_first_line"])
 
