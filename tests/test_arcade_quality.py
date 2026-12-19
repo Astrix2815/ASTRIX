@@ -100,7 +100,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         variants = {item.metadata["variant"] for item in session.encounters}
         task_forms = {item.metadata["task_form"] for item in session.encounters}
         self.assertEqual(variants, {"global_reactor_limit"})
-        self.assertEqual(task_forms, {"overload_scan", "safe_link_count"})
+        self.assertEqual(task_forms, {"overload_scan", "safe_link_count", "boundary_link_scan"})
         for item in session.encounters:
             metadata = item.metadata
             loads = metadata["effective_loads"]
@@ -183,6 +183,28 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 self.assertIn(phrase, localized)
                 self.assertNotIn("INITIATE RULE:", localized)
                 self.assertNotIn("FRACTURE / SINGLE-LIMIT SCAN", localized)
+
+    def test_fracture_initiate_boundary_scan_copy_is_localized(self):
+        encounter = next(
+            generate_fracture_encounter("fracture-boundary-locales", index, "initiate")
+            for index in range(64)
+            if generate_fracture_encounter("fracture-boundary-locales", index, "initiate").metadata["task_form"] == "boundary_link_scan"
+        )
+        expected = {
+            "vi": "Tìm liên kết duy nhất có LOAD bằng đúng",
+            "ja": "LOADがリアクター上限と等しい",
+            "zh-CN": "找出LOAD恰好等于",
+            "hi": "जिसका LOAD रिएक्टर सीमा के बिल्कुल बराबर",
+            "ko": "LOAD가 원자로 한도와 정확히 같은",
+            "es": "cuyo LOAD es exactamente igual",
+            "fr": "dont LOAD est exactement égal",
+            "de": "deren LOAD genau der Reaktorgrenze entspricht",
+        }
+        for locale, phrase in expected.items():
+            with self.subTest(locale=locale):
+                localized = localize_arcade_prompt(locale, encounter.prompt)
+                self.assertIn(phrase, localized)
+                self.assertNotIn("Find the one link whose LOAD equals", localized)
 
     def test_fracture_initiate_safe_link_count_copy_is_localized(self):
         encounter = next(
