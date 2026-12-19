@@ -31,7 +31,7 @@ _ARCHETYPE_FAMILIES = {
     "base_doctrine": "tactical_mapping",
     "direct_doctrine": "tactical_mapping",
     "encoded_doctrine": "codebreaking",
-    "classic_layers": "cryptanalysis",
+    "classic_layers": "layered_cryptanalysis",
     "vigenere": "cryptanalysis",
     "caesar": "cryptanalysis",
     "key_alignment": "key_alignment",
