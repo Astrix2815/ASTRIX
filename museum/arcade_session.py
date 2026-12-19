@@ -528,18 +528,26 @@ def _weighted_causal_reachable(
     relaxation. Callers without a known topological order retain Dijkstra.
     """
     if topological_order is not None:
-        order = tuple(map(str, topological_order))
-        positions = {node: index for index, node in enumerate(order)}
-        graph_nodes = set(graph)
-        for targets in graph.values():
-            graph_nodes.update(map(str, targets))
-        if start in positions and graph_nodes.issubset(positions):
+        # Hot callers pass an already-normalized tuple. Avoid rebuilding a
+        # positions map and rescanning graph nodes for every source.
+        order = (
+            topological_order
+            if isinstance(topological_order, tuple)
+            else tuple(map(str, topological_order))
+        )
+        try:
+            start_index = order.index(start)
+        except ValueError:
+            start_index = -1
+        if start_index >= 0:
             best = {start: 0}
-            for node in order[positions[start]:]:
+            for node in order[start_index:]:
                 cost = best.get(node)
                 if cost is None:
                     continue
-                for target in sorted(map(str, graph.get(node, ()))):
+                # Minimum-distance relaxation is order-independent, so retain
+                # the graph's adjacency iteration and avoid sorting per source.
+                for target in graph.get(node, ()):
                     next_cost = cost + int(delays.get(node, {}).get(target, 1))
                     if max_cost is not None and next_cost > max_cost:
                         continue
@@ -634,10 +642,11 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         relay_delays[left][right] for left, right in zip(witness_path, witness_path[1:])
     )
     relay_window = witness_delay if rank >= 2 else None
+    topological_order = tuple(hidden_order)
     reachable_by_source = {
         left: _weighted_causal_reachable(
             graph, relay_delays, left, max_cost=relay_window,
-            topological_order=hidden_order,
+            topological_order=topological_order,
         )
         for left in events
     }
