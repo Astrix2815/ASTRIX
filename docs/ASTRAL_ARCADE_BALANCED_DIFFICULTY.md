@@ -34,7 +34,9 @@ from padding prompts, unexplained exceptions or excessive proof length.
   clue-based single-layer Vigenere to two-layer Vigenere/Caesar. Expert strengthens
   the two-layer solve; Master adds rail-fence transposition; Nightmare rotates
   among base decoding, hidden key-alignment inference, known-plaintext crib plus
-  checksum, and checksum-only audit. Impossible adds the strict proof certificate.
+  checksum, checksum-only audit, and rail-fence route recovery. Route recovery
+  infers the 2/3/4-rail path from a short pre-transposition crib, then reverses
+  the remaining cipher layers. Impossible adds the strict proof certificate.
 - Raid Initiate omits the atmospheric anomaly and lowers the Warden to 64 HP, so
   any two correct doctrine responses defeat it early. Higher tiers require all
   three responses and progressively add response exchange, energy rules,
