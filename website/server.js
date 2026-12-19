@@ -167,8 +167,8 @@ async function handle(req, res) {
       return json(res, 200, { platform_name:"ASTRIX", platform_username:user.global_name || user.username, metadata:{ astrix_account:1 } });
     } catch (error) { return json(res, 401, { error:error.message }); }
   }
-  if (req.method === "GET" && pathname === "/terms") return serveFile(res, "terms.html");
-  if (req.method === "GET" && pathname === "/privacy") return serveFile(res, "privacy.html");
+  if (req.method === "GET" && (pathname === "/terms" || pathname === "/legal/terms-of-service")) return serveFile(res, "terms.html");
+  if (req.method === "GET" && (pathname === "/privacy" || pathname === "/legal/privacy-policy")) return serveFile(res, "privacy.html");
   if (req.method === "GET" && pathname === "/guide") return serveFile(res, "guide.html");
   if (req.method === "GET" && pathname === "/contact") return serveFile(res, "contact.html");
   if (req.method === "GET" && pathname === "/") return serveFile(res, "index.html");
