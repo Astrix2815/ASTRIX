@@ -1155,3 +1155,50 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         self.assertIn(("label", "Inspect this archive item"), fields)
         self.assertIn(("text", "Archive page summary and navigation"), fields)
         self.assertIn(("name", "Curator archive profile"), fields)
+
+    def test_museum_inventory_geode_team_shop_and_profile_templates(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        cases = (
+            ("🏛️ {display_name}'s {museum_name}", {"display_name": "Curator", "museum_name": "Multiverse Museum"}),
+            ("🎒 {display_name}'s Inventory", {"display_name": "Curator"}),
+            ("**{category_emoji} {category_label}** • {count} items{query_line}\n\n{body}\n\nPage {page}/{total} • {count} items total", {
+                "category_emoji": "⚔️", "category_label": "Armaments", "count": 12,
+                "query_line": "", "body": "Example Item", "page": 1, "total": 2,
+            }),
+            ("{stone_emoji} Crack Results", {"stone_emoji": "💎"}),
+            ("Buy · {cost} Coins", {"cost": "1,200"}),
+            ("Crack ×{count}", {"count": 5}),
+            ("💎 ASTRIX  /  GEODE ARCHIVE", {}),
+            ("**Wallet:** {coins} Coins\nSelect a stone and quantity below, then Buy or Crack.", {"coins": "5,000"}),
+            ("{emoji} **{name}** · **x{count}**\n{description}\n{cost} Coins · {status}", {
+                "emoji": "💎", "name": "Rough Geode", "count": 2, "description": "Starter stone",
+                "cost": "500", "status": "Available",
+            }),
+            ("Only the curator who opened this Team panel can edit it.", {}),
+            ("YOUR WALLET", {}),
+            ("**{price} {currency}**\n{ownership}\n{affordability}", {
+                "price": "500", "currency": "Coins", "ownership": "Owned", "affordability": "Affordable",
+            }),
+            ("👥 {display_name}'s Active Team", {"display_name": "Curator"}),
+            ("Editing Slot {slot} • Synergy: **×{synergy}**\nAuto-Equip Best: **{auto_equip}**{search_line}", {
+                "slot": 2, "synergy": "1.25", "auto_equip": "ON", "search_line": "",
+            }),
+            ("🔓 {display_name}'s Unlocked Collection", {"display_name": "Curator"}),
+            ("📊 {display_name}'s Restoration Progress", {"display_name": "Curator"}),
+            ("Restored **{restored}/{total}** entries ({percent}%) · **{in_progress}** entries in progress · Page **{page}/{pages}**", {
+                "restored": 5, "total": 20, "percent": "25.0", "in_progress": 3, "page": 1, "pages": 2,
+            }),
+            ("✦ {display_name}  /  Curator Profile", {"display_name": "Curator"}),
+            ("Welcome back, **{display_name}**.\nChoose a destination from the menu below to open its interactive panel.", {"display_name": "Curator"}),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for template, values in cases:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    self.assertNotIn("{display_name}", rendered)
+                    self.assertNotIn("{coins}", rendered)
