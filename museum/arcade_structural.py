@@ -82,7 +82,29 @@ def _fracture_shape(metadata: dict) -> dict:
         ),
         "link_relations": sorted(rows),
         "overload_count": sum(1 for relation, _ in rows if relation == "over"),
+        "reasoning_archetype": str(metadata.get("reasoning_archetype") or "dual_limit_audit"),
+        "minimum_cut": bool(metadata.get("minimum_cut_network")),
+        "minimum_cut_network": _minimum_cut_topology(metadata),
     }
+
+
+def _minimum_cut_topology(metadata: dict) -> dict:
+    """Describe a min-cut network without retaining node labels or cost values."""
+    network = metadata.get("minimum_cut_network") or ()
+    adjacency = {}
+    for edge in network:
+        if not isinstance(edge, dict):
+            continue
+        source = str(edge.get("source") or "")
+        target = str(edge.get("target") or "")
+        if source and target:
+            adjacency.setdefault(source, []).append(target)
+            adjacency.setdefault(target, [])
+    if not adjacency:
+        return {"nodes": 0, "edges": 0, "cut_size": 0}
+    shape = _graph_shape(adjacency)
+    shape["cut_size"] = len(metadata.get("minimum_cut_edges") or ())
+    return shape
 
 
 def _cipher_shape(metadata: dict) -> dict:
@@ -91,6 +113,9 @@ def _cipher_shape(metadata: dict) -> dict:
     key_length = int(metadata.get("key_length") or len(str(metadata.get("key") or "")))
     return {
         "mode": mode,
+        "reasoning_archetype": str(metadata.get("reasoning_archetype") or "layered_decoding"),
+        "known_plaintext_crib": bool(metadata.get("known_plaintext_crib")),
+        "integrity_checksum": metadata.get("integrity_checksum") is not None,
         "layers": [
             name for name, active in (
                 ("rail_fence", rails > 0),
@@ -116,6 +141,8 @@ def _raid_shape(metadata: dict) -> dict:
         "encoded_protocol": bool(metadata.get("encoded_protocol")),
         "energy_refund": metadata.get("energy_rule") == "interrupt_refund",
         "carryover": metadata.get("carryover_rule") or "none",
+        "delayed_damage": int(metadata.get("carryover_damage") or 0) > 0,
+        "reasoning_archetype": str(metadata.get("reasoning_archetype") or "doctrine_mapping"),
     }
 
 
@@ -126,6 +153,10 @@ def structural_profile(encounter) -> dict:
     if game == "paradox":
         shape = _graph_shape(metadata.get("graph"))
         shape.update({
+            "reasoning_archetype": str(metadata.get("reasoning_archetype") or "causal_claim_audit"),
+            "intervention": bool(metadata.get("intervention_edge")),
+            "intervention_affected_count": len(metadata.get("intervention_affected") or ()),
+            "origin_count": len(metadata.get("origin_events") or ()),
             "relay_window": metadata.get("relay_window") is not None,
             "weighted_edges": any(
                 int(weight) != 1
