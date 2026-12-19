@@ -256,6 +256,17 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         )
         self.assertGreaterEqual(first["unique_structural_profiles_across_matrix"], 1)
         self.assertGreaterEqual(first["cross_cell_structural_overlap_count"], 0)
+        self.assertEqual(
+            first["within_session_structural_repeat_count"],
+            sum(cell["within_session_structural_repeat_count"] for cell in first["cells"]),
+        )
+        self.assertEqual(
+            first["within_session_unique_structures"],
+            sum(cell["within_session_unique_structures"] for cell in first["cells"]),
+        )
+        self.assertGreaterEqual(first["within_session_structural_repeat_rate"], 0.0)
+        self.assertLessEqual(first["within_session_structural_repeat_rate"], 1.0)
+        self.assertGreaterEqual(first["mean_unique_structures_per_session"], 1.0)
 
     def test_aggregate_analytics_and_empty_input(self):
         result = aggregate_player_analytics([
