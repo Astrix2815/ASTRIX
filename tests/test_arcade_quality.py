@@ -136,6 +136,10 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         }
         self.assertEqual(modes, {"caesar_only", "vigenere_only", "rail_fence_only"})
 
+    def test_cipher_expert_does_not_receive_the_master_transposition_layer(self):
+        expert = build_session("cipher", "expert", "cipher-expert-layer-gate")
+        self.assertTrue(all(item.metadata["rail_fence_rails"] == 0 for item in expert.encounters))
+
     def test_cipher_adept_bridges_one_and_two_layer_decoding(self):
         session = build_session("cipher", "adept", "cipher-adept-bridge")
         modes = {item.metadata["cipher_mode"] for item in session.encounters}
