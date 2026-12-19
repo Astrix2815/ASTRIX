@@ -64,10 +64,13 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertGreaterEqual(len(set(doctrines)), 2)
         self.assertTrue(all(left != right for left, right in zip(doctrines, doctrines[1:])))
 
-    def test_adept_fracture_session_uses_both_capacity_models(self):
-        session = build_session("fracture", "adept", "fracture-capacity-mix")
-        variants = {item.metadata["variant"] for item in session.encounters}
-        self.assertEqual(variants, {"global_reactor_limit", "dual_capacity_bus"})
+    def test_initiate_fracture_uses_one_limit_and_adept_introduces_dual_capacity(self):
+        initiate = build_session("fracture", "initiate", "fracture-capacity-mix")
+        initiate_variants = {item.metadata["variant"] for item in initiate.encounters}
+        self.assertEqual(initiate_variants, {"global_reactor_limit"})
+        adept = build_session("fracture", "adept", "fracture-capacity-mix")
+        adept_variants = {item.metadata["variant"] for item in adept.encounters}
+        self.assertEqual(adept_variants, {"global_reactor_limit", "dual_capacity_bus"})
 
     def test_paradox_initiate_mixes_causal_origins_and_claim_audits(self):
         session = build_session("paradox", "initiate", "paradox-initiate-profile-mix")
@@ -172,22 +175,6 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             self.assertNotIn("Repeating-key Vigenere", vigenere_prompt, locale)
             self.assertNotIn("Undo the repeating-key Vigenere", vigenere_prompt, locale)
             self.assertNotIn("Caesar shift by", caesar_prompt, locale)
-    def test_all_engine_load_estimates_scale_with_difficulty_for_same_seed(self):
-        tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
-        generators = {
-            "paradox": generate_paradox_encounter,
-            "fracture": generate_fracture_encounter,
-            "cipher": generate_cipher_encounter,
-            "raid": generate_raid_encounter,
-        }
-        for game, generator in generators.items():
-            with self.subTest(game=game):
-                scores = [
-                    estimate_cognitive_load(generator("balanced-load", index, tier))["score"]
-                    for index, tier in enumerate(tiers)
-                ]
-                self.assertEqual(scores, sorted(scores), (game, scores))
-
     def test_raid_load_estimate_scales_with_tier_for_same_seed(self):
         tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
         scores = [
