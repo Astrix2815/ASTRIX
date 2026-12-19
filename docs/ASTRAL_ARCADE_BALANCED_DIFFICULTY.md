@@ -23,10 +23,10 @@ from padding prompts, unexplained exceptions or excessive proof length.
   capacity rule, clearly states that local bus readings are equivalent, and accepts
   a direct diagnosis without forcing the interactive simulation. Adept introduces
   the dual-capacity model; Expert+ retains phase interference.
-- Cipher uses a gradual plaintext-length and shift progression. Adept no longer
-  introduces rail-fence transposition; the extra layer begins at Expert. Key
-  alignment, numeric suffixes, crib/checksum and Impossible certificates remain
-  progressively layered.
+- Cipher uses a gradual plaintext-length and shift progression. Initiate stays
+  single-method or classic two-layer decoding; Adept may add one clearly stated
+  rail-fence transposition; Expert adds key alignment. Numeric suffixes,
+  crib/checksum and Impossible certificates remain progressively layered.
 - Raid Initiate omits the atmospheric anomaly from the reasoning prompt. The
   explicit three-turn doctrine remains, while response exchange, energy rules,
   carry-over and encoded doctrine stay in higher tiers.
