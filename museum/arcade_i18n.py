@@ -814,6 +814,170 @@ _ADDITIONAL_LOCALE_PROMPT_COPY = {
     },
 }
 
+_ARCHETYPE_PROMPT_COPY = {
+    "vi": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / CAN THIỆP NHÂN QUẢ",
+        "INTERVENTION: the verified edge ": "CAN THIỆP: cạnh đã xác minh ",
+        " fails and is removed.": " bị lỗi và bị loại bỏ.",
+        "Which events can no longer be reached from ": "Những sự kiện nào không còn có thể đi tới từ ",
+        " through verified records?": " bằng các bản ghi đã xác minh?",
+        "Enter every affected event ID in ascending order, separated by spaces.": "Nhập tất cả mã sự kiện bị ảnh hưởng theo thứ tự tăng dần, cách nhau bằng dấu cách.",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / CÔ LẬP MINIMUM CUT",
+        "Directed links · Source S · Critical node T": "Liên kết có hướng · Nguồn S · Nút trọng yếu T",
+        " · ISOLATION COST ": " · CHI PHÍ CÔ LẬP ",
+        "Disconnect S from T with the minimum total isolation cost.": "Ngắt kết nối S khỏi T với tổng chi phí cô lập thấp nhất.",
+        "Report the selected link IDs in ascending order and the total cost.": "Nhập mã các liên kết được chọn theo thứ tự tăng dần, sau đó là tổng chi phí.",
+        "KNOWN-PLAINTEXT CRIB: ": "MẪU BẢN RÕ ĐÃ BIẾT: ",
+        " (before transposition).": " (trước lớp hoán vị).",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "KIỂM TRA TOÀN VẸN: checksum ký tự có trọng số modulo 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "Giải mã cụm từ, sau đó xác minh checksum trước khi nộp.",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "LIÊN KẾT THỨ TỰ LƯỢT: INTERRUPT thành công đặt trước 12 sát thương trì hoãn.",
+        "That damage resolves at the start of the next turn before its action.": "Sát thương đó được áp dụng đầu lượt kế tiếp, trước hành động của lượt.",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Hãy lập kế hoạch chuỗi hành động; đòn đánh trì hoãn có thể hạ Warden trước hành động tiếp theo."
+    },
+    "ja": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 因果介入",
+        "INTERVENTION: the verified edge ": "介入：検証済みエッジ ",
+        " fails and is removed.": " が失敗し、削除されます。",
+        "Which events can no longer be reached from ": "検証済み記録を使っても、次のイベントから到達できなくなるのはどれですか：",
+        " through verified records?": "",
+        "Enter every affected event ID in ascending order, separated by spaces.": "影響を受けるイベントIDを昇順で、スペース区切りで入力してください。",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / 最小カット隔離",
+        "Directed links · Source S · Critical node T": "有向リンク · 始点 S · 重要ノード T",
+        " · ISOLATION COST ": " · 隔離コスト ",
+        "Disconnect S from T with the minimum total isolation cost.": "合計隔離コストが最小になるようにSからTへの接続を遮断してください。",
+        "Report the selected link IDs in ascending order and the total cost.": "選択したリンクIDを昇順で入力し、最後に合計コストを記入してください。",
+        "KNOWN-PLAINTEXT CRIB: ": "既知平文の手掛かり：",
+        " (before transposition).": "（転置前）。",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "整合性チェック：文字の重み付きチェックサム mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "フレーズを復号し、提出前にチェックサムを確認してください。",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ターン順序ルール：INTERRUPTに成功すると12の遅延ダメージを設定します。",
+        "That damage resolves at the start of the next turn before its action.": "そのダメージは次のターンの行動前に適用されます。",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "順序を計画してください。遅延攻撃で次の行動前にWardenを倒せる場合があります。"
+    },
+    "zh-CN": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 因果干预",
+        "INTERVENTION: the verified edge ": "干预：已验证的边 ",
+        " fails and is removed.": " 失效并被移除。",
+        "Which events can no longer be reached from ": "从以下事件出发，哪些事件将不再能通过已验证记录到达：",
+        " through verified records?": "",
+        "Enter every affected event ID in ascending order, separated by spaces.": "按升序输入所有受影响的事件 ID，并用空格分隔。",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / 最小割隔离",
+        "Directed links · Source S · Critical node T": "有向链路 · 源点 S · 关键节点 T",
+        " · ISOLATION COST ": " · 隔离成本 ",
+        "Disconnect S from T with the minimum total isolation cost.": "以最低总隔离成本切断 S 到 T 的所有路径。",
+        "Report the selected link IDs in ascending order and the total cost.": "按升序填写所选链路 ID，并填写总成本。",
+        "KNOWN-PLAINTEXT CRIB: ": "已知明文线索：",
+        " (before transposition).": "（换位前）。",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "完整性校验：字符加权校验和 mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "解出短语后，请在提交前验证校验和。",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "回合顺序规则：成功使用 INTERRUPT 会预置 12 点延迟伤害。",
+        "That damage resolves at the start of the next turn before its action.": "该伤害会在下一回合行动开始前结算。",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "规划行动顺序；延迟攻击可能在下一次行动前击败 Warden。"
+    },
+    "hi": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / कारणात्मक हस्तक्षेप",
+        "INTERVENTION: the verified edge ": "हस्तक्षेप: सत्यापित किनारा ",
+        " fails and is removed.": " विफल होकर हटा दिया जाता है।",
+        "Which events can no longer be reached from ": "सत्यापित रिकॉर्ड के माध्यम से अब किन घटनाओं तक पहुँचना संभव नहीं होगा, स्रोत ",
+        " through verified records?": " से?",
+        "Enter every affected event ID in ascending order, separated by spaces.": "सभी प्रभावित इवेंट ID बढ़ते क्रम में, स्पेस से अलग करके दर्ज करें।",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / न्यूनतम-कट अलगाव",
+        "Directed links · Source S · Critical node T": "दिशात्मक लिंक · स्रोत S · महत्वपूर्ण नोड T",
+        " · ISOLATION COST ": " · अलगाव लागत ",
+        "Disconnect S from T with the minimum total isolation cost.": "न्यूनतम कुल अलगाव लागत के साथ S को T से अलग करें।",
+        "Report the selected link IDs in ascending order and the total cost.": "चुने गए लिंक ID बढ़ते क्रम में और कुल लागत दर्ज करें।",
+        "KNOWN-PLAINTEXT CRIB: ": "ज्ञात-प्लेनटेक्स्ट संकेत: ",
+        " (before transposition).": " (ट्रांसपोज़िशन से पहले)।",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "अखंडता जाँच: भारित अक्षर checksum mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "वाक्यांश डिकोड करें और जमा करने से पहले checksum सत्यापित करें।",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "टर्न-ऑर्डर नियम: सफल INTERRUPT 12 विलंबित नुकसान तय करता है।",
+        "That damage resolves at the start of the next turn before its action.": "यह नुकसान अगले टर्न की कार्रवाई से पहले लागू होता है।",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "क्रम की योजना बनाएँ; विलंबित हमला अगली कार्रवाई से पहले Warden को हरा सकता है।"
+    },
+    "ko": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 인과 개입",
+        "INTERVENTION: the verified edge ": "개입: 검증된 연결 ",
+        " fails and is removed.": " 이 실패하여 제거됩니다.",
+        "Which events can no longer be reached from ": "검증된 기록으로 다음 사건에서 더 이상 도달할 수 없는 사건은 무엇인가요: ",
+        " through verified records?": "",
+        "Enter every affected event ID in ascending order, separated by spaces.": "영향을 받는 모든 사건 ID를 오름차순으로 공백으로 구분해 입력하세요.",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / 최소 컷 격리",
+        "Directed links · Source S · Critical node T": "방향성 링크 · 시작점 S · 핵심 노드 T",
+        " · ISOLATION COST ": " · 격리 비용 ",
+        "Disconnect S from T with the minimum total isolation cost.": "최소 총 격리 비용으로 S와 T를 분리하세요.",
+        "Report the selected link IDs in ascending order and the total cost.": "선택한 링크 ID를 오름차순으로 입력하고 총비용을 적으세요.",
+        "KNOWN-PLAINTEXT CRIB: ": "알려진 평문 단서: ",
+        " (before transposition).": " (전치 적용 전).",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "무결성 검사: 가중 문자 체크섬 mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "문구를 복호화한 뒤 제출 전에 체크섬을 확인하세요.",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "턴 순서 규칙: INTERRUPT 성공 시 지연 피해 12가 예약됩니다.",
+        "That damage resolves at the start of the next turn before its action.": "해당 피해는 다음 턴의 행동 전에 적용됩니다.",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "순서를 계획하세요. 지연 공격이 다음 행동 전에 Warden을 처치할 수 있습니다."
+    },
+    "es": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / INTERVENCIÓN CAUSAL",
+        "INTERVENTION: the verified edge ": "INTERVENCIÓN: la conexión verificada ",
+        " fails and is removed.": " falla y se elimina.",
+        "Which events can no longer be reached from ": "¿A qué eventos ya no se puede llegar desde ",
+        " through verified records?": " mediante registros verificados?",
+        "Enter every affected event ID in ascending order, separated by spaces.": "Introduce todos los ID afectados en orden ascendente, separados por espacios.",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / AISLAMIENTO DE CORTE MÍNIMO",
+        "Directed links · Source S · Critical node T": "Enlaces dirigidos · Origen S · Nodo crítico T",
+        " · ISOLATION COST ": " · COSTE DE AISLAMIENTO ",
+        "Disconnect S from T with the minimum total isolation cost.": "Desconecta S de T con el coste total mínimo de aislamiento.",
+        "Report the selected link IDs in ascending order and the total cost.": "Indica los ID de enlaces seleccionados en orden ascendente y el coste total.",
+        "KNOWN-PLAINTEXT CRIB: ": "PISTA DE TEXTO CLARO CONOCIDO: ",
+        " (before transposition).": " (antes de la transposición).",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "VERIFICACIÓN DE INTEGRIDAD: suma de comprobación ponderada mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "Descifra la frase y verifica su suma de comprobación antes de enviarla.",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ORDEN DE TURNOS: un INTERRUPT exitoso programa 12 puntos de daño retardado.",
+        "That damage resolves at the start of the next turn before its action.": "Ese daño se aplica al inicio del siguiente turno, antes de su acción.",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Planifica la secuencia; un golpe retardado puede derrotar al Guardián antes de otra acción."
+    },
+    "fr": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / INTERVENTION CAUSALE",
+        "INTERVENTION: the verified edge ": "INTERVENTION : la liaison vérifiée ",
+        " fails and is removed.": " échoue et est supprimée.",
+        "Which events can no longer be reached from ": "Quels événements ne sont plus accessibles depuis ",
+        " through verified records?": " via les relevés vérifiés ?",
+        "Enter every affected event ID in ascending order, separated by spaces.": "Saisissez tous les ID concernés par ordre croissant, séparés par des espaces.",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / ISOLEMENT PAR COUPE MINIMALE",
+        "Directed links · Source S · Critical node T": "Liaisons orientées · Source S · Nœud critique T",
+        " · ISOLATION COST ": " · COÛT D’ISOLEMENT ",
+        "Disconnect S from T with the minimum total isolation cost.": "Séparez S de T avec le coût total d’isolement minimal.",
+        "Report the selected link IDs in ascending order and the total cost.": "Indiquez les ID des liaisons choisies par ordre croissant, puis le coût total.",
+        "KNOWN-PLAINTEXT CRIB: ": "INDICE EN TEXTE CLAIR CONNU : ",
+        " (before transposition).": " (avant transposition).",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "CONTRÔLE D’INTÉGRITÉ : somme de contrôle pondérée mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "Déchiffrez la phrase, puis vérifiez sa somme de contrôle avant l’envoi.",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ORDRE DES TOURS : un INTERRUPT réussi programme 12 dégâts différés.",
+        "That damage resolves at the start of the next turn before its action.": "Ces dégâts sont appliqués au début du tour suivant, avant son action.",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Planifiez la séquence ; une frappe différée peut vaincre le Gardien avant une autre action."
+    },
+    "de": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / KAUSALE INTERVENTION",
+        "INTERVENTION: the verified edge ": "INTERVENTION: Die bestätigte Verbindung ",
+        " fails and is removed.": " fällt aus und wird entfernt.",
+        "Which events can no longer be reached from ": "Welche Ereignisse sind von ",
+        " through verified records?": " über bestätigte Aufzeichnungen nicht mehr erreichbar?",
+        "Enter every affected event ID in ascending order, separated by spaces.": "Gib alle betroffenen Ereignis-IDs aufsteigend und durch Leerzeichen getrennt ein.",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / MINIMUM-CUT-ISOLIERUNG",
+        "Directed links · Source S · Critical node T": "Gerichtete Verbindungen · Quelle S · Kritischer Knoten T",
+        " · ISOLATION COST ": " · ISOLIERUNGSKOSTEN ",
+        "Disconnect S from T with the minimum total isolation cost.": "Trenne S von T mit den geringstmöglichen gesamten Isolierungskosten.",
+        "Report the selected link IDs in ascending order and the total cost.": "Gib die ausgewählten Verbindungs-IDs aufsteigend und die Gesamtkosten an.",
+        "KNOWN-PLAINTEXT CRIB: ": "BEKANNTES KLARTEXTMUSTER: ",
+        " (before transposition).": " (vor der Transposition).",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "INTEGRITÄTSPRÜFUNG: gewichtete Zeichenprüfsumme mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "Entschlüssle die Phrase und prüfe vor dem Absenden die Prüfsumme.",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ZUGREIHENFOLGE: Ein erfolgreicher INTERRUPT setzt 12 verzögerten Schaden fest.",
+        "That damage resolves at the start of the next turn before its action.": "Dieser Schaden wird zu Beginn des nächsten Zuges vor dessen Aktion angewendet.",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Plane die Reihenfolge; ein verzögerter Treffer kann den Wächter vor der nächsten Aktion besiegen."
+    }
+}
+
+
 def localize_arcade_prompt(language: str, value: object) -> str:
     """Translate generated prompt prose while preserving exact puzzle tokens."""
     locale = str(language or "en")
@@ -821,6 +985,8 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     if locale == "en":
         return source
     for original, translated in _ANSWER_MODE_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _ARCHETYPE_PROMPT_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
     for original, translated in _ADDITIONAL_LOCALE_PROMPT_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
