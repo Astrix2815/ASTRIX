@@ -4515,3 +4515,29 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Build Data not-found suggestion and roster-navigation copy.
+for _locale, _entries in {
+    "vi": {
+        "Did you mean: {names}": "Bạn có muốn tìm: {names}",
+        "Run `a {game_code}` to browse this game's Build Data roster.": "Chạy `a {game_code}` để duyệt danh sách Build Data của trò chơi này."
+    },
+    "ja": {
+        "Did you mean: {names}": "こちらをお探しですか：{names}",
+        "Run `a {game_code}` to browse this game's Build Data roster.": "`a {game_code}` を実行して、このゲームのBuild Data一覧を閲覧してください。"
+    },
+    "zh-CN": {
+        "Did you mean: {names}": "你要找的是不是：{names}",
+        "Run `a {game_code}` to browse this game's Build Data roster.": "运行 `a {game_code}` 浏览此游戏的 Build Data 角色列表。"
+    },
+    "hi": {
+        "Did you mean: {names}": "क्या आपका मतलब यह है: {names}",
+        "Run `a {game_code}` to browse this game's Build Data roster.": "इस गेम की Build Data सूची देखने के लिए `a {game_code}` चलाएँ।"
+    },
+    "ko": {
+        "Did you mean: {names}": "다음 항목을 찾으시나요: {names}",
+        "Run `a {game_code}` to browse this game's Build Data roster.": "이 게임의 Build Data 목록을 보려면 `a {game_code}`을(를) 실행하세요."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
