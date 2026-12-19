@@ -335,9 +335,9 @@ class GameRoleSelect(discord.ui.Select):
             discord.SelectOption(
                 label=label,
                 value=key,
-                description=ui_text(
-                    self.language, "{action} {role}"
-                ).format(action=action_label, role=label)[:100],
+                description=ui_text(self.language, "{action} {role}").format(
+                    action=action_label, role=label
+                )[:100],
             )
             for key, (label, _) in GAME_ROLES.items()
         ]
