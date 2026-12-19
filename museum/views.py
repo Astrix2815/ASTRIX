@@ -2497,7 +2497,7 @@ class MuseumView(AstrixView):
     self.page = max(0, min(self.page, pages - 1))
     chunk = names[self.page*self.PER_PAGE:(self.page+1)*self.PER_PAGE]
     embed = discord.Embed(
-        title=f"🏛️ {self.display_name}'s {ui_text(self.language, 'Multiverse Museum')}",
+        title=ui_text(self.language, "🏛️ {display_name}'s Multiverse Museum").format(display_name=self.display_name),
         description=(
             ui_text(self.language, f"Lv. {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} displayed • ×{synergy:.2f}")
             if self.phone_mode else (
