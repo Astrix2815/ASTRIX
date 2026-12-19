@@ -17,6 +17,7 @@ import unicodedata
 from typing import Callable, Iterable
 
 from museum.arcade_adaptation import reasoning_profile_signature
+from museum.arcade_structural import structural_fingerprint
 
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
@@ -2307,8 +2308,18 @@ def build_session(game: str, difficulty: str, seed: int | str,
     require_profile_mix, profile_for = profile_requirements[game]
     profiles_seen: set[str] = set()
     profile_history: list[str] = []
+    # Structural fingerprints are intentionally a soft preference, not a
+    # rejection rule: several generators have small legitimate profile pools.
+    # Keep the first encounter's seed behavior stable; for later slots, inspect a
+    # small deterministic candidate window and choose the least-used structure.
+    structural_counts: dict[str, int] = {}
+    selected_question_fingerprints: set[str] = set()
+    structural_candidate_window = 6
     for index in range(count):
         encounter = None
+        candidate_pool = []
+        candidate_pool_fingerprints: set[str] = set()
+        target_candidates = structural_candidate_window if index > 0 else 1
         for attempt in range(256):
             candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
             candidate = generator(candidate_seed, index, tier)
@@ -2353,19 +2364,50 @@ def build_session(game: str, difficulty: str, seed: int | str,
             fingerprint = question_fingerprint(candidate)
             legacy_fingerprint = legacy_question_fingerprint(candidate)
             candidate_fingerprints = {fingerprint, legacy_fingerprint}
-            if not (candidate_fingerprints & seen) and not (candidate_fingerprints & session_seen):
-                encounter = candidate
-                session_seen.update(candidate_fingerprints)
-                if require_profile_mix and candidate_profile:
-                    profiles_seen.add(candidate_profile)
-                profile_history.append(candidate_signature)
+            if candidate_fingerprints & seen:
+                continue
+            if candidate_fingerprints & session_seen:
+                continue
+            if candidate_fingerprints & candidate_pool_fingerprints:
+                continue
+            candidate_pool.append((
+                structural_fingerprint(candidate),
+                attempt,
+                candidate,
+                candidate_profile,
+                candidate_signature,
+                candidate_fingerprints,
+            ))
+            candidate_pool_fingerprints.update(candidate_fingerprints)
+            if len(candidate_pool) >= target_candidates:
                 break
+        if candidate_pool:
+            # Prefer a structure that has appeared less often in this session.
+            # Attempt order is the deterministic tie-breaker; no candidate is
+            # invalidated merely because its structure has already appeared.
+            chosen = min(
+                candidate_pool,
+                key=lambda item: (structural_counts.get(item[0], 0), item[1]),
+            )
+            (
+                chosen_structure,
+                _,
+                encounter,
+                candidate_profile,
+                candidate_signature,
+                candidate_fingerprints,
+            ) = chosen
+            session_seen.update(candidate_fingerprints)
+            selected_question_fingerprints.update(candidate_fingerprints)
+            structural_counts[chosen_structure] = structural_counts.get(chosen_structure, 0) + 1
+            if require_profile_mix and candidate_profile:
+                profiles_seen.add(candidate_profile)
+            profile_history.append(candidate_signature)
         if encounter is None:
             raise RuntimeError(
                 f"Could not find an unseen {game} question after 256 generation attempts; "
                 "refusing to repeat a saved question."
             )
-        encounters.append(encounter)
     return ArcadeSession(
         game=game, difficulty=tier, seed=str(seed),
         encounters=tuple(encounters),
