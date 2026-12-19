@@ -3643,6 +3643,11 @@ class AstralActivities(commands.Cog):
     @commands.hybrid_command(name="progression_sync", aliases=["progression-sync"], description="Audit and reconcile progression roles in this server", hidden=True)
     async def progression_sync_cmd(self, ctx):
         """Owner-only Explorer-cohort audit; prepare roles once, then reconcile holders."""
+        try:
+            language = await self._language(ctx.author.id)
+        except Exception:
+            language = "en"
+
         if not await _is_progression_owner(ctx):
             guild = getattr(ctx, "guild", None)
             author = getattr(ctx, "author", None)
@@ -3655,21 +3660,19 @@ class AstralActivities(commands.Cog):
                 f"administrator={getattr(permissions, 'administrator', False)}.",
                 flush=True,
             )
-            return await ctx.send(
-                "Access denied: this command requires the server owner, a server administrator, "
-                "or the ASTRIX bot/application owner."
-            )
+            return await ctx.send(ui_text(
+                language,
+                "Access denied: this command requires the server owner, a server administrator, or the ASTRIX bot/application owner."
+            ))
 
         if ctx.guild is None:
-            return await ctx.send("Run this command inside the ASTRIX server.")
+            return await ctx.send(ui_text(language, "Run this command inside the ASTRIX server."))
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading.")
+            return await ctx.send(ui_text(language, "The Museum systems are still loading."))
         bot_member = ctx.guild.me
         if bot_member is None or not bot_member.guild_permissions.manage_roles:
-            return await ctx.send("I need Manage Roles permission before synchronizing roles.")
-
-        language = await self._language(ctx.author.id)
+            return await ctx.send(ui_text(language, "I need Manage Roles permission before synchronizing roles."))
 
         # Slash invocations must acknowledge within Discord's 3-second window.
         if getattr(ctx, "interaction", None) is not None:
@@ -3687,12 +3690,12 @@ class AstralActivities(commands.Cog):
         print(f"[ASTRIX] progression_sync role preparation result: {setup_status}.", flush=True)
         if setup_status != "ready":
             explanations = {
-                "missing_manage_roles": "The bot needs Manage Roles.",
-                "missing_role_permission": "I cannot create/edit roles. Check Manage Roles.",
-                "role_hierarchy_blocked": "Move the ASTRIX bot role above every ASTRIX managed role.",
-                "role_creation_failed": "Discord rejected role creation. Check hierarchy and role limits.",
-                "role_color_update_failed": "Discord rejected a role color update.",
-                "role_order_warning": "Roles exist but main-tier ordering failed; check hierarchy.",
+                "missing_manage_roles": ui_text(language, "The bot needs Manage Roles."),
+                "missing_role_permission": ui_text(language, "I cannot create/edit roles. Check Manage Roles."),
+                "role_hierarchy_blocked": ui_text(language, "Move the ASTRIX bot role above every ASTRIX managed role."),
+                "role_creation_failed": ui_text(language, "Discord rejected role creation. Check hierarchy and role limits."),
+                "role_color_update_failed": ui_text(language, "Discord rejected a role color update."),
+                "role_order_warning": ui_text(language, "Roles exist but main-tier ordering failed; check hierarchy."),
             }
             return await progress_message.edit(
                 content=ui_text(language, "Could not prepare roles: {reason}").format(
@@ -3722,7 +3725,10 @@ class AstralActivities(commands.Cog):
                 flush=True,
             )
             return await progress_message.edit(
-                content=f"Could not load player saves or server members ({type(exc).__name__}). Check production logs."
+                content=ui_text(
+                    language,
+                    "Could not load player saves or server members ({error_type}). Check production logs."
+                ).format(error_type=type(exc).__name__)
             )
 
         members = {str(member.id): member for member in ctx.guild.members}
@@ -3748,7 +3754,10 @@ class AstralActivities(commands.Cog):
             flush=True,
         )
         await progress_message.edit(
-            content=f"Synchronizing progression roles… **0/{len(targets)}** players checked."
+            content=ui_text(
+                language,
+                "Synchronizing progression roles… **{checked}/{total}** players checked."
+            ).format(checked=0, total=len(targets))
         )
 
         for uid, member, player in targets:
@@ -3770,16 +3779,23 @@ class AstralActivities(commands.Cog):
                 failures[status] = failures.get(status, 0) + 1
             if checked % 20 == 0:
                 await progress_message.edit(
-                    content=f"Synchronizing progression roles… **{checked}/{len(targets)}** players checked."
+                    content=ui_text(
+                        language,
+                        "Synchronizing progression roles… **{checked}/{total}** players checked."
+                    ).format(checked=checked, total=len(targets))
                 )
             await asyncio.sleep(0.08)
 
         failure_text = ", ".join(f"{key}: {value}" for key, value in sorted(failures.items())) or "none"
-        summary = (
+        summary = ui_text(
+            language,
             "**ASTRIX Player Progression repair complete.**\n"
-            f"Explorer role holders checked: **{checked}**\n"
-            f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
-            f"Failures: **{failed}** ({failure_text})"
+            "Explorer role holders checked: **{checked}**\n"
+            "Roles reconciled: **{synced}** • Already correct: **{already}**\n"
+            "Failures: **{failed}** ({failure_text})"
+        ).format(
+            checked=checked, synced=synced, already=already,
+            failed=failed, failure_text=failure_text,
         )
         await progress_message.edit(content=summary)
         print(
