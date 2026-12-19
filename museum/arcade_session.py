@@ -1740,11 +1740,13 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants * transposition_variants
     if game == "raid":
         protocol_variants = (3 * 2 * 4) if rank == 5 else (3 if rank >= 2 else 1)
-        boss_health_variants = 3
+        boss_health_variants = 1 if rank == 0 else 3
         energy_rule_variants = 2 if rank >= 2 else 1
+        anomaly_variants = 1 if rank == 0 else len(_RAID_ANOMALIES)
+        doctrine_variants = len(_RAID_DOCTRINES[:2]) if rank == 0 else len(_RAID_DOCTRINES)
         return (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
-            * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
+            * anomaly_variants * doctrine_variants
             * math.factorial(3) * boss_health_variants * protocol_variants
             * energy_rule_variants
         )
@@ -1759,7 +1761,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     intents = list(_RAID_INTENTS)
     rng.shuffle(intents)
     # Initiate is deliberately forgiving: even the two weakest correct
-    # responses (28 + 36) defeat a 64-HP Warden. Higher tiers require all
+    # responses (28 + 36) defeat a 56-HP Warden. Higher tiers require all
     # three doctrine responses and progressively add tactical modifiers.
     boss_hp = 56 if rank == 0 else 96 + rank * 2 + rng.randint(0, 2)
     player_hp = 100 - rank * 3
@@ -1767,7 +1769,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     incident_code = rng.randint(100000, 999999)
     warden = rng.choice(_RAID_WARDENS)
     arena = rng.choice(_RAID_ARENAS)
-    anomaly = rng.choice(_RAID_ANOMALIES)
+    anomaly = rng.choice(_RAID_ANOMALIES) if rank >= 1 else None
     sequence = " → ".join(intents)
     doctrine_name, base_solution, directive = (
         rng.choice(_RAID_DOCTRINES[:2]) if rank == 0
