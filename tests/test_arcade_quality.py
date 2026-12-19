@@ -577,6 +577,24 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertGreaterEqual(scores[1], 30)
         self.assertGreater(scores[-1], scores[0])
 
+    def test_cipher_and_raid_load_scores_do_not_increase_from_tier_labels_alone(self):
+        for game, tier in (("cipher", "expert"), ("raid", "expert")):
+            encounter = build_session(game, tier, f"tier-label-neutrality:{game}").current
+            low = dict(encounter.metadata)
+            high = dict(encounter.metadata)
+            low["tier_rank"] = 1
+            high["tier_rank"] = 5
+            low_score = estimate_cognitive_load(SimpleNamespace(
+                game=game, metadata=low, mechanic=encounter.mechanic,
+            ))["score"]
+            high_score = estimate_cognitive_load(SimpleNamespace(
+                game=game, metadata=high, mechanic=encounter.mechanic,
+            ))["score"]
+            self.assertEqual(
+                low_score, high_score,
+                f"{game} score must come from mechanics, not a tier-label bonus",
+            )
+
     def test_raid_doctrines_are_distinct_cognitive_profiles(self):
         doctrines = ("Fortress Counter", "Disruption Breach", "Overload Reversal", "Precision Guard")
         profiles = {
