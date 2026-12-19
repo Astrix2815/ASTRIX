@@ -717,7 +717,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     task_form = (
         rng.choice(("overload_scan", "safe_link_count", "boundary_link_scan", "single_link_check"))
         if rank == 0
-        else rng.choice(("overload_scan", "governing_limit"))
+        else rng.choice(("overload_scan", "governing_limit", "boundary_link_scan"))
         if rank == 1
         else "overload_scan"
     )
@@ -1017,8 +1017,13 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                     "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.\n"
                     "Use the controls to isolate the sole overload, connect every safe link and align the node."
                     if task_form == "governing_limit"
-                    else
-                    "Isolate the sole overload, connect every safe link, and align the node.\n"
+                    else (
+                        "Find the link whose LOAD equals the global reactor limit. Equality is safe. "
+                        "Start with its LINK ID, then explain the separate overload and stabilize the network.\n"
+                        if task_form == "boundary_link_scan"
+                        else
+                        "Isolate the sole overload, connect every safe link, and align the node.\n"
+                    )
                     "Answer with the overloaded link only (for example: LINK C). "
                     "Use the controls to isolate it, connect safe links and align the node."
                 )
