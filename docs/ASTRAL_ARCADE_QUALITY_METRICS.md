@@ -187,3 +187,13 @@ not yet seen in the session, (2) underrepresented reasoning profiles, then
 optimization, not a rejection relaxation. The full all-engine/all-tier seed sweep
 must confirm the latency and diversity trade-off before this branch is eligible
 for merge.
+
+## Cipher Initiate Key Lab interaction fix
+
+Caesar-only and 2-rail-fence-only Initiate encounters do not require a repeating
+key. The Key Lab action now routes those methods directly into the existing
+validated transform path using the generator's internal sentinel, rather than
+asking players to enter a fake key. Vigenere and layered encounters continue to
+use the Key Lab modal. The transform output also omits the misleading
+"Vigenere intermediate" row for single-layer methods.
+
