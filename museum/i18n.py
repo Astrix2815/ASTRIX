@@ -10975,6 +10975,75 @@ _CIPHER_ROUTE_UI_COPY = {
 for _locale, _phrases in _CIPHER_ROUTE_UI_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+_CIPHER_ROUTE_UI_COPY = {
+    "vi": {
+        "Candidate rail count": "Số hàng dự đoán",
+        "Enter 2, 3, or 4": "Nhập 2, 3 hoặc 4",
+        "Enter the correct route count in Key Lab first.": "Hãy nhập số hàng dự đoán trong Phòng khóa trước.",
+        "The selected route does not restore the crib. Try another route count.": "Tuyến đã chọn không khôi phục được đoạn gợi ý. Hãy thử số hàng khác.",
+        "ROUTE REJECTED": "TUYẾN KHÔNG HỢP LỆ",
+        "KEY AND ROUTE ACCEPTED": "ĐÃ CHẤP NHẬN KHÓA VÀ TUYẾN",
+    },
+    "ja": {
+        "Candidate rail count": "候補レール数",
+        "Enter 2, 3, or 4": "2、3、4のいずれかを入力",
+        "Enter the correct route count in Key Lab first.": "先にキーラボで正しいレール数を入力してください。",
+        "The selected route does not restore the crib. Try another route count.": "選択したルートでは手掛かりを復元できません。別のレール数を試してください。",
+        "ROUTE REJECTED": "ルート不一致",
+        "KEY AND ROUTE ACCEPTED": "キーとルートを確認しました",
+    },
+    "zh-CN": {
+        "Candidate rail count": "候选轨道数",
+        "Enter 2, 3, or 4": "输入2、3或4",
+        "Enter the correct route count in Key Lab first.": "请先在密钥实验室输入正确的轨道数。",
+        "The selected route does not restore the crib. Try another route count.": "所选路线无法还原提示片段，请尝试其他轨道数。",
+        "ROUTE REJECTED": "路线错误",
+        "KEY AND ROUTE ACCEPTED": "密钥与路线已接受",
+    },
+    "hi": {
+        "Candidate rail count": "अनुमानित रेल संख्या",
+        "Enter 2, 3, or 4": "2, 3 या 4 दर्ज करें",
+        "Enter the correct route count in Key Lab first.": "पहले Key Lab में सही रेल संख्या दर्ज करें।",
+        "The selected route does not restore the crib. Try another route count.": "चुना गया मार्ग संकेतांश को पुनर्स्थापित नहीं करता। दूसरी रेल संख्या आज़माएँ।",
+        "ROUTE REJECTED": "मार्ग अस्वीकृत",
+        "KEY AND ROUTE ACCEPTED": "कुंजी और मार्ग स्वीकार किए गए",
+    },
+    "ko": {
+        "Candidate rail count": "후보 레일 수",
+        "Enter 2, 3, or 4": "2, 3 또는 4 입력",
+        "Enter the correct route count in Key Lab first.": "먼저 키 연구실에서 올바른 레일 수를 입력하세요.",
+        "The selected route does not restore the crib. Try another route count.": "선택한 경로는 단서를 복원하지 못합니다. 다른 레일 수를 시도하세요.",
+        "ROUTE REJECTED": "경로 거부",
+        "KEY AND ROUTE ACCEPTED": "키 및 경로 승인",
+    },
+    "es": {
+        "Candidate rail count": "Número de raíles propuesto",
+        "Enter 2, 3, or 4": "Introduce 2, 3 o 4",
+        "Enter the correct route count in Key Lab first.": "Introduce primero el número correcto de raíles en el laboratorio de claves.",
+        "The selected route does not restore the crib. Try another route count.": "La ruta elegida no restaura la pista. Prueba otro número de raíles.",
+        "ROUTE REJECTED": "RUTA RECHAZADA",
+        "KEY AND ROUTE ACCEPTED": "CLAVE Y RUTA ACEPTADAS",
+    },
+    "fr": {
+        "Candidate rail count": "Nombre de rails proposé",
+        "Enter 2, 3, or 4": "Saisissez 2, 3 ou 4",
+        "Enter the correct route count in Key Lab first.": "Saisissez d’abord le bon nombre de rails dans le laboratoire de clés.",
+        "The selected route does not restore the crib. Try another route count.": "Le parcours choisi ne restaure pas l’indice. Essayez un autre nombre de rails.",
+        "ROUTE REJECTED": "PARCOURS REFUSÉ",
+        "KEY AND ROUTE ACCEPTED": "CLÉ ET PARCOURS ACCEPTÉS",
+    },
+    "de": {
+        "Candidate rail count": "Vorgeschlagene Schienenanzahl",
+        "Enter 2, 3, or 4": "Gib 2, 3 oder 4 ein",
+        "Enter the correct route count in Key Lab first.": "Gib zuerst die richtige Schienenanzahl im Schlüssellabor ein.",
+        "The selected route does not restore the crib. Try another route count.": "Die gewählte Route stellt den Hinweis nicht wieder her. Versuche eine andere Schienenanzahl.",
+        "ROUTE REJECTED": "ROUTE ABGELEHNT",
+        "KEY AND ROUTE ACCEPTED": "SCHLÜSSEL UND ROUTE AKZEPTIERT",
+    },
+}
+for _locale, _phrases in _CIPHER_ROUTE_UI_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
 _ARCADE_REASONING_STATUS_COPY = {
     "vi": {"Carry-over": "Sát thương trì hoãn", "Network": "Mạng liên kết", "Minimum cut": "Lát cắt tối thiểu", "Pending": "Đang chờ", "Links": "Liên kết"},
     "ja": {"Carry-over": "持ち越しダメージ", "Network": "ネットワーク", "Minimum cut": "最小カット", "Pending": "保留中", "Links": "リンク"},
