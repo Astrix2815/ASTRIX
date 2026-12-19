@@ -3,6 +3,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const zlib = require("node:zlib");
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = path.join(__dirname, "public");
@@ -219,12 +220,25 @@ function servePath(res, file, status = 200, head = false, req = null) {
       if (!path.extname(file) && path.basename(file) !== "404.html") return serveFile(res, "404.html", 404, head, req);
       return json(res, 404, { error:"Not found" }, head);
     }
-    const etag = '"' + crypto.createHash("sha256").update(content).digest("base64url") + '"';
-    const headers = { "Content-Type":mime[path.extname(file)] || "application/octet-stream", "Cache-Control":path.extname(file)===".html" ? "no-cache" : "public, max-age=3600, stale-while-revalidate=86400", "ETag":etag, "Content-Length":content.length };
+    const extension = path.extname(file).toLowerCase();
+    const compressible = [".html", ".css", ".js", ".svg", ".xml", ".txt", ".webmanifest"].includes(extension);
+    const acceptsGzip = String(req?.headers?.["accept-encoding"] || "").split(",").some(value => value.trim().split(";")[0] === "gzip");
+    const body = compressible && content.length >= 1024 && acceptsGzip
+      ? zlib.gzipSync(content, { level:zlib.constants.Z_BEST_SPEED })
+      : content;
+    const etag = '"' + crypto.createHash("sha256").update(body).digest("base64url") + '"' ;
+    const headers = {
+      "Content-Type":mime[extension] || "application/octet-stream",
+      "Cache-Control":extension===".html" ? "no-cache" : "public, max-age=3600, stale-while-revalidate=86400",
+      "ETag":etag,
+      "Content-Length":body.length,
+      ...(compressible ? { "Vary":"Accept-Encoding" } : {}),
+      ...(body !== content ? { "Content-Encoding":"gzip" } : {})
+    };
     const clientEtags = String(req?.headers?.["if-none-match"] || "").split(",").map(value => value.trim());
-    if (clientEtags.includes(etag)) { res.writeHead(304, headers); return res.end(); }
+    if (clientEtags.includes(etag) || clientEtags.includes("*")) { res.writeHead(304, headers); return res.end(); }
     res.writeHead(status, headers);
-    res.end(head ? undefined : content);
+    res.end(head ? undefined : body);
   });
 }
 const server = http.createServer((req, res) => { handle(req, res).catch(error => { console.error("[server]", error.message); if (!res.headersSent) json(res, 500, { error:"Internal server error" }); else res.end(); }); });
