@@ -249,6 +249,11 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertEqual(sources, {"local_bus", "reactor"})
         forms = {item.metadata["task_form"] for item in session.encounters}
         self.assertEqual(forms, {"overload_scan", "governing_limit"})
+        combinations = {
+            (item.metadata["task_form"], item.metadata["overload_source"])
+            for item in session.encounters
+        }
+        self.assertEqual(len(combinations), 4)
         for encounter in session.encounters:
             self.assertEqual(encounter.metadata["variant"], "dual_capacity_bus")
             self.assertIn("Safe iff effective load", encounter.prompt)
@@ -258,6 +263,10 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             if encounter.metadata["task_form"] == "governing_limit":
                 self.assertIn("1 = local BUS CAP; 2 = global REACTOR LIMIT", encounter.prompt)
                 self.assertEqual(encounter.options, ("1", "2"))
+                self.assertEqual(
+                    encounter.answer,
+                    "1" if encounter.metadata["overload_source"] == "local_bus" else "2",
+                )
                 self.assertTrue(encounter.metadata["required_first_line"])
 
     def test_fracture_adept_governing_limit_task_is_localized(self):
