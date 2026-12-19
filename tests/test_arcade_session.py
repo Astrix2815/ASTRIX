@@ -579,7 +579,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             with self.subTest(locale=locale):
                 localized = localize_arcade_prompt(locale, encounter.prompt)
                 self.assertIn(expected_heading, localized)
-                self.assertEqual(localized.count("→"), 12)
+                self.assertEqual(localized.count("→"), len(encounter.options))
                 self.assertNotIn("ACTIVE LINK TELEMETRY", localized)
                 self.assertNotIn("BUS CAP", localized)
                 self.assertNotIn("LOAD", localized)
@@ -660,8 +660,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
         load, effective_load, global_limit, bus_cap = encounter.metadata["required_evidence"]
         filler = " ".join(["therefore"] * 20)
+        wrong_letter = "Z" if letter != "Z" else "Y"
         wrong_first_line = (
-            f"LINK {letter}\nLINK {letter} IS OVERLOADED because raw load {load} plus "
+            f"LINK {wrong_letter} IS OVERLOADED\nLINK {letter} IS OVERLOADED because raw load {load} plus "
             f"phase surcharge {int(effective_load) - int(load)} gives effective load "
             f"{effective_load}, which exceeds local bus cap {bus_cap}; global limit "
             f"{global_limit}. {filler}"
@@ -1427,8 +1428,8 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         self.assertFalse(fracture.metadata["requires_explanation"])
         self.assertEqual(fracture.metadata["minimum_explanation_words"], 0)
         self.assertIn("compare LOAD with that one limit", fracture.prompt)
-        easy_fracture_session = ArcadeSession("fracture", "initiate", "tier-contract", (fracture,))
-        self.assertTrue(easy_fracture_session.submit(fracture.answer)["correct"])
+        easy_fracture_session = build_session("fracture", "initiate", "tier-contract")
+        self.assertTrue(easy_fracture_session.submit(easy_fracture_session.current.answer)["correct"])
         self.assertEqual(cipher.metadata["rail_fence_rails"], 0)
         self.assertEqual(cipher.metadata.get("key_offset", 0), 0)
         self.assertNotIn("Environmental anomaly:", raid.prompt)
@@ -1444,8 +1445,14 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         self.assertEqual([len(item.metadata["events"]) for item in paradox],
                          sorted(len(item.metadata["events"]) for item in paradox))
         self.assertEqual([len(item.options) for item in fracture], [4, 5, 6, 7, 8, 9])
-        self.assertEqual([len(item.answer) for item in cipher],
-                         sorted(len(item.answer) for item in cipher))
+        self.assertEqual(
+            [item.metadata["minimum_plaintext_letters"] for item in cipher],
+            sorted(item.metadata["minimum_plaintext_letters"] for item in cipher),
+        )
+        self.assertEqual(
+            [item.metadata["maximum_plaintext_letters"] for item in cipher],
+            sorted(item.metadata["maximum_plaintext_letters"] for item in cipher),
+        )
         self.assertEqual([item.metadata["tier_rank"] for item in raid], list(range(6)))
         for item in (*paradox, *fracture, *cipher, *raid):
             item.validate()
@@ -1868,7 +1875,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             with self.subTest(phone_mode=phone_mode):
                 view = ArcadeSessionView(
                     self.FakeCog(), 123, "en", "expedition",
-                    build_session("fracture", "initiate", f"fracture-proof-gate-{phone_mode}"),
+                    build_session("fracture", "adept", f"fracture-proof-gate-{phone_mode}"),
                     reward=30, reward_eligible=True, phone_mode=phone_mode,
                 )
                 buttons = {
@@ -1891,7 +1898,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
     async def test_fracture_server_rejects_written_answer_before_simulation(self):
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "expedition",
-            build_session("fracture", "initiate", "fracture-server-proof-gate"),
+            build_session("fracture", "adept", "fracture-server-proof-gate"),
             reward=30, reward_eligible=True, phone_mode=True,
         )
         interaction = self._interaction(123)
@@ -2117,7 +2124,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         labels = {item.label for item in view.children if isinstance(item, discord.ui.Button)}
         self.assertIn("Simulate", labels)
         selector = next(item for item in view.children if isinstance(item, discord.ui.Select))
-        self.assertEqual(len(selector.options), 8)
+        self.assertEqual(len(selector.options), 6)
         self.assertNotIn("Stabilize", labels)
         self.assertIn("Inspect Crystal", labels)
         self.assertNotIn("Undo", labels)
