@@ -969,3 +969,27 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         self.assertEqual(result, "sent")
         self.assertEqual(sent["content"], "Chỉ chủ sở hữu mới có quyền sử dụng lệnh này.")
         self.assertEqual(fake.assert_context, (True, 123, 456))
+
+    def test_static_scanner_ignores_command_identifiers_and_select_values(self):
+        import tempfile
+        from pathlib import Path
+        from scripts.audit_ui_localization import scan_python_file
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = (
+                "@commands.hybrid_command(name='owner_tool', description='New owner-facing description')\n"
+                "async def owner_tool(ctx):\n"
+                "    option = discord.SelectOption(label='New visible option label', value='internal|stable-key')\n"
+            )
+            path = root / "metadata.py"
+            path.write_text(source, encoding="utf-8")
+            findings = scan_python_file(path, root)
+
+        self.assertEqual(
+            {(item["field"], item["source"]) for item in findings},
+            {
+                ("description", "New owner-facing description"),
+                ("label", "New visible option label"),
+            },
+        )
