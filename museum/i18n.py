@@ -10898,14 +10898,14 @@ for _locale, _label in _ARCADE_ANSWER_FIELD_COPY.items():
 
 
 _ARCADE_REASONING_STATUS_COPY = {
-    "vi": {"Carry-over": "Sát thương trì hoãn"},
-    "ja": {"Carry-over": "持ち越しダメージ"},
-    "zh-CN": {"Carry-over": "延迟伤害"},
-    "hi": {"Carry-over": "विलंबित नुकसान"},
-    "ko": {"Carry-over": "이월 피해"},
-    "es": {"Carry-over": "Daño acumulado"},
-    "fr": {"Carry-over": "Dégâts différés"},
-    "de": {"Carry-over": "Übertragener Schaden"},
+    "vi": {"Carry-over": "Sát thương trì hoãn", "Network": "Mạng liên kết", "Minimum cut": "Lát cắt tối thiểu", "Pending": "Đang chờ"},
+    "ja": {"Carry-over": "持ち越しダメージ", "Network": "ネットワーク", "Minimum cut": "最小カット", "Pending": "保留中"},
+    "zh-CN": {"Carry-over": "延迟伤害", "Network": "网络", "Minimum cut": "最小割", "Pending": "待处理"},
+    "hi": {"Carry-over": "विलंबित नुकसान", "Network": "नेटवर्क", "Minimum cut": "न्यूनतम कट", "Pending": "लंबित"},
+    "ko": {"Carry-over": "이월 피해", "Network": "네트워크", "Minimum cut": "최소 컷", "Pending": "대기 중"},
+    "es": {"Carry-over": "Daño acumulado", "Network": "Red", "Minimum cut": "Corte mínimo", "Pending": "Pendiente"},
+    "fr": {"Carry-over": "Dégâts différés", "Network": "Réseau", "Minimum cut": "Coupe minimale", "Pending": "En attente"},
+    "de": {"Carry-over": "Übertragener Schaden", "Network": "Netzwerk", "Minimum cut": "Minimalschnitt", "Pending": "Ausstehend"},
 }
 for _locale, _phrases in _ARCADE_REASONING_STATUS_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
