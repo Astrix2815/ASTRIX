@@ -67,7 +67,7 @@ def _valid_submission(encounter):
             certificate = "PATH: " + " > ".join(path)
 
     elif encounter.game == "fracture":
-        load, effective_load, global_limit, bus_cap = metadata["required_evidence"]
+        load, effective_load, global_limit, bus_cap = metadata["required_evidence"][:4]
         threshold = min(int(global_limit), int(bus_cap))
         surcharge = int(effective_load) - int(load)
         body = (
