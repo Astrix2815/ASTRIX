@@ -1020,6 +1020,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     initial_angles[rotate_index] = 90
     proof_loads = {chr(65 + pos): load for pos, load in enumerate(loads)}
     proof_limits = {chr(65 + pos): cap for pos, cap in enumerate(bus_caps)}
+    safe_sample_indices = [
+        pos for pos in range(link_count) if pos != answer_index
+    ][:2]
     overloaded_governing_limit = min(reactor_limit, overloaded_bus_cap)
     overloaded_effective_load = effective_loads[answer_index]
     # Required evidence order: displayed load, adjusted load, global limit, bus cap.
@@ -1198,11 +1201,11 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "tier_rank": rank,
             "boundary_loads": (
                 [reactor_limit, reactor_limit - 1]
-                if rank >= 1 else loads[:2]
+                if rank >= 1 else [loads[pos] for pos in safe_sample_indices]
             ),
             "boundary_effective_loads": (
                 [reactor_limit, reactor_limit - 1]
-                if rank >= 1 else effective_loads[:2]
+                if rank >= 1 else [effective_loads[pos] for pos in safe_sample_indices]
             ),
             "boundary_limits": [reactor_limit, reactor_limit],
             "overloaded_governing_limit": overloaded_governing_limit,
