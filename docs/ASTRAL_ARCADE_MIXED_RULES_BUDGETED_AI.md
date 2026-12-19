@@ -87,3 +87,11 @@ Do not activate every family on every encounter. A seeded compatibility matrix s
 ## Current blocker
 
 PR #377 is still open and its latest CI has failed: the community benchmark passes, but the unit-test job fails on stale proof-required assertions and localization expectations. Fix that baseline before merging or deploying. This branch is based on the PR head so the new work can proceed without touching `main` or production.
+
+
+## Stack synchronization — 2026-12-19
+
+- Rebased the mixed-rules stack onto the latest answer-first localization branch (PR #377).
+- Carried the complete answer-modal labels into all supported locales and localized the remaining Spanish, French and German Paradox relation phrase.
+- The combined branch preserves the Rail Fence, source-reliability, energy-refund and budgeted AI hint changes.
+- No production configuration or Railway deployment was changed.
