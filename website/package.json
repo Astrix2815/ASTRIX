@@ -1,0 +1,14 @@
+{
+  "name": "astrix-official-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Official ASTRIX game website and Discord Linked Roles verification service",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js",
+    "test": "node smoke-test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

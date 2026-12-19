@@ -1,0 +1,57 @@
+# ASTRIX Official Website
+
+Independent Node.js website for ASTRIX. It can be deployed on Railway, Render, or any Node 20+ host without changing the Discord bot runtime.
+
+## Local run
+
+```sh
+cd website
+npm start
+``
+
+Health check: `GET /health`
+
+## Hosting
+
+- Railway: create a separate service from this repository, set root directory to `/website`, start command `npm start`, healthcheck `/health`.
+- Render: create a Web Service from this repository, root directory `website`, runtime Node, build command `npm install` (no dependencies required), start command `npm start`, health check path `/health`.
+- No database is required for the public pages or the initial OAuth/Linked Roles flow. The encrypted, secure, HTTP-only cookie holds the short-lived Discord session. Add durable storage only when account history or player dashboard features are introduced.
+
+## Environment variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `PORT` | Host-provided | HTTP port |
+| `DISCORD_CLIENT_ID` | Yes for login | Discord application/client ID |
+| `DISCORD_CLIENT_SECRET` | Yes for login | OAuth2 client secret |
+| `DISCORD_REDIRECT_URI` | Yes for login | Exact callback URL: `https://YOUR-HOST/auth/discord/callback` |
+| `SESSION_SECRET` | Yes for login | Random secret, at least 32 bytes |
+| `DISCORD_APPLICATION_ID` | Yes for Linked Roles | Discord application ID |
+| `DISCORD_BOT_TOKEN` | Yes for metadata registration | Bot token; server-side only |
+| `DISCORD_SETUP_TOKEN` | Optional | Protects one-time metadata registration endpoint |
+
+Never expose secrets in frontend code, commit them, or paste them into public issues.
+
+## Discord setup
+
+1. In Discord Developer Portal > OAuth2, add the exact redirect URI above.
+2. Set the environment variables in the hosting dashboard.
+3. Use the app's one-time metadata registration endpoint:
+   `POST /api/discord/register-metadata` with `Authorization: Bearer DISCORD_SETUP_TOKEN`.
+4. Set the Discord Linked Roles verification URL to `https://YOUR-HOST/discord/linked-roles`.
+5. Set the Linked Roles connection URL to `https://YOUR-HOST/api/discord/role-connection`.
+6. Assign the registered `ASTRIX Account` metadata requirement to the desired server role.
+
+The initial metadata key confirms that a user has connected their Discord account to the ASTRIX website. It does not claim that the person owns game progress or is a member of a particular server. Future integration with verified game records can add genuine progression metadata.
+
+## Routes
+
+- `/`, `/terms`, `/privacy`
+- `/auth/discord`, `/auth/discord/callback`, `/auth/logout`, `/api/me`
+- `/discord/linked-roles`, `/api/discord/role-connection`
+- `/api/discord/register-metadata` (setup-token protected)
+- `/health`
+
+## Portability
+
+The app uses Node built-ins only and standard environment variables. It does not depend on Railway-specific APIs or filesystem persistence. Move the same repository and environment variables to Render at any time; update the OAuth redirect URI in Discord and the host environment after changing domains.
