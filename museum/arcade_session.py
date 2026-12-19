@@ -2236,7 +2236,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         )
         metadata = dict(encounter.metadata)
         required_evidence = list(metadata.get("required_evidence", ()))
-        required_evidence.append(str(checksum))
+        required_evidence.append(f"{checksum:03d}")
         metadata.update({
             "reasoning_archetype": "integrity_checksum_audit",
             "integrity_checksum": checksum,
