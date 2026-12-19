@@ -1443,6 +1443,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
                 "rail_fence_vigenere_caesar" if rail_fence_rails else "signed_caesar_after_vigenere"
             ),
             "cipher_mode": cipher_mode,
+            "method_disclosed": method_lines.startswith("Method:"),
+            "key_disclosed": f"Key: {key}.\\n" in method_lines,
             "rule_mix_version": 2,
             "rule_mix": [
                 *([ "vigenere"] if cipher_mode in {None, "vigenere_only"} else []),
