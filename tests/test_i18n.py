@@ -1049,3 +1049,37 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     for value in expected:
                         self.assertIn(value, rendered)
 
+
+    def test_cooldown_redeem_and_leaderboard_copy_is_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "Active events, player timers and command rate limits.",
+            "No cooldown data found.",
+            "*No cooldown data found.*",
+            "⚠️ I couldn't load the cooldown dashboard. The error was logged; please try again shortly.",
+            "🎁 ASTRIX Redeem Successful",
+            "Your gift code has been redeemed. Rewards have been added to your account.",
+            "Rewards",
+            "🏆 Multiverse Museum Leaderboard",
+            "Top 10 Curators",
+            "Top curators ranked by restored collection, then Coins.",
+            "No leaderboard entries yet.",
+        )
+        templates = (
+            ("⏱️ {username} — Cooldowns & Timers", {"username": "Player"}, ("Player",)),
+            ("Code: {code}", {"code": "ASTRIX-123"}, ("ASTRIX-123",)),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values, expected in templates:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in expected:
+                        self.assertIn(value, rendered)
