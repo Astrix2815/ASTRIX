@@ -2261,3 +2261,104 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Progression role synchronization and diagnostic feedback.
+for _locale, _entries in {
+    "vi": {
+        "Access denied: this command requires the server owner, a server administrator, or the ASTRIX bot/application owner.": "Từ chối truy cập: lệnh này yêu cầu chủ máy chủ, quản trị viên máy chủ hoặc chủ sở hữu bot/ứng dụng ASTRIX.",
+        "Run this command inside the ASTRIX server.": "Hãy chạy lệnh này trong máy chủ ASTRIX.",
+        "The Museum systems are still loading.": "Các hệ thống Museum vẫn đang khởi động.",
+        "I need Manage Roles permission before synchronizing roles.": "Tôi cần quyền Manage Roles để đồng bộ vai trò.",
+        "Preparing ASTRIX progression roles…": "Đang chuẩn bị vai trò tiến trình ASTRIX…",
+        "The bot needs Manage Roles.": "Bot cần quyền Manage Roles.",
+        "I cannot create/edit roles. Check Manage Roles.": "Tôi không thể tạo/chỉnh sửa vai trò. Hãy kiểm tra quyền Manage Roles.",
+        "Move the ASTRIX bot role above every ASTRIX managed role.": "Hãy đưa vai trò bot ASTRIX lên trên tất cả vai trò do ASTRIX quản lý.",
+        "Discord rejected role creation. Check hierarchy and role limits.": "Discord từ chối tạo vai trò. Hãy kiểm tra thứ bậc vai trò và giới hạn số lượng.",
+        "Discord rejected a role color update.": "Discord từ chối cập nhật màu vai trò.",
+        "Roles exist but main-tier ordering failed; check hierarchy.": "Vai trò đã tồn tại nhưng không thể sắp xếp các bậc chính; hãy kiểm tra thứ bậc vai trò.",
+        "Could not prepare roles: {reason}": "Không thể chuẩn bị vai trò: {reason}",
+        "Player save data is unavailable or invalid.": "Dữ liệu lưu người chơi không khả dụng hoặc không hợp lệ.",
+        "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry.": "Đồng bộ tiến trình quá thời gian khi tải dữ liệu hoặc thành viên. Hãy kiểm tra backend lưu trữ và Server Members Intent, sau đó thử lại.",
+        "Could not load player saves or server members ({error_type}). Check production logs.": "Không thể tải dữ liệu người chơi hoặc thành viên máy chủ ({error_type}). Hãy kiểm tra log production.",
+        "Synchronizing progression roles… **{checked}/{total}** players checked.": "Đang đồng bộ vai trò tiến trình… **{checked}/{total}** người chơi đã được kiểm tra.",
+        "**ASTRIX Player Progression repair complete.**\nExplorer role holders checked: **{checked}**\nRoles reconciled: **{synced}** • Already correct: **{already}**\nFailures: **{failed}** ({failure_text})": "**Đã hoàn tất sửa chữa tiến trình người chơi ASTRIX.**\nSố người đang giữ vai trò Explorer đã kiểm tra: **{checked}**\nVai trò đã đồng bộ: **{synced}** • Đã chính xác: **{already}**\nLỗi: **{failed}** ({failure_text})"
+    },
+    "ja": {
+        "Access denied: this command requires the server owner, a server administrator, or the ASTRIX bot/application owner.": "アクセス拒否：このコマンドを実行するには、サーバー所有者、サーバー管理者、またはASTRIXボット／アプリケーション所有者の権限が必要です。",
+        "Run this command inside the ASTRIX server.": "このコマンドはASTRIXサーバー内で実行してください。",
+        "The Museum systems are still loading.": "Museumシステムはまだ起動中です。",
+        "I need Manage Roles permission before synchronizing roles.": "ロールを同期するにはManage Roles権限が必要です。",
+        "Preparing ASTRIX progression roles…": "ASTRIXの進行ロールを準備しています…",
+        "The bot needs Manage Roles.": "ボットにManage Roles権限が必要です。",
+        "I cannot create/edit roles. Check Manage Roles.": "ロールを作成／編集できません。Manage Roles権限を確認してください。",
+        "Move the ASTRIX bot role above every ASTRIX managed role.": "ASTRIXボットのロールを、ASTRIXが管理するすべてのロールより上に移動してください。",
+        "Discord rejected role creation. Check hierarchy and role limits.": "Discordがロール作成を拒否しました。ロール階層と上限を確認してください。",
+        "Discord rejected a role color update.": "Discordがロールカラーの更新を拒否しました。",
+        "Roles exist but main-tier ordering failed; check hierarchy.": "ロールは存在しますが、メイン階層の並べ替えに失敗しました。ロール階層を確認してください。",
+        "Could not prepare roles: {reason}": "ロールを準備できませんでした：{reason}",
+        "Player save data is unavailable or invalid.": "プレイヤーの保存データを利用できないか、形式が無効です。",
+        "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry.": "保存データまたはメンバーの読み込み中に進行同期がタイムアウトしました。保存バックエンドとServer Members Intentを確認して再試行してください。",
+        "Could not load player saves or server members ({error_type}). Check production logs.": "プレイヤーの保存データまたはサーバーメンバーを読み込めませんでした（{error_type}）。本番ログを確認してください。",
+        "Synchronizing progression roles… **{checked}/{total}** players checked.": "進行ロールを同期中… **{checked}/{total}** 人を確認しました。",
+        "**ASTRIX Player Progression repair complete.**\nExplorer role holders checked: **{checked}**\nRoles reconciled: **{synced}** • Already correct: **{already}**\nFailures: **{failed}** ({failure_text})": "**ASTRIXプレイヤー進行状況の修復が完了しました。**\n確認したExplorerロール保持者：**{checked}**\n同期済み：**{synced}** • 変更不要：**{already}**\n失敗：**{failed}**（{failure_text}）"
+    },
+    "zh-CN": {
+        "Access denied: this command requires the server owner, a server administrator, or the ASTRIX bot/application owner.": "访问被拒绝：此命令需要服务器所有者、服务器管理员或 ASTRIX 机器人/应用所有者权限。",
+        "Run this command inside the ASTRIX server.": "请在 ASTRIX 服务器中运行此命令。",
+        "The Museum systems are still loading.": "Museum 系统仍在加载中。",
+        "I need Manage Roles permission before synchronizing roles.": "同步身份组需要 Manage Roles 权限。",
+        "Preparing ASTRIX progression roles…": "正在准备 ASTRIX 成长身份组…",
+        "The bot needs Manage Roles.": "机器人需要 Manage Roles 权限。",
+        "I cannot create/edit roles. Check Manage Roles.": "无法创建或编辑身份组。请检查 Manage Roles 权限。",
+        "Move the ASTRIX bot role above every ASTRIX managed role.": "请将 ASTRIX 机器人身份组移动到所有由 ASTRIX 管理的身份组上方。",
+        "Discord rejected role creation. Check hierarchy and role limits.": "Discord 拒绝创建身份组。请检查身份组层级和数量限制。",
+        "Discord rejected a role color update.": "Discord 拒绝更新身份组颜色。",
+        "Roles exist but main-tier ordering failed; check hierarchy.": "身份组已存在，但主等级排序失败；请检查身份组层级。",
+        "Could not prepare roles: {reason}": "无法准备身份组：{reason}",
+        "Player save data is unavailable or invalid.": "玩家存档数据不可用或无效。",
+        "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry.": "加载存档或服务器成员时同步超时。请检查存储后端和 Server Members Intent，然后重试。",
+        "Could not load player saves or server members ({error_type}). Check production logs.": "无法加载玩家存档或服务器成员（{error_type}）。请检查生产环境日志。",
+        "Synchronizing progression roles… **{checked}/{total}** players checked.": "正在同步成长身份组… 已检查 **{checked}/{total}** 名玩家。",
+        "**ASTRIX Player Progression repair complete.**\nExplorer role holders checked: **{checked}**\nRoles reconciled: **{synced}** • Already correct: **{already}**\nFailures: **{failed}** ({failure_text})": "**ASTRIX 玩家成长数据修复完成。**\n已检查的 Explorer 身份组成员：**{checked}**\n已同步：**{synced}** • 原本正确：**{already}**\n失败：**{failed}**（{failure_text}）"
+    },
+    "hi": {
+        "Access denied: this command requires the server owner, a server administrator, or the ASTRIX bot/application owner.": "पहुंच अस्वीकृत: इस कमांड के लिए सर्वर मालिक, सर्वर व्यवस्थापक या ASTRIX बॉट/एप्लिकेशन मालिक की अनुमति आवश्यक है।",
+        "Run this command inside the ASTRIX server.": "यह कमांड ASTRIX सर्वर के अंदर चलाएँ।",
+        "The Museum systems are still loading.": "Museum सिस्टम अभी लोड हो रहे हैं।",
+        "I need Manage Roles permission before synchronizing roles.": "भूमिकाएँ सिंक्रनाइज़ करने के लिए Manage Roles अनुमति चाहिए।",
+        "Preparing ASTRIX progression roles…": "ASTRIX प्रगति भूमिकाएँ तैयार की जा रही हैं…",
+        "The bot needs Manage Roles.": "बॉट को Manage Roles अनुमति चाहिए।",
+        "I cannot create/edit roles. Check Manage Roles.": "मैं भूमिकाएँ बना/संपादित नहीं कर सकता। Manage Roles अनुमति जाँचें।",
+        "Move the ASTRIX bot role above every ASTRIX managed role.": "ASTRIX बॉट की भूमिका को ASTRIX द्वारा प्रबंधित सभी भूमिकाओं से ऊपर रखें।",
+        "Discord rejected role creation. Check hierarchy and role limits.": "Discord ने भूमिका बनाने से मना कर दिया। भूमिका क्रम और सीमा जाँचें।",
+        "Discord rejected a role color update.": "Discord ने भूमिका का रंग अपडेट करने से मना कर दिया।",
+        "Roles exist but main-tier ordering failed; check hierarchy.": "भूमिकाएँ मौजूद हैं, लेकिन मुख्य-स्तर क्रम विफल हुआ; भूमिका क्रम जाँचें।",
+        "Could not prepare roles: {reason}": "भूमिकाएँ तैयार नहीं हो सकीं: {reason}",
+        "Player save data is unavailable or invalid.": "प्लेयर सेव डेटा उपलब्ध नहीं है या अमान्य है।",
+        "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry.": "सेव या सदस्य लोड करते समय प्रगति सिंक का समय समाप्त हो गया। सेव बैकएंड और Server Members Intent जाँचें, फिर दोबारा प्रयास करें।",
+        "Could not load player saves or server members ({error_type}). Check production logs.": "प्लेयर सेव या सर्वर सदस्य लोड नहीं हो सके ({error_type})। प्रोडक्शन लॉग जाँचें।",
+        "Synchronizing progression roles… **{checked}/{total}** players checked.": "प्रगति भूमिकाएँ सिंक हो रही हैं… **{checked}/{total}** खिलाड़ियों की जाँच हुई।",
+        "**ASTRIX Player Progression repair complete.**\nExplorer role holders checked: **{checked}**\nRoles reconciled: **{synced}** • Already correct: **{already}**\nFailures: **{failed}** ({failure_text})": "**ASTRIX प्लेयर प्रगति की मरम्मत पूरी हुई।**\nजाँचे गए Explorer भूमिका धारक: **{checked}**\nसिंक की गई भूमिकाएँ: **{synced}** • पहले से सही: **{already}**\nविफलताएँ: **{failed}** ({failure_text})"
+    },
+    "ko": {
+        "Access denied: this command requires the server owner, a server administrator, or the ASTRIX bot/application owner.": "접근이 거부되었습니다. 이 명령어는 서버 소유자, 서버 관리자 또는 ASTRIX 봇/애플리케이션 소유자 권한이 필요합니다.",
+        "Run this command inside the ASTRIX server.": "ASTRIX 서버 안에서 이 명령어를 실행하세요.",
+        "The Museum systems are still loading.": "Museum 시스템이 아직 로딩 중입니다.",
+        "I need Manage Roles permission before synchronizing roles.": "역할을 동기화하려면 Manage Roles 권한이 필요합니다.",
+        "Preparing ASTRIX progression roles…": "ASTRIX 진행 역할을 준비하는 중…",
+        "The bot needs Manage Roles.": "봇에 Manage Roles 권한이 필요합니다.",
+        "I cannot create/edit roles. Check Manage Roles.": "역할을 만들거나 수정할 수 없습니다. Manage Roles 권한을 확인하세요.",
+        "Move the ASTRIX bot role above every ASTRIX managed role.": "ASTRIX 봇 역할을 ASTRIX가 관리하는 모든 역할보다 위로 이동하세요.",
+        "Discord rejected role creation. Check hierarchy and role limits.": "Discord가 역할 생성을 거부했습니다. 역할 계층과 개수 제한을 확인하세요.",
+        "Discord rejected a role color update.": "Discord가 역할 색상 업데이트를 거부했습니다.",
+        "Roles exist but main-tier ordering failed; check hierarchy.": "역할은 존재하지만 주요 등급 정렬에 실패했습니다. 역할 계층을 확인하세요.",
+        "Could not prepare roles: {reason}": "역할을 준비할 수 없습니다: {reason}",
+        "Player save data is unavailable or invalid.": "플레이어 저장 데이터를 사용할 수 없거나 유효하지 않습니다.",
+        "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry.": "저장 데이터 또는 멤버를 불러오는 중 진행 동기화 시간이 초과되었습니다. 저장소 백엔드와 Server Members Intent를 확인한 뒤 다시 시도하세요.",
+        "Could not load player saves or server members ({error_type}). Check production logs.": "플레이어 저장 데이터 또는 서버 멤버를 불러오지 못했습니다({error_type}). 프로덕션 로그를 확인하세요.",
+        "Synchronizing progression roles… **{checked}/{total}** players checked.": "진행 역할 동기화 중… **{checked}/{total}**명 확인 완료.",
+        "**ASTRIX Player Progression repair complete.**\nExplorer role holders checked: **{checked}**\nRoles reconciled: **{synced}** • Already correct: **{already}**\nFailures: **{failed}** ({failure_text})": "**ASTRIX 플레이어 진행 데이터 복구가 완료되었습니다.**\n확인한 Explorer 역할 보유자: **{checked}**\n동기화된 역할: **{synced}** • 이미 정상: **{already}**\n실패: **{failed}** ({failure_text})"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
