@@ -447,7 +447,8 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
     def test_initiate_raid_load_is_not_automatically_advanced(self):
         encounter = build_session("raid", "initiate", "quality-raid-load").current
         result = estimate_cognitive_load(encounter)
-        self.assertNotEqual(result["band"], "advanced")
+        self.assertEqual(result["band"], "introductory")
+        self.assertEqual(result["components"]["required_correct_strikes"], 2)
         self.assertIn("distinct_responses", result["components"])
         self.assertIn("tactical_turns", result["components"])
 
