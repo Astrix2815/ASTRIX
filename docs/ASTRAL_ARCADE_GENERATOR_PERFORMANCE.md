@@ -81,6 +81,20 @@ Cipher Master has one small diversity regression (10 within-session structural
 repeats versus 9 in baseline, and 5.844 versus 5.859 unique structures/session).
 This remains visible in the calibration report and is not hidden by the
 Nightmare/Impossible improvements.
+## Fracture minimum-cut search
+
+The generated Fracture minimum-cut topology has eight directed edges and four
+intermediate vertices. Its exact solver now enumerates the 16 possible
+source-side vertex partitions instead of all 256 edge-removal subsets. A cut
+is still the exact set of directed edges crossing from the source side to the
+sink side, and ties remain rejected. Sparse generic inputs retain the smaller
+edge-subset fallback. Regression tests compare the new solver with the original
+exhaustive edge-removal reference over 64 deterministic capacity assignments,
+including tied and disconnected cases.
+
+This is an implementation-only optimization: it does not change generated
+capacities, selected cut, answers, accepted solutions, or proof requirements.
+
 ## Invariants
 
 - No candidate can bypass answer, proof, solver, or exact-duplicate checks.
