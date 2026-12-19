@@ -10,6 +10,7 @@ from museum.arcade_session import (
     generate_fracture_encounter, generate_cipher_encounter, generate_raid_encounter,
 )
 from museum.arcade_i18n import localize_arcade_prompt
+from museum.arcade_structural import structural_fingerprint
 
 class ArcadeQualityMetricsTests(unittest.TestCase):
     def test_cognitive_diversity_reports_multiple_families(self):
@@ -365,6 +366,22 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             for form in forms
         }
         self.assertEqual(len(signatures), len(forms))
+
+    def test_fracture_single_link_fingerprint_preserves_probe_position(self):
+        encounter = next(
+            generate_fracture_encounter("fracture-probe-fingerprint", index, "initiate")
+            for index in range(512)
+            if generate_fracture_encounter("fracture-probe-fingerprint", index, "initiate").metadata["task_form"] == "single_link_check"
+        )
+        first = dict(encounter.metadata)
+        second = dict(encounter.metadata)
+        second["probe_index"] = (int(first["probe_index"]) + 1) % len(first["loads"])
+        first_view = SimpleNamespace(game="fracture", metadata=first, mechanic=encounter.mechanic)
+        second_view = SimpleNamespace(game="fracture", metadata=second, mechanic=encounter.mechanic)
+        self.assertNotEqual(
+            structural_fingerprint(first_view),
+            structural_fingerprint(second_view),
+        )
 
     def test_fracture_adept_mixes_local_and_global_bottlenecks(self):
         session = build_session("fracture", "adept", "fracture-adept-task-mix")
