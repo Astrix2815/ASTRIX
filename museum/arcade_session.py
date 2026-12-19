@@ -165,7 +165,7 @@ def _fingerprint_prompt(encounter: "Encounter") -> str:
         # For count-only entry tasks, the telemetry table is the evidence and
         # the answer options are merely numeric choices. Keep the table in the
         # fingerprint so different telemetry cannot collapse into duplicates.
-        if encounter.metadata.get("task_form") != "safe_link_count":
+        if encounter.metadata.get("task_form") not in {"safe_link_count", "governing_limit"}:
             prompt = re.sub(
                 r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
                 r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+(?: · PHASE [A-C])?\n)+\n?",
@@ -717,7 +717,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     task_form = (
         rng.choice(("overload_scan", "safe_link_count", "boundary_link_scan"))
         if rank == 0
-        else rng.choice(("overload_scan", "safe_link_count"))
+        else rng.choice(("overload_scan", "governing_limit"))
         if rank == 1
         else "overload_scan"
     )
@@ -812,6 +812,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     if task_form == "safe_link_count":
         answer = str(safe_link_count)
         options = tuple(str(value) for value in range(1, link_count + 1))
+    elif task_form == "governing_limit":
+        answer = "1" if overload_source == "local_bus" else "2"
+        options = ("1", "2")
     elif task_form == "boundary_link_scan":
         answer = telemetry_rows[boundary_index]
         options = telemetry_rows
@@ -843,6 +846,19 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             f"THERE ARE {answer} SAFE LINKS",
             f"{answer} LINKS DO NOT EXCEED THE LIMIT",
         ]
+        required_first_line = None
+        required_first_line_aliases = []
+    elif task_form == "governing_limit":
+        accepted_answers = (
+            [answer, "BUS CAP", "LOCAL BUS CAP", "LOCAL CAP"]
+            if overload_source == "local_bus"
+            else [answer, "REACTOR LIMIT", "GLOBAL REACTOR LIMIT", "REACTOR"]
+        )
+        semantic_answer_aliases = (
+            ["THE LOCAL BUS CAP IS BINDING", "LOCAL BUS CAP", "BUS CAP"]
+            if overload_source == "local_bus"
+            else ["THE GLOBAL REACTOR LIMIT IS BINDING", "GLOBAL REACTOR LIMIT", "REACTOR LIMIT"]
+        )
         required_first_line = None
         required_first_line_aliases = []
     elif task_form == "boundary_link_scan":
@@ -886,6 +902,12 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 f"{answer} links are safe because their LOAD values are at or below the reactor limit; "
                 f"the remaining link {overloaded_answer} exceeds it."
             )
+    elif task_form == "governing_limit":
+        governing_name = "local BUS CAP" if overload_source == "local_bus" else "global REACTOR LIMIT"
+        reason = (
+            f"Option {answer} is correct: the {governing_name} is the binding threshold for "
+            f"{overloaded_answer}; its effective LOAD exceeds that threshold but not the other one."
+        )
     elif task_form == "boundary_link_scan":
         reason = (
             f"LINK {boundary_letter} has LOAD exactly equal to the reactor limit of "
@@ -943,9 +965,15 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                     )
                 )
                 if rank == 0 else
-                "Isolate the sole overload, connect every safe link, and align the node.\n"
-                "Answer with the overloaded link only (for example: LINK C). "
-                "Use the controls to isolate it, connect safe links and align the node."
+                (
+                    "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.\n"
+                    "Then use the controls to isolate the sole overload, connect every safe link and align the node."
+                    if task_form == "governing_limit"
+                    else
+                    "Isolate the sole overload, connect every safe link, and align the node.\n"
+                    "Answer with the overloaded link only (for example: LINK C). "
+                    "Use the controls to isolate it, connect safe links and align the node."
+                )
             )
         ),
         answer=answer,
@@ -1000,6 +1028,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "variant": variant,
             "overload_source": overload_source,
             "task_form": task_form,
+            "overload_source": overload_source,
             "boundary_index": boundary_index,
             "boundary_letter": boundary_letter,
             "rule_mix_version": 3,
