@@ -2266,12 +2266,12 @@ def build_session(game: str, difficulty: str, seed: int | str,
     # family, rather than allowing random chance to repeat one reasoning style.
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     profile_requirements = {
-        "paradox": (tier_rank >= 1, lambda item: (
+        "paradox": (True, lambda item: (
             item.metadata.get("reasoning_archetype")
             or ("source_reliability_filter" if "source_reliability_filter" in item.metadata.get("rule_mix", [])
                 else "verified_records_only")
         )),
-        "fracture": (tier_rank >= 1, lambda item: str(item.metadata.get("variant") or "")),
+        "fracture": (True, lambda item: str(item.metadata.get("variant") or "")),
         "cipher": (True, lambda item: (
             item.metadata.get("reasoning_archetype")
             or item.metadata.get("cipher_mode")
