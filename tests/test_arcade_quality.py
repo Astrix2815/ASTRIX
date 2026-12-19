@@ -463,6 +463,37 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertIn("distinct_responses", result["components"])
         self.assertIn("tactical_turns", result["components"])
 
+    def test_every_engine_has_a_genuinely_easy_entry_tier_and_progressive_load(self):
+        tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
+        for game in ("paradox", "fracture", "cipher", "raid"):
+            by_tier = {}
+            for tier in tiers:
+                encounters = [
+                    encounter
+                    for seed in range(16)
+                    for encounter in build_session(
+                        game, tier, f"balanced-difficulty:{game}:{seed}"
+                    ).encounters
+                ]
+                by_tier[tier] = encounters
+            for encounter in by_tier["initiate"]:
+                load = estimate_cognitive_load(encounter)
+                self.assertLess(
+                    load["score"], 30,
+                    f"{game} Initiate should stay introductory: {load}",
+                )
+                self.assertFalse(encounter.metadata.get("requires_explanation", False))
+                self.assertEqual(encounter.metadata.get("minimum_explanation_words", 0), 0)
+            mean_loads = [
+                sum(estimate_cognitive_load(item)["score"] for item in by_tier[tier])
+                / len(by_tier[tier])
+                for tier in tiers
+            ]
+            self.assertEqual(
+                mean_loads, sorted(mean_loads),
+                f"{game} difficulty should rise progressively: {mean_loads}",
+            )
+
     def test_load_estimate_is_bounded_for_every_engine(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
             encounter = build_session(game, "expert", "quality-load-" + game).current
