@@ -746,3 +746,72 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
         placeholders = {item.placeholder for item in view.children}
         self.assertIn("Thêm vai trò trò chơi…", placeholders)
         self.assertIn("Gỡ vai trò trò chơi…", placeholders)
+
+
+class GlobalLocalizationRegressionTests(unittest.TestCase):
+    def test_field_guide_copy_is_translated_in_all_active_locales(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "✦ ASTRIX Field Guide",
+            "Use prefix **`a `** (for example, `a index`) or the matching slash command. Start with `a start`, then choose a module.",
+            "📚 Index & Collection",
+            "`a index` — browse Characters, Armaments, Curios and Geodes\n`a unlock` — view your restored entries and fragments\n`a profile` — open your curator dashboard\n`a inventory` / `a progress` — inspect items and progress",
+            "🏛️ Museum & Team",
+            "`a museum` — view your Curios and Armaments exhibition\n`a team` — manage your character lineup\n`a team equip <character> | <armament>` — equip a restored Armament\n`a team unequip <character>` — remove its Armament",
+            "🎲 Gameplay & Rewards",
+            "`a pull [count] [coins|shards]` — open Supply Crates\n`a dig` → `a claim` — start and claim an expedition\n`a geode` / `a crack` — buy, select and crack Rough, Astral or event-only Primordial stones\n`a daily`, `a quest`, `a shop`, `a ach`, `a title`",
+            "⚙️ Help & Status",
+            "`a cooldown` — view cooldowns, events and command rate limits\n`a help` — browse the command list\nThe Museum is for Curios and Armaments; Characters belong in Index and Team.",
+            "ASTRIX • Explore the Multiverse Archive",
+            "ASTRIX — Field Guide",
+            "Quick command reference. Use prefix a or the matching slash command.",
+            "Index & Collection — a index, a unlock, a profile, a inventory, a progress",
+            "Museum & Team — a museum, a team, a team equip, a team unequip",
+            "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title",
+            "Help & Status — a cooldown, a help, a phone, a language",
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+
+    def test_progression_sync_dynamic_templates_preserve_values(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        templates = (
+            "Could not prepare roles: {reason}",
+            "Could not load player saves or server members ({error_type}). Check production logs.",
+            "Synchronizing progression roles… **{checked}/{total}** players checked.",
+            "**ASTRIX Player Progression repair complete.**\n"
+            "Explorer role holders checked: **{checked}**\n"
+            "Roles reconciled: **{synced}** • Already correct: **{already}**\n"
+            "Failures: **{failed}** ({failure_text})",
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for template in templates:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(
+                        reason="permission denied",
+                        error_type="TimeoutError",
+                        checked=3,
+                        total=12,
+                        synced=2,
+                        already=1,
+                        failed=0,
+                        failure_text="none",
+                    )
+                    self.assertNotIn("{checked}", rendered)
+                    self.assertIn("3", rendered)
+                    self.assertIn("12", rendered)
+
+    def test_future_locales_remain_metadata_only(self):
+        from museum.language_policy import FUTURE_LANGUAGE_CODES, SELECTABLE_LANGUAGE_CODES
+        self.assertEqual(FUTURE_LANGUAGE_CODES, ("es", "fr", "de"))
+        self.assertTrue(set(FUTURE_LANGUAGE_CODES).isdisjoint(SELECTABLE_LANGUAGE_CODES))
