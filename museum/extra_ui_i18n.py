@@ -2690,3 +2690,84 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Community role panel and Game Museum setup copy.
+for _locale, _entries in {
+    "vi": {
+        "I need **Manage Roles**, and my highest role must be above the notification roles.": "Tôi cần quyền **Manage Roles**, và vai trò cao nhất của tôi phải nằm trên các vai trò thông báo.",
+        "Discord could not create the notification roles. Please try again.": "Discord không thể tạo các vai trò thông báo. Vui lòng thử lại.",
+        "Created notification roles:": "Đã tạo các vai trò thông báo:",
+        "🔔 ASTRIX · Your notifications, your choice": "🔔 ASTRIX • Thông báo theo lựa chọn của bạn",
+        "Choose optional notifications. These preferences can be changed at any time.\n\n🧭 **Explorer** — Opt-in ASTRIX player role. Selecting it also grants ASTRIX Newcomer; you can remove Explorer at any time.\n🎉 **Events** — Events and schedules\n🕵️ **Leaks** — Leaks and spoiler notifications\n🎁 **Giveaways** — Giveaway announcements\n🛠️ **Game Updates** — New features and game updates\n🎟️ **Game Codes** — New and expiring codes\n🔧 **Maintenance** — Maintenance notices\n🗳️ **Polls** — Community polls and voting\n\nUse the buttons to choose or remove your roles. Explorer is optional and is never assigned automatically when you join.": "Chọn các thông báo tùy chọn. Bạn có thể thay đổi lựa chọn bất cứ lúc nào.\n\n🧭 **Explorer** — Vai trò người chơi ASTRIX tự nguyện tham gia. Chọn vai trò này cũng cấp ASTRIX Newcomer; bạn có thể gỡ Explorer bất cứ lúc nào.\n🎉 **Sự kiện** — Thông tin sự kiện và lịch trình\n🕵️ **Tin rò rỉ** — Thông báo nội dung rò rỉ và spoiler\n🎁 **Giveaway** — Thông báo phát quà\n🛠️ **Cập nhật trò chơi** — Tính năng mới và cập nhật trò chơi\n🎟️ **Mã trò chơi** — Mã mới và mã sắp hết hạn\n🔧 **Bảo trì** — Thông báo bảo trì\n🗳️ **Thăm dò** — Khảo sát và bỏ phiếu cộng đồng\n\nDùng các nút để thêm hoặc gỡ vai trò. Explorer là tùy chọn và không bao giờ được tự động cấp khi bạn tham gia máy chủ.",
+        "**ASTRIX Game Museum**\n`a community setup` — create the Game Museum channels and game roles.\n`a community roles` — post the self-assign role menu.\n`a community memory` — inspect opt-in AI memory and privacy controls.\n`a community knowledge` — manage unanswered-question review for this server.": "**ASTRIX Game Museum**\n`a community setup` — tạo các kênh Game Museum và vai trò trò chơi.\n`a community roles` — đăng bảng tự chọn vai trò.\n`a community memory` — xem bộ nhớ AI tự nguyện và tùy chọn quyền riêng tư.\n`a community knowledge` — quản lý việc rà soát câu hỏi chưa được giải đáp của máy chủ.",
+        "Game Museum setup complete.\nChannels created: {channels}\nRoles created: {roles}\nThe role menu is posted in #game-roles.": "Thiết lập Game Museum hoàn tất.\nKênh đã tạo: {channels}\nVai trò đã tạo: {roles}\nBảng vai trò đã được đăng trong #game-roles.",
+        "✦ Choose Your Game Realms": "✦ Chọn các thế giới trò chơi",
+        "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "Chọn Thêm để theo dõi cập nhật trò chơi và Xóa để rời vai trò trò chơi. Các vai trò trò chơi khác của bạn vẫn được giữ nguyên.",
+        "Game role menu posted in #game-roles.": "Đã đăng bảng vai trò trò chơi trong #game-roles.",
+        "Run `a community setup` first.": "Trước tiên hãy chạy `a community setup`.",
+        "ASTRIX • Your notifications, your choice": "ASTRIX • Thông báo theo lựa chọn của bạn",
+        "Choose optional notifications. These preferences can be changed at any time.": "Chọn các thông báo tùy chọn. Bạn có thể thay đổi lựa chọn bất cứ lúc nào."
+    },
+    "ja": {
+        "I need **Manage Roles**, and my highest role must be above the notification roles.": "Manage Roles権限が必要です。また、ボットの最上位ロールを通知ロールより上に配置してください。",
+        "Discord could not create the notification roles. Please try again.": "Discordが通知ロールを作成できませんでした。もう一度お試しください。",
+        "Created notification roles:": "通知ロールを作成しました：",
+        "🔔 ASTRIX · Your notifications, your choice": "🔔 ASTRIX • 通知設定はあなた次第",
+        "Choose optional notifications. These preferences can be changed at any time.\n\n🧭 **Explorer** — Opt-in ASTRIX player role. Selecting it also grants ASTRIX Newcomer; you can remove Explorer at any time.\n🎉 **Events** — Events and schedules\n🕵️ **Leaks** — Leaks and spoiler notifications\n🎁 **Giveaways** — Giveaway announcements\n🛠️ **Game Updates** — New features and game updates\n🎟️ **Game Codes** — New and expiring codes\n🔧 **Maintenance** — Maintenance notices\n🗳️ **Polls** — Community polls and voting\n\nUse the buttons to choose or remove your roles. Explorer is optional and is never assigned automatically when you join.": "受け取りたい通知を選択してください。設定はいつでも変更できます。\n\n🧭 **Explorer** — 任意参加のASTRIXプレイヤーロールです。選択するとASTRIX Newcomerも付与され、Explorerはいつでも解除できます。\n🎉 **イベント** — イベントとスケジュール\n🕵️ **リーク** — リークやネタバレの通知\n🎁 **プレゼント企画** — プレゼント企画のお知らせ\n🛠️ **ゲーム更新** — 新機能とゲームの更新\n🎟️ **ゲームコード** — 新規コードと期限切れ間近のコード\n🔧 **メンテナンス** — メンテナンスのお知らせ\n🗳️ **投票** — コミュニティ投票\n\nボタンでロールを追加または解除できます。Explorerは任意で、サーバー参加時に自動付与されることはありません。",
+        "**ASTRIX Game Museum**\n`a community setup` — create the Game Museum channels and game roles.\n`a community roles` — post the self-assign role menu.\n`a community memory` — inspect opt-in AI memory and privacy controls.\n`a community knowledge` — manage unanswered-question review for this server.": "**ASTRIX Game Museum**\n`a community setup` — Game Museumのチャンネルとゲームロールを作成します。\n`a community roles` — セルフロールメニューを投稿します。\n`a community memory` — AIメモリとプライバシー設定を確認します。\n`a community knowledge` — サーバー内の未回答質問のレビューを管理します。",
+        "Game Museum setup complete.\nChannels created: {channels}\nRoles created: {roles}\nThe role menu is posted in #game-roles.": "Game Museumのセットアップが完了しました。\n作成したチャンネル：{channels}\n作成したロール：{roles}\nロールメニューは #game-roles に投稿されました。",
+        "✦ Choose Your Game Realms": "✦ ゲームの世界を選択",
+        "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "追加でゲーム更新を購読し、削除でゲームロールから退出できます。他のゲームロールは保持されます。",
+        "Game role menu posted in #game-roles.": "#game-rolesにゲームロールメニューを投稿しました。",
+        "Run `a community setup` first.": "先に `a community setup` を実行してください。",
+        "ASTRIX • Your notifications, your choice": "ASTRIX • 通知設定はあなた次第",
+        "Choose optional notifications. These preferences can be changed at any time.": "受け取りたい通知を選択してください。設定はいつでも変更できます。"
+    },
+    "zh-CN": {
+        "I need **Manage Roles**, and my highest role must be above the notification roles.": "我需要 **Manage Roles** 权限，并且我的最高身份组必须高于通知身份组。",
+        "Discord could not create the notification roles. Please try again.": "Discord 无法创建通知身份组，请重试。",
+        "Created notification roles:": "已创建通知身份组：",
+        "🔔 ASTRIX · Your notifications, your choice": "🔔 ASTRIX • 你的通知，由你选择",
+        "Choose optional notifications. These preferences can be changed at any time.\n\n🧭 **Explorer** — Opt-in ASTRIX player role. Selecting it also grants ASTRIX Newcomer; you can remove Explorer at any time.\n🎉 **Events** — Events and schedules\n🕵️ **Leaks** — Leaks and spoiler notifications\n🎁 **Giveaways** — Giveaway announcements\n🛠️ **Game Updates** — New features and game updates\n🎟️ **Game Codes** — New and expiring codes\n🔧 **Maintenance** — Maintenance notices\n🗳️ **Polls** — Community polls and voting\n\nUse the buttons to choose or remove your roles. Explorer is optional and is never assigned automatically when you join.": "选择你想接收的通知。你可以随时更改这些设置。\n\n🧭 **Explorer** — 自愿加入的 ASTRIX 玩家身份组。选择后也会获得 ASTRIX Newcomer；你可以随时移除 Explorer。\n🎉 **活动** — 活动与日程\n🕵️ **泄露信息** — 泄露内容与剧透通知\n🎁 **赠礼活动** — 赠礼公告\n🛠️ **游戏更新** — 新功能与游戏更新\n🎟️ **游戏兑换码** — 新码与即将过期的兑换码\n🔧 **维护** — 维护通知\n🗳️ **投票** — 社区投票\n\n使用按钮添加或移除身份组。Explorer 是可选的，加入服务器时不会自动分配。",
+        "**ASTRIX Game Museum**\n`a community setup` — create the Game Museum channels and game roles.\n`a community roles` — post the self-assign role menu.\n`a community memory` — inspect opt-in AI memory and privacy controls.\n`a community knowledge` — manage unanswered-question review for this server.": "**ASTRIX Game Museum**\n`a community setup` — 创建 Game Museum 频道和游戏身份组。\n`a community roles` — 发布自选身份组菜单。\n`a community memory` — 查看自愿启用的 AI 记忆与隐私设置。\n`a community knowledge` — 管理本服务器未解答问题的审核。",
+        "Game Museum setup complete.\nChannels created: {channels}\nRoles created: {roles}\nThe role menu is posted in #game-roles.": "Game Museum 设置完成。\n已创建频道：{channels}\n已创建身份组：{roles}\n身份组菜单已发布到 #game-roles。",
+        "✦ Choose Your Game Realms": "✦ 选择你的游戏世界",
+        "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "选择“添加”以订阅游戏更新，选择“移除”以退出某个游戏身份组。其他游戏身份组会保留。",
+        "Game role menu posted in #game-roles.": "游戏身份组菜单已发布到 #game-roles。",
+        "Run `a community setup` first.": "请先运行 `a community setup`。",
+        "ASTRIX • Your notifications, your choice": "ASTRIX • 你的通知，由你选择",
+        "Choose optional notifications. These preferences can be changed at any time.": "选择你想接收的通知。你可以随时更改这些设置。"
+    },
+    "hi": {
+        "I need **Manage Roles**, and my highest role must be above the notification roles.": "मुझे **Manage Roles** अनुमति चाहिए, और मेरी सबसे ऊँची भूमिका सूचना भूमिकाओं से ऊपर होनी चाहिए।",
+        "Discord could not create the notification roles. Please try again.": "Discord सूचना भूमिकाएँ नहीं बना सका। कृपया फिर कोशिश करें।",
+        "Created notification roles:": "सूचना भूमिकाएँ बनाई गईं:",
+        "🔔 ASTRIX · Your notifications, your choice": "🔔 ASTRIX • आपकी सूचनाएँ, आपकी पसंद",
+        "Choose optional notifications. These preferences can be changed at any time.\n\n🧭 **Explorer** — Opt-in ASTRIX player role. Selecting it also grants ASTRIX Newcomer; you can remove Explorer at any time.\n🎉 **Events** — Events and schedules\n🕵️ **Leaks** — Leaks and spoiler notifications\n🎁 **Giveaways** — Giveaway announcements\n🛠️ **Game Updates** — New features and game updates\n🎟️ **Game Codes** — New and expiring codes\n🔧 **Maintenance** — Maintenance notices\n🗳️ **Polls** — Community polls and voting\n\nUse the buttons to choose or remove your roles. Explorer is optional and is never assigned automatically when you join.": "वैकल्पिक सूचनाएँ चुनें। आप अपनी पसंद कभी भी बदल सकते हैं।\n\n🧭 **Explorer** — ASTRIX खिलाड़ियों के लिए स्वैच्छिक भूमिका। इसे चुनने पर ASTRIX Newcomer भी मिलता है; आप Explorer को कभी भी हटा सकते हैं।\n🎉 **इवेंट** — इवेंट और समय-सारणी\n🕵️ **लीक** — लीक और स्पॉइलर सूचनाएँ\n🎁 **गिवअवे** — गिवअवे घोषणाएँ\n🛠️ **गेम अपडेट** — नई सुविधाएँ और गेम अपडेट\n🎟️ **गेम कोड** — नए और जल्द समाप्त होने वाले कोड\n🔧 **रखरखाव** — रखरखाव सूचनाएँ\n🗳️ **मतदान** — समुदाय पोल और वोटिंग\n\nभूमिकाएँ जोड़ने या हटाने के लिए बटन का उपयोग करें। Explorer वैकल्पिक है और सर्वर में शामिल होने पर अपने-आप नहीं दिया जाता।",
+        "**ASTRIX Game Museum**\n`a community setup` — create the Game Museum channels and game roles.\n`a community roles` — post the self-assign role menu.\n`a community memory` — inspect opt-in AI memory and privacy controls.\n`a community knowledge` — manage unanswered-question review for this server.": "**ASTRIX Game Museum**\n`a community setup` — Game Museum चैनल और गेम भूमिकाएँ बनाएँ।\n`a community roles` — स्वयं चुनी जाने वाली भूमिका मेनू पोस्ट करें।\n`a community memory` — वैकल्पिक AI मेमोरी और गोपनीयता सेटिंग देखें।\n`a community knowledge` — इस सर्वर के अनुत्तरित प्रश्नों की समीक्षा प्रबंधित करें।",
+        "Game Museum setup complete.\nChannels created: {channels}\nRoles created: {roles}\nThe role menu is posted in #game-roles.": "Game Museum सेटअप पूरा हुआ।\nबनाए गए चैनल: {channels}\nबनाई गई भूमिकाएँ: {roles}\nभूमिका मेनू #game-roles में पोस्ट किया गया है।",
+        "✦ Choose Your Game Realms": "✦ अपने गेम रियल्म चुनें",
+        "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "गेम अपडेट की सदस्यता लेने के लिए Add और किसी गेम की भूमिका छोड़ने के लिए Remove चुनें। आपकी अन्य गेम भूमिकाएँ बनी रहेंगी।",
+        "Game role menu posted in #game-roles.": "गेम भूमिका मेनू #game-roles में पोस्ट किया गया।",
+        "Run `a community setup` first.": "पहले `a community setup` चलाएँ।",
+        "ASTRIX • Your notifications, your choice": "ASTRIX • आपकी सूचनाएँ, आपकी पसंद",
+        "Choose optional notifications. These preferences can be changed at any time.": "वैकल्पिक सूचनाएँ चुनें। आप अपनी पसंद कभी भी बदल सकते हैं।"
+    },
+    "ko": {
+        "I need **Manage Roles**, and my highest role must be above the notification roles.": "**Manage Roles** 권한이 필요하며 봇의 최고 역할은 알림 역할보다 위에 있어야 합니다.",
+        "Discord could not create the notification roles. Please try again.": "Discord가 알림 역할을 만들지 못했습니다. 다시 시도하세요.",
+        "Created notification roles:": "알림 역할을 만들었습니다:",
+        "🔔 ASTRIX · Your notifications, your choice": "🔔 ASTRIX • 알림은 직접 선택하세요",
+        "Choose optional notifications. These preferences can be changed at any time.\n\n🧭 **Explorer** — Opt-in ASTRIX player role. Selecting it also grants ASTRIX Newcomer; you can remove Explorer at any time.\n🎉 **Events** — Events and schedules\n🕵️ **Leaks** — Leaks and spoiler notifications\n🎁 **Giveaways** — Giveaway announcements\n🛠️ **Game Updates** — New features and game updates\n🎟️ **Game Codes** — New and expiring codes\n🔧 **Maintenance** — Maintenance notices\n🗳️ **Polls** — Community polls and voting\n\nUse the buttons to choose or remove your roles. Explorer is optional and is never assigned automatically when you join.": "받고 싶은 알림을 선택하세요. 설정은 언제든지 변경할 수 있습니다.\n\n🧭 **Explorer** — 선택 참여 ASTRIX 플레이어 역할입니다. 선택하면 ASTRIX Newcomer도 부여되며 Explorer는 언제든 제거할 수 있습니다.\n🎉 **이벤트** — 이벤트 및 일정\n🕵️ **유출 정보** — 유출 및 스포일러 알림\n🎁 **경품 행사** — 경품 행사 공지\n🛠️ **게임 업데이트** — 새 기능과 게임 업데이트\n🎟️ **게임 코드** — 신규 및 만료 예정 코드\n🔧 **점검** — 점검 안내\n🗳️ **투표** — 커뮤니티 설문 및 투표\n\n버튼으로 역할을 추가하거나 제거하세요. Explorer는 선택 사항이며 서버 가입 시 자동으로 부여되지 않습니다.",
+        "**ASTRIX Game Museum**\n`a community setup` — create the Game Museum channels and game roles.\n`a community roles` — post the self-assign role menu.\n`a community memory` — inspect opt-in AI memory and privacy controls.\n`a community knowledge` — manage unanswered-question review for this server.": "**ASTRIX Game Museum**\n`a community setup` — Game Museum 채널과 게임 역할을 만듭니다.\n`a community roles` — 직접 선택하는 역할 메뉴를 게시합니다.\n`a community memory` — 선택형 AI 메모리와 개인정보 설정을 확인합니다.\n`a community knowledge` — 이 서버의 미답변 질문 검토를 관리합니다。",
+        "Game Museum setup complete.\nChannels created: {channels}\nRoles created: {roles}\nThe role menu is posted in #game-roles.": "Game Museum 설정이 완료되었습니다.\n생성한 채널: {channels}\n생성한 역할: {roles}\n역할 메뉴를 #game-roles에 게시했습니다。",
+        "✦ Choose Your Game Realms": "✦ 게임 영역 선택",
+        "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "Add를 선택하면 게임 업데이트를 구독하고 Remove를 선택하면 해당 게임 역할에서 나갑니다. 다른 게임 역할은 유지됩니다.",
+        "Game role menu posted in #game-roles.": "게임 역할 메뉴를 #game-roles에 게시했습니다.",
+        "Run `a community setup` first.": "먼저 `a community setup`을 실행하세요.",
+        "ASTRIX • Your notifications, your choice": "ASTRIX • 알림은 직접 선택하세요",
+        "Choose optional notifications. These preferences can be changed at any time.": "받고 싶은 알림을 선택하세요. 설정은 언제든지 변경할 수 있습니다."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
