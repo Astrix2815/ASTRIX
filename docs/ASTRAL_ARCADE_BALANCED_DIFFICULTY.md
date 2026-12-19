@@ -20,8 +20,10 @@ from padding prompts, unexplained exceptions or excessive proof length.
 - Paradox Initiate no longer requires a written explanation. Higher tiers retain
   increasing graph size, proof depth, relay constraints and evidence reliability.
 - Fracture grows by one link per tier rather than two. Initiate uses one global
-  capacity rule and rotates three one-step tasks: identify the overload, count
-  safe links, or find the link exactly at the threshold. All use direct answers
+  capacity rule and samples four one-step tasks across sessions: identify the
+  overload, count safe links, find the link exactly at the threshold, or check
+  one marked link as safe/overloaded. Each run still has only three short
+  Initiate encounters and samples three of the four tasks. All use direct answers
   without forcing the engineering simulation. Adept always introduces a second
   local BUS CAP limit, rotates between local-bus and global-reactor breaches,
   and alternates overload identification with a binding-limit decision; Expert+
@@ -49,19 +51,20 @@ from padding prompts, unexplained exceptions or excessive proof length.
 
 ## Compatibility and verification
 
-The generator version increments for the new route-recovery archetype; the
+The generator version increments for the route-recovery and Fracture task-pool changes; the
 answer-contract version remains unchanged because accepted answers and proof
 requirements are not altered. Existing checkpoints retain their serialized
 encounters; new sessions use the updated progression. Every generated cipher
 remains reversible and each engine's answer contract is checked by the existing
 solver/session tests.
 
-The cognitive-load estimator accounts for Fracture's second capacity limit and
-phase adjustments, Raid's two-strike Initiate shortcut versus three-strike
-Adept+ requirement, and Cipher's fully disclosed one-step Initiate methods.
-A deterministic test checks that the estimated load does not decrease as the same
-seed moves through the six tiers for any engine. This is a QA heuristic; real
-difficulty still requires human playtesting.
+The cognitive-load estimator uses observable mechanics: link count and active
+limits for Fracture, cipher layers/key work for Cipher, and tactical turns,
+response diversity and resource rules for Raid. It no longer adds a bonus merely
+because metadata says a tier is higher. Seed-matrix tests still check aggregate
+progression, while a paired-metadata regression proves that changing only a tier
+label cannot inflate a score. This is a QA heuristic; real difficulty still
+requires human playtesting.
 
 No scoring, rewards, player records, production settings or deployment behavior
 are changed by this branch.
