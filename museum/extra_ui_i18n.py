@@ -2433,3 +2433,64 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Arcade owner-operation and diagnostic error copy.
+for _locale, _entries in {
+    "vi": {
+        "Owner only.": "Chỉ chủ sở hữu mới có quyền sử dụng lệnh này.",
+        "Mini-game diagnostics unavailable: MuseumGame is not loaded.": "Không thể mở chẩn đoán mini-game: MuseumGame chưa được tải.",
+        "Mini-game telemetry unavailable: MuseumGame is not loaded.": "Không thể mở telemetry mini-game: MuseumGame chưa được tải.",
+        "Invalid game. Use memory, cipher, expedition, raid or all.": "Trò chơi không hợp lệ. Dùng memory, cipher, expedition, raid hoặc all.",
+        "Invalid game. Use memory, cipher, expedition, raid, or all.": "Trò chơi không hợp lệ. Dùng memory, cipher, expedition, raid hoặc all.",
+        "Mini-game reset unavailable: MuseumGame is not loaded.": "Không thể đặt lại mini-game: MuseumGame chưa được tải.",
+        "Invalid game. Use memory, cipher, expedition, or raid.": "Trò chơi không hợp lệ. Dùng memory, cipher, expedition hoặc raid.",
+        "Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible.": "Độ khó không hợp lệ. Dùng initiate, adept, expert, master, nightmare hoặc impossible.",
+        "The generated Arcade preview is empty.": "Dữ liệu xem trước Arcade được tạo ra đang trống."
+    },
+    "ja": {
+        "Owner only.": "このコマンドは所有者のみ使用できます。",
+        "Mini-game diagnostics unavailable: MuseumGame is not loaded.": "ミニゲーム診断を利用できません：MuseumGameが読み込まれていません。",
+        "Mini-game telemetry unavailable: MuseumGame is not loaded.": "ミニゲームのテレメトリーを利用できません：MuseumGameが読み込まれていません。",
+        "Invalid game. Use memory, cipher, expedition, raid or all.": "ゲームが無効です。memory、cipher、expedition、raid、またはallを指定してください。",
+        "Invalid game. Use memory, cipher, expedition, raid, or all.": "ゲームが無効です。memory、cipher、expedition、raid、またはallを指定してください。",
+        "Mini-game reset unavailable: MuseumGame is not loaded.": "ミニゲームをリセットできません：MuseumGameが読み込まれていません。",
+        "Invalid game. Use memory, cipher, expedition, or raid.": "ゲームが無効です。memory、cipher、expedition、またはraidを指定してください。",
+        "Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible.": "難易度が無効です。initiate、adept、expert、master、nightmare、またはimpossibleを指定してください。",
+        "The generated Arcade preview is empty.": "生成されたArcadeプレビューは空です。"
+    },
+    "zh-CN": {
+        "Owner only.": "仅限所有者使用此命令。",
+        "Mini-game diagnostics unavailable: MuseumGame is not loaded.": "无法使用小游戏诊断：MuseumGame 尚未加载。",
+        "Mini-game telemetry unavailable: MuseumGame is not loaded.": "无法使用小游戏遥测：MuseumGame 尚未加载。",
+        "Invalid game. Use memory, cipher, expedition, raid or all.": "游戏无效。请输入 memory、cipher、expedition、raid 或 all。",
+        "Invalid game. Use memory, cipher, expedition, raid, or all.": "游戏无效。请输入 memory、cipher、expedition、raid 或 all。",
+        "Mini-game reset unavailable: MuseumGame is not loaded.": "无法重置小游戏：MuseumGame 尚未加载。",
+        "Invalid game. Use memory, cipher, expedition, or raid.": "游戏无效。请输入 memory、cipher、expedition 或 raid。",
+        "Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible.": "难度无效。请输入 initiate、adept、expert、master、nightmare 或 impossible。",
+        "The generated Arcade preview is empty.": "生成的 Arcade 预览为空。"
+    },
+    "hi": {
+        "Owner only.": "यह कमांड केवल मालिक के लिए उपलब्ध है।",
+        "Mini-game diagnostics unavailable: MuseumGame is not loaded.": "मिनी-गेम डायग्नोस्टिक्स उपलब्ध नहीं हैं: MuseumGame लोड नहीं हुआ है।",
+        "Mini-game telemetry unavailable: MuseumGame is not loaded.": "मिनी-गेम टेलीमेट्री उपलब्ध नहीं है: MuseumGame लोड नहीं हुआ है।",
+        "Invalid game. Use memory, cipher, expedition, raid or all.": "अमान्य गेम। memory, cipher, expedition, raid या all का उपयोग करें।",
+        "Invalid game. Use memory, cipher, expedition, raid, or all.": "अमान्य गेम। memory, cipher, expedition, raid या all का उपयोग करें।",
+        "Mini-game reset unavailable: MuseumGame is not loaded.": "मिनी-गेम रीसेट उपलब्ध नहीं है: MuseumGame लोड नहीं हुआ है।",
+        "Invalid game. Use memory, cipher, expedition, or raid.": "अमान्य गेम। memory, cipher, expedition या raid का उपयोग करें।",
+        "Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible.": "अमान्य कठिनाई। initiate, adept, expert, master, nightmare या impossible का उपयोग करें।",
+        "The generated Arcade preview is empty.": "तैयार किया गया Arcade पूर्वावलोकन खाली है।"
+    },
+    "ko": {
+        "Owner only.": "이 명령어는 소유자만 사용할 수 있습니다.",
+        "Mini-game diagnostics unavailable: MuseumGame is not loaded.": "미니게임 진단을 사용할 수 없습니다: MuseumGame이 로드되지 않았습니다.",
+        "Mini-game telemetry unavailable: MuseumGame is not loaded.": "미니게임 텔레메트리를 사용할 수 없습니다: MuseumGame이 로드되지 않았습니다.",
+        "Invalid game. Use memory, cipher, expedition, raid or all.": "잘못된 게임입니다. memory, cipher, expedition, raid 또는 all을 사용하세요.",
+        "Invalid game. Use memory, cipher, expedition, raid, or all.": "잘못된 게임입니다. memory, cipher, expedition, raid 또는 all을 사용하세요.",
+        "Mini-game reset unavailable: MuseumGame is not loaded.": "미니게임을 초기화할 수 없습니다: MuseumGame이 로드되지 않았습니다.",
+        "Invalid game. Use memory, cipher, expedition, or raid.": "잘못된 게임입니다. memory, cipher, expedition 또는 raid를 사용하세요.",
+        "Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible.": "잘못된 난이도입니다. initiate, adept, expert, master, nightmare 또는 impossible을 사용하세요.",
+        "The generated Arcade preview is empty.": "생성된 Arcade 미리보기가 비어 있습니다."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
