@@ -3719,9 +3719,12 @@ class GeodeSectionView(AstrixLayoutView):
     data = self._load_player(data)
     coins = int(self.player.get("coins", 0) or 0)
     self.add_item(discord.ui.TextDisplay(
-        f"# 💎 ASTRIX / GEODE ARCHIVE\n"
-        f"**Wallet:** {coins:,} Coins\n"
-        "Choose a stone below. Each Buy button stays beside its item description."
+        ui_text(
+            self.language,
+            "# 💎 ASTRIX / GEODE ARCHIVE\n"
+            "**Wallet:** {coins} Coins\n"
+            "Choose a stone below. Each Buy button stays beside its item description.",
+        ).format(coins=f"{coins:,}")
     ))
     self.add_item(discord.ui.Separator())
     # Keep the Geode archive visual: show the selected stone on phones and all
@@ -3750,13 +3753,25 @@ class GeodeSectionView(AstrixLayoutView):
       if selected_cfg.get("event_only") and event:
         status = "Geode Event active"
       self.add_item(discord.ui.TextDisplay(
-          f"## {selected_cfg['emoji']} {selected_cfg['name']}  ·  ×{selected_owned}\n"
-          f"Minimum rarity: **{selected_cfg['min_tier']}+** · **{selected_cfg['cost']:,} Coins**\n"
-          f"Direct unlock: **{selected_cfg['full_item_chance']:.0%}** · Bonus fragments: **+{selected_cfg['bonus_fragments']}**\n"
-          f"{status}\n\n"
-          "Select another stone below to inspect it. Buy and Crack actions stay together here."
+          ui_text(
+              self.language,
+              "## {emoji} {name}  ·  ×{owned}\n"
+              "Minimum rarity: **{rarity}+** · **{cost} Coins**\n"
+              "Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\n"
+              "{status}\n\n"
+              "Select another stone below to inspect it. Buy and Crack actions stay together here.",
+          ).format(
+              emoji=selected_cfg["emoji"],
+              name=selected_cfg["name"],
+              owned=selected_owned,
+              rarity=ui_text(self.language, str(selected_cfg["min_tier"])),
+              cost=f"{selected_cfg['cost']:,}",
+              chance=f"{selected_cfg['full_item_chance']:.0%}",
+              fragments=selected_cfg["bonus_fragments"],
+              status=ui_text(self.language, status),
+          )
       ))
-      buy = discord.ui.Button(label=f"Buy · {selected_cfg['cost']:,}", emoji="🛒",
+      buy = discord.ui.Button(label=ui_text(self.language, "Buy · {cost}").format(cost=f"{selected_cfg['cost']:,}"), emoji="🛒",
           style=discord.ButtonStyle.success, disabled=not can_buy)
       buy.callback = lambda interaction, stone=self.selected_stone: self._buy(interaction, stone)
       self.add_item(discord.ui.ActionRow(buy))
@@ -3768,21 +3783,33 @@ class GeodeSectionView(AstrixLayoutView):
         status = "Event exclusive — currently unavailable" if event_locked else "Available"
         if cfg.get("event_only") and event:
           status = "Geode Event active"
-        description = (
-            f"**{cfg['emoji']} {cfg['name']}** · Owned: **×{owned}**\n"
-            f"{cfg['desc']}\n"
-            f"Minimum rarity: **{cfg['min_tier']}+** · Direct unlock: **{cfg['full_item_chance']:.0%}** · Bonus fragments: **+{cfg['bonus_fragments']}**\n"
-            f"Price: **{cfg['cost']:,} Coins** · {status}"
+        description = ui_text(
+            self.language,
+            "**{emoji} {name}** · Owned: **×{owned}**\n"
+            "{description}\n"
+            "Minimum rarity: **{rarity}+** · Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\n"
+            "Price: **{cost} Coins** · {status}",
+        ).format(
+            emoji=cfg["emoji"],
+            name=cfg["name"],
+            owned=owned,
+            description=ui_text(self.language, str(cfg["desc"])),
+            rarity=ui_text(self.language, str(cfg["min_tier"])),
+            chance=f"{cfg['full_item_chance']:.0%}",
+            fragments=cfg["bonus_fragments"],
+            cost=f"{cfg['cost']:,}",
+            status=ui_text(self.language, status),
         )
-        buy = discord.ui.Button(label="Buy", emoji="🛒", style=discord.ButtonStyle.success, disabled=not can_buy)
+        buy = discord.ui.Button(label=ui_text(self.language, "Buy"), emoji="🛒", style=discord.ButtonStyle.success, disabled=not can_buy)
         buy.callback = lambda interaction, stone=key: self._buy(interaction, stone)
         self.add_item(discord.ui.Section(discord.ui.TextDisplay(description), accessory=buy))
         self.add_item(discord.ui.Separator(visible=True))
       selected_cfg = GEODE_STONES[self.selected_stone]
       selected_owned = int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0)
-      selected_details = (
-          f"**Crack stones**\nSelected: **{selected_cfg['name']}** · Owned: **×{selected_owned}**"
-      )
+      selected_details = ui_text(
+          self.language,
+          "**Crack stones**\nSelected: **{name}** · Owned: **×{owned}**",
+      ).format(name=selected_cfg["name"], owned=selected_owned)
       self.add_item(discord.ui.TextDisplay(selected_details))
     stone_options = [
         discord.SelectOption(
@@ -3794,7 +3821,7 @@ class GeodeSectionView(AstrixLayoutView):
         for key, cfg in GEODE_STONES.items()
     ]
     stone_select = discord.ui.Select(
-        placeholder="Choose which stone to crack...",
+        placeholder=ui_text(self.language, "Choose which stone to crack..."),
         options=stone_options,
         min_values=1,
         max_values=1,
@@ -3809,10 +3836,10 @@ class GeodeSectionView(AstrixLayoutView):
     one.callback = lambda interaction: self._crack(interaction, 1)
     five.callback = lambda interaction: self._crack(interaction, 5)
     self.add_item(discord.ui.ActionRow(one, five))
-    self.add_item(discord.ui.TextDisplay(
-        "Purchases and cracks are saved to your Curator profile. "
-        "Only the person who opened this panel can use its controls."
-    ))
+    self.add_item(discord.ui.TextDisplay(ui_text(
+        self.language,
+        "Purchases and cracks are saved to your Curator profile. Only the person who opened this panel can use its controls.",
+    )))
     localize_view(self, self.language)
 
   @single_flight_view_callback
