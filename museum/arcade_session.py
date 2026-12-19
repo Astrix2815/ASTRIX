@@ -2257,6 +2257,70 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
     if rank < 2:
         return encounter
 
+    if (
+        encounter.game == "cipher"
+        and rank >= 4
+        and int(encounter.metadata.get("rail_fence_rails", 0) or 0) == 3
+        and rng.randrange(3) == 0
+    ):
+        ciphertext = str(encounter.metadata.get("ciphertext", ""))
+        key = str(encounter.metadata.get("key", ""))
+        shift = int(encounter.metadata.get("caesar_shift", 0))
+        offset = int(encounter.metadata.get("key_offset", 0))
+        pre_transposition = _rail_fence_decrypt(ciphertext, 3)
+        pre_transposition_letters = _letters_only(pre_transposition)
+        route_crib = None
+        for prefix_length in range(4, min(9, len(pre_transposition_letters) + 1)):
+            candidate_crib = pre_transposition_letters[:prefix_length]
+            matching_routes = [
+                rails for rails in (2, 3, 4)
+                if _letters_only(_rail_fence_decrypt(ciphertext, rails)).startswith(candidate_crib)
+            ]
+            if matching_routes == [3]:
+                route_crib = candidate_crib
+                break
+        if route_crib is None:
+            return encounter
+        prompt = encounter.prompt.replace(
+            "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.\\n",
+            "",
+        )
+        prompt += (
+            "\\nROUTE RECOVERY: a rail-fence transposition was applied last."
+            f"\\nROUTE CRIB: the first {len(route_crib)} letters after Vigenere/Caesar, "
+            f"before transposition, are {route_crib}."
+            "\\nTest 2-, 3-, and 4-rail routes; only one restores the crib."
+            "\\nReverse the route before the other cipher layers."
+        )
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "reasoning_archetype": "rail_fence_route_recovery",
+            "route_rails_inferred": True,
+            "route_crib": route_crib,
+            "route_candidates": [2, 3, 4],
+            "rule_mix": [*metadata.get("rule_mix", []), "rail_fence_route_inference"],
+        })
+        return replace(
+            encounter,
+            prompt=prompt,
+            explanation=(
+                encounter.explanation
+                + f" The {len(route_crib)}-letter route crib uniquely identifies the 3-rail fence "
+                "before the Vigenere and Caesar layers are reversed."
+            ),
+            observation_hint=(
+                "Try each listed route size against the known prefix before reversing the other layers."
+            ),
+            reasoning_hint=(
+                "Undo the rail-fence route first. The correct route restores the entire crib; "
+                "then reverse Vigenere and Caesar."
+            ),
+            guidance_hint=(
+                "Compare the 2-, 3- and 4-rail results with the crib; do not infer the route from length alone."
+            ),
+            metadata=metadata,
+        )
+
     if encounter.game == "cipher" and rank >= 4 and rng.randrange(4) == 0:
         plaintext = str(encounter.metadata.get("plaintext", ""))
         key = str(encounter.metadata.get("key", ""))
