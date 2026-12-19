@@ -1085,6 +1085,113 @@ _ARCHETYPE_PROMPT_COPY = {
 }
 
 
+_CIPHER_MODE_PROMPT_COPY = {
+    "vi": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "BÀN GIẢI MÃ / GIẢI MÃ TÍN HIỆU",
+        "Repeating-key Vigenere.": "Mã Vigenère dùng khóa lặp.",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "Hoàn tác phép dịch Caesar; chỉ nhập chính xác cụm từ đã giải mã.",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Đảo ngược lớp Vigenère dùng khóa lặp; chỉ nhập chính xác cụm từ đã giải mã.",
+        "A Caesar shift moves every letter by the same signed amount.": "Phép dịch Caesar dịch mọi chữ cái cùng một số bước theo dấu đã cho.",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "Hoàn tác phép dịch Caesar được nêu; không dùng khóa lặp.",
+        "This is a Caesar-only signal. Reverse the listed shift.": "Đây là tín hiệu chỉ dùng Caesar. Đảo ngược phép dịch được nêu.",
+        "Undo the listed Caesar shift to recover the original phrase.": "Hoàn tác phép dịch Caesar được nêu để khôi phục cụm từ gốc.",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "Dùng khóa lặp để đảo ngược lớp Vigenère và khôi phục cụm từ.",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "Lặp khóa trên các chữ cái בלבד, sau đó đảo ngược phép dịch Vigenère.",
+        "Use the key clue to identify the repeating key.": "Dùng manh mối để xác định khóa lặp."
+    },
+    "ja": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "暗号解析室 / 信号解読",
+        "Repeating-key Vigenere.": "反復鍵ヴィジュネル暗号。",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "シーザーシフトを戻し、復号した語句のみを正確に入力してください。",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "反復鍵ヴィジュネル層を逆変換し、復号した語句のみを正確に入力してください。",
+        "A Caesar shift moves every letter by the same signed amount.": "シーザー暗号は、すべての文字を同じ符号付きの量だけ移動します。",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "指定されたシーザーシフトを戻してください。反復鍵は使用しません。",
+        "This is a Caesar-only signal. Reverse the listed shift.": "これはシーザー暗号のみの信号です。指定されたシフトを逆にしてください。",
+        "Undo the listed Caesar shift to recover the original phrase.": "指定されたシーザーシフトを戻して元の語句を復元してください。",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "反復鍵を使ってヴィジュネル層を逆変換し、語句を復元してください。",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "文字のみに鍵を繰り返し適用し、ヴィジュネルのシフトを逆変換してください。",
+        "Use the key clue to identify the repeating key.": "鍵の手掛かりから反復鍵を特定してください。"
+    },
+    "zh-CN": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "密码工作台 / 信号解码",
+        "Repeating-key Vigenere.": "重复密钥维吉尼亚密码。",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "撤销凯撒位移；只填写准确解出的短语。",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "逆转重复密钥维吉尼亚层；只填写准确解出的短语。",
+        "A Caesar shift moves every letter by the same signed amount.": "凯撒位移会让每个字母按相同的带符号步数移动。",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "撤销题目给出的凯撒位移；不要使用重复密钥。",
+        "This is a Caesar-only signal. Reverse the listed shift.": "这是仅使用凯撒密码的信号。请逆转给定的位移。",
+        "Undo the listed Caesar shift to recover the original phrase.": "撤销给定的凯撒位移以恢复原始短语。",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "使用重复密钥逆转维吉尼亚层并恢复短语。",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "仅对字母重复密钥，然后逆转维吉尼亚位移。",
+        "Use the key clue to identify the repeating key.": "根据密钥线索确定重复密钥。"
+    },
+    "hi": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "सिफर कार्यशाला / संकेत डिकोडिंग",
+        "Repeating-key Vigenere.": "दोहराई जाने वाली कुंजी वाला Vigenère।",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "सीज़र शिफ्ट को उलटें; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "दोहराई जाने वाली कुंजी वाली Vigenère परत को उलटें; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
+        "A Caesar shift moves every letter by the same signed amount.": "सीज़र शिफ्ट हर अक्षर को समान चिह्नित मात्रा से आगे या पीछे करता है।",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "दिए गए सीज़र शिफ्ट को उलटें; दोहराई जाने वाली कुंजी का उपयोग न करें।",
+        "This is a Caesar-only signal. Reverse the listed shift.": "यह केवल Caesar वाला संकेत है। दिए गए शिफ्ट को उलटें।",
+        "Undo the listed Caesar shift to recover the original phrase.": "मूल वाक्यांश पाने के लिए दिए गए सीज़र शिफ्ट को उलटें।",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "Vigenère परत को उलटने और वाक्यांश पाने के लिए दोहराई जाने वाली कुंजी का उपयोग करें।",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "कुंजी को केवल अक्षरों पर दोहराएँ, फिर Vigenère शिफ्ट उलटें।",
+        "Use the key clue to identify the repeating key.": "दोहराई जाने वाली कुंजी पहचानने के लिए कुंजी संकेत का उपयोग करें।"
+    },
+    "ko": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "암호 작업대 / 신호 해독",
+        "Repeating-key Vigenere.": "반복 키 비제네르 암호.",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "카이사르 이동을 되돌리고 해독된 문구만 정확히 입력하세요.",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "반복 키 비제네르 계층을 역변환하고 해독된 문구만 정확히 입력하세요.",
+        "A Caesar shift moves every letter by the same signed amount.": "카이사르 이동은 모든 문자를 동일한 부호 있는 값만큼 이동시킵니다.",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "표시된 카이사르 이동을 되돌리세요. 반복 키는 사용하지 마세요.",
+        "This is a Caesar-only signal. Reverse the listed shift.": "카이사르만 사용하는 신호입니다. 표시된 이동을 역으로 적용하세요.",
+        "Undo the listed Caesar shift to recover the original phrase.": "원래 문구를 복원하려면 표시된 카이사르 이동을 되돌리세요.",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "반복 키를 사용해 비제네르 계층을 역변환하고 문구를 복원하세요.",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "문자에만 키를 반복 적용한 다음 비제네르 이동을 역변환하세요.",
+        "Use the key clue to identify the repeating key.": "키 단서를 사용해 반복 키를 찾으세요."
+    },
+    "es": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "MESA DE CIFRADO / DESCIFRADO DE SEÑALES",
+        "Repeating-key Vigenere.": "Cifrado Vigenère de clave repetida.",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "Deshaz el desplazamiento César; introduce solo la frase descifrada exacta.",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Invierte la capa Vigenère de clave repetida; introduce solo la frase descifrada exacta.",
+        "A Caesar shift moves every letter by the same signed amount.": "Un desplazamiento César mueve todas las letras la misma cantidad con signo.",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "Deshaz el desplazamiento César indicado; no uses una clave repetida.",
+        "This is a Caesar-only signal. Reverse the listed shift.": "Esta señal solo usa César. Invierte el desplazamiento indicado.",
+        "Undo the listed Caesar shift to recover the original phrase.": "Deshaz el desplazamiento César indicado para recuperar la frase original.",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "Usa la clave repetida para invertir la capa Vigenère y recuperar la frase.",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "Repite la clave solo sobre las letras y después invierte los desplazamientos Vigenère.",
+        "Use the key clue to identify the repeating key.": "Usa la pista para identificar la clave repetida."
+    },
+    "fr": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "ATELIER DE CHIFFREMENT / DÉCODAGE DU SIGNAL",
+        "Repeating-key Vigenere.": "Chiffrement Vigenère à clé répétée.",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "Annulez le décalage de César ; saisissez uniquement la phrase exacte déchiffrée.",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Inversez la couche Vigenère à clé répétée ; saisissez uniquement la phrase exacte déchiffrée.",
+        "A Caesar shift moves every letter by the same signed amount.": "Un décalage de César déplace chaque lettre de la même quantité signée.",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "Annulez le décalage de César indiqué ; n’utilisez pas de clé répétée.",
+        "This is a Caesar-only signal. Reverse the listed shift.": "Ce signal utilise uniquement César. Inversez le décalage indiqué.",
+        "Undo the listed Caesar shift to recover the original phrase.": "Annulez le décalage de César indiqué pour retrouver la phrase d’origine.",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "Utilisez la clé répétée pour inverser la couche Vigenère et retrouver la phrase.",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "Répétez la clé sur les lettres uniquement, puis inversez les décalages Vigenère.",
+        "Use the key clue to identify the repeating key.": "Utilisez l’indice pour identifier la clé répétée."
+    },
+    "de": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "CIPHER-WERKBANK / SIGNALENTSCHLÜSSELUNG",
+        "Repeating-key Vigenere.": "Vigenère-Verschlüsselung mit wiederholtem Schlüssel.",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "Mache die Caesar-Verschiebung rückgängig und gib nur die exakt entschlüsselte Phrase ein.",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Mache die Vigenère-Schicht mit wiederholtem Schlüssel rückgängig und gib nur die exakt entschlüsselte Phrase ein.",
+        "A Caesar shift moves every letter by the same signed amount.": "Bei einer Caesar-Verschiebung wird jeder Buchstabe um denselben vorzeichenbehafteten Wert verschoben.",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "Mache die angegebene Caesar-Verschiebung rückgängig; verwende keinen wiederholten Schlüssel.",
+        "This is a Caesar-only signal. Reverse the listed shift.": "Dieses Signal verwendet nur Caesar. Kehre die angegebene Verschiebung um.",
+        "Undo the listed Caesar shift to recover the original phrase.": "Mache die angegebene Caesar-Verschiebung rückgängig, um die ursprüngliche Phrase wiederherzustellen.",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "Verwende den wiederholten Schlüssel, um die Vigenère-Schicht umzukehren und die Phrase wiederherzustellen.",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "Wiederhole den Schlüssel nur über Buchstaben und kehre dann die Vigenère-Verschiebungen um.",
+        "Use the key clue to identify the repeating key.": "Nutze den Schlüsselhinweis, um den wiederholten Schlüssel zu bestimmen."
+    }
+}
+
 def localize_arcade_prompt(language: str, value: object) -> str:
     """Translate generated prompt prose while preserving exact puzzle tokens."""
     locale = str(language or "en")
@@ -1092,6 +1199,8 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     if locale == "en":
         return source
     for original, translated in _ANSWER_MODE_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _CIPHER_MODE_PROMPT_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
     for original, translated in _ARCHETYPE_PROMPT_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
