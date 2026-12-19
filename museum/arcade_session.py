@@ -2718,8 +2718,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
             "rail_fence_route_recovery",
         ))
     if game == "fracture" and tier_rank == 0:
-        # Four entry tasks all use one simple limit and one-step operations.
-        required_profile_count = 4
+        # A three-question Initiate run samples three of four one-step forms;
+        # seed sweeps must cover the full pool across sessions.
+        required_profile_count = 3
         profile_for = lambda item: str(item.metadata.get("task_form") or "overload_scan")
     elif game == "fracture" and tier_rank == 1:
         # Cover both reasoning forms against both possible binding limits.
