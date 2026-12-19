@@ -2771,3 +2771,24 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Game-role subscription menu description.
+for _locale, _entries in {
+    "vi": {
+        "Select every game you want updates for. You can change your choices at any time.": "Chọn tất cả trò chơi bạn muốn nhận cập nhật. Bạn có thể thay đổi lựa chọn bất cứ lúc nào."
+    },
+    "ja": {
+        "Select every game you want updates for. You can change your choices at any time.": "更新を受け取りたいゲームをすべて選択してください。選択はいつでも変更できます。"
+    },
+    "zh-CN": {
+        "Select every game you want updates for. You can change your choices at any time.": "选择你想接收更新的所有游戏。你可以随时更改选择。"
+    },
+    "hi": {
+        "Select every game you want updates for. You can change your choices at any time.": "वे सभी गेम चुनें जिनके अपडेट आप पाना चाहते हैं। आप अपनी पसंद कभी भी बदल सकते हैं।"
+    },
+    "ko": {
+        "Select every game you want updates for. You can change your choices at any time.": "업데이트를 받고 싶은 게임을 모두 선택하세요. 선택은 언제든지 변경할 수 있습니다。"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
