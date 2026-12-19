@@ -131,7 +131,7 @@ Branch `feat/arcade-semantic-answer-validation-20261219` stacks on PR #384.
 - The answer engine now accepts explicit `semantic_answer_aliases` and `answer_equivalence_groups` alongside the existing canonical and accepted-answer fields.
 - Matching remains deterministic: Unicode compatibility normalization, harmless dash/quote variants, terminal punctuation and whitespace are normalized. It does not use fuzzy similarity, an LLM, or probabilistic grading.
 - Paradox and Fracture generators now publish additional human-readable equivalents for the same underlying conclusion.
-- First-line validation is tied to the exact accepted equivalent the player submitted, instead of forcing a single canonical spelling. This fixes the Fracture case where a declared alias could be rejected by `required_first_line`.
+- First-line validation accepts only a full diagnosis or an explicitly listed full semantic equivalent when a proof-bearing explanation is supplied. Short answer-only aliases (for example, a link letter) remain valid as standalone answers but cannot be used to evade the diagnosis line.
 - Explanation length, required evidence, path certificates and impossible-tier proof validation still run unchanged when an explanation is supplied. A semantic alias cannot bypass those checks.
 - Alias matching is bounded and deduplicated to keep per-attempt work predictable.
 
