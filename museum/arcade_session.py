@@ -849,7 +849,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         governing_limit = min(reactor_limit, bus_cap)
         surcharge = phase_surcharge if phase == active_phase else 0
         max_raw_load = governing_limit - surcharge
-        load = rng.randint(max(20, max_raw_load - 42), max_raw_load - 2)
+        minimum_safe_gap = 10 if rank == 0 else 2
+        load = rng.randint(max(20, max_raw_load - 42), max_raw_load - minimum_safe_gap)
         safe_records.append((load, bus_cap, False, phase))
 
     # Keep boundary traps out of Initiate. Its safe records stay comfortably
@@ -1294,7 +1295,7 @@ def _cipher_phrase_pool(tier_rank: int) -> tuple[str, ...]:
     rank = max(0, min(5, int(tier_rank)))
     if rank == 0:
         return _CIPHER_INITIATE_PHRASES
-    minimum_letters = 7 + rank * 2
+    minimum_letters = max(7 + rank * 2, 10 + rank)
     maximum_letters = 12 + rank * 4
     return tuple(
         item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
@@ -1466,7 +1467,7 @@ def generate_cipher_encounter(
     rng = _stable_rng(seed, "cipher", index)
     tier = normalize_difficulty(difficulty)
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    minimum_letters = 4 if tier_rank == 0 else 7 + tier_rank * 2
+    minimum_letters = 4 if tier_rank == 0 else max(7 + tier_rank * 2, 10 + tier_rank)
     maximum_letters = 7 if tier_rank == 0 else 12 + tier_rank * 4
     phrase_pool = _cipher_phrase_pool(tier_rank)
     key_pool = _cipher_key_pool(tier_rank)
@@ -1728,7 +1729,7 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
             * overload_pair_bound * math.factorial(links)
         )
     if game == "cipher":
-        minimum_letters = 4 if rank == 0 else 7 + rank * 2
+        minimum_letters = 4 if rank == 0 else max(7 + rank * 2, 10 + rank)
         maximum_letters = 7 if rank == 0 else 12 + rank * 4
         phrases = [
             item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
@@ -3030,9 +3031,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
         plan_rng = _stable_rng(f"{seed}:cipher-profile-plan", game, tier_rank)
         plan_rng.shuffle(cipher_profile_plan)
     if game == "fracture" and tier_rank == 0:
-        # A three-question Initiate run samples three of four one-step forms;
-        # seed sweeps must cover the full pool across sessions.
-        required_profile_count = 3
+        # Initiate rotates between two direct-answer forms without introducing
+        # threshold-counting or equality traps.
+        required_profile_count = 2
         profile_for = lambda item: str(item.metadata.get("task_form") or "overload_scan")
     elif game == "fracture" and tier_rank == 1:
         # Cover both reasoning forms against both possible binding limits.
