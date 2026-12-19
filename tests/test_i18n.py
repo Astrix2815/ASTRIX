@@ -940,7 +940,7 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     for value in expected:
                         self.assertIn(value, rendered)
 
-    def test_community_command_send_wrapper_uses_saved_player_language(self):
+    async def test_community_command_send_wrapper_uses_saved_player_language(self):
         from types import SimpleNamespace
         from museum.community import CommunityCog
 
