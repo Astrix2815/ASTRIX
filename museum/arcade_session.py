@@ -1283,7 +1283,6 @@ _CIPHER_KEYS = (
 )
 
 
-@lru_cache(maxsize=6)
 _CIPHER_INITIATE_PHRASES = (
     "NOVA", "STAR", "MOON", "ORBIT", "COMET", "SOLAR", "LUNAR",
     "ECHO", "RIFT", "DUSK", "DAWN", "GLOW", "VOID", "WAVE", "BEACON",
