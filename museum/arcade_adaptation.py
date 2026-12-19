@@ -63,6 +63,6 @@ def reasoning_profile_signature(encounter) -> str:
     metadata = getattr(encounter, "metadata", {}) or {}
     archetype = str(metadata.get("reasoning_archetype") or "")
     variant = str(metadata.get("variant") or "")
-    rules = tuple(sorted({str(item) for item in metadata.get("rule_mix", ()) if item}))
+    rules = tuple(sorted({str(item) for item in (metadata.get("rule_mix") or ()) if item}))
     primary = str(metadata.get("question_type") or "")
     return "|".join((archetype or variant or str(getattr(encounter, "mechanic", "")), primary, ",".join(rules)))
