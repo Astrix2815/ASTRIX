@@ -86,7 +86,7 @@ Do not activate every family on every encounter. A seeded compatibility matrix s
 
 ## Current blocker
 
-PR #377 is still open and its latest CI has failed: the community benchmark passes, but the unit-test job fails on stale proof-required assertions and localization expectations. Fix that baseline before merging or deploying. This branch is based on the PR head so the new work can proceed without touching `main` or production.
+PR #377 remains open and the answer-first/localization baseline has passed the current CI validation. This branch is based on the stacked feature head so follow-up work can proceed without touching `main` or production.
 
 ## Follow-up implementation — new reasoning archetypes
 
@@ -108,3 +108,17 @@ The follow-up branch bumps the generator version to 8. It does not rewrite seria
 - Answer modal labels are complete across all nine supported locales; Spanish, French and German Paradox claim relations are localized without changing canonical answer IDs.
 - The four solver-backed reasoning archetypes and their Phone/PC controls remain included.
 - No production configuration or Railway deployment was changed.
+
+
+## Adaptive difficulty and anti-pattern generation — 2026-12-19
+
+Branch `feat/arcade-adaptive-difficulty-antipattern-20261219` adds deterministic session pacing without changing generated answers, evidence, scoring, reward eligibility or proof contracts.
+
+- **Adaptive support:** when an encounter is solved after retries or with a hint used, the next encounter displays a localized observation cue. The cue is derived from that encounter's existing verified hint; no model call is required.
+- **Optional stretch:** after two consecutive first-try, no-hint solves, the next encounter displays an optional independent-verification lens. It is not a new requirement and has no score or reward impact.
+- **Safe resume:** per-encounter attempt counts, the current adaptive mode and the clean-solve streak are serialized in checkpoints. Old checkpoints default to steady pacing.
+- **Anti-pattern cooldown:** a deterministic cognitive-profile signature combines archetype/variant, primary question type and rule mix. Advanced sessions avoid adjacent repeats; Master and above also limit a profile to two appearances where alternatives exist. A late deterministic fallback prevents a narrow legacy profile pool from blocking session creation.
+- **Localization:** adaptive support/stretch labels are provided for VI, JA, ZH-CN, HI, KO, ES, FR and DE. The support cue itself uses the already-localized encounter observation hint.
+- **Generator version:** bumped to 9. Existing serialized encounters are not regenerated when resumed.
+
+Tests cover retry-based support, clean-streak stretch, checkpoint restoration, all eight non-English locales, and deterministic anti-pattern seed sweeps. The feature is offline and does not consume AI quota.

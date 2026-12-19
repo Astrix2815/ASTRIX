@@ -13,6 +13,7 @@ import discord
 
 from museum.build_i18n import build_text
 from museum.arcade_session import ArcadeSession, decrypt_cipher_signal, resolve_raid_turn
+from museum.arcade_adaptation import adaptive_guidance_line
 from museum.arcade_i18n import (normalize_localized_arcade_answer, question_type_guide, question_type_summary)
 from museum.i18n import localize_view, ui_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
@@ -1148,7 +1149,14 @@ class ArcadeSessionView(discord.ui.View):
                 f"{tr('Carry-over')}: {self.raid_pending_damage}"
             )
         type_detail = question_type_summary(self.language, encounter.metadata)
-        return f"{type_detail}\n{game_state}".strip()
+        adaptive_detail = adaptive_guidance_line(
+            self.language,
+            self.session.adaptive_mode,
+            build_text(self.language, encounter.observation_hint),
+        )
+        return "\n".join(
+            value for value in (type_detail, adaptive_detail, game_state) if value
+        ).strip()
 
     def _embed(self, state_label: str | None = None):
         encounter = self.session.current

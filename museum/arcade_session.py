@@ -16,10 +16,12 @@ import re
 import unicodedata
 from typing import Callable, Iterable
 
+from museum.arcade_adaptation import reasoning_profile_signature
+
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 8
+ARCADE_GENERATOR_VERSION = 9
 ARCADE_ANSWER_CONTRACT_VERSION = 6
 ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
@@ -1450,6 +1452,9 @@ class ArcadeSession:
     action_count: int = 0
     ai_assist_count: int = 0
     ai_assist_encounters: list[int] = field(default_factory=list)
+    encounter_attempts: dict[int, int] = field(default_factory=dict)
+    adaptive_mode: str = "steady"
+    adaptive_first_try_streak: int = 0
     results: list[bool] = field(default_factory=list)
     finished: bool = False
     generator_version: int = ARCADE_GENERATOR_VERSION
@@ -1524,6 +1529,9 @@ class ArcadeSession:
             "action_count": self.action_count,
             "ai_assist_count": self.ai_assist_count,
             "ai_assist_encounters": list(self.ai_assist_encounters),
+            "encounter_attempts": {str(key): int(value) for key, value in self.encounter_attempts.items()},
+            "adaptive_mode": self.adaptive_mode,
+            "adaptive_first_try_streak": self.adaptive_first_try_streak,
             "results": list(self.results),
             "finished": self.finished,
         }
@@ -1591,6 +1599,16 @@ class ArcadeSession:
         else:
             session.ai_assist_encounters = []
         session.ai_assist_count = min(session.ai_assist_count, len(session.ai_assist_encounters))
+        raw_attempts = payload.get("encounter_attempts", {})
+        session.encounter_attempts = (
+            {int(key): max(0, int(value)) for key, value in raw_attempts.items()
+             if str(key).isdigit() and 0 <= int(key) < len(session.encounters)}
+            if isinstance(raw_attempts, dict) else {}
+        )
+        session.adaptive_mode = str(payload.get("adaptive_mode", "steady"))
+        if session.adaptive_mode not in {"steady", "support", "stretch"}:
+            session.adaptive_mode = "steady"
+        session.adaptive_first_try_streak = min(3, max(0, int(payload.get("adaptive_first_try_streak", 0))))
         session.results = [bool(value) for value in payload.get("results", [])]
         session.finished = bool(payload.get("finished", False))
         if session.finished or session.current_index >= len(session.encounters):
@@ -1603,6 +1621,9 @@ class ArcadeSession:
         """Record one attempt; incorrect answers preserve the current encounter."""
         if self.finished or self.current is None:
             return {"accepted": False, "reason": "session_finished", "finished": True}
+        encounter_index = self.current_index
+        encounter_attempt = self.encounter_attempts.get(encounter_index, 0) + 1
+        self.encounter_attempts[encounter_index] = encounter_attempt
         self.action_count += 1
         self.attempts += 1
         accepted = [self.current.answer, *self.current.metadata.get("accepted_answers", ())]
@@ -1725,6 +1746,16 @@ class ArcadeSession:
                 "encounter_index": self.current_index,
                 "progress": self.progress,
             }
+        # Adapt only the next encounter. The answer, evidence, reward and score
+        # contract remain unchanged; support follows retries/hints, while a
+        # short clean streak earns an optional verification lens.
+        used_hints = bool(self.hint_usage.get(encounter_index, ()))
+        if encounter_attempt > 1 or used_hints:
+            self.adaptive_mode = "support"
+            self.adaptive_first_try_streak = 0
+        else:
+            self.adaptive_first_try_streak += 1
+            self.adaptive_mode = "stretch" if self.adaptive_first_try_streak >= 2 else "steady"
         self.correct_answers += 1
         self.results.append(True)
         self.current_index += 1
@@ -2088,6 +2119,7 @@ def build_session(game: str, difficulty: str, seed: int | str,
     }
     require_profile_mix, profile_for = profile_requirements[game]
     profiles_seen: set[str] = set()
+    profile_history: list[str] = []
     for index in range(count):
         encounter = None
         for attempt in range(256):
@@ -2095,7 +2127,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
             candidate = generator(candidate_seed, index, tier)
             if index > 0:
                 candidate = _apply_reasoning_archetype(candidate, candidate_seed, index, tier)
-            candidate_profile = profile_for(candidate) if require_profile_mix else ""
+            candidate_profile = profile_for(candidate)
+            candidate_signature = reasoning_profile_signature(candidate)
             has_new_archetype = any(
                 bool(item.metadata.get("reasoning_archetype")) for item in encounters
             )
@@ -2114,6 +2147,14 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 and candidate_profile in profiles_seen
             ):
                 continue
+            # Anti-pattern cooldown: avoid repeating the same cognitive template
+            # back-to-back, and on Master+ avoid a third copy in one run. Keep a
+            # late deterministic fallback so small profile pools cannot dead-end.
+            if attempt < 240 and tier_rank >= 1 and profile_history:
+                if candidate_signature == profile_history[-1]:
+                    continue
+                if tier_rank >= 4 and profile_history.count(candidate_signature) >= 2:
+                    continue
             fingerprint = question_fingerprint(candidate)
             legacy_fingerprint = legacy_question_fingerprint(candidate)
             candidate_fingerprints = {fingerprint, legacy_fingerprint}
@@ -2122,6 +2163,7 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 session_seen.update(candidate_fingerprints)
                 if require_profile_mix and candidate_profile:
                     profiles_seen.add(candidate_profile)
+                profile_history.append(candidate_signature)
                 break
         if encounter is None:
             raise RuntimeError(
