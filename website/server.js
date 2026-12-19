@@ -153,6 +153,7 @@ async function handle(req, res) {
   }
   if (req.method === "GET" && pathname === "/terms") return serveFile(res, "terms.html");
   if (req.method === "GET" && pathname === "/privacy") return serveFile(res, "privacy.html");
+  if (req.method === "GET" && pathname === "/guide") return serveFile(res, "guide.html");
   if (req.method === "GET" && pathname === "/") return serveFile(res, "index.html");
   if (req.method === "GET") {
     const candidate = path.resolve(ROOT, "." + pathname);
