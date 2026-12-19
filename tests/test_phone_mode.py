@@ -767,3 +767,36 @@ class ExplicitModePreferenceTests(unittest.TestCase):
             self.assertNotIn('bool(latest.get("phone_mode"))', source, relative)
             self.assertNotIn('bool(saved_player.get("phone_mode"))', source, relative)
 
+
+    def test_phone_text_pager_keeps_saved_language_for_embeds_and_controls(self):
+        locale = "vi"
+        pager = PhoneTextPager(
+            requester_id=123,
+            title="ASTRIX — Phone Overview",
+            description=(
+                "Compact phone view for {display_name}. Phone Mode: {mode_label}. "
+                "Rarity and completion are stated in text, not by color alone."
+            ).format(display_name="Curator", mode_label="Enabled"),
+            entries=["Status: Restored"],
+            language=locale,
+        )
+
+        self.assertEqual(pager.language, locale)
+        self.assertEqual(pager.search_entries.label, ui_text(locale, "Search"))
+        self.assertNotEqual(pager.search_entries.label, "Search")
+
+        embed = pager.build_embed()
+        self.assertEqual(embed.title, ui_text(locale, "ASTRIX — Phone Overview"))
+        self.assertNotEqual(embed.title, "ASTRIX — Phone Overview")
+        self.assertIn(ui_text(locale, "Page 1 of 1"), embed.footer.text)
+        self.assertNotIn("Page 1 of 1", embed.footer.text)
+
+    def test_phone_text_pager_defaults_to_english_without_a_saved_locale(self):
+        pager = PhoneTextPager(
+            requester_id=123,
+            title="Phone catalogue",
+            description="Short mobile pages.",
+            entries=["Entry 1"],
+        )
+        self.assertEqual(pager.language, "en")
+        self.assertEqual(pager.search_entries.label, "Search")
