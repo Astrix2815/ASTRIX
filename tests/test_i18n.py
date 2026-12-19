@@ -1625,3 +1625,79 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     rendered = localized.format(**values)
                     for value in values.values():
                         self.assertIn(str(value), rendered)
+
+    def test_owner_control_panel_guide_sections_are_localized(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "🔐 ASTRIX — Secret Owner Control Panel",
+            "Strictly private (`ephemeral`) controls visible only to you.",
+            "👑 Give / Take / Set (by name)",
+            "🧰 Admin Tools",
+            "🎮 Astral Arcade Operations",
+            "🩺 Operations & Knowledge Intelligence",
+            "🛠️ Autonomous Maintenance",
+            "🧠 AI Answer Quality & Reliability",
+            "⚙️ Maintenance Commands",
+            "Only the Bot Owner can see or execute these controls",
+            "Unlock Everything (Self)",
+            "Start 2x Geode Event (6h)",
+            "End Active Event",
+            "Reload Museum Cog",
+            "Sync Slash Commands",
+            "Reset My Cooldowns",
+            "Send Save Backup",
+            "AI Answer Quality Report",
+            "Runtime Health",
+            "Knowledge Intelligence",
+            "Maintenance Audit",
+        )
+        bodies = (
+            "• `a admin_give @user <amount> <name>` — Grant by **name** (amount first, `50k`/`5m` ok). Names: `coins`, `astral shards`, `rough`/`astral`/`primordial` geodes, shop items, or a character/armament (amount = fragments, `3` = full unlock)\n"
+            "• `a admin_take @user <amount> <name>` — Remove the same things (passes & characters are revoked)\n"
+            "• `a admin_set @user <field> <value>` — Set `coins`, `shards`, `rough`, `astral`, `primordial`, `museum_lv`, `dig_lv`, `streak`\n"
+            "• `a admin_unlock_all [@user]` — Unlock **100%** items, achievements, Geodes, Lv.20 facilities & +999,999 Coins",
+            "• `a admin_info [@user]` — Show a player's raw stats & cooldowns\n"
+            "• `a admin_ach @user <id|name|all>` — Grant achievements (no Coin reward)\n"
+            "• `a admin_resetcd [@user]` — Reset daily/vote & Fissure cooldowns\n"
+            "• `a admin_skip [@user]` — Fast-forward expedition past the 24h cap\n"
+            "• `a admin_event <mult> <hours> [name]` — Launch a Geode Fissure & Coin/Luck surge (`0` to stop)\n"
+            "• `a admin_backup` — DM yourself the save file\n"
+            "• `a admin_reset @user` — Wipe a user's save data",
+            "• a admin_activities — Arcade-wide participation, AP issued and top five.\n"
+            "• a admin_activities @user — Inspect lifetime/spendable AP, daily/weekly scores, game wins and exchange ledger.\n"
+            "• a progression_sync — Audit and reconcile all earned progression, collection, activity and special roles.\n"
+            "• a progression_role @user <add|remove> <Founder|Supporter|...> — Manage manual special honors.\n"
+            "• a admin_activity_reset @user — Reset only Arcade scores, AP wallets and Arcade achievements; all other Museum progress is preserved.\n"
+            "• a arcade admin — Daily game/AP health and reward-cap breakdown.\n"
+            "• a arcade admin player @user — Inspect daily eligibility, per-game wins and AP wallets.\n"
+            "• a arcade admin reset @user [game|all] — Reset daily eligibility without changing lifetime/weekly scores.\n"
+            "• a arcade admin preview [game] [difficulty] — Generate a no-reward test challenge.\n"
+            "• Player: a arcade exchange <coins|fragments|shards|rough|astral> [amount] [target] — Exchange spendable AP within weekly caps.",
+            "• Button **Runtime Health** — Gateway, latency, modules, persistent save and remote-backup safety state.\n"
+            "• Button **Knowledge Intelligence** — Aggregate opt-in coverage, unanswered topics, evidence flags and pending update proposals.\n"
+            "• Direct commands: `a admin_health` and `a admin_knowledge`.",
+            "• Button **Maintenance Audit** — Read-only checks for save JSON, local backup, disk space, artwork files and remote-sync safety.\n"
+            "• `a admin_maintenance` — Run the same audit manually.\n"
+            "• A daily watchdog privately alerts the Owner when a check needs attention; it never edits or deletes data.",
+            "• Use the **AI Answer Quality Report** button below to inspect helpful/incorrect/incomplete feedback.\n"
+            "• Incorrect and incomplete reports are review candidates; they are not automatically treated as facts.\n"
+            "• Review the question and answer before changing trusted knowledge.",
+            "• `a admin_instance` — Show which running copy answered (spot duplicate bots)\n"
+            "• `a reload` — Hot-reload museum extension\n"
+            "• `a sync` — Sync global slash commands\n"
+            "• `a owner` — Open this panel via DM\n"
+            "• `a ai_quality_resolve <server_id> <response_id>` — Resolve a reviewed AI answer report",
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for body in bodies:
+                with self.subTest(locale=locale, body=body[:80]):
+                    translated = ui_text(locale, body)
+                    self.assertNotEqual(translated, body)
+                    self.assertIn("a ", translated)
+                    self.assertIn("\\n", translated)
