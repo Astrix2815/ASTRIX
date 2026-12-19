@@ -1,0 +1,9 @@
+/* TEAM */
+  ASTRIX — The Multiverse Archive
+  Support: astrixhelp1789@gmail.com
+  Facebook: https://www.facebook.com/silver.763896
+
+/* SITE */
+  Built with Node.js and native web technologies.
+  Hosted on Railway; portable to other Node.js hosting providers.
+  Accessibility target: WCAG 2.2 AA-oriented practices.
