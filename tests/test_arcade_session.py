@@ -717,6 +717,25 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 )
                 self.assertTrue(result["correct"])
 
+    def test_fracture_adept_governing_limit_task_accepts_answer_first_proof(self):
+        checked = set()
+        for seed in range(128):
+            encounter = generate_fracture_encounter(
+                f"fracture-governing-proof-{seed}", 0, "adept"
+            )
+            if encounter.metadata["task_form"] != "governing_limit":
+                continue
+            source = encounter.metadata["overload_source"]
+            if source in checked:
+                continue
+            session = ArcadeSession("fracture", "adept", f"governing-{source}", (encounter,))
+            result = session.submit(_valid_submission(encounter), require_explanation=True)
+            self.assertTrue(result["correct"], (source, encounter.answer, encounter.metadata))
+            checked.add(source)
+            if checked == {"local_bus", "reactor"}:
+                break
+        self.assertEqual(checked, {"local_bus", "reactor"})
+
     def test_impossible_fracture_requires_all_dual_limit_evidence_and_audit(self):
         encounter = generate_fracture_encounter("complete-fracture-proof", 0, "impossible")
         letter = chr(65 + encounter.metadata["overloaded_index"])
