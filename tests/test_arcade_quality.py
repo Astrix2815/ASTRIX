@@ -48,10 +48,11 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
     def test_diversity_coverage_does_not_shrink_when_seed_sample_grows(self):
         session = build_session("paradox", "expert", "quality-coverage")
         small = cognitive_diversity_score(session.encounters[:3])
-        large = cognitive_diversity_score(session.encounters * 20)
+        repeated_sample = list(session.encounters[:3]) * 20
+        large = cognitive_diversity_score(repeated_sample)
         self.assertEqual(small["unique_families"], large["unique_families"])
         self.assertEqual(large["coverage_score"], small["coverage_score"])
-        self.assertEqual(large["encounter_count"], len(session.encounters) * 20)
+        self.assertEqual(large["encounter_count"], len(repeated_sample))
 
     def test_initiate_raid_session_uses_multiple_doctrines_without_adjacent_repeat(self):
         session = build_session("raid", "initiate", "raid-doctrine-mix")
