@@ -833,7 +833,19 @@ _ARCHETYPE_PROMPT_COPY = {
         "Recover the phrase, then verify its checksum before submission.": "Giải mã cụm từ, sau đó xác minh checksum trước khi nộp.",
         "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "LIÊN KẾT THỨ TỰ LƯỢT: INTERRUPT thành công đặt trước 12 sát thương trì hoãn.",
         "That damage resolves at the start of the next turn before its action.": "Sát thương đó được áp dụng đầu lượt kế tiếp, trước hành động của lượt.",
-        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Hãy lập kế hoạch chuỗi hành động; đòn đánh trì hoãn có thể hạ Warden trước hành động tiếp theo."
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Hãy lập kế hoạch chuỗi hành động; đòn đánh trì hoãn có thể hạ Warden trước hành động tiếp theo.",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "Theo dõi mọi tuyến từ nút nguồn; đừng mặc định một nút chỉ phụ thuộc vào một cạnh đi vào.",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "Tạm thời loại bỏ cạnh bị lỗi rồi tính lại khả năng tiếp cận. Tuyến thay thế có thể vẫn giữ được bằng chứng cho một sự kiện.",
+        "Compare reachability before and after removing ": "So sánh khả năng tiếp cận trước và sau khi loại bỏ ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "Dùng mẫu bản rõ đã biết để kiểm tra vị trí căn chỉnh của khóa lặp.",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "Sau khi đảo ngược mọi lớp mã hóa, tính lại checksum có trọng số modulo 997.",
+        "The expected integrity checksum is ": "Checksum toàn vẹn dự kiến là ",
+        "A cut must block every directed route from S to T, not just one visible path.": "Một lát cắt phải chặn mọi tuyến có hướng từ S đến T, không chỉ một đường đi đang nhìn thấy.",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "So sánh tổng chi phí cô lập của các tập cạnh ứng viên và xác nhận không còn tuyến S–T nào.",
+        "Check the two branches and the cross-links before choosing a cut.": "Kiểm tra hai nhánh và các liên kết chéo trước khi chọn lát cắt.",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Hãy cân nhắc liệu Interrupt thành công ở lượt này có gây sát thương trước hành động kế tiếp hay không.",
+        "The delayed strike resolves before the next turn's response, so order matters.": "Đòn đánh trì hoãn được áp dụng trước phản ứng ở lượt kế tiếp, vì vậy thứ tự rất quan trọng.",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Sau khi đặt trước đòn đánh trì hoãn, hãy giữ lại phản ứng phù hợp cho ý đồ kế tiếp."
     },
     "ja": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 因果介入",
@@ -853,7 +865,19 @@ _ARCHETYPE_PROMPT_COPY = {
         "Recover the phrase, then verify its checksum before submission.": "フレーズを復号し、提出前にチェックサムを確認してください。",
         "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ターン順序ルール：INTERRUPTに成功すると12の遅延ダメージを設定します。",
         "That damage resolves at the start of the next turn before its action.": "そのダメージは次のターンの行動前に適用されます。",
-        "Plan the sequence; a delayed strike can finish the Warden before another action.": "順序を計画してください。遅延攻撃で次の行動前にWardenを倒せる場合があります。"
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "順序を計画してください。遅延攻撃で次の行動前にWardenを倒せる場合があります。",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "始点からすべての経路をたどり、各ノードが1本の入力エッジだけに依存すると決めつけないでください。",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "故障したエッジを一時的に除外し、到達可能性を再計算します。代替経路があればイベントは引き続き裏付けられます。",
+        "Compare reachability before and after removing ": "削除前後の到達可能性を比較してください：",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "既知平文の手掛かりを使って、反復鍵の位置合わせを確認してください。",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "すべての層を逆変換した後、重み付きチェックサム mod 997 を再計算してください。",
+        "The expected integrity checksum is ": "期待される整合性チェックサム：",
+        "A cut must block every directed route from S to T, not just one visible path.": "カットは、目に見える1本の経路だけでなく、SからTへのすべての有向経路を遮断する必要があります。",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "候補となるエッジ集合の隔離コスト合計を比較し、SからTへの経路が残らないことを確認してください。",
+        "Check the two branches and the cross-links before choosing a cut.": "カットを選ぶ前に、2つの分岐と交差リンクを確認してください。",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "今Interruptに成功すると、次の行動前にダメージが発生するか考えてください。",
+        "The delayed strike resolves before the next turn's response, so order matters.": "遅延攻撃は次のターンの行動前に適用されるため、順序が重要です。",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "遅延攻撃を設定した後も、次の意図に対する有効な対応を残してください。"
     },
     "zh-CN": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 因果干预",
@@ -873,7 +897,19 @@ _ARCHETYPE_PROMPT_COPY = {
         "Recover the phrase, then verify its checksum before submission.": "解出短语后，请在提交前验证校验和。",
         "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "回合顺序规则：成功使用 INTERRUPT 会预置 12 点延迟伤害。",
         "That damage resolves at the start of the next turn before its action.": "该伤害会在下一回合行动开始前结算。",
-        "Plan the sequence; a delayed strike can finish the Warden before another action.": "规划行动顺序；延迟攻击可能在下一次行动前击败 Warden。"
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "规划行动顺序；延迟攻击可能在下一次行动前击败 Warden。",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "从源点追踪所有路径；不要假设一个节点只依赖一条入边。",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "暂时移除故障边，再重新计算可达性。替代路径可能仍能支持某个事件。",
+        "Compare reachability before and after removing ": "比较移除前后的可达性：",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "使用已知明文线索核对重复密钥的对齐位置。",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "逆转所有加密层后，重新计算模 997 的加权校验和。",
+        "The expected integrity checksum is ": "预期完整性校验和为 ",
+        "A cut must block every directed route from S to T, not just one visible path.": "割集必须阻断从 S 到 T 的所有有向路径，而不只是其中一条可见路径。",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "比较候选边集的总隔离成本，并确认没有任何 S 到 T 的路径残留。",
+        "Check the two branches and the cross-links before choosing a cut.": "选择割集前，检查两条分支和交叉链路。",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "考虑现在成功使用 Interrupt 是否会在下一次行动前结算伤害。",
+        "The delayed strike resolves before the next turn's response, so order matters.": "延迟攻击会在下一回合响应前结算，因此顺序很重要。",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "安排延迟攻击后，仍要为下一个意图保留有效应对方式。"
     },
     "hi": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / कारणात्मक हस्तक्षेप",
@@ -893,7 +929,19 @@ _ARCHETYPE_PROMPT_COPY = {
         "Recover the phrase, then verify its checksum before submission.": "वाक्यांश डिकोड करें और जमा करने से पहले checksum सत्यापित करें।",
         "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "टर्न-ऑर्डर नियम: सफल INTERRUPT 12 विलंबित नुकसान तय करता है।",
         "That damage resolves at the start of the next turn before its action.": "यह नुकसान अगले टर्न की कार्रवाई से पहले लागू होता है।",
-        "Plan the sequence; a delayed strike can finish the Warden before another action.": "क्रम की योजना बनाएँ; विलंबित हमला अगली कार्रवाई से पहले Warden को हरा सकता है।"
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "क्रम की योजना बनाएँ; विलंबित हमला अगली कार्रवाई से पहले Warden को हरा सकता है।",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "स्रोत से हर मार्ग का पता लगाएँ; यह न मानें कि कोई नोड केवल एक आने वाले लिंक पर निर्भर है।",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "खराब लिंक को अस्थायी रूप से हटाएँ और पहुँच की फिर से गणना करें। वैकल्पिक मार्ग किसी घटना को समर्थित रख सकते हैं।",
+        "Compare reachability before and after removing ": "हटाने से पहले और बाद की पहुँच की तुलना करें: ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "दोहराई जाने वाली कुंजी का संरेखण जाँचने के लिए ज्ञात-प्लेनटेक्स्ट संकेत का उपयोग करें।",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "हर परत को उलटने के बाद भारित checksum modulo 997 फिर से निकालें।",
+        "The expected integrity checksum is ": "अपेक्षित अखंडता checksum है ",
+        "A cut must block every directed route from S to T, not just one visible path.": "कट को S से T तक हर दिशात्मक मार्ग रोकना चाहिए, केवल एक दिखाई देने वाला मार्ग नहीं।",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "संभावित लिंक-समूहों की कुल अलगाव लागत की तुलना करें और सुनिश्चित करें कि S से T तक कोई मार्ग न बचे।",
+        "Check the two branches and the cross-links before choosing a cut.": "कट चुनने से पहले दोनों शाखाओं और क्रॉस-लिंक की जाँच करें।",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "सोचें कि अभी सफल Interrupt अगली कार्रवाई से पहले नुकसान लागू करेगा या नहीं।",
+        "The delayed strike resolves before the next turn's response, so order matters.": "विलंबित प्रहार अगले टर्न की प्रतिक्रिया से पहले लागू होता है, इसलिए क्रम महत्वपूर्ण है।",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "विलंबित प्रहार तय करने के बाद अगले इरादे के लिए सही प्रतिक्रिया बचाकर रखें।"
     },
     "ko": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 인과 개입",
@@ -913,7 +961,19 @@ _ARCHETYPE_PROMPT_COPY = {
         "Recover the phrase, then verify its checksum before submission.": "문구를 복호화한 뒤 제출 전에 체크섬을 확인하세요.",
         "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "턴 순서 규칙: INTERRUPT 성공 시 지연 피해 12가 예약됩니다.",
         "That damage resolves at the start of the next turn before its action.": "해당 피해는 다음 턴의 행동 전에 적용됩니다.",
-        "Plan the sequence; a delayed strike can finish the Warden before another action.": "순서를 계획하세요. 지연 공격이 다음 행동 전에 Warden을 처치할 수 있습니다."
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "순서를 계획하세요. 지연 공격이 다음 행동 전에 Warden을 처치할 수 있습니다.",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "시작점에서 모든 경로를 추적하세요. 노드가 하나의 진입 링크에만 의존한다고 가정하지 마세요.",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "고장 난 연결을 잠시 제거한 뒤 도달 가능성을 다시 계산하세요. 대체 경로가 사건을 계속 뒷받침할 수 있습니다.",
+        "Compare reachability before and after removing ": "제거 전후의 도달 가능성을 비교하세요: ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "알려진 평문 단서로 반복 키의 정렬 위치를 확인하세요.",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "모든 암호화 계층을 되돌린 뒤 가중 체크섬 mod 997을 다시 계산하세요.",
+        "The expected integrity checksum is ": "예상 무결성 체크섬: ",
+        "A cut must block every directed route from S to T, not just one visible path.": "컷은 보이는 경로 하나가 아니라 S에서 T로 향하는 모든 방향 경로를 차단해야 합니다.",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "후보 링크 집합의 총 격리 비용을 비교하고 S-T 경로가 남지 않는지 확인하세요.",
+        "Check the two branches and the cross-links before choosing a cut.": "컷을 선택하기 전에 두 분기와 교차 링크를 확인하세요.",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "지금 Interrupt에 성공하면 다음 행동 전에 피해가 적용되는지 고려하세요.",
+        "The delayed strike resolves before the next turn's response, so order matters.": "지연 공격은 다음 턴의 대응 전에 적용되므로 순서가 중요합니다.",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "지연 공격을 예약한 뒤에도 다음 의도에 대한 유효한 대응을 남겨 두세요."
     },
     "es": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / INTERVENCIÓN CAUSAL",
@@ -933,7 +993,19 @@ _ARCHETYPE_PROMPT_COPY = {
         "Recover the phrase, then verify its checksum before submission.": "Descifra la frase y verifica su suma de comprobación antes de enviarla.",
         "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ORDEN DE TURNOS: un INTERRUPT exitoso programa 12 puntos de daño retardado.",
         "That damage resolves at the start of the next turn before its action.": "Ese daño se aplica al inicio del siguiente turno, antes de su acción.",
-        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Planifica la secuencia; un golpe retardado puede derrotar al Guardián antes de otra acción."
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Planifica la secuencia; un golpe retardado puede derrotar al Guardián antes de otra acción.",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "Sigue todas las rutas desde el origen; no supongas que un nodo depende de una sola conexión entrante.",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "Retira temporalmente la conexión fallida y vuelve a calcular la alcanzabilidad. Las rutas alternativas pueden mantener respaldado un evento.",
+        "Compare reachability before and after removing ": "Compara la alcanzabilidad antes y después de retirar ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "Usa la pista de texto claro conocido para verificar la alineación de la clave repetitiva.",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "Después de invertir todas las capas, vuelve a calcular la suma de comprobación ponderada módulo 997.",
+        "The expected integrity checksum is ": "La suma de comprobación de integridad esperada es ",
+        "A cut must block every directed route from S to T, not just one visible path.": "Un corte debe bloquear todas las rutas dirigidas de S a T, no solo una ruta visible.",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "Compara el coste total de aislamiento de los conjuntos candidatos y verifica que no quede ninguna ruta de S a T.",
+        "Check the two branches and the cross-links before choosing a cut.": "Revisa las dos ramas y las conexiones cruzadas antes de elegir un corte.",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Considera si un Interrupt exitoso ahora aplicará daño antes de la siguiente acción.",
+        "The delayed strike resolves before the next turn's response, so order matters.": "El golpe retardado se aplica antes de la respuesta del siguiente turno, así que el orden importa.",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Después de programar el golpe retardado, conserva una respuesta válida para la siguiente intención."
     },
     "fr": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / INTERVENTION CAUSALE",
@@ -953,7 +1025,19 @@ _ARCHETYPE_PROMPT_COPY = {
         "Recover the phrase, then verify its checksum before submission.": "Déchiffrez la phrase, puis vérifiez sa somme de contrôle avant l’envoi.",
         "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ORDRE DES TOURS : un INTERRUPT réussi programme 12 dégâts différés.",
         "That damage resolves at the start of the next turn before its action.": "Ces dégâts sont appliqués au début du tour suivant, avant son action.",
-        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Planifiez la séquence ; une frappe différée peut vaincre le Gardien avant une autre action."
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Planifiez la séquence ; une frappe différée peut vaincre le Gardien avant une autre action.",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "Suivez toutes les routes depuis la source ; ne supposez pas qu’un nœud dépend d’une seule liaison entrante.",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "Retirez temporairement la liaison défaillante, puis recalculez l’accessibilité. Des itinéraires alternatifs peuvent encore étayer un événement.",
+        "Compare reachability before and after removing ": "Comparez l’accessibilité avant et après le retrait de ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "Utilisez l’indice en texte clair connu pour vérifier l’alignement de la clé répétée.",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "Après avoir inversé chaque couche, recalculez la somme de contrôle pondérée modulo 997.",
+        "The expected integrity checksum is ": "La somme de contrôle d’intégrité attendue est ",
+        "A cut must block every directed route from S to T, not just one visible path.": "Une coupe doit bloquer toutes les routes orientées de S à T, pas seulement un chemin visible.",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "Comparez le coût total d’isolement des ensembles de liaisons candidats et vérifiez qu’aucune route S-T ne subsiste.",
+        "Check the two branches and the cross-links before choosing a cut.": "Vérifiez les deux branches et les liaisons croisées avant de choisir une coupe.",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Demandez-vous si un Interrupt réussi maintenant infligera des dégâts avant l’action suivante.",
+        "The delayed strike resolves before the next turn's response, so order matters.": "La frappe différée s’applique avant la réponse du tour suivant : l’ordre est donc important.",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Après avoir programmé la frappe différée, conservez une réponse valide pour l’intention suivante."
     },
     "de": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / KAUSALE INTERVENTION",
@@ -973,7 +1057,19 @@ _ARCHETYPE_PROMPT_COPY = {
         "Recover the phrase, then verify its checksum before submission.": "Entschlüssle die Phrase und prüfe vor dem Absenden die Prüfsumme.",
         "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ZUGREIHENFOLGE: Ein erfolgreicher INTERRUPT setzt 12 verzögerten Schaden fest.",
         "That damage resolves at the start of the next turn before its action.": "Dieser Schaden wird zu Beginn des nächsten Zuges vor dessen Aktion angewendet.",
-        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Plane die Reihenfolge; ein verzögerter Treffer kann den Wächter vor der nächsten Aktion besiegen."
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Plane die Reihenfolge; ein verzögerter Treffer kann den Wächter vor der nächsten Aktion besiegen.",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "Verfolge alle Wege vom Startpunkt aus; gehe nicht davon aus, dass ein Knoten nur von einer eingehenden Kante abhängt.",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "Entferne die ausgefallene Kante vorübergehend und berechne die Erreichbarkeit erneut. Alternative Wege können ein Ereignis weiterhin stützen.",
+        "Compare reachability before and after removing ": "Vergleiche die Erreichbarkeit vor und nach dem Entfernen von ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "Nutze das bekannte Klartextmuster, um die Ausrichtung des wiederholten Schlüssels zu prüfen.",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "Berechne nach dem Umkehren aller Ebenen die gewichtete Prüfsumme modulo 997 erneut.",
+        "The expected integrity checksum is ": "Die erwartete Integritätsprüfsumme lautet ",
+        "A cut must block every directed route from S to T, not just one visible path.": "Ein Schnitt muss alle gerichteten Wege von S nach T blockieren, nicht nur einen sichtbaren Pfad.",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "Vergleiche die gesamten Isolierungskosten möglicher Kantensätze und prüfe, dass kein S-T-Weg übrig bleibt.",
+        "Check the two branches and the cross-links before choosing a cut.": "Prüfe beide Zweige und die Querverbindungen, bevor du einen Schnitt auswählst.",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Überlege, ob ein erfolgreicher Interrupt jetzt vor der nächsten Aktion Schaden auslöst.",
+        "The delayed strike resolves before the next turn's response, so order matters.": "Der verzögerte Treffer wird vor der Reaktion im nächsten Zug angewendet; die Reihenfolge ist daher wichtig.",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Bewahre nach dem Planen des verzögerten Treffers eine gültige Reaktion für die nächste Absicht auf."
     }
 }
 
