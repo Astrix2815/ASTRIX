@@ -124,6 +124,18 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
 
         if encounter.game == "paradox":
             graph = metadata["graph"]
+            if metadata.get("reasoning_archetype") == "origin_node_identification":
+                incoming = {node: 0 for node in graph}
+                for targets in graph.values():
+                    for target in targets:
+                        incoming[target] += 1
+                origins = sorted(node for node, degree in incoming.items() if degree == 0)
+                self.assertEqual(metadata["origin_events"], origins)
+                self.assertEqual(encounter.answer, " ".join(origins))
+                self.assertEqual(metadata["accepted_answers"][0], encounter.answer)
+                self.assertTrue(all(degree > 0 for node, degree in incoming.items() if node not in origins))
+                self.assertEqual(metadata["tier_rank"], rank)
+                return
             path = metadata["proof_path"]
             self.assertGreaterEqual(len(path), 2)
             self.assertEqual(len(path), len(set(path)))
