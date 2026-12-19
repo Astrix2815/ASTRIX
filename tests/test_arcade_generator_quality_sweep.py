@@ -228,7 +228,10 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 self.assertLessEqual(int(effective_loads[expected_label]), capacity)
             else:
                 self.assertGreater(int(effective_loads[expected_label]), capacity)
-                self.assertLessEqual(int(effective_loads[expected_label]), int(bus_caps[expected_label]))
+                if metadata["variant"] == "dual_capacity_bus":
+                    self.assertLessEqual(int(effective_loads[expected_label]), int(bus_caps[expected_label]))
+                else:
+                    self.assertEqual(int(bus_caps[expected_label]), capacity)
 
             if metadata["variant"] == "dual_capacity_bus":
                 self.assertTrue(any(
@@ -237,7 +240,6 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 ))
             else:
                 self.assertEqual(metadata["variant"], "global_reactor_limit")
-                self.assertEqual(int(bus_caps[expected_label]), capacity)
 
             if rank == 5:
                 audit = "AUDIT: " + "; ".join(
@@ -372,13 +374,17 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 single_layer = metadata.get("cipher_mode") in {"caesar_only", "rail_fence_only"}
                 if single_layer:
                     self.assertEqual(metadata["key_length"], 1)
-                    self.assertEqual(metadata["minimum_explanation_words"], 0)
                 else:
                     self.assertGreaterEqual(metadata["key_length"], 3 + rank)
+                if rank == 0:
+                    self.assertEqual(metadata["minimum_explanation_words"], 0)
+                    self.assertFalse(metadata["requires_explanation"])
+                else:
                     self.assertGreaterEqual(
                         metadata["minimum_explanation_words"],
                         4 + rank * 10 if rank < 5 else 50,
                     )
+                    self.assertTrue(metadata["requires_explanation"])
                 self.assertGreaterEqual(
                     sum(char.isalpha() for char in metadata["plaintext"]),
                     7 if rank == 0 else 10 + rank,
