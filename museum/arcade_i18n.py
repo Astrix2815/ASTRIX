@@ -684,6 +684,7 @@ _ADDITIONAL_LOCALE_PROMPT_COPY = {
     "es": {
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / INVESTIGACIÓN DEL GRAFO CAUSAL",
         "DISPUTED CLAIMS:": "AFIRMACIONES EN DISPUTA:",
+        " occurred before ": " ocurrió antes que ",
         "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / RUTAS CON DOBLE LÍMITE",
         "ACTIVE LINK TELEMETRY": "TELEMETRÍA DE ENLACES ACTIVOS",
         "Effective = LOAD + phase bonus only when phases match.": "Carga efectiva = CARGA + bonificación de fase solo si las fases coinciden.",
@@ -714,6 +715,7 @@ _ADDITIONAL_LOCALE_PROMPT_COPY = {
     "fr": {
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / ENQUÊTE SUR LE GRAPHE CAUSAL",
         "DISPUTED CLAIMS:": "AFFIRMATIONS À VÉRIFIER :",
+        " occurred before ": " s’est produit avant ",
         "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / ROUTAGE À DOUBLE LIMITE",
         "ACTIVE LINK TELEMETRY": "TÉLÉMÉTRIE DES LIAISONS ACTIVES",
         "Effective = LOAD + phase bonus only when phases match.": "Charge effective = CHARGE + bonus de phase uniquement si les phases correspondent.",
@@ -744,6 +746,7 @@ _ADDITIONAL_LOCALE_PROMPT_COPY = {
     "de": {
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / UNTERSUCHUNG DES KAUSALGRAPHEN",
         "DISPUTED CLAIMS:": "STRITTIGE AUSSAGEN:",
+        " occurred before ": " trat vor ",
         "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / ROUTING MIT DOPPELTEM GRENZWERT",
         "ACTIVE LINK TELEMETRY": "TELEMETRIE AKTIVER VERBINDUNGEN",
         "Effective = LOAD + phase bonus only when phases match.": "Effektive Last = LAST + Phasenbonus nur bei übereinstimmender Phase.",
