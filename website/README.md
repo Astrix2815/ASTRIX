@@ -44,7 +44,7 @@ The initial metadata key confirms that a user has connected their Discord accoun
 
 ## Routes
 
-- `/`, `/terms`, `/privacy`
+- `/`, `/terms`, `/privacy`, `/contact`\n\n## Contact and support\n\n- Email: astrixhelp1789@gmail.com\n- Facebook: https://www.facebook.com/silver.763896\n\nThese are the public support channels linked from the website footer and legal pages.
 - `/auth/discord`, `/auth/discord/callback`, `/auth/logout`, `/api/me`
 - `/discord/linked-roles`, `/api/discord/role-connection`
 - `/api/discord/register-metadata` (setup-token protected)
