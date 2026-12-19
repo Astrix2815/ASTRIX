@@ -1021,12 +1021,12 @@ class ArcadeLocalizationTests(unittest.TestCase):
 
         fracture = generate_fracture_encounter("locale-impossible", 0, "impossible")
         ja = build_text("ja", fracture.prompt)
-        self.assertIn("不可能難易度", ja)
+        self.assertNotIn("PROOF FORMAT (required)", ja)
         self.assertNotIn("IMPOSSIBLE:", ja)
 
         cipher = generate_cipher_encounter("locale-impossible", 0, "impossible")
         zh = build_text("zh-CN", cipher.prompt)
-        self.assertIn("不可能难度", zh)
+        self.assertNotIn("PROOF FORMAT (required)", zh)
         self.assertNotIn("IMPOSSIBLE:", zh)
 
         hi = build_text("hi", cipher.prompt)
@@ -1296,11 +1296,11 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
 
     def test_cipher_alignment_modifier_scales_and_localizes_in_all_six_languages(self):
         locales = {
-            "vi": ("Khóa bắt đầu tại vị trí", "Chỉ cần nhập đáp án."),
-            "ja": ("鍵の開始位置：", "答えのみを入力してください。"),
-            "zh-CN": ("密钥起始位置：", "只需填写答案。"),
-            "hi": ("कुंजी का आरंभिक स्थान:", "केवल उत्तर दर्ज करें।"),
-            "ko": ("키 시작 위치:", "정답만 입력하세요."),
+            "vi": ("Khóa bắt đầu tại vị trí", "Đảo ngược Vigenère trước, sau đó Caesar; chỉ nhập chính xác cụm từ đã giải mã."),
+            "ja": ("鍵の開始位置：", "最初にヴィジュネルを逆変換し、次にシーザーを戻してください。復号した語句のみを正確に入力してください。"),
+            "zh-CN": ("密钥起始位置：", "先逆向维吉尼亚，再撤销凯撒位移；只需准确填写解出的短语。"),
+            "hi": ("कुंजी का आरंभिक स्थान:", "पहले Vigenere को उलटें, फिर Caesar शिफ्ट हटाएँ; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।"),
+            "ko": ("키 시작 위치:", "먼저 비제네르를 역변환한 다음 카이사르를 되돌리세요. 복호화된 문구만 정확히 입력하세요."),
         }
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             encounter = generate_cipher_encounter("alignment-locale-sweep", rank, tier)
