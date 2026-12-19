@@ -1582,6 +1582,14 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 break
         self.assertEqual(len(found_keys), 2)
 
+    def test_initiate_does_not_escalate_with_optional_adaptive_stretch(self):
+        session = build_session("paradox", "initiate", "initiate-no-stretch")
+        for _ in range(2):
+            self.assertIsNotNone(session.current)
+            self.assertTrue(session.submit(session.current.answer)["correct"])
+            self.assertEqual(session.adaptive_mode, "steady")
+        self.assertEqual(session.adaptive_first_try_streak, 2)
+
     def test_difficulty_growth_is_gradual_and_solver_safe_for_all_engines(self):
         tiers = tuple(DIFFICULTY_ENCOUNTERS)
         paradox = [generate_paradox_encounter("tier-growth", i, tier) for i, tier in enumerate(tiers)]
