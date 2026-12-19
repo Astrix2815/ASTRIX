@@ -9,17 +9,33 @@ per-player histories.
 
 ## Cognitive diversity
 
-The cognitive diversity score combines family coverage (45%), normalized entropy
-(35%), and the transition rate between adjacent reasoning families (20%). A high
-score is evidence of varied authored archetypes, not proof that every question
-feels different to a human. The family distribution is included for inspection.
+The cognitive diversity score combines composite-profile coverage (45%),
+normalized entropy (35%), and the transition rate between adjacent profiles
+(20%). A profile retains all mapped reasoning families present in the authored
+archetype, rule mix, and variant. This avoids the v1 first-match bug where a
+supporting rule such as Raid response exchange hid doctrine and resource skills.
+
+Coverage uses a three-profile target rather than dividing by the number of
+encounters. Increasing the seed sample therefore does not mechanically drive
+coverage toward zero. The report exposes both unique profile count and encounter
+count. Profiles are still heuristic labels: inspect the distribution and validate
+it with human playtests rather than treating the score as a quality verdict.
 
 ## Structural difficulty calibration
 
-The cognitive-load estimate is a transparent 0–100 heuristic with estimated
-reasoning steps, active rule count, and a coarse band. Features are engine-specific:
-graph reachability/branching for Paradox, links/cut size for Fracture, cipher
-layers/key alignment for Cipher, and turn count/rule interactions for Raid.
+The cognitive-load estimate is a transparent 0–100 heuristic with
+engine-normalized structural components and a coarse band. Paradox reports
+proof/intervention depth, branch points, and evidence checks; Fracture reports
+links to audit and cut size; Cipher reports layers, key length, and alignment;
+Raid reports tactical turns, distinct responses, doctrine modifiers, and resource
+rules. Component values are included in each estimate so a reviewer can see why
+a score was assigned.
+
+The v1 baseline saturated most higher tiers into the advanced band and incorrectly
+put introductory Raid encounters there too. The v2 formula reduces raw rule-count
+weight and calibrates the four engines against their actual solver-visible
+structures. It remains provisional until compared with human solve-time, retry,
+hint, and completion data.
 
 This is a QA signal, not a live adaptive difficulty switch. It must not silently
 change tier, rewards, answer rules, or encounter selection. Before live use,
@@ -62,3 +78,17 @@ player-data collection.
 4. Every semantic alias has a negative near-miss test; proof-bearing answers retain
    evidence and certificate validation.
 5. Human playtests confirm the intended reasoning shift; metrics alone are not enough.
+
+## Baseline findings and interpretation
+
+The 64-seed baseline checked 8,448 encounters across 24 engine/tier cells and
+reported zero identical normalized question fingerprints. This confirms
+presentation-level fingerprint uniqueness for that sample only; it does not prove
+semantic uniqueness or balanced difficulty.
+
+The v1 report also exposed two metric defects: Raid profiles collapsed to one
+family because only the first matching rule was counted, and 7,279/8,448 load
+estimates landed in the advanced band. These findings motivated composite
+reasoning profiles and engine-normalized load components in v2. Re-run the same
+seed range after this change and compare distributions; do not interpret a higher
+diversity score alone as proof that the generated puzzles are better.
