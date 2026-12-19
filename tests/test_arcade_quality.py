@@ -28,7 +28,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
     def test_cipher_candidate_window_scales_with_tier_complexity(self):
         self.assertEqual(
             [_cipher_structural_candidate_window(rank) for rank in range(6)],
-            [4, 4, 6, 6, 8, 8],
+            [4, 4, 6, 6, 10, 12],
         )
 
     def test_cognitive_diversity_reports_multiple_families(self):
