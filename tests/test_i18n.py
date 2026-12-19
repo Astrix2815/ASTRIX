@@ -1706,3 +1706,40 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                 with self.subTest(locale=locale, command_section=index):
                     translated = ui_text(locale, bodies[index])
                     self.assertIn("a ", translated)
+
+    def test_owner_ai_quality_report_keeps_empty_and_flagged_branches(self):
+        source = Path("bot.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        owner_view = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "OwnerSecretView"
+        )
+        method = next(
+            node for node in owner_view.body
+            if isinstance(node, ast.AsyncFunctionDef) and node.name == "ai_quality_report"
+        )
+        empty_branch = next(
+            node for node in ast.walk(method)
+            if isinstance(node, ast.If)
+            and isinstance(node.test, ast.UnaryOp)
+            and isinstance(node.test.op, ast.Not)
+            and isinstance(node.test.operand, ast.Name)
+            and node.test.operand.id == "flagged"
+        )
+        empty_branch_source = ast.get_source_segment(source, empty_branch) or ""
+        self.assertIn("No high-risk or user-flagged answers are awaiting review.", empty_branch_source)
+
+        flagged_loop = next(
+            node for node in ast.walk(method)
+            if isinstance(node, ast.For)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "item"
+            and isinstance(node.iter, ast.Name)
+            and node.iter.id == "flagged"
+        )
+        flagged_loop_source = ast.get_source_segment(source, flagged_loop) or ""
+        self.assertIn('item.get("risk_level"', flagged_loop_source)
+        self.assertIn('item.get("risk_score"', flagged_loop_source)
+        self.assertIn("response_id", flagged_loop_source)
+        self.assertIn("question", flagged_loop_source)
+        self.assertIn("answer", flagged_loop_source)
