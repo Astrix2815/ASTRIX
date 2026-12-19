@@ -136,6 +136,33 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         }
         self.assertEqual(modes, {"caesar_only", "vigenere_only", "rail_fence_only"})
 
+    def test_cipher_nightmare_session_covers_distinct_cryptanalytic_methods(self):
+        session = build_session("cipher", "nightmare", "cipher-nightmare-method-coverage")
+        profiles = {
+            item.metadata.get("reasoning_archetype") or "base_decode"
+            for item in session.encounters
+        }
+        self.assertIn("key_alignment_inference", profiles)
+        self.assertIn("integrity_checksum_audit", profiles)
+        self.assertIn("known_plaintext_checksum", profiles)
+        self.assertGreaterEqual(len(profiles), 4)
+
+        audit = next(
+            item for item in session.encounters
+            if item.metadata.get("reasoning_archetype") == "integrity_checksum_audit"
+        )
+        checksum = str(audit.metadata["integrity_checksum"])
+        self.assertIn(checksum, audit.metadata["required_evidence"])
+        self.assertIn("INTEGRITY CHECK", audit.prompt)
+        self.assertNotIn("KNOWN-PLAINTEXT CRIB", audit.prompt)
+
+        locales = ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
+        for locale in locales:
+            with self.subTest(locale=locale):
+                localized = localize_arcade_prompt(locale, audit.prompt)
+                self.assertNotIn("INTEGRITY CHECK:", localized)
+                self.assertNotIn("Formula: sum(", localized)
+
     def test_cipher_expert_does_not_receive_the_master_transposition_layer(self):
         expert = build_session("cipher", "expert", "cipher-expert-layer-gate")
         self.assertTrue(all(item.metadata["rail_fence_rails"] == 0 for item in expert.encounters))
