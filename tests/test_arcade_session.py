@@ -466,6 +466,38 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 if locale != "en":
                     self.assertNotIn("HOW TO PLAY", "\n".join(guides))
 
+    def test_live_arcade_embed_keeps_action_guide_and_budgets_long_prompt(self):
+        session = build_session("cipher", "impossible", "live-guide-long-embed")
+        session.encounters = (
+            replace(session.current, prompt="LONG-PROMPT " * 1000),
+            *session.encounters[1:],
+        )
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "vi", "cipher", session,
+            reward=30, reward_eligible=True, phone_mode=True,
+        )
+        embed = view._embed()
+        self.assertLessEqual(len(embed.description), 4096)
+        self.assertLess(len(embed.description), 3000)
+        self.assertIn("CÁCH CHƠI — ASTRAL CIPHER", embed.description)
+        self.assertIn("LONG-PROMPT", embed.description)
+        self.assertTrue(embed.description.endswith("…"))
+
+    def test_raid_guides_use_the_localized_beginner_response_key(self):
+        expected = {
+            "vi": ("bảng phản ứng", "Tấn công"),
+            "ja": ("初心者向け対応表", "攻撃"),
+            "zh-CN": ("入门应对表", "攻击"),
+            "hi": ("शुरुआती प्रतिक्रिया कुंजी", "आक्रमण"),
+            "ko": ("초보자 대응표", "공격"),
+        }
+        for locale, phrases in expected.items():
+            guide = arcade_action_guide(locale, "raid", {"tier_rank": 0})
+            with self.subTest(locale=locale):
+                self.assertIn(phrases[0], guide)
+                self.assertIn(phrases[1], guide)
+                self.assertNotIn("BEGINNER KEY", guide)
+
     def test_live_arcade_prompt_wrapper_keeps_generated_prompt_copy_localized(self):
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
