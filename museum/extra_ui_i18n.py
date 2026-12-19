@@ -5593,3 +5593,29 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Localized target labels for owner-issued player actions.
+for _locale, _entries in {
+    "vi": {
+        "Target: {mention}\n{summary}": "Đối tượng: {mention}\n{summary}",
+        "{message} (Target: {mention})": "{message} (Đối tượng: {mention})"
+    },
+    "ja": {
+        "Target: {mention}\n{summary}": "対象：{mention}\n{summary}",
+        "{message} (Target: {mention})": "{message}（対象：{mention}）"
+    },
+    "zh-CN": {
+        "Target: {mention}\n{summary}": "目标：{mention}\n{summary}",
+        "{message} (Target: {mention})": "{message}（目标：{mention}）"
+    },
+    "hi": {
+        "Target: {mention}\n{summary}": "लक्ष्य: {mention}\n{summary}",
+        "{message} (Target: {mention})": "{message} (लक्ष्य: {mention})"
+    },
+    "ko": {
+        "Target: {mention}\n{summary}": "대상: {mention}\n{summary}",
+        "{message} (Target: {mention})": "{message} (대상: {mention})"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
