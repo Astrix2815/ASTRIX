@@ -60,5 +60,19 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertNotIn("player_id", summary)
 
 
+    def test_partial_outcomes_are_not_promoted_to_full_answers(self):
+        cases = (
+            ("raid", "expert", "quality-partial-raid", "WARDEN DEFEATED"),
+            ("cipher", "expert", "quality-partial-cipher", "DECODED MESSAGE"),
+            ("paradox", "expert", "quality-partial-paradox", "E-01 occurred"),
+        )
+        for game, tier, seed, partial in cases:
+            with self.subTest(game=game):
+                session = build_session(game, tier, seed)
+                result = session.submit(partial)
+                self.assertFalse(result["correct"])
+                self.assertEqual(session.current_index, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
