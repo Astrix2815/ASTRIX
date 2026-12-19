@@ -70,7 +70,7 @@ class StitchRendererTests(unittest.TestCase):
                     self.assertEqual(banner.width, 460 if phone else 1200)
                     self.assertGreaterEqual(banner.height, 960 if phone else 770)
                     rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
-                    for token in ("ACTIVE LINK TELEMETRY", "LINK A", "LINK H", "LOAD", "BUS CAP"):
+                    for token in ("ACTIVE LINK TELEMETRY", "LINK A", "LINK G", "LOAD", "BUS CAP"):
                         self.assertIn(token, rendered)
                     self.assertNotIn("…", rendered)
         finally:
