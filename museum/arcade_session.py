@@ -1121,11 +1121,11 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     # Initiate teaches the same underlying cryptography through three genuinely
     # different workloads: one Caesar layer, one repeating-key layer, or both.
     # Higher tiers retain the established layered progression.
-    cipher_mode = rng.choice(("caesar_only", "vigenere_only", "classic_layers")) if tier_rank == 0 else None
-    key = "A" if cipher_mode == "caesar_only" else rng.choice(key_pool or list(_CIPHER_KEYS))
+    cipher_mode = rng.choice(("caesar_only", "vigenere_only", "rail_fence_only")) if tier_rank == 0 else None
+    key = "A" if cipher_mode in {"caesar_only", "rail_fence_only"} else rng.choice(key_pool or list(_CIPHER_KEYS))
     shift_magnitude = rng.randint(2 + tier_rank, 5 + tier_rank)
     shift = (
-        0 if cipher_mode == "vigenere_only"
+        0 if cipher_mode in {"vigenere_only", "rail_fence_only"}
         else shift_magnitude if rng.choice((True, False)) else -shift_magnitude
     )
     key_offset = (
@@ -1137,7 +1137,11 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     if tier_rank >= 3:
         plaintext += f"-{rng.randint(0, 99999):05d}"
     intermediate = _caesar_encrypt(plaintext, shift)
-    rail_fence_rails = 3 if tier_rank >= 1 and rng.choice((True, False)) else 0
+    rail_fence_rails = (
+        2 if cipher_mode == "rail_fence_only"
+        else 3 if tier_rank >= 1 and rng.choice((True, False))
+        else 0
+    )
     ciphertext = _vigenere_encrypt(intermediate, key, key_offset)
     if rail_fence_rails:
         ciphertext = _rail_fence_encrypt(ciphertext, rail_fence_rails)
@@ -1171,14 +1175,22 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     elif cipher_mode == "vigenere_only":
         method_lines = (
             "Method: repeating-key Vigenere.\n"
-            f"Key clue: {key_clue}.\n"
+            f"Key: {key}.\n"
         )
         decode_instruction = "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only."
-        explanation_text = "Use the repeating key to reverse the Vigenere layer and recover the phrase."
-        observation_hint = "Count only letters when aligning the repeating key; spaces do not advance the key."
-        reasoning_hint = "Repeat the key over letters only, then reverse the Vigenere shifts."
-        guidance_hint = "Use the key clue to identify the repeating key."
+        explanation_text = f"Use the provided repeating key {key} to reverse the Vigenere layer and recover the phrase."
+        observation_hint = "Repeat the provided key over letters only; spaces do not advance the key."
+        reasoning_hint = "Repeat the given key over letters only, then reverse the Vigenere shifts."
+        guidance_hint = f"The repeating key is shown: {key}."
         key_length_line = f"Key length: {key_length} letters.\n"
+    elif cipher_mode == "rail_fence_only":
+        method_lines = "Method: 2-rail fence transposition.\n"
+        decode_instruction = "Reverse the 2-rail fence transposition; enter the exact decoded phrase only."
+        explanation_text = "Undo the 2-rail fence transposition to recover the original phrase."
+        observation_hint = "The letters alternate between the top and bottom rail; spaces stay in their original positions."
+        reasoning_hint = "Separate the alternating top-rail and bottom-rail letters, then interleave them."
+        guidance_hint = "Use the two alternating rows to restore the original letter order."
+        key_length_line = ""
     else:
         method_lines = (
             f"Key clue: {key_clue}.\n"
@@ -1258,8 +1270,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             "cipher_mode": cipher_mode,
             "rule_mix_version": 2,
             "rule_mix": [
-                *([] if cipher_mode == "caesar_only" else ["vigenere"]),
-                *([] if cipher_mode == "vigenere_only" else ["caesar"]),
+                *([ "vigenere"] if cipher_mode in {None, "vigenere_only"} else []),
+                *([ "caesar"] if cipher_mode in {None, "caesar_only"} else []),
                 *(["key_alignment"] if tier_rank >= 2 else []),
                 *(["numeric_suffix"] if tier_rank >= 3 else []),
                 *(["rail_fence_transposition"] if rail_fence_rails else []),
