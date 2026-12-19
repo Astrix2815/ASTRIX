@@ -1158,6 +1158,9 @@ _ARCHETYPE_PROMPT_COPY = {
 _CIPHER_MODE_PROMPT_COPY = {
     "vi": {
         "CIPHER WORKBENCH / SIGNAL DECODING": "BÀN GIẢI MÃ / GIẢI MÃ TÍN HIỆU",
+        "Key: ": "Khóa: ",
+        "Method: 2-rail fence transposition.": "Phương pháp: hoán vị hàng rào 2 hàng.",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "Đảo ngược phép hoán vị hàng rào 2 hàng; chỉ nhập chính xác cụm từ đã giải mã.",
         "Repeating-key Vigenere.": "Mã Vigenère dùng khóa lặp.",
         "Undo the Caesar shift; enter the exact decoded phrase only.": "Hoàn tác phép dịch Caesar; chỉ nhập chính xác cụm từ đã giải mã.",
         "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Đảo ngược lớp Vigenère dùng khóa lặp; chỉ nhập chính xác cụm từ đã giải mã.",
@@ -1171,6 +1174,9 @@ _CIPHER_MODE_PROMPT_COPY = {
     },
     "ja": {
         "CIPHER WORKBENCH / SIGNAL DECODING": "暗号解析室 / 信号解読",
+        "Key: ": "鍵：",
+        "Method: 2-rail fence transposition.": "方式：2段レールフェンス転置。",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "2段レールフェンス転置を逆順に戻し、復号した語句のみを正確に入力してください。",
         "Repeating-key Vigenere.": "反復鍵ヴィジュネル暗号。",
         "Undo the Caesar shift; enter the exact decoded phrase only.": "シーザーシフトを戻し、復号した語句のみを正確に入力してください。",
         "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "反復鍵ヴィジュネル層を逆変換し、復号した語句のみを正確に入力してください。",
@@ -1184,6 +1190,9 @@ _CIPHER_MODE_PROMPT_COPY = {
     },
     "zh-CN": {
         "CIPHER WORKBENCH / SIGNAL DECODING": "密码工作台 / 信号解码",
+        "Key: ": "密钥：",
+        "Method: 2-rail fence transposition.": "方法：双轨栅栏换位。",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "逆转双轨栅栏换位；只填写准确解出的短语。",
         "Repeating-key Vigenere.": "重复密钥维吉尼亚密码。",
         "Undo the Caesar shift; enter the exact decoded phrase only.": "撤销凯撒位移；只填写准确解出的短语。",
         "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "逆转重复密钥维吉尼亚层；只填写准确解出的短语。",
@@ -1197,6 +1206,9 @@ _CIPHER_MODE_PROMPT_COPY = {
     },
     "hi": {
         "CIPHER WORKBENCH / SIGNAL DECODING": "सिफर कार्यशाला / संकेत डिकोडिंग",
+        "Key: ": "कुंजी: ",
+        "Method: 2-rail fence transposition.": "विधि: 2-रेल फेंस ट्रांसपोज़िशन।",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "2-रेल फेंस ट्रांसपोज़िशन को उलटें; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
         "Repeating-key Vigenere.": "दोहराई जाने वाली कुंजी वाला Vigenère।",
         "Undo the Caesar shift; enter the exact decoded phrase only.": "सीज़र शिफ्ट को उलटें; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
         "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "दोहराई जाने वाली कुंजी वाली Vigenère परत को उलटें; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
@@ -1210,6 +1222,9 @@ _CIPHER_MODE_PROMPT_COPY = {
     },
     "ko": {
         "CIPHER WORKBENCH / SIGNAL DECODING": "암호 작업대 / 신호 해독",
+        "Key: ": "키: ",
+        "Method: 2-rail fence transposition.": "방식: 2레일 펜스 전치.",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "2레일 펜스 전치를 역순으로 되돌리고 해독된 문구만 정확히 입력하세요.",
         "Repeating-key Vigenere.": "반복 키 비제네르 암호.",
         "Undo the Caesar shift; enter the exact decoded phrase only.": "카이사르 이동을 되돌리고 해독된 문구만 정확히 입력하세요.",
         "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "반복 키 비제네르 계층을 역변환하고 해독된 문구만 정확히 입력하세요.",
@@ -1223,6 +1238,9 @@ _CIPHER_MODE_PROMPT_COPY = {
     },
     "es": {
         "CIPHER WORKBENCH / SIGNAL DECODING": "MESA DE CIFRADO / DESCIFRADO DE SEÑALES",
+        "Key: ": "Clave: ",
+        "Method: 2-rail fence transposition.": "Método: transposición de valla de 2 rieles.",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "Invierte la transposición de valla de 2 rieles; introduce solo la frase descifrada exacta.",
         "Repeating-key Vigenere.": "Cifrado Vigenère de clave repetida.",
         "Undo the Caesar shift; enter the exact decoded phrase only.": "Deshaz el desplazamiento César; introduce solo la frase descifrada exacta.",
         "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Invierte la capa Vigenère de clave repetida; introduce solo la frase descifrada exacta.",
@@ -1236,6 +1254,9 @@ _CIPHER_MODE_PROMPT_COPY = {
     },
     "fr": {
         "CIPHER WORKBENCH / SIGNAL DECODING": "ATELIER DE CHIFFREMENT / DÉCODAGE DU SIGNAL",
+        "Key: ": "Clé : ",
+        "Method: 2-rail fence transposition.": "Méthode : transposition en clôture à 2 rails.",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "Inversez la transposition en clôture à 2 rails ; saisissez uniquement la phrase exacte déchiffrée.",
         "Repeating-key Vigenere.": "Chiffrement Vigenère à clé répétée.",
         "Undo the Caesar shift; enter the exact decoded phrase only.": "Annulez le décalage de César ; saisissez uniquement la phrase exacte déchiffrée.",
         "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Inversez la couche Vigenère à clé répétée ; saisissez uniquement la phrase exacte déchiffrée.",
@@ -1249,6 +1270,9 @@ _CIPHER_MODE_PROMPT_COPY = {
     },
     "de": {
         "CIPHER WORKBENCH / SIGNAL DECODING": "CIPHER-WERKBANK / SIGNALENTSCHLÜSSELUNG",
+        "Key: ": "Schlüssel: ",
+        "Method: 2-rail fence transposition.": "Methode: 2-Schienen-Zickzack-Transposition.",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "Mache die 2-Schienen-Zickzack-Transposition rückgängig und gib nur die exakt entschlüsselte Phrase ein.",
         "Repeating-key Vigenere.": "Vigenère-Verschlüsselung mit wiederholtem Schlüssel.",
         "Undo the Caesar shift; enter the exact decoded phrase only.": "Mache die Caesar-Verschiebung rückgängig und gib nur die exakt entschlüsselte Phrase ein.",
         "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Mache die Vigenère-Schicht mit wiederholtem Schlüssel rückgängig und gib nur die exakt entschlüsselte Phrase ein.",
