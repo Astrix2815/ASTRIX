@@ -808,7 +808,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rng = _stable_rng(seed, "fracture", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    link_count = 4 + rank * 2
+    link_count = 4 + rank
     task_form = (
         rng.choice(("overload_scan", "safe_link_count", "boundary_link_scan", "single_link_check"))
         if rank == 0
@@ -1269,7 +1269,7 @@ _CIPHER_KEYS = (
 def _cipher_phrase_pool(tier_rank: int) -> tuple[str, ...]:
     """Reuse the tier-specific immutable phrase pool across reroll attempts."""
     rank = max(0, min(5, int(tier_rank)))
-    minimum_letters = 7 if rank == 0 else 10 + rank
+    minimum_letters = max(7 + rank * 2, 10 + rank)
     maximum_letters = 12 + rank * 4
     return tuple(
         item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
