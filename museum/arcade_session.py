@@ -2307,11 +2307,53 @@ def _archetype_reachable(graph: dict, start: str, blocked_edge: tuple[str, str] 
 
 
 def _minimum_cut(edges: list[tuple[str, str, int]], source: str, sink: str):
-    """Brute-force the small generated network and require one unique minimum cut."""
+    """Find the unique minimum directed cut by enumerating source-side partitions.
+
+    Every s-t cut is the set of directed edges leaving a vertex partition that
+    contains source and excludes sink. The generated Fracture network has four
+    intermediate vertices, so this checks 2**4 partitions instead of 2**8
+    edge-removal subsets and avoids reachability traversal per subset. Sparse
+    inputs with more vertices than edges retain the smaller edge-subset search.
+    """
+    intermediate = sorted({
+        node
+        for left, right, _capacity in edges
+        for node in (left, right)
+        if node != source and node != sink
+    }, key=str)
+
+    if len(intermediate) <= len(edges):
+        best_cost = None
+        best_cuts: set[frozenset[int]] = set()
+        for mask in range(1 << len(intermediate)):
+            source_side = {source}
+            source_side.update(
+                node for bit, node in enumerate(intermediate)
+                if mask & (1 << bit)
+            )
+            cut = frozenset(
+                index
+                for index, (left, right, _capacity) in enumerate(edges)
+                if left in source_side and right not in source_side
+            )
+            cost = sum(edges[index][2] for index in cut)
+            if best_cost is None or cost < best_cost:
+                best_cost = cost
+                best_cuts = {cut}
+            elif cost == best_cost:
+                best_cuts.add(cut)
+        if best_cost is None or len(best_cuts) != 1:
+            return None
+        return best_cost, sorted(next(iter(best_cuts)))
+
+    # Sparse fallback: enumerate edge sets only when that search dimension is
+    # smaller than the number of possible source-side vertex partitions.
     best_cost = None
-    best_cuts = []
+    best_cuts: set[frozenset[int]] = set()
     for mask in range(1 << len(edges)):
-        removed = {index for index in range(len(edges)) if mask & (1 << index)}
+        removed = frozenset(
+            index for index in range(len(edges)) if mask & (1 << index)
+        )
         seen = {source}
         pending = [source]
         while pending:
@@ -2324,14 +2366,13 @@ def _minimum_cut(edges: list[tuple[str, str, int]], source: str, sink: str):
             continue
         cost = sum(edges[index][2] for index in removed)
         if best_cost is None or cost < best_cost:
-            best_cost, best_cuts = cost, [removed]
+            best_cost = cost
+            best_cuts = {removed}
         elif cost == best_cost:
-            best_cuts.append(removed)
+            best_cuts.add(removed)
     if best_cost is None or len(best_cuts) != 1:
         return None
-    return best_cost, sorted(best_cuts[0])
-
-
+    return best_cost, sorted(next(iter(best_cuts)))
 def _apply_reasoning_archetype(
     encounter: Encounter, seed: int | str, index: int, difficulty: str,
     preferred_profile: str | None = None,
