@@ -4972,9 +4972,16 @@ class AstralActivities(commands.Cog):
                 daily["played"] = [item for item in daily.get("played", []) if item != key]
             player["astral_activities"] = daily
             await game._save_data(data)
-        scope = "daily eligibility for all games" if key == "all" else f"{LABELS[key]} eligibility"
+        scope = (
+            ui_text(language, "daily eligibility for all games")
+            if key == "all"
+            else ui_text(language, "{game} eligibility").format(game=_activity_label(language, key))
+        )
         await ctx.send(
-            f"Reset {scope} for {member.mention}. Lifetime AP, spendable AP and weekly leaderboard scores were not changed.",
+            ui_text(
+                language,
+                "Reset {scope} for {mention}. Lifetime AP, spendable AP and weekly leaderboard scores were not changed.",
+            ).format(scope=scope, mention=member.mention),
             allowed_mentions=discord.AllowedMentions.none(),
         )
 
@@ -4993,9 +5000,8 @@ class AstralActivities(commands.Cog):
         if tier not in {"initiate", "adept", "expert", "master", "nightmare", "impossible"}:
             return await ctx.send(ui_text(language, "Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible."))
 
-        # Always call the live Arcade generator. Historical one-shot helpers
-        # are not allowed to create a second, contradictory preview question bank.
         from museum.arcade_session import QUESTION_TYPE_CATALOG, build_session
+        from museum.build_i18n import build_text
         game_id = {"memory": "paradox", "expedition": "fracture"}.get(key, key)
         session = build_session(
             game_id,
@@ -5010,9 +5016,13 @@ class AstralActivities(commands.Cog):
             text = str(value or "")
             return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
 
+        display_game = _activity_label(language, key)
+        display_tier = build_text(language, tier.title())
         embed = discord.Embed(
-            title=f"Preview · {LABELS[key]} · {tier.title()}",
-            description=compact(encounter.prompt, 4096),
+            title=ui_text(
+                language, "Preview · {game} · {difficulty}"
+            ).format(game=display_game, difficulty=display_tier),
+            description=compact(build_text(language, encounter.prompt), 4096),
             color=discord.Color.from_rgb(85, 200, 232),
         )
 
@@ -5021,77 +5031,93 @@ class AstralActivities(commands.Cog):
         proof_min = encounter.metadata.get("minimum_explanation_words")
         proof_max = encounter.metadata.get("max_explanation_words")
         question_type = encounter.metadata.get("question_type", "logical_reasoning")
-        type_label = QUESTION_TYPE_CATALOG.get(
-            question_type, {"label": str(question_type)}
-        )["label"]
+        type_label = build_text(
+            language,
+            QUESTION_TYPE_CATALOG.get(question_type, {"label": str(question_type)})["label"],
+        )
         supporting_types = [
-            QUESTION_TYPE_CATALOG[item]["label"]
+            build_text(language, QUESTION_TYPE_CATALOG[item]["label"])
             for item in encounter.metadata.get("question_type_tags", ())
             if item in QUESTION_TYPE_CATALOG and item != question_type
         ]
         rubric = [
-            f"Question type: {type_label}",
-            "Supporting skills: " + (", ".join(supporting_types) or "—"),
-            f"Expected first line: {compact(first_line, 300)}",
-            f"Proof required: {'Yes' if proof_required else 'No'}",
+            ui_text(language, "Question type: {type_label}").format(type_label=type_label),
+            ui_text(language, "Supporting skills: {skills}").format(
+                skills=", ".join(supporting_types) or "—"
+            ),
+            ui_text(language, "Expected first line: {answer}").format(
+                answer=compact(first_line, 300)
+            ),
+            ui_text(language, "Proof required: {required}").format(
+                required=ui_text(language, "Yes" if proof_required else "No")
+            ),
         ]
         if proof_min is not None:
-            rubric.append(
-                f"Proof length: {proof_min}–{proof_max or 'unlimited'} "
-                "(certificate lines excluded)"
-            )
+            rubric.append(ui_text(
+                language,
+                "Proof length: {minimum}–{maximum} (certificate lines excluded)",
+            ).format(
+                minimum=proof_min,
+                maximum=proof_max or ui_text(language, "unlimited"),
+            ))
         if tier == "impossible":
-            rubric.append(
-                f"Proof contract: v{session.answer_contract_version}"
-            )
+            rubric.append(ui_text(
+                language, "Proof contract: v{version}"
+            ).format(version=session.answer_contract_version))
         if key == "fracture":
             evidence = encounter.metadata.get("required_evidence", ())
             if evidence:
-                rubric.append(
-                    f"Required numeric evidence: load {evidence[0]} · "
-                    f"global {evidence[1]} · local BUS CAP {evidence[2]}"
-                )
-            rubric.append(
-                f"Link count: {len(encounter.metadata.get('loads', ())) }"
-            )
+                rubric.append(ui_text(
+                    language,
+                    "Required numeric evidence: load {load} · global {global_load} · local BUS CAP {bus_cap}",
+                ).format(load=evidence[0], global_load=evidence[1], bus_cap=evidence[2]))
+            rubric.append(ui_text(
+                language, "Link count: {count}"
+            ).format(count=len(encounter.metadata.get("loads", ()))))
         elif key == "cipher":
-            rubric.append(
-                f"Key: {encounter.metadata.get('key')} · "
-                f"Caesar shift: {encounter.metadata.get('caesar_shift')}"
-            )
-            rubric.append(f"Intermediate: {encounter.metadata.get('intermediate')}")
+            rubric.append(ui_text(
+                language, "Key: {key} · Caesar shift: {shift}"
+            ).format(
+                key=encounter.metadata.get("key"),
+                shift=encounter.metadata.get("caesar_shift"),
+            ))
+            rubric.append(ui_text(
+                language, "Intermediate: {intermediate}"
+            ).format(intermediate=encounter.metadata.get("intermediate")))
         elif key == "raid":
             solution = encounter.metadata.get("solution", {})
-            rubric.append(
-                "Doctrine map: " + " · ".join(
-                    f"{intent} → {solution.get(intent, '?')}"
-                    for intent in ("CHARGE", "GUARD", "CHANNEL")
-                )
+            doctrine = " · ".join(
+                f"{intent} → {solution.get(intent, '?')}"
+                for intent in ("CHARGE", "GUARD", "CHANNEL")
             )
+            rubric.append(ui_text(
+                language, "Doctrine map: {doctrine}"
+            ).format(doctrine=doctrine))
             if encounter.metadata.get("encoded_protocol") is not None:
-                rubric.append(
-                    f"Encoded protocol: {encounter.metadata['encoded_protocol']}"
-                )
+                rubric.append(ui_text(
+                    language, "Encoded protocol: {protocol}"
+                ).format(protocol=encounter.metadata["encoded_protocol"]))
         elif key == "memory":
-            rubric.append(
-                "Verified causal path: "
-                + (" > ".join(encounter.metadata.get("proof_path", ())) or "see prompt")
-            )
+            rubric.append(ui_text(
+                language, "Verified causal path: {path}"
+            ).format(
+                path=" > ".join(encounter.metadata.get("proof_path", ())) or ui_text(language, "see prompt")
+            ))
 
         embed.add_field(
-            name="Answer contract / scoring rubric",
+            name=ui_text(language, "Answer contract / scoring rubric"),
             value=compact("\n".join(rubric), 1024),
             inline=False,
         )
         embed.add_field(
-            name="Generator explanation",
-            value=compact(encounter.explanation, 1024),
+            name=ui_text(language, "Generator explanation"),
+            value=compact(build_text(language, encounter.explanation), 1024),
             inline=False,
         )
         embed.set_footer(
-            text=(
-                "Live Arcade generator · Preview only · no attempt, AP, Coins "
-                "or player data changed."
+            text=ui_text(
+                language,
+                "Live Arcade generator · Preview only · no attempt, AP, Coins or player data changed.",
             )
         )
         await ctx.send(embed=embed)
