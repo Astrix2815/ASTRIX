@@ -6297,3 +6297,34 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Game-role menu option descriptions and completion summaries.
+for _locale, _entries in {
+    "vi": {
+        "{action} {role}": "{action} {role}",
+        "Added: {role}": "Đã thêm: {role}",
+        "Removed: {role}": "Đã xóa: {role}"
+    },
+    "ja": {
+        "{action} {role}": "{action}：{role}",
+        "Added: {role}": "追加しました：{role}",
+        "Removed: {role}": "削除しました：{role}"
+    },
+    "zh-CN": {
+        "{action} {role}": "{action}{role}",
+        "Added: {role}": "已添加：{role}",
+        "Removed: {role}": "已移除：{role}"
+    },
+    "hi": {
+        "{action} {role}": "{action}: {role}",
+        "Added: {role}": "जोड़ा गया: {role}",
+        "Removed: {role}": "हटाया गया: {role}"
+    },
+    "ko": {
+        "{action} {role}": "{action}: {role}",
+        "Added: {role}": "추가됨: {role}",
+        "Removed: {role}": "제거됨: {role}"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
