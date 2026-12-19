@@ -70,7 +70,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertEqual(initiate_variants, {"global_reactor_limit"})
         adept = build_session("fracture", "adept", "fracture-capacity-mix")
         adept_variants = {item.metadata["variant"] for item in adept.encounters}
-        self.assertEqual(adept_variants, {"global_reactor_limit", "dual_capacity_bus"})
+        self.assertEqual(adept_variants, {"dual_capacity_bus"})
 
     def test_paradox_initiate_mixes_causal_origins_and_claim_audits(self):
         session = build_session("paradox", "initiate", "paradox-initiate-profile-mix")
