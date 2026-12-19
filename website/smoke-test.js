@@ -13,7 +13,7 @@ const assert = require("node:assert/strict");
       await new Promise(resolve=>setTimeout(resolve,150));
     }
     assert.equal(ready,true,"server should become healthy");
-    for (const route of ["/","/guide","/terms","/privacy"]) {
+    for (const route of ["/","/guide","/terms","/privacy","/contact"]) {
       const response=await fetch(base+route);
       assert.equal(response.status,200,`${route} should be served`);
       assert.match(response.headers.get("content-type")||"",/text\/html/);
@@ -22,7 +22,9 @@ const assert = require("node:assert/strict");
     }
     const me=await fetch(base+"/api/me");
     assert.equal(me.status,200);
-    assert.deepEqual(await me.json(),{authenticated:false,user:null,linkedRoleReady:false});
+    assert.deepEqual(await me.json(),{authenticated:false,user:null,linkedRoleReady:false,roleConnectionError:null});
+    const oauth=await fetch(base+"/auth/discord",{redirect:"manual"});
+    assert.equal(oauth.status,503,"OAuth must fail clearly when required credentials are absent");
     const missing=await fetch(base+"/not-a-page");
     assert.equal(missing.status,404);
     console.log("ASTRIX website smoke tests passed");

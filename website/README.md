@@ -36,17 +36,15 @@ Never expose secrets in frontend code, commit them, or paste them into public is
 
 1. In Discord Developer Portal > OAuth2, add the exact redirect URI above.
 2. Set the environment variables in the hosting dashboard.
-3. Use the app's one-time metadata registration endpoint:
-   `POST /api/discord/register-metadata` with `Authorization: Bearer DISCORD_SETUP_TOKEN`.
-4. Set the Discord Linked Roles verification URL to `https://YOUR-HOST/discord/linked-roles`.
-5. Set the Linked Roles connection URL to `https://YOUR-HOST/api/discord/role-connection`.
-6. Assign the registered `ASTRIX Account` metadata requirement to the desired server role.
+3. On startup, the website registers the `ASTRIX Account` Boolean Equal metadata field (`astrix_account`, type `7`) with Discord using the bot token. Check Railway runtime logs for `[linked-roles] metadata registered`; the protected `POST /api/discord/register-metadata` endpoint is also available when `DISCORD_SETUP_TOKEN` is configured.
+4. Set the Discord Linked Roles Verification URL to `https://YOUR-HOST/discord/linked-roles`. This is the only Linked Roles URL that needs to be entered in General Information.
+5. In Server Settings → Roles, create a new role with no members, open Links, add the `ASTRIX Account` requirement, and choose `is true`.
 
 The initial metadata key confirms that a user has connected their Discord account to the ASTRIX website. It does not claim that the person owns game progress or is a member of a particular server. Future integration with verified game records can add genuine progression metadata.
 
 ## Routes
 
-- `/`, `/terms`, `/privacy`
+- `/`, `/terms`, `/privacy`, `/contact`\n\n## Contact and support\n\n- Email: astrixhelp1789@gmail.com\n- Facebook: https://www.facebook.com/silver.763896\n\nThese are the public support channels linked from the website footer and legal pages.
 - `/auth/discord`, `/auth/discord/callback`, `/auth/logout`, `/api/me`
 - `/discord/linked-roles`, `/api/discord/role-connection`
 - `/api/discord/register-metadata` (setup-token protected)
