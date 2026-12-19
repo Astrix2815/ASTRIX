@@ -301,6 +301,14 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             if generate_fracture_encounter("fracture-single-link-locale", index, "initiate").metadata["task_form"] == "single_link_check"
         )
         self.assertIn(encounter.answer, {"SAFE", "OVERLOADED"})
+        probe_index = encounter.metadata["probe_index"]
+        self.assertIsNotNone(probe_index)
+        expected_status = (
+            "OVERLOADED"
+            if encounter.metadata["effective_loads"][probe_index] > encounter.metadata["capacity"]
+            else "SAFE"
+        )
+        self.assertEqual(encounter.answer, expected_status)
         self.assertEqual(encounter.options, ("SAFE", "OVERLOADED"))
         self.assertFalse(encounter.metadata["requires_explanation"])
         self.assertEqual(encounter.metadata["minimum_explanation_words"], 0)
