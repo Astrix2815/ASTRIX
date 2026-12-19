@@ -5148,7 +5148,7 @@ class AstralActivities(commands.Cog):
     async def activities_cosmetics(self, ctx):
         game = self._game()
         if game is None:
-            return await ctx.send(ui_text("en", "The Museum systems are still loading. Please try again."))
+            return await ctx.send(ui_text(await self._language(ctx.author.id), "The Museum systems are still loading. Please try again."))
         language = await self._language(ctx.author.id)
         _, player = await self._load_player(ctx.author.id)
         view = CosmeticShopView(
@@ -5347,10 +5347,11 @@ class AstralActivities(commands.Cog):
                 if score > 0:
                     rows.append((score, str(uid)))
         rows.sort(reverse=True)
+        language = await self._language(ctx.author.id)
         lines = [f"**{i}.** <@{uid}> — **{score:,} AP**" for i, (score, uid) in enumerate(rows[:10], 1)]
         embed = discord.Embed(
-            title="✦ Astral Activities — Weekly Constellation",
-            description="\n".join(lines) if lines else "No scores this week yet. Be the first explorer!",
+            title=ui_text(language, "✦ Astral Activities — Weekly Constellation"),
+            description="\n".join(lines) if lines else ui_text(language, "No scores this week yet. Be the first explorer!"),
             color=discord.Color.blurple(),
         )
         await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
@@ -5370,10 +5371,11 @@ class AstralActivities(commands.Cog):
             if total > 0:
                 rows.append((total, str(uid)))
         rows.sort(reverse=True)
+        language = await self._language(ctx.author.id)
         lines = [f"**{i}.** <@{uid}> — **{score:,} AP**" for i, (score, uid) in enumerate(rows[:10], 1)]
         embed = discord.Embed(
-            title="✦ Astral Activities — Hall of Explorers",
-            description="\n".join(lines) if lines else "No scores yet. Be the first explorer!",
+            title=ui_text(language, "✦ Astral Activities — Hall of Explorers"),
+            description="\n".join(lines) if lines else ui_text(language, "No scores yet. Be the first explorer!"),
             color=discord.Color.blurple(),
         )
         await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
