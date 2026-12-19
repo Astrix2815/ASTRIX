@@ -347,6 +347,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 expected_option_count = (
                     2
                     if rank == 0 and encounter.metadata.get("task_form") == "single_link_check"
+                    else 3 if rank == 0
                     else 4 + rank
                 )
                 self.assertEqual(len(encounter.options), expected_option_count)
@@ -667,10 +668,8 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
     def test_fracture_initiate_task_forms_are_answer_first(self):
         session = build_session("fracture", "initiate", "written-fracture-answer")
         task_forms = {item.metadata["task_form"] for item in session.encounters}
-        self.assertEqual(len(task_forms), 3)
-        self.assertTrue(task_forms.issubset({
-            "overload_scan", "safe_link_count", "boundary_link_scan", "single_link_check",
-        }))
+        self.assertEqual(len(task_forms), 2)
+        self.assertEqual(task_forms, {"overload_scan", "single_link_check"})
         for encounter in session.encounters:
             self.assertFalse(encounter.metadata["requires_explanation"])
             self.assertEqual(encounter.metadata["minimum_explanation_words"], 0)
@@ -1172,7 +1171,7 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
             _RAID_WARDENS, _RAID_ARENAS, _RAID_ANOMALIES, _RAID_DOCTRINES,
         )
         rank = tuple(DIFFICULTY_ENCOUNTERS).index("impossible")
-        events = 5 + rank
+        events = 4 + rank
         minimum_gap = 2 + rank
         pair_count = sum(events - gap for gap in range(minimum_gap, events))
         expected_paradox = (
@@ -1348,17 +1347,18 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             paradox = generate_paradox_encounter("tier-scale", rank, tier)
             fracture = generate_fracture_encounter("tier-scale", rank, tier)
-            self.assertEqual(len(paradox.metadata["events"]), 5 + rank)
+            self.assertEqual(len(paradox.metadata["events"]), 4 + rank)
             self.assertEqual(paradox.metadata["witness_depth"], 2 + rank)
             self.assertEqual(paradox.metadata["variant"], "branching_dag")
-            self.assertEqual(len(fracture.metadata["loads"]), 4 + rank)
+            expected_fracture_links = 3 if rank == 0 else 4 + rank
+            self.assertEqual(len(fracture.metadata["loads"]), expected_fracture_links)
             expected_options = (
                 2
                 if rank == 0 and fracture.metadata.get("task_form") == "single_link_check"
-                else 4 + rank
+                else expected_fracture_links
             )
             self.assertEqual(len(fracture.options), expected_options)
-            self.assertEqual(len(fracture.metadata["bus_caps"]), 4 + rank)
+            self.assertEqual(len(fracture.metadata["bus_caps"]), expected_fracture_links)
             self.assertEqual(
                 sum(
                     load > min(fracture.metadata["capacity"], bus_cap)
@@ -1480,10 +1480,107 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             )
         easy_fracture_session = build_session("fracture", "initiate", "tier-contract")
         self.assertTrue(easy_fracture_session.submit(easy_fracture_session.current.answer)["correct"])
+        self.assertIn(cipher.metadata["cipher_mode"], {"caesar_only", "vigenere_only"})
         self.assertEqual(cipher.metadata["rail_fence_rails"], 0)
         self.assertEqual(cipher.metadata.get("key_offset", 0), 0)
+        cipher_letters = sum(char.isalpha() for char in cipher.metadata["plaintext"])
+        self.assertGreaterEqual(cipher_letters, 4)
+        self.assertLessEqual(cipher_letters, 7)
+        if cipher.metadata["cipher_mode"] == "vigenere_only":
+            self.assertTrue(cipher.metadata["key_disclosed"])
         self.assertNotIn("Environmental anomaly:", raid.prompt)
+        self.assertIn(raid.metadata["doctrine"], {"Fortress Counter", "Disruption Breach"})
+        self.assertIn("BEGINNER KEY:", raid.prompt)
+        self.assertEqual(raid.metadata["boss_hp"], 56)
         self.assertEqual(raid.metadata["turns"], 3)
+
+    def test_initiate_remains_beginner_friendly_across_a_seed_matrix(self):
+        for seed in range(32):
+            with self.subTest(seed=seed):
+                paradox = generate_paradox_encounter(f"easy-matrix-{seed}", 0, "initiate")
+                self.assertEqual(len(paradox.metadata["events"]), 4)
+                self.assertEqual(paradox.metadata["witness_depth"], 2)
+                self.assertLessEqual(paradox.metadata["edge_count"], 3)
+                self.assertFalse(paradox.metadata.get("unverified_reports"))
+                self.assertIsNone(paradox.metadata.get("relay_window"))
+                self.assertFalse(paradox.metadata["requires_explanation"])
+
+                fracture = generate_fracture_encounter(f"easy-matrix-{seed}", 0, "initiate")
+                self.assertEqual(len(fracture.metadata["loads"]), 3)
+                self.assertIn(fracture.metadata["task_form"], {"overload_scan", "single_link_check"})
+                self.assertIsNone(fracture.metadata["boundary_index"])
+                self.assertEqual(fracture.metadata["phase_surcharge"], 0)
+                self.assertEqual(fracture.metadata["bus_caps"], [fracture.metadata["capacity"]] * 3)
+                overload = fracture.metadata["overloaded_index"]
+                for index, effective_load in enumerate(fracture.metadata["effective_loads"]):
+                    if index == overload:
+                        self.assertGreater(effective_load, fracture.metadata["capacity"] + 3)
+                    else:
+                        self.assertLessEqual(effective_load, fracture.metadata["capacity"] - 10)
+                self.assertFalse(fracture.metadata["requires_explanation"])
+
+                cipher = generate_cipher_encounter(f"easy-matrix-{seed}", 0, "initiate")
+                self.assertIn(cipher.metadata["cipher_mode"], {"caesar_only", "vigenere_only"})
+                self.assertEqual(cipher.metadata["rail_fence_rails"], 0)
+                letters = sum(char.isalpha() for char in cipher.metadata["plaintext"])
+                self.assertGreaterEqual(letters, 4)
+                self.assertLessEqual(letters, 7)
+                self.assertLessEqual(abs(cipher.metadata["caesar_shift"]), 3)
+                if cipher.metadata["cipher_mode"] == "vigenere_only":
+                    self.assertTrue(cipher.metadata["key_disclosed"])
+                self.assertFalse(cipher.metadata["requires_explanation"])
+
+                raid = generate_raid_encounter(f"easy-matrix-{seed}", 0, "initiate")
+                self.assertIn(raid.metadata["doctrine"], {"Fortress Counter", "Disruption Breach"})
+                self.assertEqual(raid.metadata["boss_hp"], 56)
+                self.assertEqual(raid.metadata["required_correct_strikes"], 2)
+                self.assertIsNone(raid.metadata["response_override"])
+                self.assertIsNone(raid.metadata["encoded_protocol"])
+                self.assertNotIn("Environmental anomaly:", raid.prompt)
+                expected_key = (
+                    f"BEGINNER KEY: CHARGE → {raid.metadata['solution']['CHARGE'].upper()}; "
+                    f"GUARD → {raid.metadata['solution']['GUARD'].upper()}; "
+                    f"CHANNEL → {raid.metadata['solution']['CHANNEL'].upper()}."
+                )
+                self.assertIn(expected_key, raid.prompt)
+                state = {
+                    "turn": 0, "boss_hp": raid.metadata["boss_hp"],
+                    "player_hp": raid.metadata["player_hp"],
+                    "energy": raid.metadata["energy"],
+                    "coordinate_bonus": False, "log": [],
+                }
+                for intent in raid.metadata["intents"][:2]:
+                    action = raid.metadata["solution"][intent]
+                    state = resolve_raid_turn(
+                        raid, state, action, targeted=(action == "attack"),
+                    )
+                self.assertTrue(state["victory"])
+                self.assertEqual(state["turn"], 2)
+
+    def test_initiate_guidance_and_raid_key_are_localized_in_all_core_languages(self):
+        locales = ("vi", "ja", "zh-CN", "hi", "ko")
+        fracture = generate_fracture_encounter("easy-localized-hints", 0, "initiate")
+        hint_texts = (
+            fracture.observation_hint,
+            fracture.reasoning_hint,
+            fracture.guidance_hint,
+        )
+        for locale in locales:
+            with self.subTest(locale=locale):
+                for english in hint_texts:
+                    self.assertNotEqual(localize_arcade_prompt(locale, english), english)
+
+        found_keys = set()
+        for seed in range(128):
+            raid = generate_raid_encounter(f"easy-localized-raid-{seed}", 0, "initiate")
+            key = next(line for line in raid.prompt.splitlines() if line.startswith("BEGINNER KEY:"))
+            found_keys.add(key)
+            for locale in locales:
+                localized = localize_arcade_prompt(locale, key)
+                self.assertNotEqual(localized, key, (locale, key))
+            if len(found_keys) == 2:
+                break
+        self.assertEqual(len(found_keys), 2)
 
     def test_difficulty_growth_is_gradual_and_solver_safe_for_all_engines(self):
         tiers = tuple(DIFFICULTY_ENCOUNTERS)
@@ -1546,7 +1643,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 encounter.validate()
                 self.assertEqual(set(encounter.metadata["intents"]), {"CHARGE", "GUARD", "CHANNEL"})
                 if tier == "initiate":
-                    self.assertEqual(encounter.metadata["boss_hp"], 64)
+                    self.assertEqual(encounter.metadata["boss_hp"], 56)
                     self.assertEqual(encounter.metadata["required_correct_strikes"], 2)
                 else:
                     self.assertGreater(encounter.metadata["boss_hp"], 38 + 34)
@@ -2198,7 +2295,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
     def test_cipher_single_layer_initiate_uses_direct_transform_on_pc_and_phone(self):
         from unittest.mock import AsyncMock, patch
 
-        for mode in ("caesar_only", "rail_fence_only"):
+        for mode in ("caesar_only", "vigenere_only"):
             encounter = next(
                 generated
                 for seed in range(256)
@@ -2207,7 +2304,10 @@ class ArcadeDiscordViewTests(unittest.TestCase):
                 ),)
                 if generated.metadata["cipher_mode"] == mode
             )
-            self.assertEqual(encounter.metadata["key"], "A")
+            if mode == "caesar_only":
+                self.assertEqual(encounter.metadata["key"], "A")
+            else:
+                self.assertTrue(encounter.metadata["key_disclosed"])
             for phone_mode in (False, True):
                 with self.subTest(mode=mode, phone_mode=phone_mode):
                     session = build_session("cipher", "initiate", f"single-layer-view-{mode}-{phone_mode}")
@@ -2254,11 +2354,11 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         for seed_index in range(64):
             session = build_session("cipher", "initiate", f"keyless-key-lab-{seed_index}")
             mode = session.current.metadata.get("cipher_mode")
-            if mode in {"caesar_only", "rail_fence_only"} and mode not in sessions_by_mode:
+            if mode in {"caesar_only", "vigenere_only"} and mode not in sessions_by_mode:
                 sessions_by_mode[mode] = session
             if len(sessions_by_mode) == 2:
                 break
-        self.assertEqual(set(sessions_by_mode), {"caesar_only", "rail_fence_only"})
+        self.assertEqual(set(sessions_by_mode), {"caesar_only", "vigenere_only"})
 
         for mode, session in sessions_by_mode.items():
             for phone_mode in (False, True):
@@ -2278,7 +2378,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
                     interaction = self._interaction(123)
                     result = asyncio.run(view._open_cipher_key_lab(interaction))
                     self.assertEqual(result, "transformed")
-                    self.assertEqual(view.cipher_candidate_key, "A")
+                    self.assertEqual(view.cipher_candidate_key, session.current.metadata["key"])
                     self.assertTrue(calls["authorized"])
                     self.assertIs(calls["interaction"], interaction)
                     self.assertEqual(interaction.response.sent, [])
