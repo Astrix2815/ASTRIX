@@ -7,15 +7,17 @@ Independent Node.js website for ASTRIX. It can be deployed on Railway, Render, o
 ```sh
 cd website
 npm start
-``
+```
 
 Health check: `GET /health`
 
+The website sets a Content Security Policy and security response headers, including anti-framing and MIME-sniffing protections, a strict referrer policy, and a restrictive browser Permissions Policy. HSTS is emitted when the hosting proxy forwards an HTTPS request. OAuth/session cookies use the `__Host-` prefix with `Secure`, `HttpOnly`, `Path=/`, and `SameSite=Lax`. Public pages are listed in `/sitemap.xml`; `/robots.txt` excludes API and authentication routes from crawling. Static text assets are gzip-compressed when supported by the browser, served with ETags for conditional requests, and cached with a short revalidation window. The web manifest is served with its registered JSON MIME type.
+
 ## Hosting
 
-- Railway: create a separate service from this repository, set root directory to `/website`, start command `npm start`, healthcheck `/health`.
-- Render: create a Web Service from this repository, root directory `website`, runtime Node, build command `npm install` (no dependencies required), start command `npm start`, health check path `/health`.
-- No database is required for the public pages or the initial OAuth/Linked Roles flow. The encrypted, secure, HTTP-only cookie holds the short-lived Discord session. Add durable storage only when account history or player dashboard features are introduced.
+- **Railway:** create a separate service from this repository, set root directory to `/website`, start command to `npm start`, and health check path to `/health`.
+- **Render:** create a Web Service from this repository, set root directory to `website`, runtime to Node, build command to `npm install` (no third-party dependencies are required), start command to `npm start`, and health check path to `/health`.
+- No database is required for the public pages or initial OAuth/Linked Roles flow. The encrypted, secure, HTTP-only cookie holds the short-lived Discord session. Add durable storage only when account history or player dashboard features are introduced.
 
 ## Environment variables
 
@@ -42,13 +44,31 @@ Never expose secrets in frontend code, commit them, or paste them into public is
 
 The initial metadata key confirms that a user has connected their Discord account to the ASTRIX website. It does not claim that the person owns game progress or is a member of a particular server. Future integration with verified game records can add genuine progression metadata.
 
-## Routes
+## Public routes
 
-- `/`, `/terms`, `/privacy`, `/contact`\n\n## Contact and support\n\n- Email: astrixhelp1789@gmail.com\n- Facebook: https://www.facebook.com/silver.763896\n\nThese are the public support channels linked from the website footer and legal pages.
-- `/auth/discord`, `/auth/discord/callback`, `/auth/logout`, `/api/me`
-- `/discord/linked-roles`, `/api/discord/role-connection`
-- `/api/discord/register-metadata` (setup-token protected)
-- `/health`
+- `/` — landing page
+- `/guide` — Explorer's Guide
+- `/contact` — support contacts
+- `/terms` and `/privacy` — legal page aliases
+- `/health` — health check
+- `/robots.txt` and `/sitemap.xml` — crawler discovery
+
+## Authentication and Linked Roles routes
+
+- `/auth/discord` — Discord OAuth entry point
+- `/auth/discord/callback` — registered OAuth callback
+- `/auth/logout` — clear the website session
+- `/api/me` — current website-session status
+- `/discord/linked-roles` — Discord Linked Roles verification entry
+- `/api/discord/role-connection` — Linked Roles metadata endpoint
+- `/api/discord/register-metadata` — setup-token-protected metadata registration
+
+## Contact and support
+
+- Email: astrixhelp1789@gmail.com
+- Facebook: https://www.facebook.com/silver.763896
+
+These are the public support channels linked from the website footer and legal pages.
 
 ## Portability
 
