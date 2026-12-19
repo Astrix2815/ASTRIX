@@ -11,7 +11,6 @@ from collections import deque
 
 import discord
 
-from museum.build_i18n import build_text
 from museum.arcade_session import ArcadeSession, decrypt_cipher_signal, resolve_raid_turn
 from museum.arcade_adaptation import adaptive_guidance_line
 from museum.arcade_i18n import (
@@ -46,13 +45,6 @@ _PARADOX_DIRECT_ANSWER_ARCHETYPES = frozenset({
     "origin_node_identification",
 })
 
-
-GAME_RULES = {
-    "memory": "Inspect the verified timeline constraints and identify the one contradictory archive record.",
-    "expedition": "Compare each crystal link's load with the reactor limit. Isolate only a connection that violates the stated constraint.",
-    "cipher": "Analyze the encrypted signal, identify its transformation and submit the validated plaintext.",
-    "raid": "Read the tactical situation carefully and choose the action that best satisfies the encounter objective.",
-}
 
 
 class ArcadeAnswerModal(discord.ui.Modal):
@@ -1274,7 +1266,7 @@ class ArcadeSessionView(discord.ui.View):
             )
         elif self.record_key == "raid":
             intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
-            order = tr(self.raid_action.title()) if self.raid_action else tr("Unselected")
+            order = arcade_button_label(self.language, self.raid_action.title()) if self.raid_action else tr("Unselected")
             game_state = (
                 f"{tr('Warden')}: {max(0, self.raid_boss_hp)} · {tr('Party')}: {max(0, self.raid_player_hp)} · "
                 f"{tr('Energy')}: {self.raid_energy} · {tr('Phase')}: {min(self.raid_turn + 1, 3)}/3 · "
@@ -1282,6 +1274,7 @@ class ArcadeSessionView(discord.ui.View):
                 f"{tr('Coordinate')}: {tr('Ready') if self.raid_coordinate_bonus else tr('Off')} · "
                 f"{tr('Carry-over')}: {self.raid_pending_damage}"
             )
+            game_state = localize_arcade_text(self.language, game_state)
         type_detail = question_type_summary(self.language, encounter.metadata)
         adaptive_detail = adaptive_guidance_line(
             self.language,
