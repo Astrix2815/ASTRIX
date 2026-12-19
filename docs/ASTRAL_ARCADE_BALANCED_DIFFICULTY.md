@@ -44,10 +44,12 @@ from padding prompts, unexplained exceptions or excessive proof length.
 
 ## Compatibility and verification
 
-The generator and answer-contract versions are incremented. Existing checkpoints
-retain their serialized encounters and proof requirements; new sessions use the
-updated progression. Every generated cipher remains reversible and each engine's
-answer contract is checked by the existing solver/session tests.
+The generator version increments for the new route-recovery archetype; the
+answer-contract version remains unchanged because accepted answers and proof
+requirements are not altered. Existing checkpoints retain their serialized
+encounters; new sessions use the updated progression. Every generated cipher
+remains reversible and each engine's answer contract is checked by the existing
+solver/session tests.
 
 The cognitive-load estimator accounts for Fracture's second capacity limit and
 phase adjustments, Raid's two-strike Initiate shortcut versus three-strike
