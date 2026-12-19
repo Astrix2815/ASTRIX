@@ -721,7 +721,6 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     reactor_limit = rng.randint(84, 112)
     variant = (
         "global_reactor_limit" if rank == 0
-        else "dual_capacity_bus" if rank == 1
         else rng.choice(("global_reactor_limit", "dual_capacity_bus"))
     )
 
@@ -791,11 +790,11 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     overloaded_letter = chr(65 + answer_index)
     overloaded_answer = telemetry_rows[answer_index]
     safe_link_count = link_count - 1
-    boundary_index = next(
+    boundary_index = next((
         pos for pos, record in enumerate(records)
         if record[0] == reactor_limit and not record[2]
-    )
-    boundary_letter = chr(65 + boundary_index)
+    ), None)
+    boundary_letter = chr(65 + boundary_index) if boundary_index is not None else None
     if task_form == "safe_link_count":
         answer = str(safe_link_count)
         options = tuple(str(value) for value in range(1, link_count + 1))
