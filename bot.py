@@ -135,9 +135,6 @@ async def _start_web_server():
           status=200 if ready else 503,
       )
 
-    app.router.add_get(
-        "/", lambda request: web.Response(text="ASTRIX Bot is online!")
-    )
     app.router.add_get("/live", live)
     app.router.add_get("/health", health)
     runner = web.AppRunner(app)
