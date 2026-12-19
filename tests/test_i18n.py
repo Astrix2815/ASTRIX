@@ -2474,3 +2474,108 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         self.assertIn('normalize_language(player.get("language"))', crack)
         self.assertIn("Crack Result {index}/{count}", crack)
         self.assertIn("Cracked {count}x {stone_name}", crack)
+
+    def test_index_unlock_components_v2_copy_is_translated_for_all_active_locales(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        fixed = (
+            "Game: All",
+            "Sort: A–Z",
+            "Sort: Z–A",
+            "Sort A–Z",
+            "Sort Z–A",
+            "All Entries",
+            "All Games",
+            "Collection type...",
+            "Status / Sort...",
+            "Filter by Game...",
+            "Index category...",
+            "Rarity / Sort...",
+            "Reset filters",
+            "Back to List",
+            "Details",
+            "No matching entries. Try another filter or search term.",
+            "Search",
+            "RESTORED",
+            "MISSING",
+            "Restored",
+        )
+        templates = (
+            ("📚 ASTRIX Museum Index / {category}", {"category": "Characters"}),
+            ("🔓 {display_name}'s Unlocked Collection", {"display_name": "Curator"}),
+            (
+                "**{characters} Characters** · **{armaments} Armaments** · **{count} matching entries** · Page **{page}/{total}**",
+                {"characters": 120, "armaments": 240, "count": "1,072", "page": 2, "total": 12},
+            ),
+            ("**{count} matching entries** · Page **{page}/{total}**", {"count": "1,072", "page": 2, "total": 12}),
+            ("Game: {value}", {"value": "HSR"}),
+            ("Type: {value}", {"value": "Characters"}),
+            ("Status: {value}", {"value": "Unlocked"}),
+            ("Rarity: {value}", {"value": "Legendary"}),
+            ("Search: {query}", {"query": "Firefly"}),
+            ("Game · {game}", {"game": "HSR"}),
+            ("Type · {type}", {"type": "Characters"}),
+            ("Status · {status}", {"status": "Missing"}),
+            ("Category · {category}", {"category": "Curios"}),
+            ("Rarity · {rarity}", {"rarity": "Epic"}),
+            ("Filters · {type_filter} · {status_filter} · {game_filter}", {
+                "type_filter": "Characters", "status_filter": "All", "game_filter": "HSR",
+            }),
+            ("Filters · {category} · {game_filter} · {rarity_filter}", {
+                "category": "Characters", "game_filter": "HSR", "rarity_filter": "Epic",
+            }),
+            (
+                "Game: **{game}** · Section: **{section}** · Rarity: **{rarity}**",
+                {"game": "HSR", "section": "Characters", "rarity": "Legendary"},
+            ),
+            ("Restoration: **{status}**", {"status": "Restored"}),
+            ("{fragments}/{required} Fragments", {"fragments": 3, "required": 12}),
+            ("**Search entries**\nFind a character, armament or catalogue entry by name.", {}),
+            ("**Reset browsing**\nClear the active search, game and rarity filters.", {}),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template[:65]):
+                    translated = ui_text(locale, template)
+                    self.assertNotEqual(translated, template)
+                    rendered = translated.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
+
+    def test_sectioned_catalog_header_and_details_are_rendered_through_locale_templates(self):
+        source = Path("museum/views.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        catalog_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "_SectionedCatalogView"
+        )
+
+        def method(name):
+            return next(
+                node for node in catalog_class.body
+                if isinstance(node, ast.FunctionDef) and node.name == name
+            )
+
+        header = ast.get_source_segment(source, method("_header")) or ""
+        self.assertIn("ui_text(self.language", header)
+        self.assertIn("matching entries", header)
+        self.assertIn("Game: {value}", header)
+        self.assertIn("Rarity: {value}", header)
+
+        render = ast.get_source_segment(source, method("_render")) or ""
+        for phrase in (
+            "Search", "Reset filters", "Back to List", "Details",
+            "Game: **{game}** · Section: **{section}** · Rarity: **{rarity}**",
+            "Restoration: **{status}**",
+            "No matching entries. Try another filter or search term.",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, render)
+
+        add_select = ast.get_source_segment(source, method("_add_select")) or ""
+        self.assertIn("ui_text(self.language, placeholder)", add_select)
