@@ -406,8 +406,8 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             encounter["metadata"].pop("question_type_tags", None)
             encounter["metadata"].pop("required_first_line", None)
             encounter["prompt"] = re.sub(
-                r"(?m)^ACTIVE LINK TELEMETRY\\n"
-                r"(?:^LINK [A-Z] → [A-Z] · LOAD \\d+ / BUS CAP \\d+(?: · PHASE [A-C])?\\n)+",
+                r"(?m)^ACTIVE LINK TELEMETRY\n"
+                r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+(?: · PHASE [A-C])?\n)+",
                 "",
                 encounter["prompt"],
             )
@@ -1316,7 +1316,8 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertEqual(paradox.metadata["witness_depth"], 2 + rank)
             self.assertEqual(paradox.metadata["variant"], "branching_dag")
             self.assertEqual(len(fracture.metadata["loads"]), 4 + rank)
-            self.assertEqual(len(fracture.options), 4 + rank)
+            expected_options = 2 if fracture.metadata.get("task_form") == "governing_limit" else 4 + rank
+            self.assertEqual(len(fracture.options), expected_options)
             self.assertEqual(len(fracture.metadata["bus_caps"]), 4 + rank)
             self.assertEqual(
                 sum(
@@ -1447,7 +1448,11 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
 
         self.assertEqual([len(item.metadata["events"]) for item in paradox],
                          sorted(len(item.metadata["events"]) for item in paradox))
-        self.assertEqual([len(item.options) for item in fracture], [4, 5, 6, 7, 8, 9])
+        self.assertEqual(
+            [len(item.options) for item in fracture],
+            [2 if item.metadata.get("task_form") == "governing_limit" else 4 + rank
+             for rank, item in enumerate(fracture)],
+        )
         self.assertEqual(
             [item.metadata["minimum_plaintext_letters"] for item in cipher],
             sorted(item.metadata["minimum_plaintext_letters"] for item in cipher),
