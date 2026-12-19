@@ -27,9 +27,10 @@ from padding prompts, unexplained exceptions or excessive proof length.
 - Cipher uses explicit minimum and maximum plaintext-length bands per tier, plus
   gradually increasing key and shift constraints. Initiate uses one-step methods
   (Caesar, Vigenere with the key shown, or a 2-rail fence). Adept bridges from
-  clue-based single-layer Vigenere to two-layer Vigenere/Caesar; Expert introduces
-  rail-fence transposition and alignment. Numeric suffixes, crib/checksum and
-  Impossible certificates remain progressively layered.
+  clue-based single-layer Vigenere to two-layer Vigenere/Caesar. Expert strengthens
+  the two-layer solve; Master adds rail-fence transposition; Nightmare introduces
+  hidden key alignment and crib recovery. Numeric suffixes, checksum and Impossible
+  certificates remain progressively layered.
 - Raid Initiate omits the atmospheric anomaly and lowers the Warden to 64 HP, so
   any two correct doctrine responses defeat it early. Higher tiers require all
   three responses and progressively add response exchange, energy rules,
