@@ -3124,6 +3124,7 @@ class InventoryView(AstrixView):
     return entries
 
   def build_embed(self) -> discord.Embed:
+    language = _view_locale(self)
     entries = self._get_category_entries()
     total_pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
     self.page = max(0, min(self.page, total_pages - 1))
@@ -3134,33 +3135,53 @@ class InventoryView(AstrixView):
         ("Inventory", "🎒"),
     )
     shard_key = SHARD_CURRENCY.get("key", "astral_shards")
+    balance = ui_text(
+        language,
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**",
+    ).format(
+        coins=f"{int(self.player.get('coins', 0) or 0):,}",
+        shard_emoji=SHARD_CURRENCY.get("emoji", "💠"),
+        shard_name=ui_text(language, str(SHARD_CURRENCY.get("name", "Astral Shards"))),
+        shards=f"{int(self.player.get(shard_key, 0) or 0):,}",
+    )
     lines = []
     for entry in chunk:
-      quantity_label = f"x{entry['quantity']}"
-      rarity = entry.get("rarity", "Common")
+      rarity = str(entry.get("rarity", "Common"))
       rarity_emoji = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["emoji"]
       lines.append(
-          f"{entry.get('emoji', rarity_emoji)} {rarity_emoji} **{entry['name']}** • {quantity_label}\n"
-          f"   {entry.get('detail', rarity)}"
+          f"{entry.get('emoji', rarity_emoji)} {rarity_emoji} **{entry['name']}** • x{int(entry['quantity'])}\n"
+          f"   {ui_text(language, str(entry.get('detail', rarity)))}"
       )
-    balance = (
-        f"💰 Coins: **{int(self.player.get('coins', 0)):,}** • "
-        f"{SHARD_CURRENCY.get('emoji', '💠')} {SHARD_CURRENCY.get('name', 'Astral Shards')}: "
-        f"**{int(self.player.get(shard_key, 0)):,}**"
+    body = "\n".join(lines) if lines else ui_text(
+        language, "No owned entries found in this category."
     )
-    query_line = f"\nSearch: **{self.search_query}**" if self.search_query else ""
-    body = "\n".join(lines) if lines else "*No owned entries found in this category.*"
+    query_line = ui_text(language, "\nSearch: **{query}**").format(
+        query=self.search_query
+    ) if self.search_query else ""
+    description = ui_text(
+        language,
+        "{balance}\n\n**{category_emoji} {category}** • {count} items{query_line}\n\n"
+        "{body}\n\nPage {page}/{total} • {count} items total",
+    ).format(
+        balance=balance,
+        category_emoji=category_emoji,
+        category=ui_text(language, category_label),
+        count=f"{len(entries):,}",
+        query_line=query_line,
+        body=body,
+        page=self.page + 1,
+        total=total_pages,
+    )
     embed = discord.Embed(
-        title=f"🎒 {self.display_name}'s Inventory",
-        description=(
-            f"{balance}\n\n"
-            f"**{category_emoji} {category_label}** • {len(entries):,} items"
-            f"{query_line}\n\n{body}\n\n"
-            f"Page {self.page + 1}/{total_pages} • {len(entries):,} items total"
+        title=ui_text(language, "🎒 {display_name}'s Inventory").format(
+            display_name=discord.utils.escape_markdown(self.display_name)
         ),
+        description=description,
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
-    embed.set_footer(text="ASTRIX • Your owned items, sorted by rarity")
+    embed.set_footer(
+        text=ui_text(language, "ASTRIX • Your owned items, sorted by rarity")
+    )
     return embed
 
   def _rebuild_controls(self):
@@ -3173,19 +3194,19 @@ class InventoryView(AstrixView):
     if self.phone_mode:
       combined_options = [
           discord.SelectOption(
-              label=f"Category · {label}",
+              label=ui_text(_view_locale(self), "Category · {category}").format(category=ui_text(_view_locale(self), label)),
               value=f"category:{key}",
               emoji=emoji,
           )
           for key, label, emoji in self.CATEGORIES
       ]
       combined_options.extend([
-          discord.SelectOption(label="Sort: A–Z", value="sort:az", emoji="🔤"),
-          discord.SelectOption(label="Sort: Z–A", value="sort:za", emoji="🔠"),
+          discord.SelectOption(label=ui_text(_view_locale(self), "Sort: A–Z"), value="sort:az", emoji="🔤"),
+          discord.SelectOption(label=ui_text(_view_locale(self), "Sort: Z–A"), value="sort:za", emoji="🔠"),
       ])
       if self.search_query:
         combined_options.append(discord.SelectOption(
-            label="Clear Search", value="clear:search", emoji="✖",
+            label=ui_text(_view_locale(self), "Clear Search"), value="clear:search", emoji="✖",
         ))
       combined_select = discord.ui.Select(
           placeholder=ui_text(_view_locale(self), "Choose inventory category..."),
@@ -3215,7 +3236,7 @@ class InventoryView(AstrixView):
     else:
       category_options = [
           discord.SelectOption(
-              label=label,
+              label=ui_text(_view_locale(self), label),
               value=key,
               emoji=emoji,
               default=(self.category == key),
@@ -3223,7 +3244,7 @@ class InventoryView(AstrixView):
           for key, label, emoji in self.CATEGORIES
       ]
       category_select = discord.ui.Select(
-          placeholder="Choose inventory category...",
+          placeholder=ui_text(_view_locale(self), "Choose inventory category..."),
           min_values=1,
           max_values=1,
           options=category_options,
@@ -3246,16 +3267,16 @@ class InventoryView(AstrixView):
 
       sort_options = [
           discord.SelectOption(
-              label="Sort: A–Z", value="az", emoji="🔤",
+              label=ui_text(_view_locale(self), "Sort: A–Z"), value="az", emoji="🔤",
               default=self.sort_order == "az",
           ),
           discord.SelectOption(
-              label="Sort: Z–A", value="za", emoji="🔠",
+              label=ui_text(_view_locale(self), "Sort: Z–A"), value="za", emoji="🔠",
               default=self.sort_order == "za",
           ),
       ]
       sort_select = discord.ui.Select(
-          placeholder="Sort inventory alphabetically...",
+          placeholder=ui_text(_view_locale(self), "Sort inventory alphabetically..."),
           min_values=1,
           max_values=1,
           options=sort_options,
@@ -3280,10 +3301,10 @@ class InventoryView(AstrixView):
     pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
     self.page = max(0, min(self.page, pages - 1))
     search_btn = discord.ui.Button(
-        label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=2
+        label=ui_text(_view_locale(self), "Search"), emoji="🔎", style=discord.ButtonStyle.primary, row=2
     )
     clear_btn = discord.ui.Button(
-        label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
+        label=ui_text(_view_locale(self), "Clear Search"), emoji="✖", style=discord.ButtonStyle.secondary,
         row=2, disabled=not self.search_query,
     )
     prev_btn = discord.ui.Button(
