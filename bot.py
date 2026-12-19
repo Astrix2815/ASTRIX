@@ -932,8 +932,9 @@ async def ae_cmd(ctx: commands.Context, *, name: str = ""):
 
 class OwnerSecretView(AstrixView):
 
-  def __init__(self):
+  def __init__(self, language: str = "en"):
     super().__init__(timeout=300)
+    self.language = normalize_language(language)
 
   @discord.ui.button(
       label="Unlock Everything (Self)",
@@ -1165,7 +1166,9 @@ class OwnerSecretView(AstrixView):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
     await defer_interaction(interaction, ephemeral=True, thinking=True)
-    await interaction.followup.send(embed=await _build_owner_health_embed(), ephemeral=True)
+    await interaction.followup.send(
+        embed=await _build_owner_health_embed(self.language), ephemeral=True
+    )
 
   @discord.ui.button(
       label="Knowledge Intelligence",
@@ -1177,7 +1180,9 @@ class OwnerSecretView(AstrixView):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
     await defer_interaction(interaction, ephemeral=True, thinking=True)
-    await interaction.followup.send(embed=await _build_owner_knowledge_embed(), ephemeral=True)
+    await interaction.followup.send(
+        embed=await _build_owner_knowledge_embed(self.language), ephemeral=True
+    )
 
   @discord.ui.button(
       label="Maintenance Audit",
@@ -1189,12 +1194,14 @@ class OwnerSecretView(AstrixView):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
     await defer_interaction(interaction, ephemeral=True, thinking=True)
-    await interaction.followup.send(embed=await _build_owner_maintenance_embed(), ephemeral=True)
+    await interaction.followup.send(
+        embed=await _build_owner_maintenance_embed(language=self.language), ephemeral=True
+    )
 
   async def on_timeout(self):
     await _disable_bot_view_on_timeout(self)
 
-async def _build_owner_health_embed() -> discord.Embed:
+async def _build_owner_health_embed(language: str = "en") -> discord.Embed:
   """Private, metadata-only runtime and persistent-save diagnostics."""
   embed = discord.Embed(
       title="🩺 ASTRIX · Runtime Health",
@@ -1268,10 +1275,10 @@ async def _build_owner_health_embed() -> discord.Embed:
   else:
     embed.add_field(name="Persistent Save", value="MuseumGame storage is not loaded.", inline=False)
   embed.set_footer(text=f"Python {platform.python_version()} · Read-only diagnostics; no player data exposed")
-  return embed
+  return localize_embed(embed, language)
 
 
-async def _build_owner_knowledge_embed() -> discord.Embed:
+async def _build_owner_knowledge_embed(language: str = "en") -> discord.Embed:
   """Aggregate knowledge-system health across guilds without exposing questions or answers."""
   embed = discord.Embed(
       title="📚 ASTRIX · Knowledge Intelligence",
@@ -1321,7 +1328,7 @@ async def _build_owner_knowledge_embed() -> discord.Embed:
       inline=False,
   )
   embed.set_footer(text="Aggregate counts only · capped at 100 connected guilds")
-  return embed
+  return localize_embed(embed, language)
 
 
 async def _collect_owner_maintenance_report() -> dict:
@@ -1351,7 +1358,9 @@ async def _collect_owner_maintenance_report() -> dict:
   )
 
 
-async def _build_owner_maintenance_embed(report: dict | None = None) -> discord.Embed:
+async def _build_owner_maintenance_embed(
+    report: dict | None = None, language: str = "en"
+) -> discord.Embed:
   report = report or await _collect_owner_maintenance_report()
   colors = {
       "ok": discord.Color.green(),
@@ -1406,7 +1415,7 @@ async def _build_owner_maintenance_embed(report: dict | None = None) -> discord.
   else:
     embed.add_field(name="Result", value="All configured checks passed.", inline=False)
   embed.set_footer(text="Metadata and file-structure checks only · No automatic repair")
-  return embed
+  return localize_embed(embed, language)
 
 
 _last_maintenance_alert_fingerprint: str | None = None
@@ -1603,7 +1612,7 @@ async def owner_panel_cmd(ctx: commands.Context):
   try:
     from museum.i18n import localize_embed, localize_view
     owner_locale = _astrix_locale_for(ctx.author.id)
-    owner_view = localize_view(OwnerSecretView(), owner_locale)
+    owner_view = localize_view(OwnerSecretView(owner_locale), owner_locale)
     owner_embed = localize_embed(_build_owner_secret_embed(), owner_locale)
     owner_view.message = await ctx.author.send(embed=owner_embed, view=owner_view)
   except discord.Forbidden:
@@ -1628,7 +1637,8 @@ async def admin_health_cmd(ctx: commands.Context):
   """Owner-only read-only runtime and storage health report."""
   if not await _is_bot_owner(ctx.author):
     return
-  await ctx.send(embed=await _build_owner_health_embed())
+  language = normalize_language(_astrix_locale_for(ctx.author.id))
+  await ctx.send(embed=await _build_owner_health_embed(language))
 
 
 @bot.command(name="admin_knowledge", hidden=True)
@@ -1636,7 +1646,8 @@ async def admin_knowledge_cmd(ctx: commands.Context):
   """Owner-only aggregate knowledge intelligence report."""
   if not await _is_bot_owner(ctx.author):
     return
-  await ctx.send(embed=await _build_owner_knowledge_embed())
+  language = normalize_language(_astrix_locale_for(ctx.author.id))
+  await ctx.send(embed=await _build_owner_knowledge_embed(language))
 
 
 @bot.command(name="admin_maintenance", hidden=True)
@@ -1644,7 +1655,8 @@ async def admin_maintenance_cmd(ctx: commands.Context):
   """Owner-only read-only maintenance audit."""
   if not await _is_bot_owner(ctx.author):
     return
-  await ctx.send(embed=await _build_owner_maintenance_embed())
+  language = normalize_language(_astrix_locale_for(ctx.author.id))
+  await ctx.send(embed=await _build_owner_maintenance_embed(language=language))
 
 
 @bot.command(name="admin_activities", hidden=True)
