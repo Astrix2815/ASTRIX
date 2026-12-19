@@ -2579,3 +2579,8 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
 
         add_select = ast.get_source_segment(source, method("_add_select")) or ""
         self.assertIn("ui_text(self.language, placeholder)", add_select)
+        self.assertIn(
+            "translate_catalog_description(self.language",
+            render,
+            "Catalog subtitle/lore must use the offline catalog translation packs, not guess with UI phrase matching.",
+        )
