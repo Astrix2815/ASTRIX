@@ -1485,9 +1485,13 @@ async def _send_owner_maintenance_alert() -> None:
 
   try:
     owner = bot.get_user(OWNER_ID) or await bot.fetch_user(OWNER_ID)
+    owner_locale = normalize_language(await _astrix_locale_for_async(OWNER_ID))
     await owner.send(
-        "⚠️ **ASTRIX scheduled maintenance check found a new or changed issue.**",
-        embed=await _build_owner_maintenance_embed(report),
+        ui_text(
+            owner_locale,
+            "⚠️ **ASTRIX scheduled maintenance check found a new or changed issue.**",
+        ),
+        embed=await _build_owner_maintenance_embed(report, owner_locale),
     )
     _write_maintenance_alert_fingerprint(fingerprint)
   except (discord.Forbidden, discord.NotFound, discord.HTTPException) as exc:
