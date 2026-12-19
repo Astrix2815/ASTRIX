@@ -3941,28 +3941,31 @@ class GeodeSectionView(AstrixLayoutView):
 class _TeamSlotSectionModal(AstrixModal):
   def __init__(self, parent, slot: int):
     self.parent_view = parent
+    self.language = _view_locale(parent)
     self.slot = slot
     current = parent._team_slots()[slot]
     member = current or ""
     armament = parent._equipped(member) if member else ""
-    super().__init__(title=f"Edit Team Slot {slot + 1}")
+    super().__init__(title=ui_text(
+        self.language, "Edit Team Slot {slot}"
+    ).format(slot=slot + 1))
     self.character = discord.ui.TextInput(
-        placeholder="Enter a restored character name",
+        placeholder=ui_text(self.language, "Enter a restored character name"),
         default=member[:80] if member else None,
         required=False,
         max_length=80,
     )
     self.armament = discord.ui.TextInput(
-        placeholder="Enter a restored Armament name",
+        placeholder=ui_text(self.language, "Enter a restored Armament name"),
         default=armament[:80] if armament else None,
         required=False,
         max_length=80,
     )
     self.add_item(discord.ui.Label(
-        text="Character name (blank clears slot)", component=self.character
+        text=ui_text(self.language, "Character name (blank clears slot)"), component=self.character
     ))
     self.add_item(discord.ui.Label(
-        text="Armament name (blank unequips)", component=self.armament
+        text=ui_text(self.language, "Armament name (blank unequips)"), component=self.armament
     ))
     localize_modal(self, _view_locale(parent))
 
@@ -3971,7 +3974,7 @@ class _TeamSlotSectionModal(AstrixModal):
     parent = self.parent_view
     if str(interaction.user.id) != parent.uid:
       return await interaction.response.send_message(
-          "Only the curator who opened this Team panel can edit it.", ephemeral=True
+          ui_text(self.language, "Only the curator who opened this Team panel can edit it."), ephemeral=True
       )
     char_name = str(self.character.value or "").strip()
     arm_name = str(self.armament.value or "").strip()
@@ -4001,11 +4004,15 @@ class _TeamSlotSectionModal(AstrixModal):
         }
         norm = re.sub(r"[^a-z0-9]", "", canonical.casefold())
         if not info or str(info.get("section") or "").casefold() not in {"characters", "character"} or norm not in completed:
-          error = f"{canonical} is not a restored Character in your collection."
+          error = ui_text(
+              self.language, "{name} is not a restored Character in your collection."
+          ).format(name=canonical)
         else:
           for idx, existing in enumerate(team):
             if idx != self.slot and existing and format_character_display_name(existing).casefold() == canonical.casefold():
-              error = f"{canonical} is already assigned to Slot {idx + 1}."
+              error = ui_text(
+                  self.language, "{name} is already assigned to Slot {slot}."
+              ).format(name=canonical, slot=idx + 1)
               break
           if error is None:
             team[self.slot] = canonical
@@ -4021,7 +4028,9 @@ class _TeamSlotSectionModal(AstrixModal):
                   None,
               )
               if not armament_match:
-                error = f"{arm_name} is not a restored Armament in your collection."
+                error = ui_text(
+                    self.language, "{name} is not a restored Armament in your collection."
+                ).format(name=arm_name)
               else:
                 player.setdefault("equipped_armaments", {})[canonical] = armament_match
             else:
@@ -4043,7 +4052,7 @@ class _TeamSlotSectionModal(AstrixModal):
     else:
       await _localized_followup_send(
           interaction, parent.language,
-          "Team updated. Reopen your Team panel to see the latest lineup.",
+          ui_text(self.language, "Team updated. Reopen your Team panel to see the latest lineup."),
           ephemeral=True,
       )
 
@@ -4099,23 +4108,35 @@ class SectionedTeamView(AstrixLayoutView):
       gallery.add_item(media=banner_files[0])
       self.add_item(gallery)
     synergy = self.cog._compute_synergy(self.player) if hasattr(self.cog, "_compute_synergy") else 1.0
-    bonus_summary = (
-        f"**Team totals:** +{buffs.get('coin_mult', 0.0):.0%} Coins · "
-        f"+{buffs.get('luck_mult', 0.0):.0%} Luck · "
-        f"+{buffs.get('synergy_flat', 0.0):.2f} Synergy · "
-        f"+{int(buffs.get('extra_drop', 0))} bonus fragments · "
-        f"+{buffs.get('geode_chance', 0.0):.1%} Geode chance · "
-        f"+{buffs.get('bonus_fragment_chance', 0.0):.1%} Fragment chance"
+    bonus_template = (
+        "**Team totals:** +{coin_bonus} Coins · +{luck_bonus} Luck · "
+        "+{synergy_bonus} Synergy · +{extra_drop} bonus fragments · "
+        "+{geode_chance} Geode chance · +{fragment_chance} Fragment chance"
+    )
+    bonus_values = dict(
+        coin_bonus=f"{buffs.get('coin_mult', 0.0):.0%}",
+        luck_bonus=f"{buffs.get('luck_mult', 0.0):.0%}",
+        synergy_bonus=f"{buffs.get('synergy_flat', 0.0):.2f}",
+        extra_drop=int(buffs.get("extra_drop", 0)),
+        geode_chance=f"{buffs.get('geode_chance', 0.0):.1%}",
+        fragment_chance=f"{buffs.get('bonus_fragment_chance', 0.0):.1%}",
     )
     if buffs.get("team_amp") is not None:
-      bonus_summary += f" · ×{1 + float(buffs.get('team_amp', 0) or 0):.2f} Team Amplification"
-    self.add_item(discord.ui.TextDisplay(
-        f"# 👥 {self.display_name}'s Active Team\n"
-        f"**Museum Synergy:** ×{synergy:.2f} · "
-        f"**Slots:** {sum(bool(x) for x in team)}/4\n"
-        + (f"**Page:** {self.slot_page + 1}/2\n" if self.phone_mode else "")
-        + f"{bonus_summary}"
-    ))
+      bonus_template += " · ×{team_amp} Team Amplification"
+      bonus_values["team_amp"] = f"{1 + float(buffs.get('team_amp', 0) or 0):.2f}"
+    bonus_summary = ui_text(self.language, bonus_template).format(**bonus_values)
+    header = ui_text(
+        self.language,
+        "# 👥 {display_name}'s Active Team\n"
+        "**Museum Synergy:** ×{synergy} · **Slots:** {slots}/4\n{page}{bonus}",
+    ).format(
+        display_name=discord.utils.escape_markdown(self.display_name),
+        synergy=f"{synergy:.2f}",
+        slots=sum(bool(x) for x in team),
+        page=ui_text(self.language, "**Page:** {page}/2\n").format(page=self.slot_page + 1) if self.phone_mode else "",
+        bonus=bonus_summary,
+    )
+    self.add_item(discord.ui.TextDisplay(header))
     self.add_item(discord.ui.Separator())
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     slot_start = self.slot_page * 2 if self.phone_mode else 0
@@ -4124,19 +4145,27 @@ class SectionedTeamView(AstrixLayoutView):
       member = team[idx] if idx < len(team) else ""
       armament = self._equipped(member)
       ability = get_character_ability(member) if member else {}
-      ability_text = (ability.get("desc") or "No character assigned yet.") if member else "Assign a restored Character to this slot."
+      ability_text = (
+          translate_catalog_description(self.language, str(ability.get("desc") or "No character assigned yet."))
+          if member else ui_text(self.language, "Assign a restored Character to this slot.")
+      )
       info = pool.get(member) or {}
       game = info.get("game", "—") if member else "—"
       rarity = info.get("rarity", "—") if member else "—"
-      body = (
-          f"**Slot {idx + 1} · {member or 'Empty'}**\n"
-          f"{game} · {rarity}\n"
-          f"Armament: **{armament or 'None'}**"
+      body = ui_text(
+          self.language,
+          "**Slot {slot} · {member}**\n{game} · {rarity}\nArmament: **{armament}**",
+      ).format(
+          slot=idx + 1,
+          member=member or ui_text(self.language, "Empty"),
+          game=game,
+          rarity=ui_text(self.language, str(rarity)),
+          armament=armament or ui_text(self.language, "None"),
       )
       if self.show_details:
         body += f"\n{ability_text}"
       edit = discord.ui.Button(
-          label="Edit" if member else "Assign",
+          label=ui_text(self.language, "Edit" if member else "Assign"),
           emoji="✏️" if member else "➕",
           style=discord.ButtonStyle.primary,
       )
@@ -4150,19 +4179,19 @@ class SectionedTeamView(AstrixLayoutView):
     owned_auto = "auto_equip_best" in (self.player.get("owned_items") or [])
     auto_enabled = bool((self.player.get("item_toggles") or {}).get("auto_equip_best"))
     auto_button = discord.ui.Button(
-        label=("ON" if auto_enabled else "OFF") if owned_auto else "Locked",
+        label=ui_text(self.language, ("ON" if auto_enabled else "OFF") if owned_auto else "Locked"),
         emoji="⚔️",
         style=discord.ButtonStyle.success if owned_auto and auto_enabled else discord.ButtonStyle.secondary,
         disabled=not owned_auto,
     )
     auto_button.callback = self._toggle_auto_equip
-    clear = discord.ui.Button(label="Clear Team", emoji="🗑️", style=discord.ButtonStyle.danger)
+    clear = discord.ui.Button(label=ui_text(self.language, "Clear Team"), emoji="🗑️", style=discord.ButtonStyle.danger)
     clear.callback = self._clear_team
-    refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
+    refresh = discord.ui.Button(label=ui_text(self.language, "Refresh"), emoji="🔄", style=discord.ButtonStyle.secondary)
     refresh.callback = single_flight_callback(self, self._refresh_panel)
     if self.phone_mode:
       details_button = discord.ui.Button(
-          label="Hide details" if self.show_details else "Show details",
+          label=ui_text(self.language, "Hide details" if self.show_details else "Show details"),
           emoji="📖",
           style=discord.ButtonStyle.secondary,
       )
@@ -4185,9 +4214,14 @@ class SectionedTeamView(AstrixLayoutView):
     else:
       self.add_item(discord.ui.Section(
           discord.ui.TextDisplay(
-              "**Auto Equip Best**\n"
-              + ("Automatically equip the highest-scoring owned compatible Armament when you run a Team command."
-                 if owned_auto else "Requires the Auto-Equip Best pass.")
+              ui_text(
+                  self.language,
+                  "**Auto Equip Best**\n{description}",
+              ).format(description=ui_text(
+                  self.language,
+                  "Automatically equip the highest-scoring owned compatible Armament when you run a Team command."
+                  if owned_auto else "Requires the Auto-Equip Best pass.",
+              ))
           ),
           accessory=auto_button,
       ))
