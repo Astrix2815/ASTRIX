@@ -2146,8 +2146,8 @@ class MuseumGame(commands.Cog):
       return f"{mins}m {secs}s"
     return f"{secs}s"
 
-  def _command_cooldown_lines(self, ctx: commands.Context) -> list[str]:
-    """Return configured Discord command rate limits for the invoking user."""
+  def _command_cooldown_lines(self, ctx: commands.Context, language: str = "en") -> list[str]:
+    """Return command rate limits using the invoking player's saved locale."""
     from types import SimpleNamespace
 
     message = getattr(ctx, "message", None) or SimpleNamespace(
@@ -2170,16 +2170,22 @@ class MuseumGame(commands.Cog):
         if bucket is not None:
           retry = max(0.0, float(bucket.get_retry_after() or 0.0))
       except Exception:
-        # One unsupported bucket must not hide the remaining command limits.
         retry = 0.0
       interval = float(getattr(cooldown, "per", 0.0) or 0.0)
       rate = int(getattr(cooldown, "rate", 1) or 1)
-      limit = f"{rate} use(s) / {interval:g}s" if interval else f"{rate} use(s)"
-      status = (
-          f"⏳ `{self._format_hms(retry)}` remaining"
-          if retry > 0 else f"✅ Ready ({limit})"
+      limit_template = "{rate} use(s) / {interval}s" if interval else "{rate} use(s)"
+      limit = ui_text(language, limit_template).format(
+          rate=rate, interval=f"{interval:g}"
       )
-      lines.append(f"• **{name.title()}:** {status}")
+      if retry > 0:
+        status = ui_text(language, "⏳ `{remaining}` remaining").format(
+            remaining=self._format_hms(retry)
+        )
+      else:
+        status = ui_text(language, "✅ Ready ({limit})").format(limit=limit)
+      lines.append(ui_text(
+          language, "• **{command}:** {status}"
+      ).format(command=name.title(), status=status))
     return lines
 
   @commands.hybrid_command(
@@ -2195,27 +2201,28 @@ class MuseumGame(commands.Cog):
       data = await asyncio.to_thread(self._load_saves)
       uid = str(ctx.author.id)
       player = self._get_player(uid, data)
-      lines = self.get_cooldowns_lines(uid, player, data)
+      lines = self.get_cooldowns_lines(uid, player, data, language)
       if not isinstance(lines, list):
         lines = list(lines or [])
-      command_lines = self._command_cooldown_lines(ctx)
+      language = normalize_language(player.get("language"))
+      command_lines = self._command_cooldown_lines(ctx, language)
       if command_lines:
         lines.extend(["", "⚙️ **Command Rate Limits**", *command_lines])
       if is_phone_mode(player):
         text_view = PhoneTextPager(
             requester_id=ctx.author.id,
-            title=f"ASTRIX — {ctx.author.display_name}'s Cooldowns",
-            description="Active events, player timers and command rate limits.",
+            title=ui_text(language, "ASTRIX — {username}'s Cooldowns").format(username=ctx.author.display_name),
+            description=ui_text(language, "Active events, player timers and command rate limits."),
             entries=[line for line in lines if str(line).strip()],
             per_page=5,
-            empty_message="No cooldown data found.",
+            empty_message=ui_text(language, "No cooldown data found."),
         )
         return await self._send_localized(
             ctx, embed=text_view.build_embed(), view=text_view
         )
       embed = discord.Embed(
-          title=f"⏱️ {ctx.author.display_name} — Cooldowns & Timers",
-          description="\n".join(lines) or "*No cooldown data found.*",
+          title=ui_text(language, "⏱️ {username} — Cooldowns & Timers").format(username=ctx.author.display_name),
+          description="\n".join(lines) or ui_text(language, "*No cooldown data found.*"),
           color=discord.Color.teal(),
       )
       # Keep the core cooldown command independent of optional cogs while
@@ -2237,28 +2244,37 @@ class MuseumGame(commands.Cog):
             "Could not send cooldown dashboard error response"
         )
 
-  def get_cooldowns_lines(self, uid: str, player: dict, data: dict) -> list[str]:
+  def get_cooldowns_lines(
+      self, uid: str, player: dict, data: dict, language: str = "en"
+  ) -> list[str]:
+    """Build the cooldown dashboard directly in the player's saved language."""
+    language = normalize_language(language)
     now = datetime.now()
     lines: list[str] = []
 
     ev = self._get_active_event(data)
     if ev:
-      lines.append(
-          f"🎉 **Global Event:** `{ev['name']}` (`x{ev['multiplier']:.2f}`)"
-          f" — `{ev['time_left']}` left"
-      )
+      lines.append(ui_text(
+          language,
+          "🎉 **Global Event:** `{name}` (`x{multiplier}`) — `{time_left}` left"
+      ).format(
+          name=ev["name"],
+          multiplier=f"{float(ev['multiplier']):.2f}",
+          time_left=ev["time_left"],
+      ))
     else:
-      lines.append("🎉 **Global Event:** *None active*")
+      lines.append(ui_text(language, "🎉 **Global Event:** *None active*"))
 
     try:
       fissure_cd = self._get_fissure_cooldown_left(data)
     except (TypeError, ValueError):
       fissure_cd = None
-    lines.append(
-        f"🏮 **Fissure Beacon:** ⏳ `{fissure_cd}` remaining"
-        if fissure_cd
-        else "🏮 **Fissure Beacon:** ✅ Ready"
-    )
+    if fissure_cd:
+      lines.append(ui_text(
+          language, "🏮 **Fissure Beacon:** ⏳ `{remaining}` remaining"
+      ).format(remaining=fissure_cd))
+    else:
+      lines.append(ui_text(language, "🏮 **Fissure Beacon:** ✅ Ready"))
 
     exp_raw = player.get("expedition_end") or player.get("dig_start")
     if exp_raw:
@@ -2269,52 +2285,51 @@ class MuseumGame(commands.Cog):
         cap_hrs = 36.0 if self._has_active_item(player, "afk_radar") else 24.0
         capped_sec = min(cap_hrs * 3600, elapsed)
         claim_wait = max(0.0, 180.0 - elapsed)
-        lines.append(
-            "⛏️ **Expedition Progress:** 🔄 Active"
-            f" (`{capped_sec / 3600:.1f}h / {cap_hrs:g}h AFK cap)"
-        )
-        lines.append(
-            f"📦 **Expedition Claim:** ⏳ Available in `{self._format_hms(claim_wait)}`"
-            if claim_wait > 0
-            else "📦 **Expedition Claim:** ✅ Ready to claim"
-        )
+        lines.append(ui_text(
+            language,
+            "⛏️ **Expedition Progress:** 🔄 Active (`{elapsed}h / {cap}h AFK cap`)"
+        ).format(elapsed=f"{capped_sec / 3600:.1f}", cap=f"{cap_hrs:g}"))
+        if claim_wait > 0:
+          lines.append(ui_text(
+              language, "📦 **Expedition Claim:** ⏳ Available in `{remaining}`"
+          ).format(remaining=self._format_hms(claim_wait)))
+        else:
+          lines.append(ui_text(language, "📦 **Expedition Claim:** ✅ Ready to claim"))
       except (TypeError, ValueError):
-        lines.append("⛏️ **Expedition:** ⚠️ Could not read its saved timer")
+        lines.append(ui_text(language, "⛏️ **Expedition:** ⚠️ Could not read its saved timer"))
     else:
       rest_left = self._get_dig_rest_left(player)
-      lines.append(
-          f"⛏️ **Dig Recovery:** ⏳ `{rest_left}` remaining"
-          if rest_left
-          else "⛏️ **Expedition (`a dig`):** ✅ Ready"
-      )
+      if rest_left:
+        lines.append(ui_text(
+            language, "⛏️ **Dig Recovery:** ⏳ `{remaining}` remaining"
+        ).format(remaining=rest_left))
+      else:
+        lines.append(ui_text(language, "⛏️ **Expedition (`a dig`):** ✅ Ready"))
 
     today_str = now.date().isoformat()
     if player.get("last_daily") == today_str:
-      tomorrow = datetime.combine(
-          now.date() + timedelta(days=1), datetime.min.time()
-      )
+      tomorrow = datetime.combine(now.date() + timedelta(days=1), datetime.min.time())
       rem_daily = (tomorrow - now).total_seconds()
-      lines.append(
-          f"📅 **Daily Check-In:** ⏳ `{self._format_hms(rem_daily)}`"
-      )
+      lines.append(ui_text(
+          language, "📅 **Daily Check-In:** ⏳ `{remaining}`"
+      ).format(remaining=self._format_hms(rem_daily)))
     else:
-      lines.append("📅 **Daily Check-In:** ✅ Ready")
+      lines.append(ui_text(language, "📅 **Daily Check-In:** ✅ Ready"))
 
     last_v = player.get("last_vote")
     if last_v:
       try:
         elapsed_v = (now - datetime.fromisoformat(last_v)).total_seconds()
         if elapsed_v < 43200:
-          lines.append(
-              "🗳️ **Vote Reward:** ⏳"
-              f" `{self._format_hms(43200 - elapsed_v)}`"
-          )
+          lines.append(ui_text(
+              language, "🗳️ **Vote Reward:** ⏳ `{remaining}`"
+          ).format(remaining=self._format_hms(43200 - elapsed_v)))
         else:
-          lines.append("🗳️ **Vote Reward:** ✅ Ready")
+          lines.append(ui_text(language, "🗳️ **Vote Reward:** ✅ Ready"))
       except Exception:
-        lines.append("🗳️ **Vote Reward:** ✅ Ready")
+        lines.append(ui_text(language, "🗳️ **Vote Reward:** ✅ Ready"))
     else:
-      lines.append("🗳️ **Vote Reward:** ✅ Ready")
+      lines.append(ui_text(language, "🗳️ **Vote Reward:** ✅ Ready"))
 
     return lines
 
