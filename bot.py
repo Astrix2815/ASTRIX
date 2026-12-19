@@ -1147,6 +1147,19 @@ class OwnerSecretView(AstrixView):
     if not flagged:
       lines.append(ui_text(
           self.language,
+          "No high-risk or user-flagged answers are awaiting review.",
+      ))
+    for item in flagged:
+      question = discord.utils.escape_markdown(str(item.get("question", "")))[:150]
+      answer = discord.utils.escape_markdown(str(item.get("answer", "")))[:210]
+      reasons = item.get("risk_reasons", "[]")
+      try:
+        reasons = json.loads(reasons) if isinstance(reasons, str) else reasons
+      except (TypeError, ValueError):
+        reasons = []
+      reason_text = "; ".join(str(reason) for reason in (reasons or [])[:2])[:180]
+      lines.append(ui_text(
+          self.language,
           "• **{risk} risk** · score \`{score}/100\` · feedback \`{vote}\`"
           "\nServer \`{guild_id}\` · response \`{response_id}\`"
           "\nQ: {question}\nA: {answer}\nWhy: {reason}"
@@ -1154,9 +1167,9 @@ class OwnerSecretView(AstrixView):
       ).format(
           risk=str(item.get("risk_level", "low")).upper(),
           score=item.get("risk_score", 0),
-          vote=item["vote"],
-          guild_id=item["guild_id"],
-          response_id=item["response_id"],
+          vote=item.get("vote", "unknown"),
+          guild_id=item.get("guild_id", "unknown"),
+          response_id=item.get("response_id", "unknown"),
           question=question,
           answer=answer,
           reason=reason_text or ui_text(self.language, "User feedback"),
