@@ -753,16 +753,18 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
 
     def test_fracture_adept_boundary_task_accepts_overload_and_boundary_proof(self):
-        base = build_session("fracture", "adept", "fracture-adept-boundary-proof")
         encounter = next(
-            item for item in base.encounters
-            if item.metadata["task_form"] == "boundary_link_scan"
+            generate_fracture_encounter(
+                "fracture-adept-boundary-proof", index, "adept"
+            )
+            for index in range(128)
+            if generate_fracture_encounter(
+                "fracture-adept-boundary-proof", index, "adept"
+            ).metadata["task_form"] == "boundary_link_scan"
         )
-        ordered_encounters = (
-            encounter,
-            *(item for item in base.encounters if item is not encounter),
+        session = ArcadeSession(
+            "fracture", "adept", "fracture-adept-boundary-proof", (encounter,)
         )
-        session = ArcadeSession("fracture", "adept", base.seed, ordered_encounters)
         result = session.submit(_valid_submission(encounter), require_explanation=True)
         self.assertTrue(result["correct"], (encounter.answer, encounter.metadata))
 
