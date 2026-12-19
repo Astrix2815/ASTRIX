@@ -95,10 +95,10 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             self.assertEqual(item.answer, " ".join(expected))
             self.assertFalse(item.metadata["requires_explanation"])
 
-    def test_fracture_initiate_mixes_global_and_local_capacity_models(self):
+    def test_fracture_initiate_uses_only_the_single_global_capacity_model(self):
         session = build_session("fracture", "initiate", "fracture-initiate-profile-mix")
         variants = {item.metadata["variant"] for item in session.encounters}
-        self.assertEqual(variants, {"global_reactor_limit", "dual_capacity_bus"})
+        self.assertEqual(variants, {"global_reactor_limit"})
         for item in session.encounters:
             metadata = item.metadata
             loads = metadata["effective_loads"]
