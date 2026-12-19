@@ -10,7 +10,7 @@ from museum.arcade_session import (
     _cipher_structural_minimum_candidate_window, _select_structurally_novel_candidate,
     _cipher_candidate_search_is_saturated, _cipher_phrase_pool, _cipher_key_pool,
     _cipher_route_recovery_crib, _cipher_integrity_checksum, _cipher_pre_transposition,
-    _letters_only, generate_paradox_encounter,
+    _letters_only, _apply_reasoning_archetype, generate_paradox_encounter,
     generate_fracture_encounter, generate_cipher_encounter, generate_raid_encounter,
 )
 from museum.arcade_i18n import localize_arcade_prompt
@@ -106,6 +106,51 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             _cipher_integrity_checksum(plaintext),
             sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997,
         )
+
+    def test_cipher_forced_profile_materialization_is_solver_backed(self):
+        profiles = (
+            "key_alignment_inference",
+            "integrity_checksum_audit",
+            "known_plaintext_checksum",
+            "rail_fence_route_recovery",
+        )
+        for profile in profiles:
+            materialized = False
+            for seed in range(96):
+                stable_seed = f"forced-profile:{profile}:{seed}"
+                base = generate_cipher_encounter(
+                    stable_seed, 1, "impossible", preferred_profile=profile
+                )
+                encounter = _apply_reasoning_archetype(
+                    base, stable_seed, 1, "impossible", preferred_profile=profile
+                )
+                actual = encounter.metadata.get("reasoning_archetype") or "base_decode"
+                if actual == profile:
+                    materialized = True
+                    self.assertEqual(encounter.game, "cipher")
+                    self.assertTrue(encounter.prompt)
+                    self.assertTrue(encounter.answer)
+                    break
+            self.assertTrue(materialized, f"could not materialize planned profile {profile}")
+
+    def test_high_tier_cipher_profile_plan_is_deterministic_and_complete(self):
+        for difficulty in ("nightmare", "impossible"):
+            first = build_session("cipher", difficulty, f"profile-plan:{difficulty}")
+            second = build_session("cipher", difficulty, f"profile-plan:{difficulty}")
+            first_profiles = [
+                item.metadata.get("reasoning_archetype") or "base_decode"
+                for item in first.encounters
+            ]
+            second_profiles = [
+                item.metadata.get("reasoning_archetype") or "base_decode"
+                for item in second.encounters
+            ]
+            self.assertEqual(first_profiles, second_profiles)
+            self.assertEqual(
+                len(set(first_profiles)), 4,
+                f"{difficulty} should deterministically cover four planned methods",
+            )
+            self.assertEqual(first.encounters[0].metadata.get("reasoning_archetype"), None)
 
     def test_cognitive_diversity_reports_multiple_families(self):
         session = build_session("paradox", "expert", "quality-diversity")
