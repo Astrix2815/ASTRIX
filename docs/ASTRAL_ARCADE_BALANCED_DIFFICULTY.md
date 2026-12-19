@@ -60,9 +60,9 @@ remains reversible and each engine's answer contract is checked by the existing
 solver/session tests.
 
 The cognitive-load estimator uses observable mechanics: link count and active
-limits for Fracture, cipher layers/key disclosure for Cipher, and tactical
-turns, response diversity, resource rules, boss integrity and party integrity
-pressure for Raid. It no longer adds a bonus merely because metadata says a tier
+limits for Fracture, cipher layers/key disclosure and required proof effort
+for Cipher, and tactical turns, response diversity, resource rules, boss
+integrity and party integrity pressure for Raid. It no longer adds a bonus merely because metadata says a tier
 is higher. Seed-matrix tests still check aggregate
 progression and report within-session cognitive-profile coverage separately
 from structural repeats, while paired-metadata regressions prove that changing
