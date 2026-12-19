@@ -5263,3 +5263,39 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Owner event, full-unlock and cooldown action confirmations.
+for _locale, _entries in {
+    "vi": {
+        "🛑 **Global Event Ended.** Drop rates and Coin income returned to normal.": "🛑 **Sự kiện toàn máy chủ đã kết thúc.** Tỉ lệ rơi và thu nhập Coins đã trở về mức bình thường.",
+        "🎉 **Global Event Started: `{name}`!**\n• **Bonus:** **x{multiplier}** Museum Coin Income & Rare+ Drop Luck\n• **Duration:** **{hours} hour(s)**": "🎉 **Sự kiện toàn máy chủ bắt đầu: `{name}`!**\n• **Phần thưởng:** **x{multiplier}** thu nhập Coins của Museum và Luck cho vật phẩm Rare+\n• **Thời lượng:** **{hours} giờ**",
+        "👑 **Owner Full-Unlock Complete!**\n• **Unlocked Items:** {unlocked} / {total} (100%)\n• **Achievements:** {achievements} / {achievement_total} (100%)\n• **Shop Passes & Items:** Unlocked + 10x consumables\n• **Museum & Excavation:** Lv.{museum_level} / Lv.{excavation_level}\n• **Balance:** {coins} Coins • {shards} {shard_name}": "👑 **Đã hoàn tất mở khóa toàn bộ dành cho Chủ sở hữu!**\n• **Mục đã mở khóa:** {unlocked} / {total} (100%)\n• **Thành tựu:** {achievements} / {achievement_total} (100%)\n• **Pass & vật phẩm cửa hàng:** Đã mở khóa + 10 vật phẩm tiêu hao mỗi loại\n• **Museum & Khai quật:** Cấp {museum_level} / Cấp {excavation_level}\n• **Số dư:** {coins} Coins • {shards} {shard_name}",
+        "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown.": "⏱️ Đã đặt lại thời gian hồi của `a daily`, `a vote` và Fissure Beacon toàn máy chủ."
+    },
+    "ja": {
+        "🛑 **Global Event Ended.** Drop rates and Coin income returned to normal.": "🛑 **全体イベントが終了しました。** ドロップ率とCoins獲得量は通常に戻りました。",
+        "🎉 **Global Event Started: `{name}`!**\n• **Bonus:** **x{multiplier}** Museum Coin Income & Rare+ Drop Luck\n• **Duration:** **{hours} hour(s)**": "🎉 **全体イベント開始：`{name}`！**\n• **ボーナス：** MuseumのCoins獲得量とRare+ドロップLuckが **x{multiplier}**\n• **期間：** **{hours}時間**",
+        "👑 **Owner Full-Unlock Complete!**\n• **Unlocked Items:** {unlocked} / {total} (100%)\n• **Achievements:** {achievements} / {achievement_total} (100%)\n• **Shop Passes & Items:** Unlocked + 10x consumables\n• **Museum & Excavation:** Lv.{museum_level} / Lv.{excavation_level}\n• **Balance:** {coins} Coins • {shards} {shard_name}": "👑 **オーナー向け全項目アンロックが完了しました！**\n• **アンロック済み項目：** {unlocked} / {total}（100%）\n• **実績：** {achievements} / {achievement_total}（100%）\n• **ショップパス／アイテム：** アンロック済み + 消耗品各10個\n• **Museum・発掘：** Lv.{museum_level} / Lv.{excavation_level}\n• **残高：** {coins} Coins • {shards} {shard_name}",
+        "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown.": "⏱️ `a daily`、`a vote`、サーバー共通Fissure Beaconのクールダウンをリセットしました。"
+    },
+    "zh-CN": {
+        "🛑 **Global Event Ended.** Drop rates and Coin income returned to normal.": "🛑 **全局活动已结束。** 掉落率和 Coins 收入已恢复正常。",
+        "🎉 **Global Event Started: `{name}`!**\n• **Bonus:** **x{multiplier}** Museum Coin Income & Rare+ Drop Luck\n• **Duration:** **{hours} hour(s)**": "🎉 **全局活动已开始：`{name}`！**\n• **加成：** Museum Coins 收入和 Rare+ 掉落 Luck 提升至 **x{multiplier}**\n• **持续时间：** **{hours} 小时**",
+        "👑 **Owner Full-Unlock Complete!**\n• **Unlocked Items:** {unlocked} / {total} (100%)\n• **Achievements:** {achievements} / {achievement_total} (100%)\n• **Shop Passes & Items:** Unlocked + 10x consumables\n• **Museum & Excavation:** Lv.{museum_level} / Lv.{excavation_level}\n• **Balance:** {coins} Coins • {shards} {shard_name}": "👑 **所有者完整解锁已完成！**\n• **已解锁条目：** {unlocked} / {total}（100%）\n• **成就：** {achievements} / {achievement_total}（100%）\n• **商店通行证与物品：** 已解锁 + 每种消耗品 10 个\n• **Museum 与挖掘等级：** Lv.{museum_level} / Lv.{excavation_level}\n• **余额：** {coins} Coins • {shards} {shard_name}",
+        "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown.": "⏱️ 已重置 `a daily`、`a vote` 和服务器全局 Fissure Beacon 的冷却时间。"
+    },
+    "hi": {
+        "🛑 **Global Event Ended.** Drop rates and Coin income returned to normal.": "🛑 **वैश्विक इवेंट समाप्त हुआ।** ड्रॉप दर और Coins आय सामान्य हो गई है।",
+        "🎉 **Global Event Started: `{name}`!**\n• **Bonus:** **x{multiplier}** Museum Coin Income & Rare+ Drop Luck\n• **Duration:** **{hours} hour(s)**": "🎉 **वैश्विक इवेंट शुरू: `{name}`!**\n• **बोनस:** Museum Coin आय और Rare+ ड्रॉप Luck **x{multiplier}**\n• **अवधि:** **{hours} घंटे**",
+        "👑 **Owner Full-Unlock Complete!**\n• **Unlocked Items:** {unlocked} / {total} (100%)\n• **Achievements:** {achievements} / {achievement_total} (100%)\n• **Shop Passes & Items:** Unlocked + 10x consumables\n• **Museum & Excavation:** Lv.{museum_level} / Lv.{excavation_level}\n• **Balance:** {coins} Coins • {shards} {shard_name}": "👑 **मालिक का पूर्ण अनलॉक पूरा हुआ!**\n• **अनलॉक आइटम:** {unlocked} / {total} (100%)\n• **उपलब्धियाँ:** {achievements} / {achievement_total} (100%)\n• **शॉप पास और आइटम:** अनलॉक + प्रत्येक consumable के 10\n• **Museum और खुदाई:** स्तर {museum_level} / स्तर {excavation_level}\n• **बैलेंस:** {coins} Coins • {shards} {shard_name}",
+        "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown.": "⏱️ `a daily`, `a vote` और सर्वर-व्यापी Fissure Beacon का कूलडाउन रीसेट किया गया।"
+    },
+    "ko": {
+        "🛑 **Global Event Ended.** Drop rates and Coin income returned to normal.": "🛑 **전체 이벤트가 종료되었습니다.** 드롭 확률과 Coins 수입이 정상으로 돌아왔습니다.",
+        "🎉 **Global Event Started: `{name}`!**\n• **Bonus:** **x{multiplier}** Museum Coin Income & Rare+ Drop Luck\n• **Duration:** **{hours} hour(s)**": "🎉 **전체 이벤트 시작: `{name}`!**\n• **보너스:** Museum Coins 수입 및 Rare+ 드롭 Luck **x{multiplier}**\n• **지속 시간:** **{hours}시간**",
+        "👑 **Owner Full-Unlock Complete!**\n• **Unlocked Items:** {unlocked} / {total} (100%)\n• **Achievements:** {achievements} / {achievement_total} (100%)\n• **Shop Passes & Items:** Unlocked + 10x consumables\n• **Museum & Excavation:** Lv.{museum_level} / Lv.{excavation_level}\n• **Balance:** {coins} Coins • {shards} {shard_name}": "👑 **소유자 전체 해금이 완료되었습니다!**\n• **해금 항목:** {unlocked} / {total} (100%)\n• **업적:** {achievements} / {achievement_total} (100%)\n• **상점 패스 및 아이템:** 해금 완료 + 소모품 종류별 10개\n• **Museum 및 발굴:** 레벨 {museum_level} / 레벨 {excavation_level}\n• **잔액:** {coins} Coins • {shards} {shard_name}",
+        "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown.": "⏱️ `a daily`, `a vote` 및 서버 전체 Fissure Beacon 쿨다운을 초기화했습니다."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
