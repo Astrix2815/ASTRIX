@@ -40,6 +40,8 @@ jobs:
           sed -i 's|href="/styles.css"|href="../../styles.css"|g; s|href="/"|href="https://astrix-website-production.up.railway.app/"|g; s|href="/contact"|href="https://astrix-website-production.up.railway.app/contact"|g; s|href="/legal/terms-of-service"|href="https://astrix2815.github.io/ASTRIX/legal/terms-of-service/"|g; s|href="/legal/privacy-policy"|href="https://astrix2815.github.io/ASTRIX/legal/privacy-policy/"|g' _site/legal/terms-of-service/index.html _site/legal/privacy-policy/index.html
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
