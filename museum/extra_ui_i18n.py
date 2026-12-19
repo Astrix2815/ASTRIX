@@ -4338,3 +4338,99 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Phone Mode dashboard and dynamic overview copy.
+for _locale, _entries in {
+    "vi": {
+        "ASTRIX — Phone Overview": "ASTRIX — Tổng quan Điện thoại",
+        "Compact phone view for {display_name}. Phone Mode: {mode_label}. Rarity and completion are stated in text, not by color alone.": "Giao diện gọn cho điện thoại dành cho {display_name}. Chế độ Điện thoại: {mode_label}. Độ hiếm và trạng thái khôi phục luôn được ghi rõ bằng chữ, không chỉ bằng màu sắc.",
+        "Resources": "Tài nguyên",
+        "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stones: {rough}\nAstral Geode Stones: {astral}\nPrimordial Relic Cores: {primordial}": "Coins: {coins}\n{shard_name}: {shards}\nĐá Geode Rough: {rough}\nĐá Geode Astral: {astral}\nLõi di vật Primordial: {primordial}",
+        "Collection": "Bộ sưu tập",
+        "Restored: {restored}/{total} ({percent}%)\nPartial fragment entries: {fragments}": "Đã khôi phục: {restored}/{total} ({percent}%)\nMục có mảnh vỡ chưa hoàn tất: {fragments}",
+        "Active Team": "Đội hình hiện tại",
+        "Slot {slot}: {name}": "Ô {slot}: {name}",
+        "No characters assigned.": "Chưa có nhân vật nào được xếp vào đội hình.",
+        "Progression": "Tiến trình",
+        "Museum Level: {museum_level}\nExcavation Level: {excavation_level}\nDaily Streak: {streak} days\nEquipped Title: {title}": "Cấp Museum: {museum_level}\nCấp Khai quật: {excavation_level}\nChuỗi đăng nhập: {streak} ngày\nDanh hiệu đang trang bị: {title}",
+        "Daily Quests": "Nhiệm vụ hằng ngày",
+        "{name}: {current}/{target} — {status}": "{name}: {current}/{target} — {status}",
+        "No daily quests configured.": "Chưa có nhiệm vụ hằng ngày nào được cấu hình.",
+        "None": "Không có",
+        "Use the controls below to switch layout or expand details.": "Dùng các nút bên dưới để đổi bố cục hoặc mở rộng chi tiết."
+    },
+    "ja": {
+        "ASTRIX — Phone Overview": "ASTRIX — スマホ概要",
+        "Compact phone view for {display_name}. Phone Mode: {mode_label}. Rarity and completion are stated in text, not by color alone.": "{display_name}向けのコンパクトなスマホ表示です。スマホモード：{mode_label}。レア度と復元状況は色だけでなく文字でも表示します。",
+        "Resources": "リソース",
+        "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stones: {rough}\nAstral Geode Stones: {astral}\nPrimordial Relic Cores: {primordial}": "Coins：{coins}\n{shard_name}：{shards}\nRough Geode Stone：{rough}\nAstral Geode Stone：{astral}\nPrimordial Relic Core：{primordial}",
+        "Collection": "コレクション",
+        "Restored: {restored}/{total} ({percent}%)\nPartial fragment entries: {fragments}": "復元済み：{restored}/{total}（{percent}%）\n欠片が残っている項目：{fragments}",
+        "Active Team": "アクティブチーム",
+        "Slot {slot}: {name}": "スロット {slot}：{name}",
+        "No characters assigned.": "キャラクターが編成されていません。",
+        "Progression": "進行状況",
+        "Museum Level: {museum_level}\nExcavation Level: {excavation_level}\nDaily Streak: {streak} days\nEquipped Title: {title}": "Museumレベル：{museum_level}\n発掘レベル：{excavation_level}\n連続ログイン：{streak}日\n装備中の称号：{title}",
+        "Daily Quests": "デイリークエスト",
+        "{name}: {current}/{target} — {status}": "{name}：{current}/{target} — {status}",
+        "No daily quests configured.": "デイリークエストは設定されていません。",
+        "None": "なし",
+        "Use the controls below to switch layout or expand details.": "下の操作ボタンでレイアウトを切り替えたり、詳細を表示したりできます。"
+    },
+    "zh-CN": {
+        "ASTRIX — Phone Overview": "ASTRIX — 手机总览",
+        "Compact phone view for {display_name}. Phone Mode: {mode_label}. Rarity and completion are stated in text, not by color alone.": "为 {display_name} 提供的紧凑手机视图。手机模式：{mode_label}。稀有度和修复状态会以文字明确显示，不只依赖颜色。",
+        "Resources": "资源",
+        "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stones: {rough}\nAstral Geode Stones: {astral}\nPrimordial Relic Cores: {primordial}": "Coins：{coins}\n{shard_name}：{shards}\nRough Geode Stone：{rough}\nAstral Geode Stone：{astral}\nPrimordial Relic Core：{primordial}",
+        "Collection": "收藏",
+        "Restored: {restored}/{total} ({percent}%)\nPartial fragment entries: {fragments}": "已修复：{restored}/{total}（{percent}%）\n仍有碎片未完成的条目：{fragments}",
+        "Active Team": "当前队伍",
+        "Slot {slot}: {name}": "栏位 {slot}：{name}",
+        "No characters assigned.": "尚未分配任何角色。",
+        "Progression": "成长进度",
+        "Museum Level: {museum_level}\nExcavation Level: {excavation_level}\nDaily Streak: {streak} days\nEquipped Title: {title}": "Museum 等级：{museum_level}\n挖掘等级：{excavation_level}\n每日连续签到：{streak} 天\n已装备称号：{title}",
+        "Daily Quests": "每日任务",
+        "{name}: {current}/{target} — {status}": "{name}：{current}/{target} — {status}",
+        "No daily quests configured.": "尚未配置每日任务。",
+        "None": "无",
+        "Use the controls below to switch layout or expand details.": "使用下方控件切换布局或展开详细信息。"
+    },
+    "hi": {
+        "ASTRIX — Phone Overview": "ASTRIX — फ़ोन अवलोकन",
+        "Compact phone view for {display_name}. Phone Mode: {mode_label}. Rarity and completion are stated in text, not by color alone.": "{display_name} के लिए कॉम्पैक्ट फ़ोन दृश्य। फ़ोन मोड: {mode_label}। दुर्लभता और पुनर्स्थापना स्थिति रंग के बजाय स्पष्ट पाठ में भी दिखाई जाती है।",
+        "Resources": "संसाधन",
+        "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stones: {rough}\nAstral Geode Stones: {astral}\nPrimordial Relic Cores: {primordial}": "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stones: {rough}\nAstral Geode Stones: {astral}\nPrimordial Relic Cores: {primordial}",
+        "Collection": "संग्रह",
+        "Restored: {restored}/{total} ({percent}%)\nPartial fragment entries: {fragments}": "पुनर्स्थापित: {restored}/{total} ({percent}%)\nआंशिक टुकड़ों वाली प्रविष्टियाँ: {fragments}",
+        "Active Team": "सक्रिय टीम",
+        "Slot {slot}: {name}": "स्लॉट {slot}: {name}",
+        "No characters assigned.": "कोई पात्र असाइन नहीं किया गया है।",
+        "Progression": "प्रगति",
+        "Museum Level: {museum_level}\nExcavation Level: {excavation_level}\nDaily Streak: {streak} days\nEquipped Title: {title}": "Museum स्तर: {museum_level}\nखुदाई स्तर: {excavation_level}\nदैनिक स्ट्रीक: {streak} दिन\nसुसज्जित शीर्षक: {title}",
+        "Daily Quests": "दैनिक क्वेस्ट",
+        "{name}: {current}/{target} — {status}": "{name}: {current}/{target} — {status}",
+        "No daily quests configured.": "कोई दैनिक क्वेस्ट कॉन्फ़िगर नहीं है।",
+        "None": "कोई नहीं",
+        "Use the controls below to switch layout or expand details.": "लेआउट बदलने या विवरण खोलने के लिए नीचे दिए गए नियंत्रणों का उपयोग करें।"
+    },
+    "ko": {
+        "ASTRIX — Phone Overview": "ASTRIX — 휴대폰 개요",
+        "Compact phone view for {display_name}. Phone Mode: {mode_label}. Rarity and completion are stated in text, not by color alone.": "{display_name}을(를) 위한 간결한 휴대폰 보기입니다. 휴대폰 모드: {mode_label}. 희귀도와 복원 상태는 색상만이 아니라 텍스트로도 표시됩니다.",
+        "Resources": "자원",
+        "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stones: {rough}\nAstral Geode Stones: {astral}\nPrimordial Relic Cores: {primordial}": "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stones: {rough}\nAstral Geode Stones: {astral}\nPrimordial Relic Cores: {primordial}",
+        "Collection": "컬렉션",
+        "Restored: {restored}/{total} ({percent}%)\nPartial fragment entries: {fragments}": "복원됨: {restored}/{total} ({percent}%)\n조각 수집이 진행 중인 항목: {fragments}",
+        "Active Team": "활성 팀",
+        "Slot {slot}: {name}": "슬롯 {slot}: {name}",
+        "No characters assigned.": "배정된 캐릭터가 없습니다.",
+        "Progression": "진행 상황",
+        "Museum Level: {museum_level}\nExcavation Level: {excavation_level}\nDaily Streak: {streak} days\nEquipped Title: {title}": "Museum 레벨: {museum_level}\n발굴 레벨: {excavation_level}\n연속 출석: {streak}일\n장착한 칭호: {title}",
+        "Daily Quests": "일일 퀘스트",
+        "{name}: {current}/{target} — {status}": "{name}: {current}/{target} — {status}",
+        "No daily quests configured.": "설정된 일일 퀘스트가 없습니다.",
+        "None": "없음",
+        "Use the controls below to switch layout or expand details.": "아래 컨트롤을 사용해 레이아웃을 전환하거나 세부 정보를 펼치세요."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
