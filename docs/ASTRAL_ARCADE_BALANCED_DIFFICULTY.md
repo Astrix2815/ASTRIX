@@ -17,7 +17,9 @@ not dense prompts, unexplained exceptions or proof-length padding.
 
 The progression must be visible inside each engine, not just in the session length
 or its displayed tier label. Easy is an onboarding experience, not a shortened
-version of an advanced puzzle.
+version of an advanced puzzle. A clean streak does not add an optional
+stretch challenge at Initiate; retries and requested hints can still activate
+support.
 
 ## Generator changes
 
