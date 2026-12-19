@@ -247,13 +247,40 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         session = build_session("fracture", "adept", "fracture-adept-task-mix")
         sources = {item.metadata["overload_source"] for item in session.encounters}
         self.assertEqual(sources, {"local_bus", "reactor"})
+        forms = {item.metadata["task_form"] for item in session.encounters}
+        self.assertEqual(forms, {"overload_scan", "governing_limit"})
         for encounter in session.encounters:
-            self.assertEqual(encounter.metadata["task_form"], "overload_scan")
             self.assertEqual(encounter.metadata["variant"], "dual_capacity_bus")
             self.assertIn("Safe iff effective load", encounter.prompt)
             self.assertIn("local bus cap", encounter.prompt)
             self.assertTrue(encounter.metadata["requires_explanation"])
             self.assertGreater(encounter.metadata["minimum_explanation_words"], 0)
+            if encounter.metadata["task_form"] == "governing_limit":
+                self.assertIn("1 = local BUS CAP; 2 = global REACTOR LIMIT", encounter.prompt)
+                self.assertEqual(encounter.options, ("1", "2"))
+                self.assertTrue(encounter.metadata["required_first_line"])
+
+    def test_fracture_adept_governing_limit_task_is_localized(self):
+        encounter = next(
+            generate_fracture_encounter("fracture-governing-limit-locales", index, "adept")
+            for index in range(64)
+            if generate_fracture_encounter("fracture-governing-limit-locales", index, "adept").metadata["task_form"] == "governing_limit"
+        )
+        expected = {
+            "vi": "Giới hạn nào gây quá tải?",
+            "ja": "過負荷の原因となる上限はどれですか？",
+            "zh-CN": "哪个限制导致过载？",
+            "hi": "ओवरलोड किस सीमा के कारण है?",
+            "ko": "과부하를 일으키는 한도는 무엇인가요?",
+            "es": "¿Qué límite causa la sobrecarga?",
+            "fr": "Quelle limite provoque la surcharge ?",
+            "de": "Welche Grenze verursacht die Überlastung?",
+        }
+        for locale, phrase in expected.items():
+            with self.subTest(locale=locale):
+                localized = localize_arcade_prompt(locale, encounter.prompt)
+                self.assertIn(phrase, localized)
+                self.assertNotIn("Which limit causes the overload", localized)
 
     def test_fracture_adept_dual_capacity_rule_is_localized(self):
         encounter = generate_fracture_encounter("fracture-adept-rule-locales", 0, "adept")
