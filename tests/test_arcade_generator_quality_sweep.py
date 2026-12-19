@@ -13,6 +13,7 @@ from museum.arcade_session import (
     resolve_raid_turn,
     validate_impossible_proof,
     _weighted_causal_path,
+    _minimum_cut,
 )
 
 
@@ -78,9 +79,15 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                                 expected_taxonomy["question_type_tags"],
                             )
                             self.assertTrue(set(encounter.metadata["question_type_tags"]).issubset(QUESTION_TYPE_CATALOG))
-                            if game == "fracture":
-                                for visible_link in encounter.options:
-                                    self.assertIn(f"\n{visible_link}\n", encounter.prompt)
+                            if game == "fracture" and encounter.metadata.get("reasoning_archetype") != "minimum_cut":
+                                task_form = encounter.metadata.get("task_form", "overload_scan")
+                                if task_form in {"overload_scan", "governing_limit", "boundary_link_scan"}:
+                                    for visible_link in encounter.options:
+                                        self.assertIn(f"\n{visible_link}\n", encounter.prompt)
+                                elif task_form == "single_link_check":
+                                    self.assertIn("SAFE or OVERLOADED", encounter.prompt)
+                                elif task_form == "safe_link_count":
+                                    self.assertIn("Enter the count only", encounter.prompt)
                             self.assertNotIn(
                                 fingerprint,
                                 seen_fingerprints[(game, tier)],
@@ -98,8 +105,43 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
     def _validate_ground_truth(self, encounter, rank):
         metadata = encounter.metadata
 
+        if encounter.game == "paradox" and metadata.get("reasoning_archetype") == "causal_intervention":
+            graph = metadata["graph"]
+            source = metadata["intervention_source"]
+            left, right = metadata["intervention_edge"]
+            delays = metadata.get("relay_delays", {})
+            window = metadata.get("relay_window")
+            before = {
+                node for node in graph
+                if node != source and _weighted_causal_path(graph, delays, source, node, max_cost=window)
+            }
+            reduced = {
+                key: [value for value in values if (key, value) != (left, right)]
+                for key, values in graph.items()
+            }
+            after = {
+                node for node in graph
+                if node != source and _weighted_causal_path(reduced, delays, source, node, max_cost=window)
+            }
+            self.assertEqual(sorted(before - after), metadata["intervention_affected"])
+            self.assertEqual(encounter.answer, " ".join(metadata["intervention_affected"]))
+            self.assertEqual(metadata["tier_rank"], rank)
+            return
+
         if encounter.game == "paradox":
             graph = metadata["graph"]
+            if metadata.get("reasoning_archetype") == "origin_node_identification":
+                incoming = {node: 0 for node in graph}
+                for targets in graph.values():
+                    for target in targets:
+                        incoming[target] += 1
+                origins = sorted(node for node, degree in incoming.items() if degree == 0)
+                self.assertEqual(metadata["origin_events"], origins)
+                self.assertEqual(encounter.answer, " ".join(origins))
+                self.assertEqual(metadata["accepted_answers"][0], encounter.answer)
+                self.assertTrue(all(degree > 0 for node, degree in incoming.items() if node not in origins))
+                self.assertEqual(metadata["tier_rank"], rank)
+                return
             path = metadata["proof_path"]
             self.assertGreaterEqual(len(path), 2)
             self.assertEqual(len(path), len(set(path)))
@@ -145,6 +187,25 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 )
                 self.assertFalse(validate_impossible_proof(encounter, tampered))
 
+        elif encounter.game == "fracture" and metadata.get("reasoning_archetype") == "minimum_cut":
+            edges = [
+                (item["source"], item["target"], item["cost"])
+                for item in metadata["minimum_cut_network"]
+            ]
+            cut = _minimum_cut(edges, "S", "T")
+            self.assertIsNotNone(cut)
+            self.assertEqual(cut[0], metadata["minimum_cut_cost"])
+            self.assertEqual(
+                [f"L{index + 1}" for index in cut[1]],
+                metadata["minimum_cut_edges"],
+            )
+            self.assertEqual(
+                encounter.answer,
+                " ".join(metadata["minimum_cut_edges"]) + f" {metadata['minimum_cut_cost']}",
+            )
+            self.assertEqual(metadata["tier_rank"], rank)
+            return
+
         elif encounter.game == "fracture":
             loads = metadata["proof_loads"]
             effective_loads = metadata["proof_effective_loads"]
@@ -156,23 +217,29 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             ]
             expected_label = chr(65 + metadata["overloaded_index"])
             self.assertEqual(overloaded, [expected_label])
-            self.assertEqual(len(loads), 4 + rank * 2)
+            self.assertEqual(len(loads), 4 + rank)
             self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
             self.assertEqual(metadata["boundary_limits"], [capacity, capacity])
             self.assertEqual(metadata["tier_rank"], rank)
             self.assertEqual(metadata["proof_contract_version"], 6)
 
-            if metadata["variant"] == "dual_capacity_bus":
+            if metadata["overload_source"] == "local_bus":
                 self.assertGreater(int(effective_loads[expected_label]), int(bus_caps[expected_label]))
                 self.assertLessEqual(int(effective_loads[expected_label]), capacity)
+            else:
+                self.assertGreater(int(effective_loads[expected_label]), capacity)
+                if metadata["variant"] == "dual_capacity_bus":
+                    self.assertLessEqual(int(effective_loads[expected_label]), int(bus_caps[expected_label]))
+                else:
+                    self.assertEqual(int(bus_caps[expected_label]), capacity)
+
+            if metadata["variant"] == "dual_capacity_bus":
                 self.assertTrue(any(
                     int(bus_caps[label]) < capacity
                     for label in loads if label != expected_label
                 ))
             else:
                 self.assertEqual(metadata["variant"], "global_reactor_limit")
-                self.assertGreater(int(effective_loads[expected_label]), capacity)
-                self.assertEqual(int(bus_caps[expected_label]), capacity)
 
             if rank == 5:
                 audit = "AUDIT: " + "; ".join(
@@ -209,21 +276,31 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             plaintext = metadata["plaintext"]
             self.assertEqual(metadata["tier_rank"], rank)
             self.assertEqual(metadata["key_length"], len(key))
-            self.assertGreaterEqual(len(key), 3 + rank)
-            self.assertGreaterEqual(sum(char.isalpha() for char in plaintext), 10 + rank)
+            if metadata.get("cipher_mode") in {"caesar_only", "rail_fence_only"}:
+                self.assertEqual(key, "A")
+                self.assertEqual(len(key), 1)
+            else:
+                self.assertGreaterEqual(len(key), 3 + rank)
+            minimum_plaintext_letters = 7 if rank == 0 else 10 + rank
+            self.assertGreaterEqual(
+                sum(char.isalpha() for char in plaintext), minimum_plaintext_letters
+            )
             self.assertEqual(
-                decrypt_cipher_signal(metadata["ciphertext"], key, shift, metadata.get("key_offset", 0)),
+                decrypt_cipher_signal(metadata["ciphertext"], key, shift, metadata.get("key_offset", 0), metadata.get("rail_fence_rails", 0)),
                 plaintext,
             )
 
             if rank == 5:
+                rail_fence_rails = int(metadata.get("rail_fence_rails", 0) or 0)
+                rail_fence_clause = f"RAIL_FENCE={rail_fence_rails}; " if rail_fence_rails else ""
                 certificate = (
                     f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={int(metadata.get('key_offset', 0)) + 1}; "
-                    f"INTERMEDIATE={metadata['intermediate']}; PLAINTEXT={plaintext}"
+                    f"{rail_fence_clause}INTERMEDIATE={metadata['intermediate']}; PLAINTEXT={plaintext}"
                 )
                 proof = (
                     plaintext + "\n"
-                    + (f"The repeating key begins at position {int(metadata.get('key_offset', 0)) + 1} and reverses the first layer before the signed shift is undone. " * 12)
+                    + ((f"The 3-rail transposition is reversed first. " if rail_fence_rails else "")
+                       + f"The repeating key begins at position {int(metadata.get('key_offset', 0)) + 1} and reverses the Vigenere layer before the signed shift is undone. " * 12)
                     + "\n" + certificate
                 )
                 self.assertTrue(validate_impossible_proof(encounter, proof))
@@ -243,6 +320,8 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 "finished": False,
             }
             for intent in metadata["intents"]:
+                if state.get("finished"):
+                    break
                 action = metadata["solution"][intent]
                 state = resolve_raid_turn(
                     encounter,
@@ -292,14 +371,23 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 )
 
             for rank, metadata in enumerate(cipher):
-                self.assertGreaterEqual(metadata["key_length"], 3 + rank)
-                self.assertGreaterEqual(
-                    metadata["minimum_explanation_words"],
-                    4 + rank * 10 if rank < 5 else 50,
-                )
+                single_layer = metadata.get("cipher_mode") in {"caesar_only", "rail_fence_only"}
+                if single_layer:
+                    self.assertEqual(metadata["key_length"], 1)
+                else:
+                    self.assertGreaterEqual(metadata["key_length"], 3 + rank)
+                if rank == 0:
+                    self.assertEqual(metadata["minimum_explanation_words"], 0)
+                    self.assertFalse(metadata["requires_explanation"])
+                else:
+                    self.assertGreaterEqual(
+                        metadata["minimum_explanation_words"],
+                        4 + rank * 10 if rank < 5 else 50,
+                    )
+                    self.assertTrue(metadata["requires_explanation"])
                 self.assertGreaterEqual(
                     sum(char.isalpha() for char in metadata["plaintext"]),
-                    10 + rank,
+                    7 if rank == 0 else 10 + rank,
                 )
 
             for previous, current in zip(raid, raid[1:]):

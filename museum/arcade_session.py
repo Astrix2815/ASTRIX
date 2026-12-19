@@ -7,20 +7,24 @@ its scoring or progression rules.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import hashlib
 import heapq
 import math
 import random
 import re
 import unicodedata
+from functools import lru_cache
 from typing import Callable, Iterable
+
+from museum.arcade_adaptation import reasoning_profile_signature
+from museum.arcade_structural import structural_fingerprint
 
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 7
-ARCADE_ANSWER_CONTRACT_VERSION = 6
+ARCADE_GENERATOR_VERSION = 17
+ARCADE_ANSWER_CONTRACT_VERSION = 7
 ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
 
@@ -30,7 +34,7 @@ ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 QUESTION_TYPE_CATALOG = {
     "open_ended": {
         "label": "Open-ended",
-        "how_to_play": "Enter the answer manually and include the requested evidence; no answer choices are shown.",
+        "how_to_play": "Enter the answer manually; add evidence only when the prompt asks for it.",
     },
     "logical_reasoning": {
         "label": "Logical reasoning",
@@ -112,6 +116,43 @@ def normalize_answer(value: object) -> str:
     return " ".join(text.split())
 
 
+def normalize_semantic_answer(value: object) -> str:
+    """Normalize presentation-only differences without erasing meaningful tokens."""
+    text = unicodedata.normalize("NFKC", str(value or "")).strip().casefold()
+    text = text.translate(str.maketrans({
+        "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-",
+        "‘": "'", "’": "'", "“": '"', "”": '"',
+    }))
+    text = re.sub(r"^[\"']+|[\"']+$", "", text)
+    text = re.sub(r"[.!?。！？,;:]+$", "", text).strip()
+    return " ".join(text.split())
+
+
+def _semantic_answer_candidates(encounter: "Encounter") -> list[str]:
+    """Return explicit, bounded equivalences authored with an encounter."""
+    metadata = encounter.metadata or {}
+    values = [encounter.answer]
+    values.extend(metadata.get("accepted_answers") or ())
+    # Keep structured equivalence groups ahead of optional free-form aliases,
+    # so the 96-candidate cap cannot silently discard the explicit groups.
+    for group in metadata.get("answer_equivalence_groups") or ():
+        if isinstance(group, (list, tuple, set)):
+            values.extend(group)
+    values.extend(metadata.get("semantic_answer_aliases") or ())
+    candidates = []
+    seen = set()
+    for value in values[:96]:
+        if not isinstance(value, str) or not value.strip() or len(value) > 240:
+            continue
+        normalized = normalize_semantic_answer(value)
+        if normalized and normalized not in seen:
+            seen.add(normalized)
+            candidates.append(normalized)
+    # Prefer the most specific phrase so short aliases do not swallow a longer
+    # canonical answer and accidentally classify its remainder as explanation.
+    return sorted(candidates, key=lambda item: (-len(item), item))
+
+
 def _fingerprint_prompt(encounter: "Encounter") -> str:
     """Normalize presentation-only Fracture evidence additions for anti-repeat hashes.
 
@@ -122,12 +163,16 @@ def _fingerprint_prompt(encounter: "Encounter") -> str:
     """
     prompt = str(encounter.prompt or "")
     if encounter.game == "fracture":
-        prompt = re.sub(
-            r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
-            r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+(?: · PHASE [A-C])?\n)+\n?",
-            "",
-            prompt,
-        )
+        # For count-only entry tasks, the telemetry table is the evidence and
+        # the answer options are merely numeric choices. Keep the table in the
+        # fingerprint so different telemetry cannot collapse into duplicates.
+        if encounter.metadata.get("task_form") not in {"safe_link_count", "governing_limit", "single_link_check"}:
+            prompt = re.sub(
+                r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
+                r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+(?: · PHASE [A-C])?\n)+\n?",
+                "",
+                prompt,
+            )
         prompt = prompt.replace(
             "Every row includes a separate local capacity reading.",
             "Each link also displays its own BUS CAP.",
@@ -361,10 +406,12 @@ def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
         key = str(encounter.metadata.get("key", ""))
         shift = int(encounter.metadata.get("caesar_shift", -1))
         ciphertext = str(encounter.metadata.get("ciphertext", ""))
+        rail_fence_rails = int(encounter.metadata.get("rail_fence_rails", 0) or 0)
+        decoded_ciphertext = _rail_fence_decrypt(ciphertext, rail_fence_rails)
         intermediate = []
         key_offset = int(encounter.metadata.get("key_offset", 0))
         cursor = key_offset % len(key)
-        for char in ciphertext:
+        for char in decoded_ciphertext:
             if "A" <= char.upper() <= "Z":
                 key_shift = ord(key[cursor % len(key)].upper()) - 65
                 intermediate.append(chr((ord(char.upper()) - 65 - key_shift) % 26 + 65))
@@ -372,13 +419,14 @@ def validate_impossible_proof(encounter: "Encounter", explanation: str) -> bool:
             else:
                 intermediate.append(char)
         intermediate_text = "".join(intermediate)
-        plaintext = decrypt_cipher_signal(ciphertext, key, shift, key_offset)
+        plaintext = decrypt_cipher_signal(ciphertext, key, shift, key_offset, rail_fence_rails)
         if plaintext != str(encounter.metadata.get("plaintext", "")):
             return False
+        rail_fence_clause = f"RAIL_FENCE={rail_fence_rails}; " if rail_fence_rails else ""
         if "key_offset" in encounter.metadata:
             expected = (
                 f"DECRYPTION: KEY={key}; SHIFT={shift}; KEY_OFFSET={key_offset + 1}; "
-                f"INTERMEDIATE={intermediate_text}; PLAINTEXT={plaintext}"
+                f"{rail_fence_clause}INTERMEDIATE={intermediate_text}; PLAINTEXT={plaintext}"
             )
         else:
             # Existing v4 Impossible checkpoints used a zero-offset key stream
@@ -437,6 +485,94 @@ def _weighted_causal_path(
                 best[target] = next_cost
                 heapq.heappush(frontier, (next_cost, target, (*path, target)))
     return None
+
+
+def _causal_topological_order(
+    graph: dict[str, set[str]] | dict[str, list[str]],
+) -> tuple[str, ...] | None:
+    """Return a deterministic topological order for a directed acyclic graph."""
+    nodes = set(graph)
+    for targets in graph.values():
+        nodes.update(map(str, targets))
+    indegree = {node: 0 for node in nodes}
+    for left, targets in graph.items():
+        for right in targets:
+            target = str(right)
+            indegree[target] = indegree.get(target, 0) + 1
+    ready = [node for node, degree in indegree.items() if degree == 0]
+    heapq.heapify(ready)
+    order = []
+    while ready:
+        node = heapq.heappop(ready)
+        order.append(node)
+        for target in sorted(map(str, graph.get(node, ()))):
+            indegree[target] -= 1
+            if indegree[target] == 0:
+                heapq.heappush(ready, target)
+    if len(order) != len(indegree):
+        return None
+    return tuple(order)
+
+
+def _weighted_causal_reachable(
+    graph: dict[str, set[str]] | dict[str, list[str]],
+    delays: dict[str, dict[str, int]],
+    start: str,
+    max_cost: int | None = None,
+    topological_order: Iterable[str] | None = None,
+) -> set[str]:
+    """Return every node with a shortest causal path within the optional relay window.
+
+    For a DAG, topological dynamic programming computes the same shortest
+    non-negative weighted paths in O(V + E), without a heap operation for each
+    relaxation. Callers without a known topological order retain Dijkstra.
+    """
+    if topological_order is not None:
+        # Hot callers pass an already-normalized tuple. Avoid rebuilding a
+        # positions map and rescanning graph nodes for every source.
+        order = (
+            topological_order
+            if isinstance(topological_order, tuple)
+            else tuple(map(str, topological_order))
+        )
+        try:
+            start_index = order.index(start)
+        except ValueError:
+            start_index = -1
+        if start_index >= 0:
+            best = {start: 0}
+            for node in order[start_index:]:
+                cost = best.get(node)
+                if cost is None:
+                    continue
+                # Minimum-distance relaxation is order-independent, so retain
+                # the graph's adjacency iteration and avoid sorting per source.
+                for target in graph.get(node, ()):
+                    next_cost = cost + int(delays.get(node, {}).get(target, 1))
+                    if max_cost is not None and next_cost > max_cost:
+                        continue
+                    if next_cost < best.get(target, 10**9):
+                        best[target] = next_cost
+            return {
+                node for node, cost in best.items()
+                if node != start and (max_cost is None or cost <= max_cost)
+            }
+
+    # Generic fallback also handles cyclic graphs and callers without a DAG order.
+    frontier = [(0, start)]
+    best = {start: 0}
+    while frontier:
+        cost, node = heapq.heappop(frontier)
+        if cost != best.get(node):
+            continue
+        for target in sorted(map(str, graph.get(node, ()))):
+            next_cost = cost + int(delays.get(node, {}).get(target, 1))
+            if max_cost is not None and next_cost > max_cost:
+                continue
+            if next_cost < best.get(target, 10**9):
+                best[target] = next_cost
+                heapq.heappush(frontier, (next_cost, target))
+    return set(best) - {start}
 
 
 def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
@@ -506,16 +642,37 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         relay_delays[left][right] for left, right in zip(witness_path, witness_path[1:])
     )
     relay_window = witness_delay if rank >= 2 else None
-    reachable = []
-    for left in events:
-        for right in events:
-            if left == right:
-                continue
-            path = _weighted_causal_path(
-                graph, relay_delays, left, right, max_cost=relay_window,
-            )
-            if path:
-                reachable.append((left, right))
+    topological_order = tuple(hidden_order)
+    reachable_by_source = {
+        left: _weighted_causal_reachable(
+            graph, relay_delays, left, max_cost=relay_window,
+            topological_order=topological_order,
+        )
+        for left in events
+    }
+    # Preserve the original event-pair iteration order so the seeded shuffles
+    # below retain the same deterministic result as the pairwise-Dijkstra path.
+    reachable = [
+        (left, right)
+        for left in events
+        for right in events
+        if right != left and right in reachable_by_source[left]
+    ]
+    # Optional source-reliability modifier. Use a plausible but reversed
+    # report that conflicts with a verified path; players must weigh evidence
+    # provenance, not merely search for disconnected nodes.
+    unverified_reports = []
+    if rank >= 1 and rng.choice((True, False)):
+        witness_pair = (witness_path[0], witness_path[-1])
+        contradicted_pairs = [
+            (right, left)
+            for left, right in reachable
+            if (left, right) != witness_pair
+            and (right, left) != (witness_path[-1], witness_path[0])
+        ]
+        rng.shuffle(contradicted_pairs)
+        unverified_reports = contradicted_pairs[:2]
+
     witness_start, witness_end = witness_path[0], witness_path[-1]
     false_pair = (witness_end, witness_start)
     true_pool = [
@@ -545,7 +702,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             rendered = ", ".join(targets)
         edge_lines.append(f"{left} → {rendered}")
     edge_count = sum(len(targets) for targets in graph.values())
-    min_words = 50 if rank == 5 else (20 + rank * 6 if rank >= 2 else 12 + rank * 4)
+    min_words = 50 if rank == 5 else (20 + rank * 6 if rank >= 2 else 0 if rank == 0 else 16)
     prompt = (
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\n"
         f"{event_count} events · {edge_count} records · 4 claims (1 false)\n"
@@ -553,15 +710,16 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         + (f"\nRELAY WINDOW: ≤ {relay_window} cycles; sum edge delays along a path. "
            "Only paths within the window count."
            if relay_window is not None else "")
+        + (
+            "\nUNVERIFIED REPORTS (not admissible evidence):\n"
+            + "\n".join(f"{left} ⇢ {right}" for left, right in unverified_reports)
+            + "\nIgnore these reports; only verified records define causality."
+            if unverified_reports else ""
+        )
         + "\nDISPUTED CLAIMS:\n"
         + "\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
-        + "\nFind the reversed claim. First line: E-XX occurred before E-YY. "
-        "Prove the opposite with a continuous path; unconnected events have no fixed order."
-        + (f" Explain in {min_words}–70 words"
-           + ("; name each relay." if rank >= 2 else "."))
-
-        + ("\nDIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX"
-           if rank == 5 else "")
+        + "\nFind the single reversed claim. Enter only: E-XX occurred before E-YY. "
+        "A valid path must fit the relay window; unrelated events have no fixed order."
     )
     encounter = Encounter(
         encounter_id=f"PAR-{index + 1:02d}",
@@ -576,7 +734,8 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         ),
         observation_hint=(
             "Treat each verified record as a directed arrow. Follow arrows forward; "
-            "a chain of arrows proves transitive precedence."
+            "a chain of arrows proves transitive precedence. "
+            + ("Ignore unverified reports; they do not establish a causal edge." if unverified_reports else "")
         ),
         reasoning_hint=(
             "Look for the disputed claim whose reverse direction has a continuous "
@@ -597,10 +756,22 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
                 f"{false_pair[0]} precedes {false_pair[1]}",
                 f"{false_pair[0]} happened before {false_pair[1]}",
             ],
+            "semantic_answer_aliases": [
+                f"{false_pair[0]} is earlier than {false_pair[1]}",
+                f"{false_pair[0]} comes before {false_pair[1]}",
+                f"{false_pair[0]} predates {false_pair[1]}",
+            ],
+            "required_first_line_aliases": [
+                answer,
+                *(f"{false_pair[0]} {relation} {false_pair[1]}" for relation in (
+                    "before", "precedes", "happened before", "is earlier than",
+                    "comes before", "predates",
+                )),
+            ],
             "required_first_line": answer,
             "required_intermediate_events": witness_path[1:-1],
             "proof_path": witness_path,
-            "requires_explanation": True,
+            "requires_explanation": rank >= 1,
             "minimum_explanation_words": min_words,
             "max_explanation_words": 70,
             "tier_rank": rank,
@@ -610,6 +781,13 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "relay_delays": relay_delays,
             "relay_window": relay_window,
             "rule_modifier": "bounded_relay_window" if relay_window is not None else None,
+            "unverified_reports": unverified_reports,
+            "rule_mix_version": 2,
+            "rule_mix": (
+                ["branching_causal_graph"]
+                + (["weighted_relay_window"] if relay_window is not None else [])
+                + (["source_reliability_filter"] if unverified_reports else [])
+            ),
         },
     )
     encounter.validate()
@@ -630,12 +808,19 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rng = _stable_rng(seed, "fracture", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    link_count = 4 + rank * 2
+    link_count = 4 + rank
+    task_form = (
+        rng.choice(("overload_scan", "safe_link_count", "boundary_link_scan", "single_link_check"))
+        if rank == 0
+        else rng.choice(("overload_scan", "governing_limit", "boundary_link_scan"))
+        if rank == 1
+        else "overload_scan"
+    )
     reactor_limit = rng.randint(84, 112)
     variant = (
-        "dual_capacity_bus"
-        if rank >= 2 and rng.choice((True, False))
-        else "global_reactor_limit"
+        "global_reactor_limit" if rank == 0
+        else "dual_capacity_bus" if rank == 1
+        else rng.choice(("global_reactor_limit", "dual_capacity_bus"))
     )
 
     # Expert+ adds a compact phase-interference rule. The generator constructs
@@ -675,10 +860,22 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
 
     overloaded_phase = rng.choice(("A", "B", "C")) if phase_surcharge else None
     overload_surcharge = phase_surcharge if overloaded_phase == active_phase else 0
-    if variant == "dual_capacity_bus":
-        # The effective load breaches only the local bus cap, not the reactor.
+    overload_source = (
+        rng.choice(("local_bus", "reactor")) if rank == 1
+        else "local_bus" if variant == "dual_capacity_bus"
+        else "reactor"
+    )
+    governing_name = "local BUS CAP" if overload_source == "local_bus" else "global REACTOR LIMIT"
+    governing_option = "1" if overload_source == "local_bus" else "2"
+    if overload_source == "local_bus":
+        # Breach only the local bus cap while remaining under the reactor.
         overloaded_bus_cap = reactor_limit - rng.randint(4, 12)
         effective_overloaded_load = rng.randint(overloaded_bus_cap + 1, reactor_limit)
+    elif rank == 1:
+        # The local cap is present but not binding for this failure; the global
+        # reactor limit is the active bottleneck.
+        overloaded_bus_cap = reactor_limit + rng.randint(4, 12)
+        effective_overloaded_load = rng.randint(reactor_limit + 1, overloaded_bus_cap)
     else:
         overloaded_bus_cap = reactor_limit
         effective_overloaded_load = rng.randint(reactor_limit + 4, reactor_limit + 35)
@@ -695,17 +892,129 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         load + (phase_surcharge if phase == active_phase else 0)
         for load, phase in zip(loads, phases)
     ]
-    options = tuple(
+    telemetry_rows = tuple(
         f"LINK {chr(65 + pos)} → {chr(70 + pos)} · LOAD {load} / BUS CAP {bus_cap}"
         + (f" · PHASE {phase}" if phase_surcharge else "")
         for pos, (load, bus_cap, _is_overloaded, phase) in enumerate(records)
     )
     answer_index = next(pos for pos, record in enumerate(records) if record[2])
-    answer = options[answer_index]
+    overloaded_letter = chr(65 + answer_index)
+    overloaded_answer = telemetry_rows[answer_index]
+    safe_link_count = link_count - 1
+    boundary_index = next((
+        pos for pos, record in enumerate(records)
+        if record[0] == reactor_limit and not record[2]
+    ), None)
+    boundary_letter = chr(65 + boundary_index) if boundary_index is not None else None
+    probe_index = rng.randrange(link_count) if task_form == "single_link_check" else None
+    probe_status = ("OVERLOADED" if probe_index == answer_index else "SAFE") if probe_index is not None else None
+    if task_form == "single_link_check":
+        answer = probe_status
+        options = ("SAFE", "OVERLOADED")
+    elif task_form == "safe_link_count":
+        answer = str(safe_link_count)
+        options = tuple(str(value) for value in range(1, link_count + 1))
+    elif task_form == "governing_limit":
+        # The select menu remains the crystal/link board. The binding-limit
+        # choice is submitted through the written answer modal.
+        answer = overloaded_answer
+        options = telemetry_rows
+    elif task_form == "boundary_link_scan":
+        answer = telemetry_rows[boundary_index]
+        options = telemetry_rows
+    else:
+        answer = overloaded_answer
+        options = telemetry_rows
+    accepted_answers = [
+        chr(65 + answer_index),
+        f"LINK {chr(65 + answer_index)}",
+        f"LINK {chr(65 + answer_index)} IS OVERLOADED",
+        f"{chr(65 + answer_index)} IS OVERLOADED",
+        f"LINK {chr(65 + answer_index)} LOAD {overloaded_load}",
+    ]
+    semantic_answer_aliases = [
+        f"THE OVERLOADED LINK IS {chr(65 + answer_index)}",
+        f"{chr(65 + answer_index)} IS THE OVERLOADED LINK",
+        f"ISOLATE LINK {chr(65 + answer_index)}",
+        f"LINK {chr(65 + answer_index)} IS THE OVERLOAD",
+    ]
+    required_first_line = f"LINK {chr(65 + answer_index)} IS OVERLOADED"
+    required_first_line_aliases = list(semantic_answer_aliases)
+    if task_form == "single_link_check":
+        accepted_answers = [
+            probe_status,
+            "YES" if probe_status == "OVERLOADED" else "NO",
+            "OVERLOAD" if probe_status == "OVERLOADED" else "SAFE",
+            f"LINK {chr(65 + probe_index)} IS {probe_status}",
+        ]
+        semantic_answer_aliases = [
+            f"LINK {chr(65 + probe_index)} IS {probe_status}",
+            f"{chr(65 + probe_index)} IS {probe_status}",
+        ]
+        required_first_line = None
+        required_first_line_aliases = []
+    elif task_form == "safe_link_count":
+        accepted_answers = [
+            answer, f"{answer} LINKS", f"{answer} SAFE LINKS",
+            f"{answer} LINKS ARE SAFE",
+        ]
+        semantic_answer_aliases = [
+            f"{answer} LINKS ARE SAFE",
+            f"THERE ARE {answer} SAFE LINKS",
+            f"{answer} LINKS DO NOT EXCEED THE LIMIT",
+        ]
+        required_first_line = None
+        required_first_line_aliases = []
+    elif task_form == "governing_limit":
+        governing_option = "1" if overload_source == "local_bus" else "2"
+        governing_name = "local BUS CAP" if overload_source == "local_bus" else "global REACTOR LIMIT"
+        limit_aliases = (
+            ["LOCAL BUS CAP", "BUS CAP", "LOCAL CAP"]
+            if overload_source == "local_bus"
+            else ["GLOBAL REACTOR LIMIT", "REACTOR LIMIT", "REACTOR"]
+        )
+        required_first_line = f"LINK {chr(65 + answer_index)} IS OVERLOADED"
+        accepted_answers = [
+            answer, required_first_line, governing_option, *limit_aliases,
+        ]
+        semantic_answer_aliases = (
+            ["THE LOCAL BUS CAP IS BINDING", *limit_aliases]
+            if overload_source == "local_bus"
+            else ["THE GLOBAL REACTOR LIMIT IS BINDING", *limit_aliases]
+        )
+        required_first_line_aliases = [
+            f"THE OVERLOADED LINK IS {chr(65 + answer_index)}",
+            f"{chr(65 + answer_index)} IS THE OVERLOADED LINK",
+            f"ISOLATE LINK {chr(65 + answer_index)}",
+        ]
+        # Keep the link board intact; accept the diagnosis line as the written
+        # answer core, then verify the selected governing-limit option in proof.
+    elif task_form == "boundary_link_scan":
+        accepted_answers = [
+            boundary_letter, f"LINK {boundary_letter}",
+            f"LINK {boundary_letter} IS AT THE LIMIT",
+            f"LINK {boundary_letter} LOAD {reactor_limit}",
+        ]
+        semantic_answer_aliases = [
+            f"THE LINK AT THE LIMIT IS {boundary_letter}",
+            f"{boundary_letter} IS EXACTLY AT THE REACTOR LIMIT",
+            f"LINK {boundary_letter} IS EXACTLY AT THE LIMIT",
+        ]
+        required_first_line = (
+            None if rank == 0 else f"LINK {boundary_letter} IS AT THE LIMIT"
+        )
+        required_first_line_aliases = (
+            []
+            if rank == 0
+            else [
+                f"THE LINK AT THE LIMIT IS {boundary_letter}",
+                f"{boundary_letter} IS EXACTLY AT THE REACTOR LIMIT",
+                f"LINK {boundary_letter} IS EXACTLY AT THE LIMIT",
+            ]
+        )
     rotate_index = next(pos for pos in range(link_count) if pos != answer_index)
     initial_angles = [120] * link_count
     initial_angles[rotate_index] = 90
-    overloaded_letter = chr(65 + answer_index)
     proof_loads = {chr(65 + pos): load for pos, load in enumerate(loads)}
     proof_limits = {chr(65 + pos): cap for pos, cap in enumerate(bus_caps)}
     overloaded_governing_limit = min(reactor_limit, overloaded_bus_cap)
@@ -715,39 +1024,118 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         str(overloaded_load), str(overloaded_effective_load),
         str(reactor_limit), str(overloaded_bus_cap),
     ]
+    if task_form == "governing_limit":
+        evidence.extend((governing_name, f"OPTION {governing_option}"))
     phase_explanation = (
         f" Its raw load {overloaded_load} receives a phase surcharge of "
         f"{overload_surcharge}, producing effective load {overloaded_effective_load}."
         if phase_surcharge else ""
     )
-    reason = (
-        f"{answer} has effective load {overloaded_effective_load} and exceeds its "
-        f"local bus cap of {overloaded_bus_cap} while remaining under the global "
-        f"reactor limit of {reactor_limit}; every other link is within both limits."
-        if variant == "dual_capacity_bus"
-        else f"{answer} has effective load {overloaded_effective_load} and exceeds "
-             f"the global reactor and bus limit of {reactor_limit}; every other link "
-             "remains within both limits."
-    ) + phase_explanation
+    if task_form == "single_link_check":
+        reason = (
+            f"LINK {chr(65 + probe_index)} is {probe_status.lower()}: its effective load "
+            f"is {effective_loads[probe_index]}, and its governing limit is "
+            f"{min(reactor_limit, bus_caps[probe_index])}. "
+            "A load above the limit is overloaded; equality or less is safe."
+        )
+    elif task_form == "safe_link_count":
+        if variant == "dual_capacity_bus":
+            reason = (
+                f"{answer} links are within both their local BUS CAP and the global reactor limit; "
+                f"the remaining link {overloaded_answer} exceeds its governing local capacity."
+            )
+        else:
+            reason = (
+                f"{answer} links are safe because their LOAD values are at or below the reactor limit; "
+                f"the remaining link {overloaded_answer} exceeds it."
+            )
+    elif task_form == "governing_limit":
+        governing_name = "local BUS CAP" if overload_source == "local_bus" else "global REACTOR LIMIT"
+        reason = (
+            f"Option {governing_option} is correct: the {governing_name} is the binding threshold for "
+            f"{overloaded_answer}; its effective LOAD exceeds that threshold but not the other one."
+        )
+    elif task_form == "boundary_link_scan":
+        reason = (
+            f"LINK {boundary_letter} has LOAD exactly equal to the reactor limit of "
+            f"{reactor_limit}; equality is safe. The separate overload is {overloaded_answer}."
+        )
+    elif overload_source == "local_bus":
+        reason = (
+            f"{overloaded_answer} has effective load {overloaded_effective_load} and exceeds its "
+            f"local bus cap of {overloaded_bus_cap} while remaining under the global "
+            f"reactor limit of {reactor_limit}; every other link is within both limits."
+        )
+    elif rank == 1:
+        reason = (
+            f"{overloaded_answer} has effective load {overloaded_effective_load} and exceeds "
+            f"the global reactor limit of {reactor_limit} while remaining under its local "
+            f"bus cap of {overloaded_bus_cap}; every other link is within both limits."
+        )
+    else:
+        reason = (
+            f"{overloaded_answer} has effective load {overloaded_effective_load} and exceeds "
+            f"the global reactor and bus limit of {reactor_limit}; every other link "
+            "remains within both limits."
+        )
+    reason += phase_explanation
     encounter = Encounter(
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
         prompt=(
-            "FRACTURE / DUAL-LIMIT ROUTING\n"
-            f"Active links: {link_count} · Reactor limit: {reactor_limit}\n"
+            ("FRACTURE / SINGLE-LIMIT SCAN\n" if rank == 0 else "FRACTURE / DUAL-LIMIT ROUTING\n")
+            + f"Active links: {link_count} · Reactor limit: {reactor_limit}\n"
             "ACTIVE LINK TELEMETRY\n"
-            + "\n".join(options) + "\n"
+            + "\n".join(telemetry_rows) + "\n"
             + (
                 f"PHASE: {active_phase}; matching links gain +{phase_surcharge}.\n"
                 "Effective = LOAD + phase bonus only when phases match.\n"
                 if phase_surcharge else "Effective load = LOAD.\n"
             )
-            + "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\n"
-            "Isolate the sole overload, connect every safe link, and align the node.\n"
-            "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits."
-            + f" Explain in {18 + rank * 8 if rank < 5 else 58}–70 words."
-            + ("\nIMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X."
-               if rank == 5 else "")
+            + (
+                "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.\n"
+                if rank == 0 else
+                "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\n"
+            )
+            + (
+                (
+                    (
+                        "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.\n"
+                        if variant == "dual_capacity_bus"
+                        else "Find how many links have LOAD at or below the reactor limit. Enter the count only.\n"
+                    )
+                    if task_form == "safe_link_count"
+                    else (
+                        "PROBE LINK: LINK " + chr(65 + probe_index) + "\n"
+                        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.\n"
+                        if task_form == "single_link_check"
+                        else (
+                            "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.\n"
+                            if task_form == "boundary_link_scan"
+                            else "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.\n"
+                        )
+                    )
+                )
+                if rank == 0 else
+                (
+                    (
+                        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.\n"
+                        "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.\n"
+                        "Use the controls to isolate the sole overload, connect every safe link and align the node."
+                        if task_form == "governing_limit"
+                        else (
+                            "Identify the boundary link whose LOAD equals the reactor limit. "
+                            "Start with the boundary LINK ID, then name the overloaded LINK ID and explain why equality is safe.\n"
+                            "Use the controls to isolate the sole overload, connect every safe link and align the node."
+                            if task_form == "boundary_link_scan"
+                            else
+                            "Isolate the sole overload, connect every safe link, and align the node.\n"
+                            "Answer with the overloaded link only (for example: LINK C). "
+                            "Use the controls to isolate it, connect safe links and align the node."
+                        )
+                    )
+                )
+            )
         ),
         answer=answer,
         options=options,
@@ -769,6 +1157,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "capacity": reactor_limit,
             "loads": loads,
             "bus_caps": bus_caps,
+            "telemetry_rows": list(telemetry_rows),
             "proof_loads": proof_loads,
             "proof_effective_loads": {
                 chr(65 + pos): load for pos, load in enumerate(effective_loads)
@@ -781,16 +1170,12 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "overload_phase_surcharge": overload_surcharge,
             "overloaded_effective_load": overloaded_effective_load,
             "overloaded_index": answer_index,
-            "required_first_line": f"LINK {overloaded_letter} IS OVERLOADED",
-            "accepted_answers": [
-                overloaded_letter,
-                f"LINK {overloaded_letter}",
-                f"LINK {overloaded_letter} IS OVERLOADED",
-                f"{overloaded_letter} IS OVERLOADED",
-                f"LINK {overloaded_letter} LOAD {overloaded_load}",
-            ],
-            "requires_explanation": True,
-            "minimum_explanation_words": 58 if rank == 5 else 18 + rank * 8,
+            "required_first_line": required_first_line,
+            "accepted_answers": accepted_answers,
+            "semantic_answer_aliases": semantic_answer_aliases,
+            "required_first_line_aliases": required_first_line_aliases,
+            "requires_explanation": rank >= 1,
+            "minimum_explanation_words": 58 if rank == 5 else (0 if rank == 0 else 10 + rank * 8),
             "max_explanation_words": 70,
             "required_evidence": evidence,
             "rotate_index": rotate_index,
@@ -802,6 +1187,17 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "boundary_limits": [reactor_limit, reactor_limit],
             "overloaded_governing_limit": overloaded_governing_limit,
             "variant": variant,
+            "overload_source": overload_source,
+            "governing_option": governing_option if task_form == "governing_limit" else None,
+            "governing_name": governing_name if task_form == "governing_limit" else None,
+            "task_form": task_form,
+            "boundary_index": boundary_index,
+            "boundary_letter": boundary_letter,
+            "probe_index": probe_index,
+            "probe_letter": chr(65 + probe_index) if probe_index is not None else None,
+            "probe_status": probe_status,
+            "rule_mix_version": 3,
+            "rule_mix": [variant, task_form, *(["phase_interference"] if phase_surcharge else [])],
             "proof_contract_version": ARCADE_FRACTURE_PROOF_CONTRACT_VERSION,
         },
     )
@@ -869,6 +1265,74 @@ _CIPHER_KEYS = (
 )
 
 
+@lru_cache(maxsize=6)
+def _cipher_phrase_pool(tier_rank: int) -> tuple[str, ...]:
+    """Reuse the tier-specific immutable phrase pool across reroll attempts."""
+    rank = max(0, min(5, int(tier_rank)))
+    minimum_letters = max(7 + rank * 2, 10 + rank)
+    maximum_letters = 12 + rank * 4
+    return tuple(
+        item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
+        if minimum_letters <= len(_letters_only(item)) <= maximum_letters
+    )
+
+
+@lru_cache(maxsize=6)
+def _cipher_key_pool(tier_rank: int) -> tuple[str, ...]:
+    """Reuse the tier-specific immutable key pool across reroll attempts."""
+    rank = max(0, min(5, int(tier_rank)))
+    return tuple(item for item in _CIPHER_KEYS if len(item) >= 3 + rank)
+
+
+_CIPHER_KEY_CLUES = {
+    "ORION": "the hunter constellation",
+    "LYRA": "the constellation that contains Vega",
+    "VEGA": "the bright star in Lyra",
+    "SIRIUS": "the brightest star in the night sky",
+    "ANDROMEDA": "the chained princess constellation",
+    "PULSAR": "a rapidly rotating neutron star",
+    "ZENITH": "the point directly overhead",
+    "CASSIOPEIA": "the W-shaped northern constellation",
+    "SAGITTARIUS": "the zodiac constellation pointing toward the Milky Way's center",
+    "TRIANGULUM": "the small northern constellation named for a three-sided shape",
+    "OBSERVATORY": "a facility for observing celestial objects",
+    "HYPERION": "Saturn's irregularly shaped moon",
+    "PERSEIDS": "the annual meteor shower that peaks in August",
+    "EQUATORIAL": "relating to Earth's equator",
+    "CONSTELLATION": "a named pattern of stars in the sky",
+}
+
+
+@lru_cache(maxsize=2048)
+def _cipher_route_recovery_crib(ciphertext: str) -> str | None:
+    """Find the same unique 3-rail crib while decrypting each candidate route once."""
+    pre_transposition_letters = _letters_only(_rail_fence_decrypt(ciphertext, 3))
+    route_outputs = {
+        rails: _letters_only(_rail_fence_decrypt(ciphertext, rails))
+        for rails in (2, 3, 4)
+    }
+    for prefix_length in range(4, min(9, len(pre_transposition_letters) + 1)):
+        candidate_crib = pre_transposition_letters[:prefix_length]
+        matching_routes = [
+            rails for rails, decoded in route_outputs.items()
+            if decoded.startswith(candidate_crib)
+        ]
+        if matching_routes == [3]:
+            return candidate_crib
+    return None
+
+
+@lru_cache(maxsize=4096)
+def _cipher_pre_transposition(plaintext: str, key: str, shift: int, key_offset: int) -> str:
+    """Cache the deterministic Caesar/Vigenere intermediate used by advanced tasks."""
+    return _vigenere_encrypt(_caesar_encrypt(plaintext, int(shift)), key, int(key_offset))
+
+
+@lru_cache(maxsize=4096)
+def _cipher_integrity_checksum(plaintext: str) -> int:
+    """Cache the exact weighted checksum shared by advanced Cipher archetypes."""
+    return sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
+
 def _letters_only(value: str) -> str:
     return "".join(char for char in value.upper() if "A" <= char <= "Z")
 
@@ -894,8 +1358,59 @@ def _caesar_encrypt(text: str, shift: int) -> str:
     )
 
 
-def decrypt_cipher_signal(ciphertext: str, key: str, shift: int, key_offset: int = 0) -> str:
-    """Reverse the Vigenere layer followed by the Caesar layer."""
+def _rail_fence_pattern(length: int, rails: int) -> list[int]:
+    """Return the zigzag rail index for each letter position."""
+    length = max(0, int(length))
+    rails = int(rails)
+    if length <= 1 or rails <= 1:
+        return [0] * length
+    rails = min(rails, length)
+    pattern = []
+    rail, direction = 0, 1
+    for _ in range(length):
+        pattern.append(rail)
+        if rail == 0:
+            direction = 1
+        elif rail == rails - 1:
+            direction = -1
+        rail += direction
+    return pattern
+
+
+def _rail_fence_encrypt(value: str, rails: int) -> str:
+    """Apply rail-fence transposition to letters, retaining separators."""
+    chars = list(str(value))
+    positions = [i for i, char in enumerate(chars) if "A" <= char.upper() <= "Z"]
+    letters = [chars[i] for i in positions]
+    if int(rails) <= 1 or len(letters) <= 1:
+        return str(value)
+    pattern = _rail_fence_pattern(len(letters), rails)
+    order = sorted(range(len(letters)), key=lambda i: (pattern[i], i))
+    for position, letter in zip(positions, (letters[i] for i in order)):
+        chars[position] = letter
+    return "".join(chars)
+
+
+def _rail_fence_decrypt(value: str, rails: int) -> str:
+    """Reverse rail-fence transposition, retaining spaces and suffixes."""
+    chars = list(str(value))
+    positions = [i for i, char in enumerate(chars) if "A" <= char.upper() <= "Z"]
+    encrypted = [chars[i] for i in positions]
+    if int(rails) <= 1 or len(encrypted) <= 1:
+        return str(value)
+    pattern = _rail_fence_pattern(len(encrypted), rails)
+    order = sorted(range(len(encrypted)), key=lambda i: (pattern[i], i))
+    restored = [""] * len(encrypted)
+    for cipher_index, plain_index in enumerate(order):
+        restored[plain_index] = encrypted[cipher_index]
+    for position, letter in zip(positions, restored):
+        chars[position] = letter
+    return "".join(chars)
+
+
+def decrypt_cipher_signal(ciphertext: str, key: str, shift: int, key_offset: int = 0, rail_fence_rails: int = 0) -> str:
+    """Reverse rail-fence, Vigenere and Caesar layers in order."""
+    ciphertext = _rail_fence_decrypt(str(ciphertext), int(rail_fence_rails or 0))
     normalized_key = _letters_only(key)
     if not normalized_key:
         raise ValueError("Cipher key must contain at least one letter")
@@ -918,45 +1433,115 @@ def decrypt_cipher_signal(ciphertext: str, key: str, shift: int, key_offset: int
     )
 
 
-def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
+def generate_cipher_encounter(
+    seed: int | str, index: int = 0, difficulty: str = "adept",
+    preferred_profile: str | None = None,
+) -> Encounter:
     """Generate a layered Vigenere/Caesar ciphertext with a reproducible key clue."""
     rng = _stable_rng(seed, "cipher", index)
     tier = normalize_difficulty(difficulty)
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    minimum_letters = 10 + tier_rank
-    phrase_pool = [
-        item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
-        if len(_letters_only(item)) >= minimum_letters
-    ]
-    key_pool = [item for item in _CIPHER_KEYS if len(item) >= 3 + tier_rank]
-    phrase = rng.choice(phrase_pool or list(_CIPHER_WORDS))
-    key = rng.choice(key_pool or list(_CIPHER_KEYS))
-    shift_magnitude = rng.randint(2 + tier_rank, 9 + tier_rank)
-    shift = shift_magnitude if rng.choice((True, False)) else -shift_magnitude
-    key_offset = rng.randrange(len(key)) if tier_rank >= 2 else 0
+    minimum_letters = 7 + tier_rank * 2
+    maximum_letters = 12 + tier_rank * 4
+    phrase_pool = _cipher_phrase_pool(tier_rank)
+    key_pool = _cipher_key_pool(tier_rank)
+    phrase = rng.choice(phrase_pool or _CIPHER_WORDS)
+    # Initiate teaches the same underlying cryptography through three genuinely
+    # different workloads: one Caesar layer, one repeating-key layer, or both.
+    # Higher tiers retain the established layered progression.
+    cipher_mode = (
+        rng.choice(("caesar_only", "vigenere_only", "rail_fence_only"))
+        if tier_rank == 0
+        else rng.choice(("vigenere_only", "classic_layers"))
+        if tier_rank == 1
+        else None
+    )
+    key = "A" if cipher_mode in {"caesar_only", "rail_fence_only"} else rng.choice(key_pool or list(_CIPHER_KEYS))
+    shift_magnitude = rng.randint(2 + tier_rank, 5 + tier_rank)
+    shift = (
+        0 if cipher_mode in {"vigenere_only", "rail_fence_only"}
+        else shift_magnitude if rng.choice((True, False)) else -shift_magnitude
+    )
+    key_offset = (
+        rng.randrange(1, len(key)) if tier_rank >= 4
+        else rng.randrange(len(key)) if tier_rank >= 2
+        else 0
+    )
     plaintext = phrase.upper()
     if tier_rank >= 3:
         plaintext += f"-{rng.randint(0, 99999):05d}"
     intermediate = _caesar_encrypt(plaintext, shift)
+    rail_fence_rails = (
+        2 if cipher_mode == "rail_fence_only"
+        else 3 if preferred_profile == "rail_fence_route_recovery"
+        else 3 if tier_rank >= 3 and rng.choice((True, False))
+        else 0
+    )
     ciphertext = _vigenere_encrypt(intermediate, key, key_offset)
-    key_clues = {
-        "ORION": "the hunter constellation",
-        "LYRA": "the constellation that contains Vega",
-        "VEGA": "the bright star in Lyra",
-        "SIRIUS": "the brightest star in the night sky",
-        "ANDROMEDA": "the chained princess constellation",
-        "PULSAR": "a rapidly rotating neutron star",
-        "ZENITH": "the point directly overhead",
-        "CASSIOPEIA": "the W-shaped northern constellation",
-        "SAGITTARIUS": "the zodiac constellation pointing toward the Milky Way's center",
-        "TRIANGULUM": "the small northern constellation named for a three-sided shape",
-        "OBSERVATORY": "a facility for observing celestial objects",
-        "HYPERION": "Saturn's irregularly shaped moon",
-        "PERSEIDS": "the annual meteor shower that peaks in August",
-        "EQUATORIAL": "relating to Earth's equator",
-        "CONSTELLATION": "a named pattern of stars in the sky",
-    }
+    if rail_fence_rails:
+        ciphertext = _rail_fence_encrypt(ciphertext, rail_fence_rails)
     key_length = len(key)
+    key_clue = _CIPHER_KEY_CLUES.get(key, "")
+    if cipher_mode == "caesar_only":
+        method_lines = f"Method: Caesar shift by {shift}.\n"
+        decode_instruction = "Undo the Caesar shift; enter the exact decoded phrase only."
+        explanation_text = "Undo the listed Caesar shift to recover the original phrase."
+        observation_hint = "A Caesar shift moves every letter by the same signed amount."
+        reasoning_hint = "Undo the listed Caesar shift; do not apply a repeating key."
+        guidance_hint = "This is a Caesar-only signal. Reverse the listed shift."
+        key_length_line = ""
+    elif cipher_mode == "vigenere_only":
+        key_copy = (
+            f"Key: {key}.\n"
+            if tier_rank == 0
+            else f"Key clue: {key_clue}.\n"
+        )
+        method_lines = "Method: repeating-key Vigenere.\n" + key_copy
+        decode_instruction = "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only."
+        explanation_text = f"Use the repeating key {key} to reverse the Vigenere layer and recover the phrase."
+        observation_hint = (
+            "Repeat the provided key over letters only; spaces do not advance the key."
+            if tier_rank == 0
+            else "Use the clue to identify the repeating key; spaces do not advance its position."
+        )
+        reasoning_hint = "Repeat the key over letters only, then reverse the Vigenere shifts."
+        guidance_hint = (
+            f"The repeating key is shown: {key}."
+            if tier_rank == 0
+            else "Use the key clue to identify the repeating key."
+        )
+        key_length_line = f"Key length: {key_length} letters.\n"
+    elif cipher_mode == "rail_fence_only":
+        method_lines = "Method: 2-rail fence transposition.\n"
+        decode_instruction = "Reverse the 2-rail fence transposition; enter the exact decoded phrase only."
+        explanation_text = "Undo the 2-rail fence transposition to recover the original phrase."
+        observation_hint = "The letters alternate between the top and bottom rail; spaces stay in their original positions."
+        reasoning_hint = "Separate the alternating top-rail and bottom-rail letters, then interleave them."
+        guidance_hint = "Use the two alternating rows to restore the original letter order."
+        key_length_line = ""
+    else:
+        method_lines = (
+            f"Key clue: {key_clue}.\n"
+            f"Second layer: Caesar shift by {shift}.\n"
+        )
+        decode_instruction = (
+            "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only."
+            if rail_fence_rails
+            else "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only."
+        )
+        explanation_text = (
+            f"The key is {key}; "
+            + ("reverse the 3-rail transposition first, then Vigenere; " if rail_fence_rails else "")
+            + f"reverse Caesar shift {shift} last."
+        )
+        observation_hint = "Count only letters when aligning the repeating key; spaces do not advance the key."
+        reasoning_hint = (
+            "Undo the rail-fence zigzag first, then reverse Vigenere and Caesar."
+            if rail_fence_rails
+            else "Reverse the Vigenere layer first, then undo the Caesar shift."
+        )
+        guidance_hint = f"The key has {key_length} letters and is {key_clue}."
+        key_length_line = f"Key length: {key_length} letters.\n"
     distractors = set()
     while len(distractors) < 3:
         candidate = rng.choice(phrase_pool)
@@ -966,18 +1551,13 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     rng.shuffle(options)
     answer = plaintext
     prompt = (
-        "CIPHER WORKBENCH / LAYERED SIGNAL\n"
+        "CIPHER WORKBENCH / SIGNAL DECODING\n"
         f"Ciphertext: {ciphertext}\n"
-        f"Key length: {key_length} letters.\n"
+        + key_length_line
         + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\n" if tier_rank >= 2 else "")
-        + f"Key clue: {key_clues[key]}.\n"
-        f"Second layer: Caesar shift by {shift}.\n"
-        "Reverse Vigenere first, then Caesar; submit the exact phrase."
-        + (" State the key alignment position in your proof." if tier_rank >= 3 else "")
-        + (f" Explain the key, intermediate text and final reversal in {4 + tier_rank * 10 if tier_rank < 5 else 50}–70 words."
-           if tier_rank >= 3 else "")
-        + ("\nIMPOSSIBLE: add DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; INTERMEDIATE=...; PLAINTEXT=..."
-           if tier_rank == 5 else "")
+        + method_lines
+        + ("Rail-fence layer: 3-rail zigzag, applied last; reverse it first.\n" if rail_fence_rails == 3 else "")
+        + decode_instruction
     )
     encounter = Encounter(
         encounter_id=f"CIP-{index + 1:02d}",
@@ -985,19 +1565,49 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         prompt=prompt,
         answer=answer,
         options=tuple(options),
-        explanation=f"The key is {key}; reverse the Vigenere layer, then reverse Caesar shift {shift}.",
-        observation_hint="Count only letters when aligning the repeating key; spaces do not advance the key.",
-        reasoning_hint="Reverse the Vigenere layer first. The Caesar layer is applied after it.",
-        guidance_hint=f"The key has {key_length} letters and is {key_clues[key]}.",
+        explanation=explanation_text,
+        observation_hint=observation_hint,
+        reasoning_hint=reasoning_hint,
+        guidance_hint=guidance_hint,
         mechanic="layered_vigenere_caesar",
         metadata={
             "ciphertext": ciphertext, "key": key, "key_length": key_length,
+            "minimum_plaintext_letters": minimum_letters,
+            "maximum_plaintext_letters": maximum_letters,
             "key_offset": key_offset,
             "caesar_shift": shift, "plaintext": plaintext, "intermediate": intermediate,
+            # The decoded payload itself remains exact and machine-stable. These
+            # aliases cover common explicit ways players identify that payload.
+            "semantic_answer_aliases": [
+                f"DECODED MESSAGE: {plaintext}",
+                f"THE DECODED PHRASE IS {plaintext}",
+                f"THE SIGNAL READS {plaintext}",
+            ],
+            "required_first_line_aliases": [
+                plaintext,
+                f"DECODED MESSAGE: {plaintext}",
+                f"THE DECODED PHRASE IS {plaintext}",
+                f"THE SIGNAL READS {plaintext}",
+            ] if tier_rank >= 3 else [],
             "required_first_line": plaintext if tier_rank >= 3 else None,
-            "variant": "signed_caesar_after_vigenere",
-            "requires_explanation": tier_rank >= 3,
-            "minimum_explanation_words": 50 if tier_rank == 5 else 4 + tier_rank * 10,
+            "rail_fence_rails": rail_fence_rails,
+            "variant": (
+                cipher_mode if cipher_mode else
+                "rail_fence_vigenere_caesar" if rail_fence_rails else "signed_caesar_after_vigenere"
+            ),
+            "cipher_mode": cipher_mode,
+            "method_disclosed": method_lines.startswith("Method:"),
+            "key_disclosed": f"Key: {key}.\n" in method_lines,
+            "rule_mix_version": 2,
+            "rule_mix": [
+                *([ "vigenere"] if cipher_mode in {None, "vigenere_only"} else []),
+                *([ "caesar"] if cipher_mode in {None, "caesar_only"} else []),
+                *(["key_alignment"] if tier_rank >= 2 else []),
+                *(["numeric_suffix"] if tier_rank >= 3 else []),
+                *(["rail_fence_transposition"] if rail_fence_rails else []),
+            ],
+            "requires_explanation": tier_rank >= 1,
+            "minimum_explanation_words": 0 if tier_rank == 0 else (50 if tier_rank == 5 else 4 + tier_rank * 10),
             "max_explanation_words": 70 if tier_rank >= 3 else None,
             "required_evidence": [key, str(shift), str(key_offset + 1)] if tier_rank >= 3 else [],
             "tier_rank": tier_rank,
@@ -1077,7 +1687,11 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         # shuffle of the four displayed statements.
         relay_edge_bound = 3 * events + 2 * rank if rank >= 2 else 0
         relay_variants = 3 ** relay_edge_bound if rank >= 2 else 1
-        return math.perm(99, events) * math.perm(pair_count, 3) * math.factorial(4) * relay_variants
+        source_reliability_variants = 2 if rank >= 1 else 1
+        return (
+            math.perm(99, events) * math.perm(pair_count, 3)
+            * math.factorial(4) * relay_variants * source_reliability_variants
+        )
     if game == "fracture":
         links = 4 + rank * 2
         # Global reactor limit × two variant families × per-link bus-cap
@@ -1089,23 +1703,27 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
             * overload_pair_bound * math.factorial(links)
         )
     if game == "cipher":
-        minimum_letters = 10 + rank
+        minimum_letters = 7 + rank * 2
+        maximum_letters = 12 + rank * 4
         phrases = [
             item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
-            if len(_letters_only(item)) >= minimum_letters
+            if minimum_letters <= len(_letters_only(item)) <= maximum_letters
         ]
         keys = [item for item in _CIPHER_KEYS if len(item) >= 3 + rank]
         suffix_variants = 100000 if rank >= 3 else 1
         shift_variants = (9 + rank) - (2 + rank) + 1
         alignment_variants = sum(len(key) for key in keys) if rank >= 2 else len(keys)
-        return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants
+        transposition_variants = 2 if rank >= 1 else 1
+        return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants * transposition_variants
     if game == "raid":
         protocol_variants = (3 * 2 * 4) if rank == 5 else (3 if rank >= 2 else 1)
         boss_health_variants = 3
+        energy_rule_variants = 2 if rank >= 2 else 1
         return (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
             * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
             * math.factorial(3) * boss_health_variants * protocol_variants
+            * energy_rule_variants
         )
     raise ValueError(f"Unknown Arcade game: {game}")
 
@@ -1117,9 +1735,10 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     intents = list(_RAID_INTENTS)
     rng.shuffle(intents)
-    # Two correct actions can deal at most 86 damage; all three doctrine
-    # responses deal at least 110, so the full tactical sequence is required.
-    boss_hp = 96 + rank * 2 + rng.randint(0, 2)
+    # Initiate is deliberately forgiving: even the two weakest correct
+    # responses (28 + 36) defeat a 64-HP Warden. Higher tiers require all
+    # three doctrine responses and progressively add tactical modifiers.
+    boss_hp = 64 if rank == 0 else 96 + rank * 2 + rng.randint(0, 2)
     player_hp = 100 - rank * 3
     energy = 2 + (1 if rank >= 3 else 0)
     incident_code = rng.randint(100000, 999999)
@@ -1128,6 +1747,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     anomaly = rng.choice(_RAID_ANOMALIES)
     sequence = " → ".join(intents)
     doctrine_name, base_solution, directive = rng.choice(_RAID_DOCTRINES)
+    energy_rule = "interrupt_refund" if rank >= 2 and rng.choice((True, False)) else "standard"
     solution = dict(base_solution)
     response_override = None
     override_line = ""
@@ -1159,11 +1779,19 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "ASTRAL RAID / TACTICAL INCIDENT\n"
             f"Incident {incident_code} · Hostile: {warden}. Arena: {arena}.\n"
             f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
-            f"Environmental anomaly: {anomaly}.\n"
-            f"Telegraphed sequence: {sequence}.\n"
+            + (f"Environmental anomaly: {anomaly}.\n" if rank >= 1 else "")
+            + f"Telegraphed sequence: {sequence}.\n"
             f"Doctrine: {doctrine_name} — {doctrine_directive}.\n"
             + (f"{override_line}\n" if override_line else "")
-            + "Match each intent to the adjusted response; plan all three turns and conserve energy."
+            + (
+                "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).\n"
+                if energy_rule == "interrupt_refund" else ""
+            )
+            + (
+                "Choose the doctrine response for each intent; two correct strikes can end this easy phase early."
+                if rank == 0 else
+                "Match each intent to the adjusted response; plan all three turns and conserve energy."
+            )
         ),
         answer="TACTICAL VICTORY",
         options=("TACTICAL VICTORY", "TACTICAL FAILURE"),
@@ -1189,11 +1817,24 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "base_solution": base_solution,
             "response_override": response_override,
             "rule_modifier": "response_exchange" if response_override else None,
+            "energy_rule": energy_rule,
+            "rule_mix_version": 2,
+            "rule_mix": [
+                *(["response_exchange"] if response_override else ["base_doctrine"]),
+                *(["encoded_doctrine"] if encoded_protocol else ["direct_doctrine"]),
+                *(["interrupt_energy_refund"] if energy_rule == "interrupt_refund" else []),
+            ],
             "boss_hp": boss_hp,
             "player_hp": player_hp,
             "energy": energy,
             "turns": 3,
+            "required_correct_strikes": 2 if rank == 0 else 3,
             "tier_rank": rank,
+            "semantic_answer_aliases": [
+                "THE PARTY SURVIVES AND THE WARDEN FALLS",
+                "THE WARDEN FALLS WHILE THE PARTY SURVIVES",
+                "VICTORY WITH PARTY INTEGRITY",
+            ],
         },
     )
     encounter.validate()
@@ -1220,6 +1861,18 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
         raise ValueError("Not enough skill energy")
 
     intent = encounter.metadata["intents"][turn]
+    pending_damage = int(current.get("pending_damage", 0) or 0)
+    if pending_damage:
+        current["boss_hp"] -= pending_damage
+        current["log"].append(f"Carry-over damage resolved before turn {turn + 1}: Warden integrity -{pending_damage}.")
+        current["pending_damage"] = 0
+        if current["boss_hp"] <= 0 and current["player_hp"] > 0:
+            current["turn"] = turn + 1
+            current["victory"] = True
+            current["defeat"] = False
+            current["finished"] = True
+            current["coordinate_bonus"] = False
+            return current
     solution = encounter.metadata.get("solution", {
         "CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill",
     })
@@ -1243,6 +1896,16 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
         current["log"].append(
             line + f" Doctrine matched. Warden integrity -{strike_damage}."
         )
+        if action == "interrupt" and encounter.metadata.get("carryover_rule") == "interrupt_stagger":
+            delayed = int(encounter.metadata.get("carryover_damage", 12))
+            current["pending_damage"] = delayed
+            current["log"].append(f"Interrupt stagger queued {delayed} carry-over damage for the next turn.")
+        if action == "interrupt" and encounter.metadata.get("energy_rule") == "interrupt_refund":
+            energy_cap = int(encounter.metadata.get("energy", current.get("energy", 0)))
+            previous_energy = int(current.get("energy", 0))
+            current["energy"] = min(energy_cap, previous_energy + 1)
+            if current["energy"] > previous_energy:
+                current["log"].append("Successful interrupt restored 1 skill energy.")
     elif intent == "CHARGE":
         current["player_hp"] -= charge_damage
         current["log"].append(line + f" Charge resolved; party integrity -{charge_damage}.")
@@ -1310,6 +1973,11 @@ class ArcadeSession:
     correct_answers: int = 0
     hint_usage: dict[int, list[str]] = field(default_factory=dict)
     action_count: int = 0
+    ai_assist_count: int = 0
+    ai_assist_encounters: list[int] = field(default_factory=list)
+    encounter_attempts: dict[int, int] = field(default_factory=dict)
+    adaptive_mode: str = "steady"
+    adaptive_first_try_streak: int = 0
     results: list[bool] = field(default_factory=list)
     finished: bool = False
     generator_version: int = ARCADE_GENERATOR_VERSION
@@ -1331,6 +1999,16 @@ class ArcadeSession:
             encounter.validate()
             if encounter.game != self.game:
                 raise ValueError("Session contains an encounter for another game")
+
+    def claim_ai_assist(self) -> bool:
+        """Consume one optional hint-polish slot (two per session, one per encounter)."""
+        if self.finished or self.current is None or self.ai_assist_count >= 2:
+            return False
+        if self.current_index in self.ai_assist_encounters:
+            return False
+        self.ai_assist_count += 1
+        self.ai_assist_encounters.append(self.current_index)
+        return True
 
     @property
     def current(self) -> Encounter | None:
@@ -1372,6 +2050,11 @@ class ArcadeSession:
             "correct_answers": self.correct_answers,
             "hint_usage": {str(key): list(value) for key, value in self.hint_usage.items()},
             "action_count": self.action_count,
+            "ai_assist_count": self.ai_assist_count,
+            "ai_assist_encounters": list(self.ai_assist_encounters),
+            "encounter_attempts": {str(key): int(value) for key, value in self.encounter_attempts.items()},
+            "adaptive_mode": self.adaptive_mode,
+            "adaptive_first_try_streak": self.adaptive_first_try_streak,
             "results": list(self.results),
             "finished": self.finished,
         }
@@ -1429,6 +2112,26 @@ class ArcadeSession:
             if isinstance(hint_usage, dict) else {}
         )
         session.action_count = max(0, int(payload.get("action_count", 0)))
+        session.ai_assist_count = min(2, max(0, int(payload.get("ai_assist_count", 0))))
+        raw_ai_encounters = payload.get("ai_assist_encounters", [])
+        if isinstance(raw_ai_encounters, list):
+            session.ai_assist_encounters = sorted({
+                int(index) for index in raw_ai_encounters
+                if str(index).isdigit() and 0 <= int(index) < len(session.encounters)
+            })[:2]
+        else:
+            session.ai_assist_encounters = []
+        session.ai_assist_count = min(session.ai_assist_count, len(session.ai_assist_encounters))
+        raw_attempts = payload.get("encounter_attempts", {})
+        session.encounter_attempts = (
+            {int(key): max(0, int(value)) for key, value in raw_attempts.items()
+             if str(key).isdigit() and 0 <= int(key) < len(session.encounters)}
+            if isinstance(raw_attempts, dict) else {}
+        )
+        session.adaptive_mode = str(payload.get("adaptive_mode", "steady"))
+        if session.adaptive_mode not in {"steady", "support", "stretch"}:
+            session.adaptive_mode = "steady"
+        session.adaptive_first_try_streak = min(3, max(0, int(payload.get("adaptive_first_try_streak", 0))))
         session.results = [bool(value) for value in payload.get("results", [])]
         session.finished = bool(payload.get("finished", False))
         if session.finished or session.current_index >= len(session.encounters):
@@ -1441,20 +2144,24 @@ class ArcadeSession:
         """Record one attempt; incorrect answers preserve the current encounter."""
         if self.finished or self.current is None:
             return {"accepted": False, "reason": "session_finished", "finished": True}
+        encounter_index = self.current_index
+        encounter_attempt = self.encounter_attempts.get(encounter_index, 0) + 1
+        self.encounter_attempts[encounter_index] = encounter_attempt
         self.action_count += 1
         self.attempts += 1
-        accepted = [self.current.answer, *self.current.metadata.get("accepted_answers", ())]
-        candidate = normalize_answer(answer)
+        accepted = _semantic_answer_candidates(self.current)
+        candidate = normalize_semantic_answer(answer)
         raw_candidate = unicodedata.normalize(
             "NFKC", str(answer or "")
         ).strip().casefold()
-        # Accept a correct core conclusion followed by the player's explanation.
+        # Accept an explicitly equivalent conclusion followed by an explanation.
+        # This is deterministic metadata matching, not fuzzy/AI grading.
         matched_core = next((
-            normalize_answer(item) for item in accepted
-            if candidate == normalize_answer(item)
+            item for item in accepted
+            if candidate == item
             or (
-                candidate.startswith(normalize_answer(item))
-                and candidate[len(normalize_answer(item)):].startswith((" ", ".", ",", ";", ":"))
+                candidate.startswith(item)
+                and candidate[len(item):].startswith((" ", ".", ",", ";", ":", "\n"))
             )
         ), None)
         if matched_core:
@@ -1470,9 +2177,13 @@ class ArcadeSession:
             )
         else:
             explanation = ""
-        # A caller may request proof for a legacy/custom encounter, but it
-        # may never turn off proof required by the generated encounter itself.
-        requires_explanation = bool(self.current.metadata.get("requires_explanation"))
+        # Answer-first means prose is optional, not that supplied evidence is
+        # ignored. Validate a player's explanation when they choose to include
+        # one, while accepting a plain answer without a hidden format requirement.
+        requires_explanation = bool(
+            self.current.metadata.get("requires_explanation")
+            and explanation.strip()
+        )
         minimum_words = max(4, int(self.current.metadata.get("minimum_explanation_words", 4)))
         # Certificate lines are machine-checkable evidence, not prose. Keep
         # them out of the word count so players cannot satisfy the proof limit
@@ -1545,10 +2256,16 @@ class ArcadeSession:
         first_line_valid = True
         if requires_explanation and required_first_line:
             first_line = str(answer or "").strip().splitlines()[0].strip()
-            # Localized first lines are normalized by the Discord adapter
-            # before reaching the engine. Permit only harmless terminal marks.
-            first_line = first_line.rstrip(" .!?。！？")
-            first_line_valid = normalize_answer(first_line) == normalize_answer(required_first_line)
+            # Proof-bearing submissions must begin with a full diagnosis, not
+            # a short answer-only alias such as "LINK A". Each generator may
+            # explicitly list semantically equivalent full first lines.
+            valid_first_lines = [
+                required_first_line,
+                *(self.current.metadata.get("required_first_line_aliases") or ()),
+            ]
+            first_line_valid = normalize_semantic_answer(first_line) in {
+                normalize_semantic_answer(item) for item in valid_first_lines if item
+            }
         correct = matched_core is not None and first_line_valid and (
             not requires_explanation or explanation_valid
         )
@@ -1559,6 +2276,16 @@ class ArcadeSession:
                 "encounter_index": self.current_index,
                 "progress": self.progress,
             }
+        # Adapt only the next encounter. The answer, evidence, reward and score
+        # contract remain unchanged; support follows retries/hints, while a
+        # short clean streak earns an optional verification lens.
+        used_hints = bool(self.hint_usage.get(encounter_index, ()))
+        if encounter_attempt > 1 or used_hints:
+            self.adaptive_mode = "support"
+            self.adaptive_first_try_streak = 0
+        else:
+            self.adaptive_first_try_streak += 1
+            self.adaptive_mode = "stretch" if self.adaptive_first_try_streak >= 2 else "steady"
         self.correct_answers += 1
         self.results.append(True)
         self.current_index += 1
@@ -1607,6 +2334,11 @@ class ArcadeSession:
             "attempts": self.attempts,
             "wrong_answers": self.wrong_answers,
             "correct_answers": self.correct_answers,
+            "first_try_solves": sum(
+                1 for index in range(self.current_index)
+                if self.encounter_attempts.get(index, 0) == 1
+                and not self.hint_usage.get(index)
+            ),
             "hints_used": sum(len(items) for items in self.hint_usage.values()),
             "hint_penalty": hint_penalty,
             "performance_score": performance_score,
@@ -1617,6 +2349,573 @@ class ArcadeSession:
                 self.correct_answers / self.attempts if self.attempts else 0.0
             ),
         }
+
+
+
+
+def _archetype_reachable(graph: dict, start: str, blocked_edge: tuple[str, str] | None = None) -> set[str]:
+    """Return nodes reachable from start after optionally removing one directed edge."""
+    seen = {start}
+    pending = [start]
+    while pending:
+        node = pending.pop()
+        for target in graph.get(node, ()):
+            if blocked_edge == (node, target) or target in seen:
+                continue
+            seen.add(target)
+            pending.append(target)
+    seen.discard(start)
+    return seen
+
+
+def _minimum_cut(edges: list[tuple[str, str, int]], source: str, sink: str):
+    """Find the unique minimum directed cut by enumerating source-side partitions.
+
+    Every s-t cut is the set of directed edges leaving a vertex partition that
+    contains source and excludes sink. The generated Fracture network has four
+    intermediate vertices, so this checks 2**4 partitions instead of 2**8
+    edge-removal subsets and avoids reachability traversal per subset. Sparse
+    inputs with more vertices than edges retain the smaller edge-subset search.
+    """
+    intermediate = sorted({
+        node
+        for left, right, _capacity in edges
+        for node in (left, right)
+        if node != source and node != sink
+    }, key=str)
+
+    if len(intermediate) <= len(edges):
+        best_cost = None
+        best_cuts: set[frozenset[int]] = set()
+        for mask in range(1 << len(intermediate)):
+            source_side = {source}
+            source_side.update(
+                node for bit, node in enumerate(intermediate)
+                if mask & (1 << bit)
+            )
+            cut = frozenset(
+                index
+                for index, (left, right, _capacity) in enumerate(edges)
+                if left in source_side and right not in source_side
+            )
+            cost = sum(edges[index][2] for index in cut)
+            if best_cost is None or cost < best_cost:
+                best_cost = cost
+                best_cuts = {cut}
+            elif cost == best_cost:
+                best_cuts.add(cut)
+        if best_cost is None or len(best_cuts) != 1:
+            return None
+        return best_cost, sorted(next(iter(best_cuts)))
+
+    # Sparse fallback: enumerate edge sets only when that search dimension is
+    # smaller than the number of possible source-side vertex partitions.
+    best_cost = None
+    best_cuts: set[frozenset[int]] = set()
+    for mask in range(1 << len(edges)):
+        removed = frozenset(
+            index for index in range(len(edges)) if mask & (1 << index)
+        )
+        seen = {source}
+        pending = [source]
+        while pending:
+            node = pending.pop()
+            for index, (left, right, _capacity) in enumerate(edges):
+                if index not in removed and left == node and right not in seen:
+                    seen.add(right)
+                    pending.append(right)
+        if sink in seen:
+            continue
+        cost = sum(edges[index][2] for index in removed)
+        if best_cost is None or cost < best_cost:
+            best_cost = cost
+            best_cuts = {removed}
+        elif cost == best_cost:
+            best_cuts.add(removed)
+    if best_cost is None or len(best_cuts) != 1:
+        return None
+    return best_cost, sorted(next(iter(best_cuts)))
+def _apply_reasoning_archetype(
+    encounter: Encounter, seed: int | str, index: int, difficulty: str,
+    preferred_profile: str | None = None,
+) -> Encounter:
+    """Overlay a seeded, solver-checked task archetype on an existing encounter."""
+    rank = tuple(DIFFICULTY_ENCOUNTERS).index(normalize_difficulty(difficulty))
+    rng = _stable_rng(f"{seed}:reasoning-archetype", encounter.game, index)
+    if rank == 0 and encounter.game == "paradox":
+        if not rng.choice((True, False)):
+            return encounter
+        graph = {str(key): list(values) for key, values in encounter.metadata.get("graph", {}).items()}
+        incoming = {node: 0 for node in graph}
+        for targets in graph.values():
+            for target in targets:
+                incoming[str(target)] = incoming.get(str(target), 0) + 1
+        origins = sorted(node for node, degree in incoming.items() if degree == 0)
+        if not origins:
+            return encounter
+        graph_lines = [
+            f"{left} → {', '.join(sorted(map(str, targets)))}"
+            for left, targets in sorted(graph.items()) if targets
+        ]
+        answer = " ".join(origins)
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "reasoning_archetype": "origin_node_identification",
+            "origin_events": origins,
+            "accepted_answers": [answer, ", ".join(origins), " and ".join(origins)],
+            "semantic_answer_aliases": [
+                " ".join(origins), ", ".join(origins),
+                "ORIGIN " + " ".join(origins),
+                "SOURCE " + " ".join(origins),
+            ],
+            "requires_explanation": False,
+            "required_first_line": None,
+            "required_first_line_aliases": [],
+            "required_intermediate_events": [],
+            "required_evidence": [],
+            "minimum_explanation_words": 0,
+            "max_explanation_words": None,
+            "proof_path": [],
+            "unverified_reports": [],
+            "rule_mix": ["origin_node_identification"],
+        })
+        prompt = (
+            "ASTRAL PARADOX / CAUSAL ORIGINS\n"
+            + "\n".join(graph_lines)
+            + "\nEvery arrow is a verified causal dependency.\n"
+            + "Which event records have no incoming dependency?\n"
+            + "List every origin event ID in ascending order, separated by spaces."
+        )
+        return replace(
+            encounter, prompt=prompt, answer=answer, options=(answer,),
+            explanation=(
+                f"{', '.join(origins)} " +
+                ("has" if len(origins) == 1 else "have") +
+                " no incoming causal dependency; every other event has at least one predecessor."
+            ),
+            observation_hint="Look for event IDs that never appear on the right side of an arrow.",
+            reasoning_hint="Count incoming arrows, not outgoing arrows. Include every event with zero predecessors.",
+            guidance_hint="Scan the right-hand side of each record and mark IDs that never appear there.",
+            metadata=metadata,
+        )
+    if rank < 2:
+        return encounter
+
+    if (
+        encounter.game == "cipher"
+        and rank >= 4
+        and preferred_profile in {None, "rail_fence_route_recovery"}
+        and int(encounter.metadata.get("rail_fence_rails", 0) or 0) == 3
+        and (
+            preferred_profile == "rail_fence_route_recovery"
+            or rng.randrange(2) == 0
+        )
+    ):
+        ciphertext = str(encounter.metadata.get("ciphertext", ""))
+        route_crib = _cipher_route_recovery_crib(ciphertext)
+        if route_crib is None:
+            return encounter
+        prompt = encounter.prompt.replace(
+            "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.\n",
+            "",
+        )
+        prompt += (
+            "\nROUTE RECOVERY: a rail-fence transposition was applied last."
+            f"\nROUTE CRIB: the first {len(route_crib)} letters after Vigenere/Caesar, "
+            f"before transposition, are {route_crib}."
+            "\nTest 2-, 3-, and 4-rail routes; only one restores the crib."
+            "\nReverse the route before the other cipher layers."
+        )
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "reasoning_archetype": "rail_fence_route_recovery",
+            "route_rails_inferred": True,
+            "route_crib": route_crib,
+            "route_candidates": [2, 3, 4],
+            "rule_mix": [*metadata.get("rule_mix", []), "rail_fence_route_inference"],
+        })
+        return replace(
+            encounter,
+            prompt=prompt,
+            explanation=(
+                encounter.explanation
+                + f" The {len(route_crib)}-letter route crib uniquely identifies the 3-rail fence "
+                "before the Vigenere and Caesar layers are reversed."
+            ),
+            observation_hint=(
+                "Try each listed route size against the known prefix before reversing the other layers."
+            ),
+            reasoning_hint=(
+                "Undo the rail-fence route first. The correct route restores the entire crib; "
+                "then reverse Vigenere and Caesar."
+            ),
+            guidance_hint=(
+                "Compare the 2-, 3- and 4-rail results with the crib; do not infer the route from length alone."
+            ),
+            metadata=metadata,
+        )
+
+    if (
+        encounter.game == "cipher" and rank >= 4
+        and preferred_profile in {None, "key_alignment_inference"}
+        and (
+            preferred_profile == "key_alignment_inference"
+            or rng.randrange(4) == 0
+        )
+    ):
+        plaintext = str(encounter.metadata.get("plaintext", ""))
+        key = str(encounter.metadata.get("key", ""))
+        shift = int(encounter.metadata.get("caesar_shift", 0))
+        offset = int(encounter.metadata.get("key_offset", 0))
+        rail_fence_rails = int(encounter.metadata.get("rail_fence_rails", 0) or 0)
+        pre_transposition = _cipher_pre_transposition(plaintext, key, shift, offset)
+        crib_plain = _letters_only(plaintext)[:4]
+        crib_cipher = _letters_only(pre_transposition)[:4]
+        checksum = _cipher_integrity_checksum(plaintext)
+        alignment_line = f"Key alignment: begin at position {offset + 1}, then wrap through the key.\n"
+        prompt = encounter.prompt.replace(alignment_line, "")
+        prompt += (
+            "\nALIGNMENT RECOVERY: the starting key position is hidden. "
+            "Use the stated Caesar shift and this known-plaintext crib to infer it; "
+            "the repeating key advances on letters only."
+            f"\nKNOWN-PLAINTEXT CRIB: {crib_plain} → {crib_cipher} (before transposition)."
+            f"\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
+            "\nFormula: sum(1-based position × Unicode code point); include spaces and punctuation."
+            "\nRecover the phrase, infer the key start, then verify the checksum."
+        )
+        metadata = dict(encounter.metadata)
+        required_evidence = list(metadata.get("required_evidence", ()))
+        required_evidence.append(f"{checksum:03d}")
+        metadata.update({
+            "reasoning_archetype": "key_alignment_inference",
+            "key_offset_inferred": True,
+            "required_evidence": required_evidence,
+            "known_plaintext_crib": crib_plain,
+            "known_ciphertext_crib": crib_cipher,
+            "integrity_checksum": checksum,
+            "rule_mix": [*metadata.get("rule_mix", []), "key_alignment_inference", "known_plaintext_crib", "integrity_checksum"],
+        })
+        return replace(
+            encounter, prompt=prompt,
+            explanation=(
+                encounter.explanation
+                + f" Infer the hidden key start from the crib and stated Caesar shift; "
+                f"the weighted checksum is {checksum:03d}."
+            ),
+            observation_hint=encounter.observation_hint + " The crib is shown before transposition; use it with the Caesar shift to recover the repeating-key start.",
+            reasoning_hint=encounter.reasoning_hint + " Infer the hidden key offset from the crib before decoding; then recompute the weighted checksum modulo 997.",
+            guidance_hint=encounter.guidance_hint + " The key starts at a hidden position; derive it from the known-plaintext mapping.",
+            metadata=metadata,
+        )
+
+    if (
+        encounter.game == "cipher" and rank >= 4
+        and preferred_profile in {None, "integrity_checksum_audit"}
+        and (
+            preferred_profile == "integrity_checksum_audit"
+            or rng.randrange(3) == 0
+        )
+    ):
+        plaintext = str(encounter.metadata.get("plaintext", ""))
+        checksum = _cipher_integrity_checksum(plaintext)
+        prompt = encounter.prompt + (
+            f"\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
+            "\nFormula: sum(1-based position × Unicode code point); include spaces and punctuation."
+            "\nRecover the phrase, then verify its checksum before submission."
+        )
+        metadata = dict(encounter.metadata)
+        required_evidence = list(metadata.get("required_evidence", ()))
+        required_evidence.append(f"{checksum:03d}")
+        metadata.update({
+            "reasoning_archetype": "integrity_checksum_audit",
+            "integrity_checksum": checksum,
+            "required_evidence": required_evidence,
+            "rule_mix": [*metadata.get("rule_mix", []), "integrity_checksum"],
+        })
+        return replace(
+            encounter,
+            prompt=prompt,
+            explanation=(
+                encounter.explanation
+                + f" The weighted character checksum modulo 997 is {checksum:03d}."
+            ),
+            observation_hint=encounter.observation_hint
+                + " Recompute the weighted checksum over the exact recovered text.",
+            reasoning_hint=encounter.reasoning_hint
+                + " Include spaces and punctuation, multiply each code point by its 1-based position, then reduce modulo 997.",
+            guidance_hint=encounter.guidance_hint
+                + f" The expected checksum is {checksum:03d}; verify it after decoding.",
+            metadata=metadata,
+        )
+
+    if preferred_profile is not None and preferred_profile != "known_plaintext_checksum":
+        return encounter
+    if preferred_profile is None and not rng.choice((True, False)):
+        return encounter
+
+    if encounter.game == "paradox":
+        graph = {str(key): list(values) for key, values in encounter.metadata.get("graph", {}).items()}
+        delays = encounter.metadata.get("relay_delays", {})
+        window = encounter.metadata.get("relay_window")
+        topological_order = _causal_topological_order(graph)
+        candidates = []
+        for source in sorted(graph):
+            before = _weighted_causal_reachable(
+                graph, delays, source, max_cost=window,
+                topological_order=topological_order,
+            )
+            for target in sorted(graph[source]):
+                reduced = {
+                    key: [value for value in values if (key, value) != (source, target)]
+                    for key, values in graph.items()
+                }
+                after = _weighted_causal_reachable(
+                    reduced, delays, source, max_cost=window,
+                    topological_order=topological_order,
+                )
+                lost = sorted(before - after)
+                if lost and len(lost) <= 4:
+                    candidates.append((source, target, lost))
+        if not candidates:
+            return encounter
+        source, target, lost = rng.choice(candidates)
+        graph_lines = []
+        for left in sorted(graph):
+            rendered = []
+            for right in sorted(graph[left]):
+                delay = delays.get(left, {}).get(right)
+                rendered.append(f"{right}(+{delay})" if window is not None else right)
+            if rendered:
+                graph_lines.append(f"{left} → {', '.join(rendered)}")
+        answer = " ".join(lost)
+        relay_rule = (
+            f"\nRELAY WINDOW: ≤ {window} cycles; only paths within the window count."
+            if window is not None else ""
+        )
+        unverified_lines = encounter.metadata.get("unverified_reports", ())
+        unverified_copy = (
+            "\nUNVERIFIED REPORTS (not admissible evidence):\n"
+            + "\n".join(f"{left} ⇢ {right}" for left, right in unverified_lines)
+            + "\nIgnore these reports; only verified records define causality."
+            if unverified_lines else ""
+        )
+        prompt = (
+            "ASTRAL PARADOX / CAUSAL INTERVENTION\n"
+            + "\n".join(graph_lines)
+            + relay_rule
+            + unverified_copy
+            + f"\nINTERVENTION: the verified edge {source} → {target} fails and is removed."
+            + f"\nWhich events can no longer be reached from {source} through verified records?"
+            + "\nEnter every affected event ID in ascending order, separated by spaces."
+        )
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "reasoning_archetype": "causal_intervention",
+            "intervention_source": source,
+            "intervention_edge": [source, target],
+            "intervention_affected": lost,
+            "accepted_answers": [", ".join(lost), " and ".join(lost)],
+            "requires_explanation": False,
+            "required_first_line": None,
+            "required_intermediate_events": [],
+            "required_evidence": [],
+            "minimum_explanation_words": 0,
+            "max_explanation_words": None,
+            "rule_mix": [*metadata.get("rule_mix", []), "causal_intervention"],
+        })
+        return replace(
+            encounter, prompt=prompt, answer=answer, options=(answer,),
+            explanation=(
+                f"Removing {source} → {target} disconnects exactly {', '.join(lost)} "
+                "from the source; all other listed events retain a verified path."
+            ),
+            observation_hint="Trace every route from the source; do not assume a node depends on only one incoming edge.",
+            reasoning_hint="Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.",
+            guidance_hint=f"Compare reachability before and after removing {source} → {target}.",
+            metadata=metadata,
+        )
+
+    if encounter.game == "fracture":
+        topology = [
+            ("S", "A"), ("S", "B"), ("A", "C"), ("A", "D"),
+            ("B", "C"), ("B", "D"), ("C", "T"), ("D", "T"),
+        ]
+        # A seeded superincreasing capacity set gives every edge subset a
+        # distinct total cost, so the exact minimum cut is always unique.
+        capacities = []
+        for _ in topology:
+            capacities.append(sum(capacities) + rng.randint(1, 3))
+        rng.shuffle(capacities)
+        edges = [
+            (left, right, capacity)
+            for (left, right), capacity in zip(topology, capacities)
+        ]
+        selected = _minimum_cut(edges, "S", "T")
+        if selected is None:
+            return encounter
+        cut_cost, cut_indices = selected
+        cut_labels = [f"L{index + 1}" for index in cut_indices]
+        answer = " ".join(cut_labels) + f" {cut_cost}"
+        edge_lines = [
+            f"L{index + 1}: {left} → {right} · ISOLATION COST {capacity}"
+            for index, (left, right, capacity) in enumerate(edges)
+        ]
+        prompt = (
+            "FRACTURE / MINIMUM-CUT ISOLATION\n"
+            "Directed links · Source S · Critical node T\n"
+            + "\n".join(edge_lines)
+            + "\nDisconnect S from T with the minimum total isolation cost."
+            + "\nReport the selected link IDs in ascending order, followed by the numeric total cost."
+        )
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "reasoning_archetype": "minimum_cut",
+            "minimum_cut_edges": cut_labels,
+            "minimum_cut_cost": cut_cost,
+            "minimum_cut_network": [
+                {"id": f"L{index + 1}", "source": left, "target": right, "cost": capacity}
+                for index, (left, right, capacity) in enumerate(edges)
+            ],
+            "accepted_answers": [
+                ", ".join(cut_labels) + f" {cut_cost}",
+                " ".join(cut_labels) + f" COST {cut_cost}",
+            ],
+            "requires_explanation": False,
+            "required_first_line": None,
+            "required_evidence": [],
+            "required_intermediate_events": [],
+            "rule_mix": [*metadata.get("rule_mix", []), "minimum_cut"],
+        })
+        return replace(
+            encounter, prompt=prompt, answer=answer, options=(answer,),
+            explanation=(
+                f"Isolating {', '.join(cut_labels)} costs {cut_cost}; this is the unique "
+                "minimum-capacity cut separating S from T."
+            ),
+            observation_hint="A cut must block every directed route from S to T, not just one visible path.",
+            reasoning_hint="Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.",
+            guidance_hint="Check the two branches and the cross-links before choosing a cut.",
+            metadata=metadata,
+        )
+
+    if encounter.game == "cipher":
+        plaintext = str(encounter.metadata.get("plaintext", ""))
+        key = str(encounter.metadata.get("key", ""))
+        shift = int(encounter.metadata.get("caesar_shift", 0))
+        offset = int(encounter.metadata.get("key_offset", 0))
+        pre_transposition = _cipher_pre_transposition(plaintext, key, shift, offset)
+        crib_plain = _letters_only(plaintext)[:4]
+        crib_cipher = _letters_only(pre_transposition)[:4]
+        checksum = _cipher_integrity_checksum(plaintext)
+        prompt = encounter.prompt + (
+            f"\nKNOWN-PLAINTEXT CRIB: {crib_plain} → {crib_cipher} (before transposition)."
+            f"\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
+            "\nFormula: sum(1-based position × Unicode code point); include spaces and punctuation."
+            "\nRecover the phrase, then verify its checksum before submission."
+        )
+        metadata = dict(encounter.metadata)
+        required_evidence = list(metadata.get("required_evidence", ()))
+        required_evidence.append(f"{checksum:03d}")
+        metadata.update({
+            "reasoning_archetype": "known_plaintext_checksum",
+            "known_plaintext_crib": crib_plain,
+            "required_evidence": required_evidence,
+            "known_ciphertext_crib": crib_cipher,
+            "integrity_checksum": checksum,
+            "rule_mix": [*metadata.get("rule_mix", []), "known_plaintext_crib", "integrity_checksum"],
+        })
+        return replace(
+            encounter, prompt=prompt,
+            explanation=(
+                encounter.explanation
+                + f" The known-plaintext crib exposes the first key-stream segment; "
+                f"the weighted checksum is {checksum:03d}."
+            ),
+            observation_hint=encounter.observation_hint + " Use the known-plaintext crib to verify the repeating-key alignment.",
+            reasoning_hint=encounter.reasoning_hint + " After reversing every layer, recompute the weighted checksum modulo 997.",
+            guidance_hint=encounter.guidance_hint + f" The expected integrity checksum is {checksum:03d}.",
+            metadata=metadata,
+        )
+
+    if encounter.game == "raid":
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "carryover_rule": "interrupt_stagger",
+            "carryover_damage": 12,
+            "reasoning_archetype": "turn_order_carryover",
+            "rule_mix": [*metadata.get("rule_mix", []), "turn_order_dependency", "carry_over_damage"],
+        })
+        return replace(
+            encounter,
+            prompt=encounter.prompt + (
+                "\nTURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage."
+                "\nThat damage resolves at the start of the next turn before its action."
+                "\nPlan the sequence; a delayed strike can finish the Warden before another action."
+            ),
+            explanation=encounter.explanation + " A successful Interrupt schedules 12 damage at the start of the following turn.",
+            observation_hint=encounter.observation_hint + " Consider whether a successful Interrupt now will resolve as damage before the next action.",
+            reasoning_hint=encounter.reasoning_hint + " The delayed strike resolves before the next turn's response, so order matters.",
+            guidance_hint=encounter.guidance_hint + " Preserve a valid response for the following intent after scheduling the delayed strike.",
+            metadata=metadata,
+        )
+    return encounter
+
+
+def _select_structurally_novel_candidate(
+    candidate_pool, structural_counts, profile_counts=None, signature_counts=None
+):
+    """Choose by structural novelty, then profile balance, then stable attempt order."""
+    profile_counts = profile_counts or {}
+    signature_counts = signature_counts or {}
+    return min(
+        candidate_pool,
+        key=lambda item: (
+            structural_counts.get(item[0], 0),
+            profile_counts.get(item[3], 0),
+            signature_counts.get(item[4], 0),
+            item[1],
+        ),
+    )
+
+
+def _cipher_candidate_search_is_saturated(
+    candidate_pool, structural_counts, profile_counts, signature_counts,
+    minimum_profile_count=0,
+):
+    """Return true only when a candidate reaches the theoretical minimum QD score.
+
+    The score is (structure uses, profile uses, signature uses, attempt index).
+    A candidate with (0, minimum_profile_count, 0) cannot be beaten by any
+    later proposal, whose attempt index is necessarily larger.
+    """
+    return any(
+        structural_counts.get(item[0], 0) == 0
+        and profile_counts.get(item[3], 0) == minimum_profile_count
+        and signature_counts.get(item[4], 0) == 0
+        for item in candidate_pool
+    )
+
+
+def _cipher_structural_candidate_window(tier_rank: int) -> int:
+    """Maximum deterministic candidate budget for each Cipher tier."""
+    rank = max(0, min(5, int(tier_rank)))
+    if rank >= 5:
+        return 12
+    if rank >= 4:
+        return 10
+    if rank >= 2:
+        return 6
+    return 4
+
+
+def _cipher_structural_minimum_candidate_window(tier_rank: int) -> int:
+    """Minimum proposal sample before allowing a certified early stop."""
+    rank = max(0, min(5, int(tier_rank)))
+    if rank >= 5:
+        return 6
+    if rank >= 4:
+        return 4
+    return _cipher_structural_candidate_window(rank)
 
 
 def build_session(game: str, difficulty: str, seed: int | str,
@@ -1639,18 +2938,214 @@ def build_session(game: str, difficulty: str, seed: int | str,
     if generator is None:
         raise ValueError(f"Unknown Arcade game: {game}")
     encounters = []
+    # Ensure advanced sessions exercise both sides of their optional rule
+    # family, rather than allowing random chance to repeat one reasoning style.
+    tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
+    profile_requirements = {
+        "paradox": (True, lambda item: (
+            item.metadata.get("reasoning_archetype")
+            or ("source_reliability_filter" if "source_reliability_filter" in item.metadata.get("rule_mix", [])
+                else "verified_records_only")
+        )),
+        "fracture": (True, lambda item: str(item.metadata.get("variant") or "")),
+        "cipher": (True, lambda item: (
+            item.metadata.get("reasoning_archetype")
+            or item.metadata.get("cipher_mode")
+            or ("rail_fence" if int(item.metadata.get("rail_fence_rails", 0)) > 0 else "classic_layers")
+        )),
+        "raid": (True, lambda item: str(item.metadata.get("doctrine") or "")),
+    }
+    require_profile_mix, profile_for = profile_requirements[game]
+    required_profile_count = 2
+    if game == "fracture" and tier_rank == 1:
+        # Adept exposes both failure modes under the same two-limit rule:
+        # a local BUS CAP breach and a global reactor-limit breach.
+        required_profile_count = 2
+        profile_for = lambda item: str(item.metadata.get("overload_source") or "")
+    excluded_profile = None
+    if game == "cipher" and tier_rank >= 4:
+        # Rotate across five real methods; each session uses four and omits
+        # one deterministically selected method, avoiding a fixed checklist.
+        required_profile_count = 4
+        profile_for = lambda item: str(
+            item.metadata.get("reasoning_archetype") or "base_decode"
+        )
+        rotation_rng = _stable_rng(f"{seed}:cipher-profile-rotation", game, tier_rank)
+        # The first encounter remains the disclosed base-decode anchor;
+        # rotate only among the four advanced methods that can be omitted.
+        excluded_profile = rotation_rng.choice((
+            "key_alignment_inference",
+            "integrity_checksum_audit",
+            "known_plaintext_checksum",
+            "rail_fence_route_recovery",
+        ))
+    # Pre-plan the three advanced profiles required after the first base-decode
+    # encounter. This turns random profile rejection into deterministic constraint
+    # propagation while preserving the seed-rotated omitted method.
+    cipher_profile_plan = []
+    if game == "cipher" and tier_rank >= 4:
+        cipher_profile_plan = [
+            profile for profile in (
+                "key_alignment_inference",
+                "integrity_checksum_audit",
+                "known_plaintext_checksum",
+                "rail_fence_route_recovery",
+            )
+            if profile != excluded_profile
+        ]
+        plan_rng = _stable_rng(f"{seed}:cipher-profile-plan", game, tier_rank)
+        plan_rng.shuffle(cipher_profile_plan)
+    if game == "fracture" and tier_rank == 0:
+        # A three-question Initiate run samples three of four one-step forms;
+        # seed sweeps must cover the full pool across sessions.
+        required_profile_count = 3
+        profile_for = lambda item: str(item.metadata.get("task_form") or "overload_scan")
+    elif game == "fracture" and tier_rank == 1:
+        # Cover both reasoning forms against both possible binding limits.
+        required_profile_count = 4
+        profile_for = lambda item: (
+            f"{item.metadata.get('task_form') or 'overload_scan'}:"
+            f"{item.metadata.get('overload_source') or 'unknown'}"
+        )
+    profiles_seen: set[str] = set()
+    profile_history: list[str] = []
+    # Structural fingerprints are intentionally a soft preference, not a
+    # rejection rule: several generators have small legitimate profile pools.
+    # Keep the first encounter's seed behavior stable; for later slots, inspect a
+    # small deterministic candidate window and choose the least-used structure.
+    structural_counts: dict[str, int] = {}
+    profile_counts: dict[str, int] = {}
+    signature_counts: dict[str, int] = {}
+    structural_candidate_window = (
+        _cipher_structural_candidate_window(tier_rank)
+        if game == "cipher"
+        else 24 if game == "fracture" and tier_rank == 1
+        else 16
+    )
     for index in range(count):
         encounter = None
+        candidate_pool = []
+        candidate_pool_fingerprints: set[str] = set()
+        target_candidates = structural_candidate_window if index > 0 else 1
+        minimum_candidates = (
+            _cipher_structural_minimum_candidate_window(tier_rank)
+            if game == "cipher" and index > 0
+            else target_candidates
+        )
         for attempt in range(256):
             candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
-            candidate = generator(candidate_seed, index, tier)
+            preferred_profile = (
+                cipher_profile_plan[index - 1]
+                if game == "cipher" and 0 < index <= len(cipher_profile_plan)
+                else None
+            )
+            candidate = (
+                generate_cipher_encounter(
+                    candidate_seed, index, tier, preferred_profile=preferred_profile
+                )
+                if game == "cipher" and preferred_profile
+                else generator(candidate_seed, index, tier)
+            )
+            if index > 0:
+                candidate = _apply_reasoning_archetype(
+                    candidate, candidate_seed, index, tier,
+                    preferred_profile=preferred_profile,
+                )
+            candidate_profile = profile_for(candidate)
+            if (
+                excluded_profile
+                and candidate_profile == excluded_profile
+                and attempt < 240
+            ):
+                continue
+            candidate_signature = reasoning_profile_signature(candidate)
+            has_new_archetype = any(
+                bool(item.metadata.get("reasoning_archetype")) for item in encounters
+            )
+            remaining_slots = count - len(encounters)
+            if (
+                tier_rank >= 2 and count >= 2
+                and not has_new_archetype
+                and remaining_slots <= 1
+                and not candidate.metadata.get("reasoning_archetype")
+            ):
+                continue
+            if (
+                require_profile_mix
+                and count >= 2
+                and len(profiles_seen) < required_profile_count
+                and candidate_profile in profiles_seen
+            ):
+                continue
+            if (
+                game == "raid"
+                and profile_history
+                and candidate_profile == profile_history[-1].rsplit("|", 1)[-1]
+            ):
+                continue
+            if game == "cipher" and profile_history and candidate_profile == profile_history[-1].split("|", 1)[0]:
+                continue
+            # Anti-pattern cooldown: avoid repeating the same cognitive template
+            # back-to-back, and on Master+ avoid a third copy in one run. Keep a
+            # late deterministic fallback so small profile pools cannot dead-end.
+            if attempt < 240 and tier_rank >= 1 and profile_history:
+                if candidate_signature == profile_history[-1]:
+                    continue
+                if tier_rank >= 4 and profile_history.count(candidate_signature) >= 2:
+                    continue
             fingerprint = question_fingerprint(candidate)
             legacy_fingerprint = legacy_question_fingerprint(candidate)
             candidate_fingerprints = {fingerprint, legacy_fingerprint}
-            if not (candidate_fingerprints & seen) and not (candidate_fingerprints & session_seen):
-                encounter = candidate
-                session_seen.update(candidate_fingerprints)
+            if candidate_fingerprints & seen:
+                continue
+            if candidate_fingerprints & session_seen:
+                continue
+            if candidate_fingerprints & candidate_pool_fingerprints:
+                continue
+            candidate_pool.append((
+                structural_fingerprint(candidate),
+                attempt,
+                candidate,
+                candidate_profile,
+                candidate_signature,
+                candidate_fingerprints,
+            ))
+            candidate_pool_fingerprints.update(candidate_fingerprints)
+            if len(candidate_pool) >= target_candidates:
                 break
+            if game == "cipher" and len(candidate_pool) >= minimum_candidates:
+                minimum_profile_count = (
+                    0 if len(profiles_seen) < required_profile_count
+                    else min(profile_counts.values(), default=0)
+                )
+                if _cipher_candidate_search_is_saturated(
+                    candidate_pool, structural_counts, profile_counts,
+                    signature_counts, minimum_profile_count,
+                ):
+                    break
+        if candidate_pool:
+            # Search stops early only when the current best reaches the objective's
+            # theoretical lower bound. Otherwise, retain the full tier budget.
+            chosen = _select_structurally_novel_candidate(
+                candidate_pool, structural_counts, profile_counts, signature_counts
+            )
+            (
+                chosen_structure,
+                _,
+                encounter,
+                candidate_profile,
+                candidate_signature,
+                candidate_fingerprints,
+            ) = chosen
+            session_seen.update(candidate_fingerprints)
+            structural_counts[chosen_structure] = structural_counts.get(chosen_structure, 0) + 1
+            if candidate_profile:
+                profile_counts[candidate_profile] = profile_counts.get(candidate_profile, 0) + 1
+            if candidate_signature:
+                signature_counts[candidate_signature] = signature_counts.get(candidate_signature, 0) + 1
+            if require_profile_mix and candidate_profile:
+                profiles_seen.add(candidate_profile)
+            profile_history.append(candidate_signature)
         if encounter is None:
             raise RuntimeError(
                 f"Could not find an unseen {game} question after 256 generation attempts; "

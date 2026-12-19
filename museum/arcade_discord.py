@@ -2,16 +2,44 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import re
 import secrets
+import threading
 import time
+from collections import deque
 
 import discord
 
 from museum.build_i18n import build_text
 from museum.arcade_session import ArcadeSession, decrypt_cipher_signal, resolve_raid_turn
+from museum.arcade_adaptation import adaptive_guidance_line
 from museum.arcade_i18n import (normalize_localized_arcade_answer, question_type_guide, question_type_summary)
 from museum.i18n import localize_view, ui_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
+
+
+_ARCADE_AI_HINT_CALLS = deque()
+_ARCADE_AI_HINT_LOCK = threading.Lock()
+_ARCADE_AI_HINT_MAX_PER_HOUR = 12
+
+
+def _claim_arcade_ai_hint_global_budget(now: float | None = None) -> bool:
+    """Keep optional free-provider hint polishing below a small process-wide budget."""
+    current = time.monotonic() if now is None else float(now)
+    with _ARCADE_AI_HINT_LOCK:
+        while _ARCADE_AI_HINT_CALLS and current - _ARCADE_AI_HINT_CALLS[0] >= 3600:
+            _ARCADE_AI_HINT_CALLS.popleft()
+        if len(_ARCADE_AI_HINT_CALLS) >= _ARCADE_AI_HINT_MAX_PER_HOUR:
+            return False
+        _ARCADE_AI_HINT_CALLS.append(current)
+        return True
+
+
+_PARADOX_DIRECT_ANSWER_ARCHETYPES = frozenset({
+    "causal_intervention",
+    "origin_node_identification",
+})
 
 
 GAME_RULES = {
@@ -33,11 +61,11 @@ class ArcadeAnswerModal(discord.ui.Modal):
         self.run_id = view.run_id
         self.encounter_index = view.session.current_index
         self.answer = discord.ui.TextInput(
-            placeholder=build_text(view.language, "Follow the required first-line, proof and certificate format in the prompt.")[:100],
+            placeholder=build_text(view.language, "Enter the answer only.")[:100],
             required=True,
             min_length=1,
-            max_length=2000,
-            style=discord.TextStyle.paragraph,
+            max_length=200,
+            style=discord.TextStyle.short,
         )
         self.add_item(discord.ui.Label(
             text=ui_text(view.language, "Your answer")[:45],
@@ -64,16 +92,36 @@ class CipherKeyModal(discord.ui.Modal):
         self.session_view = view
         self.run_id = view.run_id
         self.encounter_index = view.session.current_index
+        expected_key = str(
+            view.session.current.metadata.get("key", "")
+            if view.session.current is not None else ""
+        )
         self.key = discord.ui.TextInput(
             placeholder=ui_text(view.language, "Enter the recovered key")[:100],
             required=True,
-            min_length=2,
+            # Defensive fallback; single-layer Initiate is normally keyless.
+            min_length=1 if len(expected_key) == 1 else 2,
             max_length=16,
         )
         self.add_item(discord.ui.Label(
             text=ui_text(view.language, "Candidate key")[:45],
             component=self.key,
         ))
+        self.route_count = None
+        if (
+            view.session.current is not None
+            and view.session.current.metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
+        ):
+            self.route_count = discord.ui.TextInput(
+                placeholder=ui_text(view.language, "Enter 2, 3, or 4")[:100],
+                required=True,
+                min_length=1,
+                max_length=1,
+            )
+            self.add_item(discord.ui.Label(
+                text=ui_text(view.language, "Candidate rail count")[:45],
+                component=self.route_count,
+            ))
 
     async def on_submit(self, interaction: discord.Interaction):
         view = self.session_view
@@ -86,20 +134,39 @@ class CipherKeyModal(discord.ui.Modal):
             )
         candidate = "".join(char for char in str(self.key.value).upper() if char.isalpha())
         view.cipher_candidate_key = candidate
-        expected = view.session.current.metadata["key"]
-        if candidate == expected and view.phone_mode:
-            metadata = view.session.current.metadata
+        metadata = view.session.current.metadata
+        expected = metadata["key"]
+        route_recovery = metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
+        candidate_rails = None
+        if route_recovery and self.route_count is not None:
+            raw_rails = str(self.route_count.value).strip()
+            candidate_rails = int(raw_rails) if raw_rails in {"2", "3", "4"} else None
+        view.cipher_candidate_rails = candidate_rails
+        key_correct = candidate == expected
+        route_correct = (
+            not route_recovery
+            or candidate_rails == int(metadata.get("rail_fence_rails", 0) or 0)
+        )
+        if key_correct and route_correct and view.phone_mode:
+            rail_count = (
+                candidate_rails if route_recovery
+                else metadata.get("rail_fence_rails", 0)
+            )
             view.cipher_transformed_text = decrypt_cipher_signal(
-                metadata["ciphertext"], candidate, metadata["caesar_shift"], metadata.get("key_offset", 0),
+                metadata["ciphertext"], candidate, metadata["caesar_shift"],
+                metadata.get("key_offset", 0), rail_count,
             )
             view.cipher_transform_ready = True
         await defer_interaction(interaction, update_source=True)
         view._build_controls()
-        await view._refresh_message(
-            interaction,
-            "KEY ACCEPTED" if candidate == expected else "KEY REJECTED",
+        status = (
+            "KEY REJECTED" if not key_correct
+            else "ROUTE REJECTED" if not route_correct
+            else "KEY AND ROUTE ACCEPTED" if route_recovery
+            else "KEY ACCEPTED"
         )
-        if candidate == expected and view.phone_mode:
+        await view._refresh_message(interaction, status)
+        if key_correct and route_correct and view.phone_mode:
             await interaction.followup.send(
                 view._cipher_output_message(),
                 ephemeral=True,
@@ -135,6 +202,7 @@ class ArcadeSessionView(discord.ui.View):
         self.message = None
         self.finished = False
         self._resolving = False
+        self._ai_hint_lock = asyncio.Lock()
         self._reset_encounter_state()
         self._build_controls()
 
@@ -151,6 +219,7 @@ class ArcadeSessionView(discord.ui.View):
         self.fracture_simulation_passed = False
         self.fracture_stabilized = False
         self.cipher_candidate_key = ""
+        self.cipher_candidate_rails = None
         self.cipher_transform_ready = False
         self.cipher_validated = False
         self.cipher_transformed_text = ""
@@ -158,6 +227,7 @@ class ArcadeSessionView(discord.ui.View):
         self.raid_boss_hp = int(encounter.metadata.get("boss_hp", 0)) if encounter else 0
         self.raid_player_hp = int(encounter.metadata.get("player_hp", 0)) if encounter else 0
         self.raid_energy = int(encounter.metadata.get("energy", 0)) if encounter else 0
+        self.raid_pending_damage = 0
         self.raid_action = None
         self.raid_targeted = False
         self.raid_coordinate_bonus = False
@@ -200,6 +270,7 @@ class ArcadeSessionView(discord.ui.View):
                 "fracture_simulation_passed": self.fracture_simulation_passed,
                 "fracture_stabilized": self.fracture_stabilized,
                 "cipher_candidate_key": self.cipher_candidate_key,
+                "cipher_candidate_rails": self.cipher_candidate_rails,
                 "cipher_transform_ready": self.cipher_transform_ready,
                 "cipher_validated": self.cipher_validated,
                 "cipher_transformed_text": self.cipher_transformed_text,
@@ -207,6 +278,7 @@ class ArcadeSessionView(discord.ui.View):
                 "raid_boss_hp": self.raid_boss_hp,
                 "raid_player_hp": self.raid_player_hp,
                 "raid_energy": self.raid_energy,
+                "raid_pending_damage": self.raid_pending_damage,
                 "raid_action": self.raid_action,
                 "raid_targeted": self.raid_targeted,
                 "raid_coordinate_bonus": self.raid_coordinate_bonus,
@@ -264,6 +336,10 @@ class ArcadeSessionView(discord.ui.View):
         view.fracture_simulation_passed = bool(state.get("fracture_simulation_passed", False))
         view.fracture_stabilized = bool(state.get("fracture_stabilized", False))
         view.cipher_candidate_key = str(state.get("cipher_candidate_key", ""))
+        raw_candidate_rails = state.get("cipher_candidate_rails")
+        view.cipher_candidate_rails = (
+            int(raw_candidate_rails) if str(raw_candidate_rails) in {"2", "3", "4"} else None
+        )
         view.cipher_transform_ready = bool(state.get("cipher_transform_ready", False))
         view.cipher_validated = bool(state.get("cipher_validated", False))
         view.cipher_transformed_text = str(state.get("cipher_transformed_text", ""))
@@ -271,6 +347,7 @@ class ArcadeSessionView(discord.ui.View):
         view.raid_boss_hp = max(0, int(state.get("raid_boss_hp", 0)))
         view.raid_player_hp = max(0, int(state.get("raid_player_hp", 0)))
         view.raid_energy = max(0, int(state.get("raid_energy", 0)))
+        view.raid_pending_damage = max(0, int(state.get("raid_pending_damage", 0)))
         view.raid_action = state.get("raid_action")
         if view.raid_action not in {None, "attack", "defend", "skill", "interrupt"}:
             view.raid_action = None
@@ -346,81 +423,89 @@ class ArcadeSessionView(discord.ui.View):
         if encounter is None:
             return
 
+        archetype = encounter.metadata.get("reasoning_archetype")
         if self.record_key == "memory":
-            # The selector chooses a disputed claim to inspect; it never submits
-            # or scores an answer. The task remains an open-ended written proof.
-            selector = discord.ui.Select(
-                placeholder=ui_text(self.language, "Select Disputed Claim"),
-                min_values=1, max_values=1,
-                options=[
-                    discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
-                    for index, option in enumerate(encounter.options)
-                ],
-                row=0,
-            )
-            selector.callback = self._select_answer
-            self.add_item(selector)
-            self._add_button("Timeline", self._show_timeline, row=1)
-            self._add_button(
-                "Inspect Claim", self._inspect_selected, row=1,
-                disabled=self.selected_option_index is None,
-            )
-            self._add_button(
-                "Pin Claim", self._pin_fact, row=2,
-                disabled=self.selected_option_index is None,
-            )
-            self._add_button(
-                "Compare Pinned", self._compare_facts, row=2,
-                disabled=len(self.pinned_indices) != 2,
-            )
-            self._add_button(
-                "Written Answer", self._open_answer_modal, row=2,
-                disabled=not self.paradox_compared,
-                style=discord.ButtonStyle.primary,
-            )
-        elif self.record_key == "expedition":
-            selector = discord.ui.Select(
-                placeholder=ui_text(self.language, "Select Crystal Link"),
-                min_values=1, max_values=1,
-                options=[
-                    discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
-                    for index, option in enumerate(encounter.options)
-                ],
-                row=0,
-            )
-            selector.callback = self._select_answer
-            self.add_item(selector)
-            # Inspect is essential evidence on both layouts; Undo remains a
-            # desktop convenience so Phone keeps a compact row.
-            self._add_button(
-                "Inspect Crystal", self._inspect_selected, row=1,
-                disabled=self.fracture_selected_index is None,
-            )
-            if not self.phone_mode:
-                self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
-            self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
-            self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
-            self._add_button("Isolate", self._isolate_crystal, row=1, disabled=self.fracture_selected_index is None)
-            if self.phone_mode:
-                self._add_button("Simulate", self._simulate_fracture, row=2)
+            if archetype in _PARADOX_DIRECT_ANSWER_ARCHETYPES:
+                self._add_button("Written Answer", self._open_answer_modal, row=0, style=discord.ButtonStyle.primary)
             else:
-                self._add_button("Stabilize", self._stabilize_crystal, row=2)
-                self._add_button("Simulate", self._simulate_fracture, row=2)
-            # Written proof is a required part of every Fracture tier. The
-            # diagnosis control stays unavailable until the structural
-            # simulation succeeds on both desktop and phone.
-            self._add_button(
-                "Written Diagnosis", self._open_answer_modal, row=2,
-                disabled=not self.fracture_simulation_passed,
-                style=discord.ButtonStyle.primary,
-            )
+                selector = discord.ui.Select(
+                    placeholder=ui_text(self.language, "Select Disputed Claim"),
+                    min_values=1, max_values=1,
+                    options=[
+                        discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
+                        for index, option in enumerate(encounter.options)
+                    ],
+                    row=0,
+                )
+                selector.callback = self._select_answer
+                self.add_item(selector)
+                self._add_button("Timeline", self._show_timeline, row=1)
+                self._add_button(
+                    "Inspect Claim", self._inspect_selected, row=1,
+                    disabled=self.selected_option_index is None,
+                )
+                self._add_button(
+                    "Pin Claim", self._pin_fact, row=2,
+                    disabled=self.selected_option_index is None,
+                )
+                self._add_button(
+                    "Compare Pinned", self._compare_facts, row=2,
+                    disabled=len(self.pinned_indices) != 2,
+                )
+                self._add_button(
+                    "Written Answer", self._open_answer_modal, row=2,
+                    disabled=not self.paradox_compared,
+                    style=discord.ButtonStyle.primary,
+                )
+        elif self.record_key == "expedition":
+            if archetype == "minimum_cut" or int(encounter.metadata.get("tier_rank", 0)) == 0:
+                self._add_button("Written Diagnosis", self._open_answer_modal, row=0, style=discord.ButtonStyle.primary)
+            else:
+                selector = discord.ui.Select(
+                    placeholder=ui_text(self.language, "Select Crystal Link"),
+                    min_values=1, max_values=1,
+                    options=[
+                        discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
+                        for index, option in enumerate(encounter.options)
+                    ],
+                    row=0,
+                )
+                selector.callback = self._select_answer
+                self.add_item(selector)
+                self._add_button(
+                    "Inspect Crystal", self._inspect_selected, row=1,
+                    disabled=self.fracture_selected_index is None,
+                )
+                if not self.phone_mode:
+                    self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
+                self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
+                self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
+                self._add_button("Isolate", self._isolate_crystal, row=1, disabled=self.fracture_selected_index is None)
+                if self.phone_mode:
+                    self._add_button("Simulate", self._simulate_fracture, row=2)
+                else:
+                    self._add_button("Stabilize", self._stabilize_crystal, row=2)
+                    self._add_button("Simulate", self._simulate_fracture, row=2)
+                self._add_button(
+                    "Written Diagnosis", self._open_answer_modal, row=2,
+                    disabled=(
+                        not self.fracture_simulation_passed
+                        and int(encounter.metadata.get("tier_rank", 0)) > 0
+                    ),
+                    style=discord.ButtonStyle.primary,
+                )
         elif self.record_key == "cipher":
-            self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
+            cipher_mode = str(encounter.metadata.get("cipher_mode") or "")
+            needs_key_lab = cipher_mode not in {"caesar_only", "rail_fence_only"}
+            if needs_key_lab:
+                self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
             if not self.phone_mode:
                 self._add_button("Frequency", self._cipher_frequency, row=0)
                 self._add_button("Pattern", self._cipher_pattern, row=0)
                 self._add_button("Transform", self._cipher_transform, row=0)
                 self._add_button("Compare", self._cipher_compare, row=0)
+            elif not needs_key_lab:
+                self._add_button("Transform", self._cipher_transform, row=0, style=discord.ButtonStyle.primary)
             self._add_button("Validate", self._cipher_validate, row=1 if not self.phone_mode else 0,
                              disabled=not self.cipher_transform_ready)
             self._add_button("Submit", self._open_answer_modal, row=1 if not self.phone_mode else 0,
@@ -432,26 +517,14 @@ class ArcadeSessionView(discord.ui.View):
                     self._add_button("Scout", self._raid_scout, row=0)
                 if intent == "GUARD":
                     self._add_button("Target", self._raid_target, row=0)
-                # Keep the same candidate action set visible for every doctrine.
-                # Hiding Interrupt based on the generated solution leaks the key.
-                self._add_button(
-                    "Attack", self._raid_action_callback("attack"), row=1,
-                    disabled=intent != "GUARD",
-                )
+                self._add_button("Attack", self._raid_action_callback("attack"), row=1, disabled=intent != "GUARD")
                 self._add_button("Defend", self._raid_action_callback("defend"), row=1)
                 self._add_button("Skill", self._raid_action_callback("skill"), row=1)
                 self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
-                self._add_button(
-                    "Coordinate",
-                    self._raid_coordinate,
-                    row=2,
-                    disabled=self.raid_coordinate_bonus,
-                )
+                self._add_button("Coordinate", self._raid_coordinate, row=2, disabled=self.raid_coordinate_bonus)
                 self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
                                  disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
             else:
-                # Phone mode uses a compact but fair action set. Never reveal the
-                # generated doctrine mapping by hiding every incorrect response.
                 for label, action in (
                     ("Attack", "attack"), ("Defend", "defend"),
                     ("Skill", "skill"), ("Interrupt", "interrupt"),
@@ -462,19 +535,9 @@ class ArcadeSessionView(discord.ui.View):
                     )
                 if intent == "GUARD":
                     self._add_button("Target", self._raid_target, row=1)
-                self._add_button(
-                    "Coordinate",
-                    self._raid_coordinate,
-                    row=1,
-                    disabled=self.raid_coordinate_bonus,
-                )
-                self._add_button(
-                    "Confirm Turn",
-                    self._raid_confirm_turn,
-                    row=1,
-                    disabled=self.raid_action is None,
-                    style=discord.ButtonStyle.primary,
-                )
+                self._add_button("Coordinate", self._raid_coordinate, row=1, disabled=self.raid_coordinate_bonus)
+                self._add_button("Confirm Turn", self._raid_confirm_turn, row=1,
+                                 disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
         utility_row = (
             3 if self.record_key in {"memory", "expedition"}
             or (self.record_key == "raid" and not self.phone_mode)
@@ -545,8 +608,7 @@ class ArcadeSessionView(discord.ui.View):
             return
         embed = self._embed(state_label)
         visual = await self._visual(state_label)
-        if visual is not None:
-            embed.set_image(url="attachment://astral_arcade.png")
+        self._attach_visual(embed, visual)
         await interaction.edit_original_response(
             embed=embed,
             view=self,
@@ -702,7 +764,12 @@ class ArcadeSessionView(discord.ui.View):
         if not await self._authorized(interaction):
             return
         index = self.selected_option_index
-        if self.record_key == "memory" and not self.paradox_compared:
+        if (
+            self.record_key == "memory"
+            and self.session.current.metadata.get("reasoning_archetype")
+            not in _PARADOX_DIRECT_ANSWER_ARCHETYPES
+            and not self.paradox_compared
+        ):
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
@@ -721,6 +788,13 @@ class ArcadeSessionView(discord.ui.View):
     async def _open_cipher_key_lab(self, interaction):
         if not await self._authorized(interaction):
             return
+        metadata = self.session.current.metadata if self.session.current else {}
+        if metadata.get("cipher_mode") in {"caesar_only", "rail_fence_only"}:
+            # These disclosed single-layer methods have no repeating key. Their
+            # internal sentinel key must never be presented as a player input.
+            self.cipher_candidate_key = str(metadata.get("key") or "A")
+            self.cipher_candidate_rails = None
+            return await self._cipher_transform(interaction, authorized=True)
         await interaction.response.send_modal(CipherKeyModal(self))
 
     async def _cipher_frequency(self, interaction):
@@ -749,34 +823,64 @@ class ArcadeSessionView(discord.ui.View):
         metadata = self.session.current.metadata
         intermediate = metadata.get("intermediate", "")
         plaintext = self.cipher_transformed_text
-        lines = [
-            f"**{ui_text(self.language, 'CIPHER TRANSFORM OUTPUT')}**",
-            f"**{ui_text(self.language, 'Vigenere intermediate')}:** {intermediate}",
-            f"**{ui_text(self.language, 'Recovered phrase')}:** {plaintext}",
-        ]
+        lines = [f"**{ui_text(self.language, 'CIPHER TRANSFORM OUTPUT')}**"]
+        # The intermediate is meaningful only when Vigenere is one of multiple
+        # layers. On one-layer Initiate methods it is either the final phrase or
+        # the same Caesar ciphertext, so the old label was misleading.
+        if metadata.get("cipher_mode") in {None, "classic_layers"}:
+            lines.append(
+                f"**{ui_text(self.language, 'Vigenere intermediate')}:** {intermediate}"
+            )
+        lines.append(f"**{ui_text(self.language, 'Recovered phrase')}:** {plaintext}")
         if include_checksum:
-            matched = plaintext == metadata.get("plaintext")
+            checksum = sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
+            expected_checksum = metadata.get("integrity_checksum")
+            matched = plaintext == metadata.get("plaintext") and (
+                expected_checksum is None or checksum == int(expected_checksum)
+            )
             status = ui_text(self.language, "MATCH" if matched else "MISMATCH")
             lines.extend((
                 f"**{ui_text(self.language, 'Word pattern')}:** "
                 f"{len(plaintext.split())} · {sum(map(len, plaintext.split()))}",
-                f"**{ui_text(self.language, 'Checksum')}:** {status}",
+                f"**{ui_text(self.language, 'Checksum')}:** {checksum:03d} · {status}",
             ))
         lines.append(ui_text(self.language, "Use Validate to check the recovered phrase."))
         return "\n".join(lines)
 
-    async def _cipher_transform(self, interaction):
-        if not await self._authorized(interaction):
+    async def _cipher_transform(self, interaction, *, authorized: bool = False):
+        if not authorized and not await self._authorized(interaction):
             return
         metadata = self.session.current.metadata
-        candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())
+        cipher_mode = str(metadata.get("cipher_mode") or "")
+        if cipher_mode in {"caesar_only", "rail_fence_only"}:
+            # Single-layer Initiate modes have no player-entered repeating key.
+            candidate = str(metadata.get("key") or "A")
+        else:
+            candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())
         if candidate != metadata["key"]:
             return await interaction.response.send_message(
                 ui_text(self.language, "Recover and enter the correct key in Key Lab first."),
                 ephemeral=True,
             )
+        route_recovery = metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
+        if route_recovery:
+            if self.cipher_candidate_rails not in metadata.get("route_candidates", ()):
+                return await interaction.response.send_message(
+                    ui_text(self.language, "Enter the correct route count in Key Lab first."),
+                    ephemeral=True,
+                )
+            if self.cipher_candidate_rails != int(metadata.get("rail_fence_rails", 0) or 0):
+                return await interaction.response.send_message(
+                    ui_text(self.language, "The selected route does not restore the crib. Try another route count."),
+                    ephemeral=True,
+                )
+        rail_count = (
+            self.cipher_candidate_rails if route_recovery
+            else metadata.get("rail_fence_rails", 0)
+        )
         self.cipher_transformed_text = decrypt_cipher_signal(
-            metadata["ciphertext"], candidate, metadata["caesar_shift"], metadata.get("key_offset", 0),
+            metadata["ciphertext"], candidate, metadata["caesar_shift"],
+            metadata.get("key_offset", 0), rail_count,
         )
         self.cipher_transform_ready = True
         await defer_interaction(interaction, update_source=True)
@@ -808,7 +912,12 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Transform the signal before validation."),
                 ephemeral=True,
             )
-        self.cipher_validated = self.cipher_transformed_text == self.session.current.metadata["plaintext"]
+        expected_checksum = self.session.current.metadata.get("integrity_checksum")
+        actual_checksum = sum((position + 1) * ord(char) for position, char in enumerate(self.cipher_transformed_text)) % 997
+        self.cipher_validated = (
+            self.cipher_transformed_text == self.session.current.metadata["plaintext"]
+            and (expected_checksum is None or actual_checksum == int(expected_checksum))
+        )
         if not self.cipher_validated:
             return await interaction.response.send_message(
                 ui_text(self.language, "Checksum mismatch. Revisit the key and layer order."),
@@ -887,6 +996,7 @@ class ArcadeSessionView(discord.ui.View):
                     "boss_hp": self.raid_boss_hp,
                     "player_hp": self.raid_player_hp,
                     "energy": self.raid_energy,
+                    "pending_damage": self.raid_pending_damage,
                     "turn": self.raid_turn,
                     "coordinate_bonus": self.raid_coordinate_bonus,
                     "log": self.raid_log,
@@ -901,6 +1011,7 @@ class ArcadeSessionView(discord.ui.View):
         self.raid_boss_hp = state["boss_hp"]
         self.raid_player_hp = state["player_hp"]
         self.raid_energy = state["energy"]
+        self.raid_pending_damage = state.get("pending_damage", 0)
         self.raid_turn = state["turn"]
         self.raid_coordinate_bonus = state["coordinate_bonus"]
         self.raid_log = state["log"]
@@ -1061,7 +1172,7 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "This challenge has already ended."),
                 ephemeral=True,
             )
-        if self.record_key == "memory" and not self.paradox_compared:
+        if self.record_key == "memory" and self.session.current.metadata.get("reasoning_archetype") != "causal_intervention" and not self.paradox_compared:
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
@@ -1071,7 +1182,12 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Validate the decoded phrase before submitting it."),
                 ephemeral=True,
             )
-        if self.record_key == "expedition" and not self.fracture_simulation_passed:
+        if (
+            self.record_key == "expedition"
+            and self.session.current.metadata.get("reasoning_archetype") != "minimum_cut"
+            and int(self.session.current.metadata.get("tier_rank", 0)) > 0
+            and not self.fracture_simulation_passed
+        ):
             return await interaction.response.send_message(
                 ui_text(self.language, "Run a successful crystal simulation before submitting the written diagnosis."),
                 ephemeral=True,
@@ -1098,16 +1214,25 @@ class ArcadeSessionView(discord.ui.View):
                 f"{tr('Mode')}: {tr('Written investigation')}"
             )
         elif self.record_key == "expedition":
-            selected = (
-                f"{tr('Link')} {self.fracture_selected_index + 1}"
-                if self.fracture_selected_index is not None else tr("None")
-            )
-            game_state = (
-                f"{tr('Selected node')}: {selected} · "
-                f"{tr('Connected')}: {len(self.fracture_connected)}/{max(0, len(encounter.metadata['loads']) - 1)} · "
-                f"{tr('Isolated')}: {tr('Yes') if self.fracture_isolated_index is not None else tr('No')} · "
-                f"{tr('Simulation')}: {tr('Passed') if self.fracture_simulation_passed else tr('Pending')}"
-            )
+            if int(encounter.metadata.get("tier_rank", 0)) == 0:
+                game_state = ""
+            elif encounter.metadata.get("reasoning_archetype") == "minimum_cut":
+                game_state = (
+                    f"{tr('Network')}: S → T · "
+                    f"{tr('Links')}: {len(encounter.metadata.get('minimum_cut_network', ())) } · "
+                    f"{tr('Minimum cut')}: {tr('Pending')}"
+                )
+            else:
+                selected = (
+                    f"{tr('Link')} {self.fracture_selected_index + 1}"
+                    if self.fracture_selected_index is not None else tr("None")
+                )
+                game_state = (
+                    f"{tr('Selected node')}: {selected} · "
+                    f"{tr('Connected')}: {len(self.fracture_connected)}/{max(0, len(encounter.metadata['loads']) - 1)} · "
+                    f"{tr('Isolated')}: {tr('Yes') if self.fracture_isolated_index is not None else tr('No')} · "
+                    f"{tr('Simulation')}: {tr('Passed') if self.fracture_simulation_passed else tr('Pending')}"
+                )
         elif self.record_key == "cipher":
             game_state = (
                 f"{tr('Key Lab')}: {tr('Accepted') if self.cipher_candidate_key == encounter.metadata['key'] else tr('Pending')} · "
@@ -1121,10 +1246,18 @@ class ArcadeSessionView(discord.ui.View):
                 f"{tr('Warden')}: {max(0, self.raid_boss_hp)} · {tr('Party')}: {max(0, self.raid_player_hp)} · "
                 f"{tr('Energy')}: {self.raid_energy} · {tr('Phase')}: {min(self.raid_turn + 1, 3)}/3 · "
                 f"{tr('Intent')}: {intent} · {tr('Order')}: {order} · "
-                f"{tr('Coordinate')}: {tr('Ready') if self.raid_coordinate_bonus else tr('Off')}"
+                f"{tr('Coordinate')}: {tr('Ready') if self.raid_coordinate_bonus else tr('Off')} · "
+                f"{tr('Carry-over')}: {self.raid_pending_damage}"
             )
         type_detail = question_type_summary(self.language, encounter.metadata)
-        return f"{type_detail}\n{game_state}".strip()
+        adaptive_detail = adaptive_guidance_line(
+            self.language,
+            self.session.adaptive_mode,
+            build_text(self.language, encounter.observation_hint),
+        )
+        return "\n".join(
+            value for value in (type_detail, adaptive_detail, game_state) if value
+        ).strip()
 
     def _embed(self, state_label: str | None = None):
         encounter = self.session.current
@@ -1138,19 +1271,41 @@ class ArcadeSessionView(discord.ui.View):
         summary = self.session.summary()
         state_detail = self._state_detail(encounter)
         status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
+        # Keep a complete text fallback in the embed in case local Stitch
+        # artwork is unavailable (missing asset, font, or renderer dependency).
+        # Successful image renders remove this duplicate description before send.
+        fallback_prompt = prompt.strip()
+        prompt_limit = 2600
+        if len(fallback_prompt) > prompt_limit:
+            fallback_prompt = fallback_prompt[:prompt_limit].rstrip() + "…"
+        description_parts = [
+            (
+                f"**{self._difficulty_title().upper()}** · "
+                f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**"
+            ),
+            fallback_prompt,
+        ]
+        if state_detail:
+            description_parts.append(state_detail)
+        description_parts.append(
+            f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
+            f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']} · "
+            f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}"
+        )
         embed = discord.Embed(
             title=title,
-            description=(
-                f"**{self._difficulty_title().upper()}** · "
-                f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**\n\n"
-                + (f"{state_detail}\n\n" if state_detail else "")
-                + f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
-                f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']} · "
-                f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}"
-            ),
+            description="\n\n".join(part for part in description_parts if part),
             color=discord.Color.from_rgb(155, 123, 255),
         )
         embed.set_footer(text=ui_text(self.language, status))
+        return embed
+
+    @staticmethod
+    def _attach_visual(embed, visual):
+        """Use the image banner as the primary UI without duplicating its text."""
+        if visual is not None:
+            embed.description = None
+            embed.set_image(url="attachment://astral_arcade.png")
         return embed
 
     async def _visual(self, state_label: str | None = None):
@@ -1192,8 +1347,7 @@ class ArcadeSessionView(discord.ui.View):
             return
         embed = self._embed()
         visual = await self._visual()
-        if visual is not None:
-            embed.set_image(url="attachment://astral_arcade.png")
+        self._attach_visual(embed, visual)
         await interaction.edit_original_response(
             embed=embed,
             view=self,
@@ -1234,12 +1388,17 @@ class ArcadeSessionView(discord.ui.View):
             return
         if not await self._authorized(interaction):
             return
-        if self.record_key == "memory" and not self.paradox_compared:
+        if (
+            self.record_key == "memory"
+            and self.session.current.metadata.get("reasoning_archetype")
+            not in _PARADOX_DIRECT_ANSWER_ARCHETYPES
+            and not self.paradox_compared
+        ):
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
             )
-        if self.record_key == "expedition" and not self.fracture_simulation_passed:
+        if self.record_key == "expedition" and self.session.current.metadata.get("reasoning_archetype") != "minimum_cut" and not self.fracture_simulation_passed:
             return await interaction.response.send_message(
                 ui_text(self.language, "Run a successful crystal simulation before submitting the written diagnosis."),
                 ephemeral=True,
@@ -1356,8 +1515,7 @@ class ArcadeSessionView(discord.ui.View):
             self.phone_mode,
             self.language,
         )
-        if visual is not None:
-            embed.set_image(url="attachment://astral_arcade.png")
+        self._attach_visual(embed, visual)
         await interaction.edit_original_response(
             embed=embed,
             view=result_view,
@@ -1367,6 +1525,75 @@ class ArcadeSessionView(discord.ui.View):
             result_view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException, AttributeError):
             pass
+
+    def _arcade_ai_hint_engine(self):
+        """Return only an already-configured free-tier assistant when explicitly enabled."""
+        enabled = str(os.getenv("ASTRIX_ARCADE_AI_HINT_POLISH", "false")).strip().casefold()
+        if enabled not in {"1", "true", "yes", "on"}:
+            return None
+        bot = getattr(self.cog, "bot", None)
+        community = bot.get_cog("CommunityCog") if bot and hasattr(bot, "get_cog") else None
+        assistant = getattr(community, "assistant", None)
+        engine = getattr(assistant, "chat_engine", None)
+        if engine is None or not getattr(engine, "enabled", False):
+            return None
+        provider = str(getattr(engine, "provider", "off")).casefold()
+        model = str(getattr(engine, "model", "")).casefold()
+        is_free_provider = provider == "groq" or (
+            provider == "openrouter" and (
+                model == "openrouter/free" or model.endswith(":free")
+            )
+        )
+        return engine if is_free_provider else None
+
+    async def _polish_hint_with_ai(self, engine, hint_text: str) -> str | None:
+        """Rephrase a deterministic hint; AI never sees the answer key or scores the attempt."""
+        safe_hint = str(hint_text or "").strip()
+        if not safe_hint:
+            return None
+        async with self._ai_hint_lock:
+            if (
+                self.session.ai_assist_count >= 2
+                or self.session.current_index in self.session.ai_assist_encounters
+            ):
+                return None
+            if not _claim_arcade_ai_hint_global_budget():
+                return None
+            if not self.session.claim_ai_assist():
+                return None
+        request = (
+            "Rewrite the authoritative hint below in one or two short, clear sentences "
+            "for a player. Preserve its meaning, every identifier and every number. "
+            "Do not reveal the final answer, solve the puzzle, add facts, or invent rules. "
+            "Return only the rewritten hint.\n\nHINT:\n" + safe_hint
+        )
+        try:
+            generated = await engine.reply(
+                user_text=request,
+                language=self.language,
+                game=self.record_key,
+                grounded_context="Authoritative offline hint; do not add facts:\n" + safe_hint,
+                fallback_answer=safe_hint,
+                context_frame="ASTRAL ARCADE hint phrasing only. Deterministic scoring remains authoritative.",
+            )
+        except Exception:
+            return None
+        generated = str(generated or "").strip()
+        if not generated or len(generated) > 600 or generated.casefold() == safe_hint.casefold():
+            return None
+        # Keep the exact offline hint whenever the response appears to leak
+        # solution metadata or rewrites a technical identifier.
+        current = self.session.current
+        if current is not None:
+            answer_tokens = {
+                token.casefold() for token in re.findall(r"[A-Z0-9-]{2,}", current.answer, re.IGNORECASE)
+            }
+            generated_tokens = {
+                token.casefold() for token in re.findall(r"[A-Z0-9-]{2,}", generated, re.IGNORECASE)
+            }
+            if answer_tokens and answer_tokens.issubset(generated_tokens):
+                return None
+        return generated
 
     async def _show_hint(self, interaction: discord.Interaction):
         if not await self._authorized(interaction):
@@ -1393,12 +1620,25 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "This hint is not available."),
                 ephemeral=True,
             )
-        # Acknowledge the hint before the player-save write so the Discord
-        # interaction cannot time out while the checkpoint is being persisted.
-        await interaction.response.send_message(
-            f"**{tier.title()}**\n{build_text(self.language, result['text'])}",
-            ephemeral=True,
-        )
+        # AI phrasing is strictly optional, free-provider-only and player-triggered
+        # through the Hint button. The existing deterministic hint remains fallback.
+        display_hint = build_text(self.language, result["text"])
+        engine = self._arcade_ai_hint_engine() if tier == "observation" else None
+        if engine is not None and self.session.ai_assist_count < 2:
+            await defer_interaction(interaction, ephemeral=True, thinking=True)
+            polished = await self._polish_hint_with_ai(engine, result["text"])
+            if polished:
+                display_hint = polished
+            await interaction.followup.send(
+                f"**{tier.title()}**\n{display_hint}",
+                ephemeral=True,
+            )
+        else:
+            # Acknowledge before player-save writes to protect the interaction.
+            await interaction.response.send_message(
+                f"**{tier.title()}**\n{display_hint}",
+                ephemeral=True,
+            )
         if not await self._persist_checkpoint():
             await self._pause_after_checkpoint_failure(interaction)
             return

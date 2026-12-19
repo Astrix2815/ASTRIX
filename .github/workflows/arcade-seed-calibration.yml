@@ -1,0 +1,61 @@
+name: ASTRAL ARCADE seed calibration
+
+on:
+  pull_request:
+    paths:
+      - "museum/arcade_quality.py"
+      - "museum/arcade_structural.py"
+      - "museum/arcade_session.py"
+      - "docs/ASTRAL_ARCADE_GENERATOR_PERFORMANCE.md"
+      - "museum/arcade_discord.py"
+      - "scripts/arcade_seed_sweep.py"
+      - "scripts/arcade_profile_generation.py"
+      - "tests/test_arcade_session.py"
+      - "tests/test_arcade_quality.py"
+      - "tests/test_arcade_structural.py"
+      - ".github/workflows/arcade-seed-calibration.yml"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Deterministic seeds per engine/tier cell"
+        required: false
+        default: "64"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  seed-calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Arcade runtime test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run Arcade regression tests
+        run: |
+          PYTHONPATH=. python -m unittest discover -s tests -p 'test_arcade_structural.py' -v
+          PYTHONPATH=. python -m unittest discover -s tests -p 'test_arcade_quality.py' -v
+          PYTHONPATH=. python -m unittest discover -s tests -p 'test_arcade_session.py' -v
+      - name: Run all-engine, all-tier seed sweep
+        run: |
+          SEEDS="${{ github.event.inputs.seeds || '64' }}"
+          python scripts/arcade_seed_sweep.py --seeds "$SEEDS" --start-seed 0 --output arcade-seed-sweep.json
+      - name: Profile generator hot-path stages
+        run: |
+          python scripts/arcade_profile_generation.py --games paradox,fracture,cipher,raid --difficulties nightmare,impossible --seeds 64 --start-seed 0 --output arcade-generation-profile.json
+      - name: Upload calibration and profiling reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: astral-arcade-seed-calibration
+          path: |
+            arcade-seed-sweep.json
+            arcade-generation-profile.json
+          retention-days: 30
+          if-no-files-found: error

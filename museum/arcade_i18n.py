@@ -625,12 +625,918 @@ _COMPACT_RULE_COPY = {
     },
 }
 
+
+_FRACTURE_INITIATE_COPY = {
+    "vi": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / QUÉT MỘT NGƯỠNG",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "LUẬT INITIATE: mọi BUS CAP bằng giới hạn lò phản ứng; chỉ cần so LOAD với ngưỡng đó. Bằng ngưỡng vẫn an toàn.",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Tìm liên kết duy nhất có LOAD vượt giới hạn lò phản ứng. Chỉ trả lời mã liên kết.",
+        "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "Đếm số liên kết có LOAD không vượt giới hạn lò phản ứng. Chỉ nhập số lượng.",
+        "PROBE LINK:": "LIÊN KẾT KIỂM TRA:",
+        "Identify the boundary link whose LOAD equals the reactor limit. Start with the boundary LINK ID, then name the overloaded LINK ID and explain why equality is safe.": "Xác định liên kết có LOAD bằng giới hạn lò phản ứng. Bắt đầu bằng mã LINK ở ngưỡng, sau đó nêu mã LINK quá tải và giải thích vì sao bằng ngưỡng vẫn an toàn.",
+        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.": "Chỉ kiểm tra liên kết được đánh dấu. Nó AN TOÀN hay QUÁ TẢI? Chỉ trả lời một từ.",
+        "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "Đếm các liên kết có LOAD hiệu dụng không vượt cả BUS CAP cục bộ lẫn giới hạn lò phản ứng. Chỉ nhập số lượng.",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "Giới hạn nào gây quá tải? 1 = BUS CAP cục bộ; 2 = giới hạn lò phản ứng toàn cục. Trả lời 1 hoặc 2.",
+        "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.": "Bắt đầu phần chẩn đoán bằng mã LINK quá tải, ghi OPTION 1 hoặc OPTION 2, rồi giải thích vì sao giới hạn đó là nguyên nhân.",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "Dùng các nút điều khiển để cô lập liên kết quá tải duy nhất, nối mọi liên kết an toàn và căn chỉnh nút.",
+        "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "Tìm liên kết duy nhất có LOAD bằng đúng giới hạn lò phản ứng. Chỉ trả lời mã liên kết.",
+    },
+    "ja": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "フラクチャー / 単一上限スキャン",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "INITIATEルール：すべてのBUS CAPはリアクター上限と同じです。その上限だけをLOADと比較してください。上限と同じ値は安全です。",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "LOADがリアクター上限を超える唯一のリンクを見つけ、リンクIDだけを答えてください。",
+        "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "LOADがリアクター上限以下のリンク数を数え、数だけを入力してください。",
+        "PROBE LINK:": "プローブリンク：",
+        "Identify the boundary link whose LOAD equals the reactor limit. Start with the boundary LINK ID, then name the overloaded LINK ID and explain why equality is safe.": "LOADがリアクター上限と等しい境界リンクを特定してください。境界LINK IDから書き始め、過負荷LINK IDを示し、等しい場合に安全な理由を説明してください。",
+        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.": "マークされたリンクだけを確認してください。安全ですか、過負荷ですか？一語で答えてください。",
+        "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "実効LOADが各リンクのBUS CAPとリアクター上限の両方以下であるリンク数を数え、数だけを入力してください。",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "過負荷の原因となる上限はどれですか？ 1 = ローカルBUS CAP、2 = グローバルリアクター上限。1または2で答えてください。",
+        "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.": "診断の最初の行に過負荷のLINK IDを書き、OPTION 1またはOPTION 2を示して、その上限が原因である理由を説明してください。",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "操作ボタンで唯一の過負荷リンクを隔離し、安全なリンクをすべて接続してノードを調整してください。",
+        "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "LOADがリアクター上限と等しい唯一のリンクを見つけ、リンクIDだけを答えてください。",
+    },
+    "zh-CN": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / 单一阈值扫描",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "INITIATE规则：所有BUS CAP都等于反应堆上限；只需将LOAD与该上限比较。等于上限仍然安全。",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "找出LOAD高于反应堆上限的唯一链路，只填写链路编号。",
+        "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "统计LOAD不超过反应堆上限的链路数量，只填写数字。",
+        "PROBE LINK:": "探测链路：",
+        "Identify the boundary link whose LOAD equals the reactor limit. Start with the boundary LINK ID, then name the overloaded LINK ID and explain why equality is safe.": "找出LOAD恰好等于反应堆上限的边界链路。先写出边界LINK编号，再写出过载LINK编号，并说明为何等于上限仍然安全。",
+        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.": "只检查标记的链路。它是安全还是过载？只回答一个词。",
+        "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "统计有效LOAD同时不超过本地BUS CAP和反应堆上限的链路数量，只填写数字。",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "哪个限制导致过载？1 = 本地BUS CAP；2 = 全局反应堆上限。回答1或2。",
+        "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.": "先在诊断第一行写出过载链路编号，再写明OPTION 1或OPTION 2，并解释为什么该限制是过载原因。",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "使用控制按钮隔离唯一过载链路，连接所有安全链路并校准节点。",
+        "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "找出LOAD恰好等于反应堆上限的唯一链路，只填写链路编号。",
+    },
+    "hi": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / एकल-सीमा जाँच",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "INITIATE नियम: हर BUS CAP रिएक्टर सीमा के बराबर है; केवल LOAD की तुलना उसी सीमा से करें। बराबर होना सुरक्षित है।",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "वह एकमात्र लिंक खोजें जिसका LOAD रिएक्टर सीमा से अधिक है। केवल उसका ID लिखें।",
+        "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "उन लिंक की संख्या गिनें जिनका LOAD रिएक्टर सीमा से अधिक नहीं है। केवल संख्या लिखें।",
+        "PROBE LINK:": "जाँच लिंक:",
+        "Identify the boundary link whose LOAD equals the reactor limit. Start with the boundary LINK ID, then name the overloaded LINK ID and explain why equality is safe.": "उस सीमा लिंक की पहचान करें जिसका LOAD रिएक्टर सीमा के बराबर है। पहले सीमा LINK ID लिखें, फिर ओवरलोड LINK ID बताएं और समझाएँ कि बराबरी सुरक्षित क्यों है।",
+        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.": "केवल चिह्नित लिंक जाँचें। क्या यह सुरक्षित है या ओवरलोड है? एक शब्द में उत्तर दें।",
+        "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "उन लिंक की संख्या गिनें जिनका प्रभावी LOAD स्थानीय BUS CAP और रिएक्टर सीमा दोनों से अधिक नहीं है। केवल संख्या लिखें।",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "ओवरलोड किस सीमा के कारण है? 1 = स्थानीय BUS CAP; 2 = वैश्विक रिएक्टर सीमा। 1 या 2 लिखें।",
+        "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.": "निदान की पहली पंक्ति में ओवरलोड LINK ID लिखें, फिर OPTION 1 या OPTION 2 बताकर समझाएँ कि वही सीमा कारण क्यों है。",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "नियंत्रणों से एकमात्र ओवरलोड लिंक अलग करें, सभी सुरक्षित लिंक जोड़ें और नोड संरेखित करें।",
+        "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "वह एकमात्र लिंक खोजें जिसका LOAD रिएक्टर सीमा के बिल्कुल बराबर है। केवल उसका ID लिखें।",
+    },
+    "ko": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "프랙처 / 단일 한도 검사",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "INITIATE 규칙: 모든 BUS CAP은 원자로 한도와 같습니다. LOAD를 그 한도 하나와 비교하세요. 한도와 같으면 안전합니다.",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "LOAD가 원자로 한도를 초과하는 링크 하나를 찾고 링크 ID만 입력하세요.",
+        "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "LOAD가 원자로 한도 이하인 링크 수를 세고 숫자만 입력하세요.",
+        "PROBE LINK:": "검사 링크:",
+        "Identify the boundary link whose LOAD equals the reactor limit. Start with the boundary LINK ID, then name the overloaded LINK ID and explain why equality is safe.": "LOAD가 원자로 한도와 같은 경계 링크를 찾으세요. 경계 LINK ID를 먼저 쓰고 과부하 LINK ID를 적은 뒤 한도와 같아도 안전한 이유를 설명하세요.",
+        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.": "표시된 링크만 확인하세요. 안전한가요, 과부하인가요? 한 단어로 답하세요.",
+        "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "유효 LOAD가 각 링크의 BUS CAP과 원자로 한도 모두 이하인 링크 수를 세고 숫자만 입력하세요.",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "과부하를 일으키는 한도는 무엇인가요? 1 = 로컬 BUS CAP, 2 = 전역 원자로 한도. 1 또는 2로 답하세요.",
+        "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.": "진단 첫 줄에 과부하 LINK ID를 적고 OPTION 1 또는 OPTION 2를 명시한 뒤 해당 한도가 원인인 이유를 설명하세요.",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "컨트롤로 유일한 과부하 링크를 격리하고 모든 안전 링크를 연결한 뒤 노드를 정렬하세요.",
+        "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "LOAD가 원자로 한도와 정확히 같은 링크 하나를 찾고 링크 ID만 입력하세요.",
+    },
+    "es": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / ESCANEO DE LÍMITE ÚNICO",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "REGLA INITIATE: cada BUS CAP equivale al límite del reactor; compara LOAD solo con ese límite. La igualdad es segura.",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Encuentra el único enlace cuyo LOAD supera el límite del reactor. Responde solo con su ID.",
+        "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "Cuenta los enlaces cuyo LOAD no supera el límite del reactor. Introduce solo la cantidad.",
+        "PROBE LINK:": "ENLACE DE PRUEBA:",
+        "Identify the boundary link whose LOAD equals the reactor limit. Start with the boundary LINK ID, then name the overloaded LINK ID and explain why equality is safe.": "Identifica el enlace cuyo LOAD es igual al límite del reactor. Empieza con el ID del LINK límite, luego indica el ID del LINK sobrecargado y explica por qué la igualdad es segura.",
+        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.": "Revisa solo el enlace marcado. ¿Está SEGURO o SOBRECARGADO? Responde con una palabra.",
+        "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "Cuenta los enlaces cuyo LOAD efectivo no supera ni su BUS CAP local ni el límite global del reactor. Introduce solo la cantidad.",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "¿Qué límite causa la sobrecarga? 1 = BUS CAP local; 2 = límite global del reactor. Responde 1 o 2.",
+        "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.": "Comienza el diagnóstico con el ID del LINK sobrecargado, indica OPTION 1 u OPTION 2 y explica por qué ese límite es la causa.",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "Usa los controles para aislar el único enlace sobrecargado, conectar todos los enlaces seguros y alinear el nodo.",
+        "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "Encuentra el único enlace cuyo LOAD es exactamente igual al límite del reactor. Responde solo con su ID.",
+    },
+    "fr": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / ANALYSE À LIMITE UNIQUE",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "RÈGLE INITIATE : chaque BUS CAP est égal à la limite du réacteur ; comparez LOAD à cette seule limite. L’égalité est sûre.",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Trouvez la seule liaison dont LOAD dépasse la limite du réacteur. Répondez uniquement avec son identifiant.",
+        "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "Comptez les liaisons dont LOAD ne dépasse pas la limite du réacteur. Saisissez uniquement le nombre.",
+        "PROBE LINK:": "LIAISON TEST :",
+        "Identify the boundary link whose LOAD equals the reactor limit. Start with the boundary LINK ID, then name the overloaded LINK ID and explain why equality is safe.": "Identifiez la liaison dont LOAD est égal à la limite du réacteur. Commencez par l’ID du LINK à la limite, puis indiquez le LINK en surcharge et expliquez pourquoi l’égalité est sûre.",
+        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.": "Vérifiez uniquement la liaison marquée. Est-elle SÛRE ou EN SURCHARGE ? Répondez en un mot.",
+        "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "Comptez les liaisons dont LOAD effectif ne dépasse ni leur BUS CAP local ni la limite globale du réacteur. Saisissez uniquement le nombre.",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "Quelle limite provoque la surcharge ? 1 = BUS CAP local ; 2 = limite globale du réacteur. Répondez 1 ou 2.",
+        "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.": "Commencez le diagnostic par l’identifiant du LINK en surcharge, indiquez OPTION 1 ou OPTION 2 et expliquez pourquoi cette limite est en cause.",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "Utilisez les commandes pour isoler l’unique liaison en surcharge, connecter toutes les liaisons sûres et aligner le nœud.",
+        "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "Trouvez la seule liaison dont LOAD est exactement égal à la limite du réacteur. Répondez uniquement avec son identifiant.",
+    },
+    "de": {
+        "FRACTURE / SINGLE-LIMIT SCAN": "FRACTURE / PRÜFUNG EINES GRENZWERTS",
+        "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "INITIATE-REGEL: Jeder BUS CAP entspricht der Reaktorgrenze; vergleiche LOAD nur mit diesem Grenzwert. Gleichheit ist sicher.",
+        "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Finde die einzige Verbindung, deren LOAD über der Reaktorgrenze liegt. Gib nur ihre ID an.",
+        "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "Zähle die Verbindungen, deren LOAD die Reaktorgrenze nicht überschreitet. Gib nur die Anzahl ein.",
+        "PROBE LINK:": "PRÜFVERBINDUNG:",
+        "Identify the boundary link whose LOAD equals the reactor limit. Start with the boundary LINK ID, then name the overloaded LINK ID and explain why equality is safe.": "Finde die Verbindung, deren LOAD der Reaktorgrenze entspricht. Beginne mit der Grenzwert-LINK-ID, nenne dann die überlastete LINK-ID und erkläre, warum Gleichheit sicher ist.",
+        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.": "Prüfe nur die markierte Verbindung. Ist sie SICHER oder ÜBERLASTET? Antworte mit einem Wort.",
+        "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "Zähle die Verbindungen, deren effektive LOAD weder ihre lokale BUS CAP noch die globale Reaktorgrenze überschreitet. Gib nur die Anzahl ein.",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "Welche Grenze verursacht die Überlastung? 1 = lokale BUS CAP; 2 = globale Reaktorgrenze. Antworte mit 1 oder 2.",
+        "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.": "Beginne die Diagnose mit der ID der überlasteten LINK-Verbindung, nenne OPTION 1 oder OPTION 2 und erkläre, warum diese Grenze ausschlaggebend ist.",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "Nutze die Steuerelemente, um die einzige überlastete Verbindung zu isolieren, alle sicheren Verbindungen herzustellen und den Knoten auszurichten.",
+        "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "Finde die einzige Verbindung, deren LOAD genau der Reaktorgrenze entspricht. Gib nur ihre ID an.",
+    },
+}
+for _locale, _copy in _FRACTURE_INITIATE_COPY.items():
+    _COMPACT_RULE_COPY.setdefault(_locale, {}).update(_copy)
+
+
+_CIPHER_ALIGNMENT_RECOVERY_COPY = {
+    "vi": "KHÔI PHỤC VỊ TRÍ KHÓA: vị trí bắt đầu đã bị ẩn. Dùng phép dịch Caesar và gợi ý bản rõ đã biết để suy ra vị trí; khóa lặp chỉ tiến qua các chữ cái.",
+    "ja": "鍵位置の復元：開始位置は隠されています。指定されたシーザーシフトと既知平文の手掛かりから位置を推定してください。繰り返し鍵は文字上でのみ進みます。",
+    "zh-CN": "密钥对齐推断：起始位置已隐藏。结合给出的凯撒位移和已知明文线索推断起始位置；循环密钥只在字母处前进。",
+    "hi": "कुंजी संरेखण पुनर्प्राप्ति: शुरुआती स्थान छिपा है। दिए गए Caesar shift और ज्ञात-पाठ संकेत से स्थान निकालें; दोहराई जाने वाली कुंजी केवल अक्षरों पर आगे बढ़ती है।",
+    "ko": "키 정렬 복구: 시작 위치가 숨겨져 있습니다. 제시된 카이사르 이동과 알려진 평문 단서로 위치를 추론하세요. 반복 키는 문자에서만 진행됩니다.",
+    "es": "RECUPERACIÓN DE ALINEACIÓN: la posición inicial está oculta. Dedúcela con el desplazamiento César indicado y la pista de texto conocido; la clave avanza solo en las letras.",
+    "fr": "RECONSTITUTION DE L’ALIGNEMENT : la position de départ est masquée. Déduisez-la avec le décalage César indiqué et l’indice en clair connu ; la clé avance uniquement sur les lettres.",
+    "de": "SCHLÜSSELPOSITION ERMITTELN: Die Startposition ist verborgen. Leite sie aus der angegebenen Caesar-Verschiebung und dem Klartext-Hinweis ab; der wiederholte Schlüssel rückt nur bei Buchstaben weiter.",
+}
+for _locale, _translation in _CIPHER_ALIGNMENT_RECOVERY_COPY.items():
+    _COMPACT_RULE_COPY.setdefault(_locale, {})[
+        "ALIGNMENT RECOVERY: the starting key position is hidden. Use the stated Caesar shift and this known-plaintext crib to infer it; the repeating key advances on letters only."
+    ] = _translation
+
+
+_CIPHER_ROUTE_RECOVERY_COPY = {
+    "vi": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "KHÔI PHỤC TUYẾN: phép hoán vị hàng rào được áp dụng cuối cùng.",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "Thử các tuyến 2, 3 và 4 hàng; chỉ một tuyến khôi phục đúng đoạn mẫu.",
+        "Reverse the route before the other cipher layers.": "Đảo ngược tuyến trước các lớp mã hóa còn lại.",
+    },
+    "ja": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "ルート復元：レールフェンス転置が最後に適用されています。",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "2・3・4段のルートを試し、手掛かりを復元できるものを選んでください。",
+        "Reverse the route before the other cipher layers.": "他の暗号層を解く前にルート転置を戻してください。",
+    },
+    "zh-CN": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "路线恢复：栅栏式换位最后执行。",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "尝试2、3、4轨路线，只有一种能还原提示片段。",
+        "Reverse the route before the other cipher layers.": "先还原路线换位，再处理其他密码层。",
+    },
+    "hi": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "रूट पुनर्प्राप्ति: रेल-फेंस ट्रांसपोज़िशन सबसे अंत में लागू किया गया।",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "2, 3 और 4-रेल मार्ग आज़माएँ; केवल एक संकेतांश को सही लौटाता है।",
+        "Reverse the route before the other cipher layers.": "अन्य सिफर परतों से पहले मार्ग को उलटें।",
+    },
+    "ko": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "경로 복원: 레일 펜스 전치가 마지막에 적용되었습니다.",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "2·3·4레일 경로를 시험해 단서를 복원하는 하나를 찾으세요.",
+        "Reverse the route before the other cipher layers.": "다른 암호 계층을 풀기 전에 경로 전치를 되돌리세요.",
+    },
+    "es": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "RECUPERACIÓN DE RUTA: la transposición de valla se aplicó al final.",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "Prueba rutas de 2, 3 y 4 raíles; solo una restaura la pista.",
+        "Reverse the route before the other cipher layers.": "Invierte la ruta antes de resolver las demás capas del cifrado.",
+    },
+    "fr": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "RÉCUPÉRATION DE PARCOURS : la transposition en clôture a été appliquée en dernier.",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "Testez les parcours à 2, 3 et 4 rails ; un seul restaure l’indice.",
+        "Reverse the route before the other cipher layers.": "Inversez le parcours avant de résoudre les autres couches du chiffrement.",
+    },
+    "de": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "ROUTENWIEDERHERSTELLUNG: Die Rail-Fence-Transposition wurde zuletzt angewendet.",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "Prüfe Routen mit 2, 3 und 4 Schienen; nur eine stellt den Hinweis wieder her.",
+        "Reverse the route before the other cipher layers.": "Kehre die Route vor den anderen Chiffrierschichten um.",
+    },
+}
+for _locale, _copy in _CIPHER_ROUTE_RECOVERY_COPY.items():
+    _COMPACT_RULE_COPY.setdefault(_locale, {}).update(_copy)
+
+
+_RAID_INITIATE_COPY = {
+    "vi": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "Chọn phản ứng theo chiến thuật cho từng ý đồ; hai đòn đánh chính xác có thể kết thúc pha này sớm.",
+    },
+    "ja": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "各意図に戦術どおり対応してください。正しい攻撃を2回決めれば、この簡単なフェーズは早期終了します。",
+    },
+    "zh-CN": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "根据战术应对每个意图；两次正确命中即可提前结束这一简单阶段。",
+    },
+    "hi": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "हर इरादे के लिए रणनीति के अनुसार प्रतिक्रिया चुनें; दो सही वार इस आसान चरण को जल्दी समाप्त कर सकते हैं।",
+    },
+    "ko": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "각 의도에 맞는 전술 대응을 선택하세요. 정확한 타격 두 번이면 이 쉬운 페이즈를 조기에 끝낼 수 있습니다.",
+    },
+    "es": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "Elige la respuesta doctrinal para cada intención; dos golpes correctos pueden terminar antes esta fase sencilla.",
+    },
+    "fr": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "Choisissez la réponse doctrinale pour chaque intention ; deux frappes correctes peuvent terminer cette phase facile plus tôt.",
+    },
+    "de": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "Wähle für jede Absicht die passende Doktrinreaktion; zwei richtige Treffer können diese einfache Phase vorzeitig beenden.",
+    },
+}
+
+
+# Answer-first copy is intentionally short. Arcade supports all nine account
+# locales; these strings are translated independently from optional proof copy.
+_ANSWER_MODE_COPY = {
+    "vi": {
+        "Enter the answer only.": "Chỉ cần nhập đáp án.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Tìm mệnh đề bị đảo chiều duy nhất. Chỉ nhập: E-XX xảy ra trước E-YY. Đường nhân quả phải nằm trong giới hạn độ trễ; sự kiện không liên quan không có thứ tự cố định.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Chỉ nhập liên kết quá tải (ví dụ: LINK C). Dùng nút điều khiển để cô lập liên kết đó, nối các liên kết an toàn và căn chỉnh nút.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Đảo ngược Vigenère trước, sau đó Caesar; chỉ nhập chính xác cụm từ đã giải mã.",
+        "UNVERIFIED REPORTS (not admissible evidence):": "BÁO CÁO CHƯA XÁC MINH (không phải bằng chứng hợp lệ):",
+        "Ignore these reports; only verified records define causality.": "Bỏ qua các báo cáo này; chỉ bản ghi đã xác minh mới xác định quan hệ nhân quả.",
+        "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.": "Lớp hoán vị Rail-fence: zíc-zắc 3 hàng, được áp dụng cuối; hãy đảo ngược trước.",
+        "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only.": "Đảo ngược Rail-fence trước, tiếp theo là Vigenère rồi Caesar; chỉ nhập chính xác cụm từ đã giải mã.",
+        "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).": "QUY TẮC NĂNG LƯỢNG: INTERRUPT thành công hồi 1 năng lượng kỹ năng (tối đa mức ban đầu).",
+    },
+    "ja": {
+        "Enter the answer only.": "答えのみを入力してください。",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "逆転した主張を1つ特定してください。回答のみ入力：E-XX occurred before E-YY。因果経路は遅延上限内である必要があり、無関係なイベントに固定順序はありません。",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "過負荷リンクのみ入力してください（例：LINK C）。操作ボタンで隔離し、安全なリンクを接続してノードを調整してください。",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "最初にヴィジュネルを逆変換し、次にシーザーを戻してください。復号した語句のみを正確に入力してください。",
+        "UNVERIFIED REPORTS (not admissible evidence):": "未検証レポート（証拠として使用不可）：",
+        "Ignore these reports; only verified records define causality.": "これらの報告は無視してください。因果関係を定めるのは検証済み記録のみです。",
+        "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.": "レールフェンス層：3段ジグザグを最後に適用。最初に逆変換してください。",
+        "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only.": "最初にレールフェンスを逆変換し、次にヴィジュネル、最後にシーザーを戻してください。復号語句のみを正確に入力してください。",
+        "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).": "エネルギールール：INTERRUPTに成功するとスキルエネルギーが1回復します（初期上限まで）。",
+    },
+    "zh-CN": {
+        "Enter the answer only.": "只需填写答案。",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "找出唯一被颠倒的命题。只填写答案：E-XX occurred before E-YY。因果路径必须符合延迟窗口；无关事件没有固定顺序。",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "只填写过载链路（例如 LINK C）。使用控制按钮隔离该链路、连接安全链路并校准节点。",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "先逆向维吉尼亚，再撤销凯撒位移；只需准确填写解出的短语。",
+        "UNVERIFIED REPORTS (not admissible evidence):": "未验证报告（不可作为证据）：",
+        "Ignore these reports; only verified records define causality.": "忽略这些报告；只有已验证记录才能确定因果关系。",
+        "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.": "栅栏式换位层：最后应用三轨之字形排列；请先逆转此层。",
+        "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only.": "先逆转栅栏式换位，再逆转维吉尼亚，最后撤销凯撒位移；只填写准确解出的短语。",
+        "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).": "能量规则：成功使用 INTERRUPT 会恢复 1 点技能能量（不超过初始上限）。",
+    },
+    "hi": {
+        "Enter the answer only.": "केवल उत्तर दर्ज करें।",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "एकमात्र उलटे दावे को पहचानें। केवल उत्तर दें: E-XX occurred before E-YY। कारण-पथ रिले समय-सीमा में होना चाहिए; असंबंधित घटनाओं का निश्चित क्रम नहीं है।",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "केवल ओवरलोड लिंक लिखें (उदाहरण: LINK C)। नियंत्रणों से उसे अलग करें, सुरक्षित लिंक जोड़ें और नोड संरेखित करें।",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "पहले Vigenere को उलटें, फिर Caesar शिफ्ट हटाएँ; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
+        "UNVERIFIED REPORTS (not admissible evidence):": "असत्यापित रिपोर्ट (प्रमाण के रूप में मान्य नहीं):",
+        "Ignore these reports; only verified records define causality.": "इन रिपोर्टों को अनदेखा करें; केवल सत्यापित रिकॉर्ड ही कारण संबंध तय करते हैं।",
+        "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.": "रेल-फेंस परत: अंत में लागू 3-पंक्ति ज़िगज़ैग; इसे सबसे पहले उलटें।",
+        "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only.": "पहले रेल-फेंस को उलटें, फिर Vigenere और अंत में Caesar को उलटें; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
+        "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).": "ऊर्जा नियम: सफल INTERRUPT से 1 कौशल ऊर्जा वापस मिलती है (प्रारंभिक सीमा तक)।",
+    },
+    "ko": {
+        "Enter the answer only.": "정답만 입력하세요.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "방향이 뒤집힌 주장 하나를 찾으세요. 답만 입력하세요: E-XX occurred before E-YY. 인과 경로는 지연 한도 안에 있어야 하며 무관한 사건에는 고정된 순서가 없습니다.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "과부하 링크만 입력하세요(예: LINK C). 컨트롤로 해당 링크를 격리하고 안전한 링크를 연결한 뒤 노드를 정렬하세요.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "먼저 비제네르를 역변환한 다음 카이사르를 되돌리세요. 복호화된 문구만 정확히 입력하세요.",
+        "UNVERIFIED REPORTS (not admissible evidence):": "미검증 보고서(증거로 사용할 수 없음):",
+        "Ignore these reports; only verified records define causality.": "이 보고서는 무시하세요. 인과관계는 검증된 기록만으로 판단합니다.",
+        "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.": "레일 펜스 계층: 마지막에 적용된 3단 지그재그입니다. 가장 먼저 역변환하세요.",
+        "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only.": "먼저 레일 펜스를 역변환하고 비제네르, 카이사르 순서로 되돌리세요. 해독 문구만 정확히 입력하세요.",
+        "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).": "에너지 규칙: INTERRUPT 성공 시 스킬 에너지가 1 회복됩니다(초기 상한까지).",
+    },
+    "es": {
+        "Enter the answer only.": "Introduce solo la respuesta.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Encuentra la única afirmación invertida. Escribe solo la respuesta: E-XX ocurrió antes que E-YY. La ruta causal debe respetar el límite de demora; los eventos no relacionados no tienen un orden fijo.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Indica solo el enlace sobrecargado (por ejemplo, LINK C). Usa los controles para aislarlo, conectar los enlaces seguros y alinear el nodo.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Invierte primero Vigenère y después César; introduce únicamente la frase descifrada exacta.",
+        "UNVERIFIED REPORTS (not admissible evidence):": "INFORMES NO VERIFICADOS (no son pruebas válidas):",
+        "Ignore these reports; only verified records define causality.": "Ignora estos informes; solo los registros verificados determinan la causalidad.",
+        "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.": "Capa Rail-fence: zigzag de 3 raíles aplicado al final; inviértelo primero.",
+        "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only.": "Invierte primero Rail-fence, después Vigenère y por último César; introduce solo la frase descifrada exacta.",
+        "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).": "REGLA DE ENERGÍA: un INTERRUPT exitoso restaura 1 punto de energía de habilidad (hasta el límite inicial).",
+    },
+    "fr": {
+        "Enter the answer only.": "Saisissez uniquement la réponse.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Repérez l’unique affirmation inversée. Saisissez uniquement la réponse : E-XX s’est produit avant E-YY. Le chemin causal doit respecter la fenêtre de délai ; les événements sans lien n’ont pas d’ordre fixe.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Indiquez uniquement la liaison en surcharge (ex. : LINK C). Utilisez les commandes pour l’isoler, connecter les liaisons sûres et aligner le nœud.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Inversez d’abord Vigenère, puis César ; saisissez uniquement la phrase déchiffrée exacte.",
+        "UNVERIFIED REPORTS (not admissible evidence):": "RAPPORTS NON VÉRIFIÉS (preuves non recevables) :",
+        "Ignore these reports; only verified records define causality.": "Ignorez ces rapports ; seuls les relevés vérifiés établissent la causalité.",
+        "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.": "Couche Rail-fence : zigzag à 3 rails appliqué en dernier ; inversez-la en premier.",
+        "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only.": "Inversez d’abord Rail-fence, puis Vigenère et enfin César ; saisissez uniquement la phrase exacte déchiffrée.",
+        "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).": "RÈGLE D’ÉNERGIE : un INTERRUPT réussi restaure 1 point d’énergie de compétence (jusqu’au plafond initial).",
+    },
+    "de": {
+        "Enter the answer only.": "Gib nur die Antwort ein.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Finde die einzige umgekehrte Behauptung. Gib nur die Antwort ein: E-XX trat vor E-YY auf. Der Kausalpfad muss innerhalb des Verzögerungsfensters liegen; unabhängige Ereignisse haben keine feste Reihenfolge.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Gib nur die überlastete Verbindung an (z. B. LINK C). Nutze die Steuerelemente, um sie zu isolieren, sichere Verbindungen herzustellen und den Knoten auszurichten.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Kehre zuerst Vigenère und danach Caesar um; gib nur die exakt entschlüsselte Phrase ein.",
+        "UNVERIFIED REPORTS (not admissible evidence):": "UNBESTÄTIGTE MELDUNGEN (keine zulässigen Beweise):",
+        "Ignore these reports; only verified records define causality.": "Ignoriere diese Meldungen; nur bestätigte Aufzeichnungen belegen Kausalität.",
+        "Rail-fence layer: 3-rail zigzag, applied last; reverse it first.": "Rail-Fence-Schicht: zuletzt angewandtes 3-Bahn-Zickzack; zuerst rückgängig machen.",
+        "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only.": "Kehre zuerst Rail-Fence, danach Vigenère und zuletzt Caesar um; gib nur die exakt entschlüsselte Phrase ein.",
+        "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).": "ENERGIE-REGEL: Ein erfolgreicher INTERRUPT stellt 1 Fertigkeitsenergie wieder her (bis zum Startlimit).",
+    },
+}
+
+
+_ADDITIONAL_LOCALE_PROMPT_COPY = {
+    "es": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / INVESTIGACIÓN DEL GRAFO CAUSAL",
+        "DISPUTED CLAIMS:": "AFIRMACIONES EN DISPUTA:",
+        " occurred before ": " ocurrió antes que ",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / RUTAS CON DOBLE LÍMITE",
+        "ACTIVE LINK TELEMETRY": "TELEMETRÍA DE ENLACES ACTIVOS",
+        "Effective = LOAD + phase bonus only when phases match.": "Carga efectiva = CARGA + bonificación de fase solo si las fases coinciden.",
+        "Effective load = LOAD.": "Carga efectiva = CARGA.",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "Seguro si la carga efectiva ≤ límite del reactor Y capacidad local; la igualdad es segura.",
+        "Isolate the sole overload, connect every safe link, and align the node.": "Aísla el único enlace sobrecargado, conecta los enlaces seguros y alinea el nodo.",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "MESA DE CIFRADO / SEÑAL MULTICAPA",
+        "Ciphertext:": "Texto cifrado:",
+        "Key clue:": "Pista de la clave:",
+        "Second layer:": "Segunda capa:",
+        "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / INCIDENTE TÁCTICO",
+        "Environmental anomaly:": "Anomalía ambiental:",
+        "Telegraphed sequence:": "Secuencia anunciada:",
+        "Doctrine:": "Doctrina:",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Asocia cada intención con la respuesta ajustada; planifica los tres turnos y conserva energía.",
+        "Key length:": "Longitud de la clave:",
+        "letters.": "letras.",
+        "Key alignment: begin at position": "Alineación de clave: comienza en la posición",
+        ", then wrap through the key.": " y continúa desde el principio al llegar al final.",
+        "Caesar shift by": "Desplazamiento César:",
+        "Incident ": "Incidente ",
+        " · Hostile:": " · Enemigo:",
+        " Arena:": " Escenario:",
+        "Party integrity:": "Integridad del equipo:",
+        "Warden integrity:": "Integridad del Guardián:",
+        "Skill energy:": "Energía de habilidad:",
+    },
+    "fr": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / ENQUÊTE SUR LE GRAPHE CAUSAL",
+        "DISPUTED CLAIMS:": "AFFIRMATIONS À VÉRIFIER :",
+        " occurred before ": " s’est produit avant ",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / ROUTAGE À DOUBLE LIMITE",
+        "ACTIVE LINK TELEMETRY": "TÉLÉMÉTRIE DES LIAISONS ACTIVES",
+        "Effective = LOAD + phase bonus only when phases match.": "Charge effective = CHARGE + bonus de phase uniquement si les phases correspondent.",
+        "Effective load = LOAD.": "Charge effective = CHARGE.",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "Sûr si la charge effective ≤ limite du réacteur ET capacité locale ; l’égalité est sûre.",
+        "Isolate the sole overload, connect every safe link, and align the node.": "Isolez la seule liaison en surcharge, connectez les liaisons sûres et alignez le nœud.",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "ATELIER DE CHIFFREMENT / SIGNAL MULTICOUCHE",
+        "Ciphertext:": "Texte chiffré :",
+        "Key clue:": "Indice de clé :",
+        "Second layer:": "Deuxième couche :",
+        "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / INCIDENT TACTIQUE",
+        "Environmental anomaly:": "Anomalie environnementale :",
+        "Telegraphed sequence:": "Séquence annoncée :",
+        "Doctrine:": "Doctrine :",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Associez chaque intention à la réponse ajustée ; planifiez les trois tours et économisez l’énergie.",
+        "Key length:": "Longueur de clé :",
+        "letters.": "lettres.",
+        "Key alignment: begin at position": "Alignement de clé : commencer à la position",
+        ", then wrap through the key.": " puis reprendre au début après la fin de la clé.",
+        "Caesar shift by": "Décalage de César :",
+        "Incident ": "Incident ",
+        " · Hostile:": " · Ennemi :",
+        " Arena:": " Arène :",
+        "Party integrity:": "Intégrité de l’équipe :",
+        "Warden integrity:": "Intégrité du Gardien :",
+        "Skill energy:": "Énergie de compétence :",
+    },
+    "de": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / UNTERSUCHUNG DES KAUSALGRAPHEN",
+        "DISPUTED CLAIMS:": "STRITTIGE AUSSAGEN:",
+        " occurred before ": " trat vor ",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / ROUTING MIT DOPPELTEM GRENZWERT",
+        "ACTIVE LINK TELEMETRY": "TELEMETRIE AKTIVER VERBINDUNGEN",
+        "Effective = LOAD + phase bonus only when phases match.": "Effektive Last = LAST + Phasenbonus nur bei übereinstimmender Phase.",
+        "Effective load = LOAD.": "Effektive Last = LAST.",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "Sicher, wenn effektive Last ≤ Reaktorgrenze UND lokale Busgrenze; Gleichheit ist sicher.",
+        "Isolate the sole overload, connect every safe link, and align the node.": "Isoliere die einzige überlastete Verbindung, verbinde alle sicheren Verbindungen und richte den Knoten aus.",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "CIPHER-WERKBANK / MEHRSCHICHTIGES SIGNAL",
+        "Ciphertext:": "Chiffretext:",
+        "Key clue:": "Schlüsselhinweis:",
+        "Second layer:": "Zweite Ebene:",
+        "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / TAKTISCHER ZWISCHENFALL",
+        "Environmental anomaly:": "Umweltanomalie:",
+        "Telegraphed sequence:": "Angekündigte Sequenz:",
+        "Doctrine:": "Doktrin:",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Ordne jeder Absicht die angepasste Reaktion zu, plane alle drei Runden und spare Energie.",
+        "Key length:": "Schlüssellänge:",
+        "letters.": "Buchstaben.",
+        "Key alignment: begin at position": "Schlüsselstart: beginne an Position",
+        ", then wrap through the key.": " und setze den Schlüssel zyklisch fort.",
+        "Caesar shift by": "Caesar-Verschiebung:",
+        "Incident ": "Vorfall ",
+        " · Hostile:": " · Gegner:",
+        " Arena:": " Arena:",
+        "Party integrity:": "Teamzustand:",
+        "Warden integrity:": "Wächterzustand:",
+        "Skill energy:": "Fertigkeitsenergie:",
+        " · PHASE ": " · PHASE ",
+    },
+}
+
+_ARCHETYPE_PROMPT_COPY = {
+    "vi": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / CAN THIỆP NHÂN QUẢ",
+        "INTERVENTION: the verified edge ": "CAN THIỆP: cạnh đã xác minh ",
+        " fails and is removed.": " bị lỗi và bị loại bỏ.",
+        "Which events can no longer be reached from ": "Những sự kiện nào không còn có thể đi tới từ ",
+        " through verified records?": " bằng các bản ghi đã xác minh?",
+        "Enter every affected event ID in ascending order, separated by spaces.": "Nhập tất cả mã sự kiện bị ảnh hưởng theo thứ tự tăng dần, cách nhau bằng dấu cách.",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / CÔ LẬP MINIMUM CUT",
+        "Directed links · Source S · Critical node T": "Liên kết có hướng · Nguồn S · Nút trọng yếu T",
+        " · ISOLATION COST ": " · CHI PHÍ CÔ LẬP ",
+        "Disconnect S from T with the minimum total isolation cost.": "Ngắt kết nối S khỏi T với tổng chi phí cô lập thấp nhất.",
+        "Report the selected link IDs in ascending order and the total cost.": "Nhập mã các liên kết được chọn theo thứ tự tăng dần, sau đó là tổng chi phí.",
+        "KNOWN-PLAINTEXT CRIB: ": "MẪU BẢN RÕ ĐÃ BIẾT: ",
+        " (before transposition).": " (trước lớp hoán vị).",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "KIỂM TRA TOÀN VẸN: checksum ký tự có trọng số modulo 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "Giải mã cụm từ, sau đó xác minh checksum trước khi nộp.",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "LIÊN KẾT THỨ TỰ LƯỢT: INTERRUPT thành công đặt trước 12 sát thương trì hoãn.",
+        "That damage resolves at the start of the next turn before its action.": "Sát thương đó được áp dụng đầu lượt kế tiếp, trước hành động của lượt.",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Hãy lập kế hoạch chuỗi hành động; đòn đánh trì hoãn có thể hạ Warden trước hành động tiếp theo.",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "Theo dõi mọi tuyến từ nút nguồn; đừng mặc định một nút chỉ phụ thuộc vào một cạnh đi vào.",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "Tạm thời loại bỏ cạnh bị lỗi rồi tính lại khả năng tiếp cận. Tuyến thay thế có thể vẫn giữ được bằng chứng cho một sự kiện.",
+        "Compare reachability before and after removing ": "So sánh khả năng tiếp cận trước và sau khi loại bỏ ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "Dùng mẫu bản rõ đã biết để kiểm tra vị trí căn chỉnh của khóa lặp.",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "Sau khi đảo ngược mọi lớp mã hóa, tính lại checksum có trọng số modulo 997.",
+        "The expected integrity checksum is ": "Checksum toàn vẹn dự kiến là ",
+        "A cut must block every directed route from S to T, not just one visible path.": "Một lát cắt phải chặn mọi tuyến có hướng từ S đến T, không chỉ một đường đi đang nhìn thấy.",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "So sánh tổng chi phí cô lập của các tập cạnh ứng viên và xác nhận không còn tuyến S–T nào.",
+        "Check the two branches and the cross-links before choosing a cut.": "Kiểm tra hai nhánh và các liên kết chéo trước khi chọn lát cắt.",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Hãy cân nhắc liệu Interrupt thành công ở lượt này có gây sát thương trước hành động kế tiếp hay không.",
+        "The delayed strike resolves before the next turn's response, so order matters.": "Đòn đánh trì hoãn được áp dụng trước phản ứng ở lượt kế tiếp, vì vậy thứ tự rất quan trọng.",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Sau khi đặt trước đòn đánh trì hoãn, hãy giữ lại phản ứng phù hợp cho ý đồ kế tiếp.",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "Công thức: tổng (vị trí bắt đầu từ 1 × mã Unicode); tính cả dấu cách và dấu câu."
+    },
+    "ja": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 因果介入",
+        "INTERVENTION: the verified edge ": "介入：検証済みエッジ ",
+        " fails and is removed.": " が失敗し、削除されます。",
+        "Which events can no longer be reached from ": "検証済み記録を使っても、次のイベントから到達できなくなるのはどれですか：",
+        " through verified records?": "",
+        "Enter every affected event ID in ascending order, separated by spaces.": "影響を受けるイベントIDを昇順で、スペース区切りで入力してください。",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / 最小カット隔離",
+        "Directed links · Source S · Critical node T": "有向リンク · 始点 S · 重要ノード T",
+        " · ISOLATION COST ": " · 隔離コスト ",
+        "Disconnect S from T with the minimum total isolation cost.": "合計隔離コストが最小になるようにSからTへの接続を遮断してください。",
+        "Report the selected link IDs in ascending order and the total cost.": "選択したリンクIDを昇順で入力し、最後に合計コストを記入してください。",
+        "KNOWN-PLAINTEXT CRIB: ": "既知平文の手掛かり：",
+        " (before transposition).": "（転置前）。",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "整合性チェック：文字の重み付きチェックサム mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "フレーズを復号し、提出前にチェックサムを確認してください。",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ターン順序ルール：INTERRUPTに成功すると12の遅延ダメージを設定します。",
+        "That damage resolves at the start of the next turn before its action.": "そのダメージは次のターンの行動前に適用されます。",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "順序を計画してください。遅延攻撃で次の行動前にWardenを倒せる場合があります。",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "始点からすべての経路をたどり、各ノードが1本の入力エッジだけに依存すると決めつけないでください。",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "故障したエッジを一時的に除外し、到達可能性を再計算します。代替経路があればイベントは引き続き裏付けられます。",
+        "Compare reachability before and after removing ": "削除前後の到達可能性を比較してください：",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "既知平文の手掛かりを使って、反復鍵の位置合わせを確認してください。",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "すべての層を逆変換した後、重み付きチェックサム mod 997 を再計算してください。",
+        "The expected integrity checksum is ": "期待される整合性チェックサム：",
+        "A cut must block every directed route from S to T, not just one visible path.": "カットは、目に見える1本の経路だけでなく、SからTへのすべての有向経路を遮断する必要があります。",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "候補となるエッジ集合の隔離コスト合計を比較し、SからTへの経路が残らないことを確認してください。",
+        "Check the two branches and the cross-links before choosing a cut.": "カットを選ぶ前に、2つの分岐と交差リンクを確認してください。",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "今Interruptに成功すると、次の行動前にダメージが発生するか考えてください。",
+        "The delayed strike resolves before the next turn's response, so order matters.": "遅延攻撃は次のターンの行動前に適用されるため、順序が重要です。",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "遅延攻撃を設定した後も、次の意図に対する有効な対応を残してください。",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "式：1から始まる位置 × Unicodeコードポイントの合計。スペースと句読点も含めます。"
+    },
+    "zh-CN": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 因果干预",
+        "INTERVENTION: the verified edge ": "干预：已验证的边 ",
+        " fails and is removed.": " 失效并被移除。",
+        "Which events can no longer be reached from ": "从以下事件出发，哪些事件将不再能通过已验证记录到达：",
+        " through verified records?": "",
+        "Enter every affected event ID in ascending order, separated by spaces.": "按升序输入所有受影响的事件 ID，并用空格分隔。",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / 最小割隔离",
+        "Directed links · Source S · Critical node T": "有向链路 · 源点 S · 关键节点 T",
+        " · ISOLATION COST ": " · 隔离成本 ",
+        "Disconnect S from T with the minimum total isolation cost.": "以最低总隔离成本切断 S 到 T 的所有路径。",
+        "Report the selected link IDs in ascending order and the total cost.": "按升序填写所选链路 ID，并填写总成本。",
+        "KNOWN-PLAINTEXT CRIB: ": "已知明文线索：",
+        " (before transposition).": "（换位前）。",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "完整性校验：字符加权校验和 mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "解出短语后，请在提交前验证校验和。",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "回合顺序规则：成功使用 INTERRUPT 会预置 12 点延迟伤害。",
+        "That damage resolves at the start of the next turn before its action.": "该伤害会在下一回合行动开始前结算。",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "规划行动顺序；延迟攻击可能在下一次行动前击败 Warden。",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "从源点追踪所有路径；不要假设一个节点只依赖一条入边。",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "暂时移除故障边，再重新计算可达性。替代路径可能仍能支持某个事件。",
+        "Compare reachability before and after removing ": "比较移除前后的可达性：",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "使用已知明文线索核对重复密钥的对齐位置。",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "逆转所有加密层后，重新计算模 997 的加权校验和。",
+        "The expected integrity checksum is ": "预期完整性校验和为 ",
+        "A cut must block every directed route from S to T, not just one visible path.": "割集必须阻断从 S 到 T 的所有有向路径，而不只是其中一条可见路径。",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "比较候选边集的总隔离成本，并确认没有任何 S 到 T 的路径残留。",
+        "Check the two branches and the cross-links before choosing a cut.": "选择割集前，检查两条分支和交叉链路。",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "考虑现在成功使用 Interrupt 是否会在下一次行动前结算伤害。",
+        "The delayed strike resolves before the next turn's response, so order matters.": "延迟攻击会在下一回合响应前结算，因此顺序很重要。",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "安排延迟攻击后，仍要为下一个意图保留有效应对方式。",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "公式：从 1 开始的位置 × Unicode 码点之和；空格和标点也要计入。"
+    },
+    "hi": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / कारणात्मक हस्तक्षेप",
+        "INTERVENTION: the verified edge ": "हस्तक्षेप: सत्यापित किनारा ",
+        " fails and is removed.": " विफल होकर हटा दिया जाता है।",
+        "Which events can no longer be reached from ": "सत्यापित रिकॉर्ड के माध्यम से अब किन घटनाओं तक पहुँचना संभव नहीं होगा, स्रोत ",
+        " through verified records?": " से?",
+        "Enter every affected event ID in ascending order, separated by spaces.": "सभी प्रभावित इवेंट ID बढ़ते क्रम में, स्पेस से अलग करके दर्ज करें।",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / न्यूनतम-कट अलगाव",
+        "Directed links · Source S · Critical node T": "दिशात्मक लिंक · स्रोत S · महत्वपूर्ण नोड T",
+        " · ISOLATION COST ": " · अलगाव लागत ",
+        "Disconnect S from T with the minimum total isolation cost.": "न्यूनतम कुल अलगाव लागत के साथ S को T से अलग करें।",
+        "Report the selected link IDs in ascending order and the total cost.": "चुने गए लिंक ID बढ़ते क्रम में और कुल लागत दर्ज करें।",
+        "KNOWN-PLAINTEXT CRIB: ": "ज्ञात-प्लेनटेक्स्ट संकेत: ",
+        " (before transposition).": " (ट्रांसपोज़िशन से पहले)।",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "अखंडता जाँच: भारित अक्षर checksum mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "वाक्यांश डिकोड करें और जमा करने से पहले checksum सत्यापित करें।",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "टर्न-ऑर्डर नियम: सफल INTERRUPT 12 विलंबित नुकसान तय करता है।",
+        "That damage resolves at the start of the next turn before its action.": "यह नुकसान अगले टर्न की कार्रवाई से पहले लागू होता है।",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "क्रम की योजना बनाएँ; विलंबित हमला अगली कार्रवाई से पहले Warden को हरा सकता है।",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "स्रोत से हर मार्ग का पता लगाएँ; यह न मानें कि कोई नोड केवल एक आने वाले लिंक पर निर्भर है।",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "खराब लिंक को अस्थायी रूप से हटाएँ और पहुँच की फिर से गणना करें। वैकल्पिक मार्ग किसी घटना को समर्थित रख सकते हैं।",
+        "Compare reachability before and after removing ": "हटाने से पहले और बाद की पहुँच की तुलना करें: ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "दोहराई जाने वाली कुंजी का संरेखण जाँचने के लिए ज्ञात-प्लेनटेक्स्ट संकेत का उपयोग करें।",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "हर परत को उलटने के बाद भारित checksum modulo 997 फिर से निकालें।",
+        "The expected integrity checksum is ": "अपेक्षित अखंडता checksum है ",
+        "A cut must block every directed route from S to T, not just one visible path.": "कट को S से T तक हर दिशात्मक मार्ग रोकना चाहिए, केवल एक दिखाई देने वाला मार्ग नहीं।",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "संभावित लिंक-समूहों की कुल अलगाव लागत की तुलना करें और सुनिश्चित करें कि S से T तक कोई मार्ग न बचे।",
+        "Check the two branches and the cross-links before choosing a cut.": "कट चुनने से पहले दोनों शाखाओं और क्रॉस-लिंक की जाँच करें।",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "सोचें कि अभी सफल Interrupt अगली कार्रवाई से पहले नुकसान लागू करेगा या नहीं।",
+        "The delayed strike resolves before the next turn's response, so order matters.": "विलंबित प्रहार अगले टर्न की प्रतिक्रिया से पहले लागू होता है, इसलिए क्रम महत्वपूर्ण है।",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "विलंबित प्रहार तय करने के बाद अगले इरादे के लिए सही प्रतिक्रिया बचाकर रखें।",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "सूत्र: (1 से शुरू होने वाली स्थिति × Unicode कोड पॉइंट) का योग; स्पेस और विराम-चिह्न भी शामिल करें।"
+    },
+    "ko": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 인과 개입",
+        "INTERVENTION: the verified edge ": "개입: 검증된 연결 ",
+        " fails and is removed.": " 이 실패하여 제거됩니다.",
+        "Which events can no longer be reached from ": "검증된 기록으로 다음 사건에서 더 이상 도달할 수 없는 사건은 무엇인가요: ",
+        " through verified records?": "",
+        "Enter every affected event ID in ascending order, separated by spaces.": "영향을 받는 모든 사건 ID를 오름차순으로 공백으로 구분해 입력하세요.",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / 최소 컷 격리",
+        "Directed links · Source S · Critical node T": "방향성 링크 · 시작점 S · 핵심 노드 T",
+        " · ISOLATION COST ": " · 격리 비용 ",
+        "Disconnect S from T with the minimum total isolation cost.": "최소 총 격리 비용으로 S와 T를 분리하세요.",
+        "Report the selected link IDs in ascending order and the total cost.": "선택한 링크 ID를 오름차순으로 입력하고 총비용을 적으세요.",
+        "KNOWN-PLAINTEXT CRIB: ": "알려진 평문 단서: ",
+        " (before transposition).": " (전치 적용 전).",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "무결성 검사: 가중 문자 체크섬 mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "문구를 복호화한 뒤 제출 전에 체크섬을 확인하세요.",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "턴 순서 규칙: INTERRUPT 성공 시 지연 피해 12가 예약됩니다.",
+        "That damage resolves at the start of the next turn before its action.": "해당 피해는 다음 턴의 행동 전에 적용됩니다.",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "순서를 계획하세요. 지연 공격이 다음 행동 전에 Warden을 처치할 수 있습니다.",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "시작점에서 모든 경로를 추적하세요. 노드가 하나의 진입 링크에만 의존한다고 가정하지 마세요.",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "고장 난 연결을 잠시 제거한 뒤 도달 가능성을 다시 계산하세요. 대체 경로가 사건을 계속 뒷받침할 수 있습니다.",
+        "Compare reachability before and after removing ": "제거 전후의 도달 가능성을 비교하세요: ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "알려진 평문 단서로 반복 키의 정렬 위치를 확인하세요.",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "모든 암호화 계층을 되돌린 뒤 가중 체크섬 mod 997을 다시 계산하세요.",
+        "The expected integrity checksum is ": "예상 무결성 체크섬: ",
+        "A cut must block every directed route from S to T, not just one visible path.": "컷은 보이는 경로 하나가 아니라 S에서 T로 향하는 모든 방향 경로를 차단해야 합니다.",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "후보 링크 집합의 총 격리 비용을 비교하고 S-T 경로가 남지 않는지 확인하세요.",
+        "Check the two branches and the cross-links before choosing a cut.": "컷을 선택하기 전에 두 분기와 교차 링크를 확인하세요.",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "지금 Interrupt에 성공하면 다음 행동 전에 피해가 적용되는지 고려하세요.",
+        "The delayed strike resolves before the next turn's response, so order matters.": "지연 공격은 다음 턴의 대응 전에 적용되므로 순서가 중요합니다.",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "지연 공격을 예약한 뒤에도 다음 의도에 대한 유효한 대응을 남겨 두세요.",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "공식: 1부터 시작하는 위치 × 유니코드 코드 포인트의 합입니다. 공백과 문장 부호도 포함하세요."
+    },
+    "es": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / INTERVENCIÓN CAUSAL",
+        "INTERVENTION: the verified edge ": "INTERVENCIÓN: la conexión verificada ",
+        " fails and is removed.": " falla y se elimina.",
+        "Which events can no longer be reached from ": "¿A qué eventos ya no se puede llegar desde ",
+        " through verified records?": " mediante registros verificados?",
+        "Enter every affected event ID in ascending order, separated by spaces.": "Introduce todos los ID afectados en orden ascendente, separados por espacios.",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / AISLAMIENTO DE CORTE MÍNIMO",
+        "Directed links · Source S · Critical node T": "Enlaces dirigidos · Origen S · Nodo crítico T",
+        " · ISOLATION COST ": " · COSTE DE AISLAMIENTO ",
+        "Disconnect S from T with the minimum total isolation cost.": "Desconecta S de T con el coste total mínimo de aislamiento.",
+        "Report the selected link IDs in ascending order and the total cost.": "Indica los ID de enlaces seleccionados en orden ascendente y el coste total.",
+        "KNOWN-PLAINTEXT CRIB: ": "PISTA DE TEXTO CLARO CONOCIDO: ",
+        " (before transposition).": " (antes de la transposición).",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "VERIFICACIÓN DE INTEGRIDAD: suma de comprobación ponderada mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "Descifra la frase y verifica su suma de comprobación antes de enviarla.",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ORDEN DE TURNOS: un INTERRUPT exitoso programa 12 puntos de daño retardado.",
+        "That damage resolves at the start of the next turn before its action.": "Ese daño se aplica al inicio del siguiente turno, antes de su acción.",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Planifica la secuencia; un golpe retardado puede derrotar al Guardián antes de otra acción.",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "Sigue todas las rutas desde el origen; no supongas que un nodo depende de una sola conexión entrante.",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "Retira temporalmente la conexión fallida y vuelve a calcular la alcanzabilidad. Las rutas alternativas pueden mantener respaldado un evento.",
+        "Compare reachability before and after removing ": "Compara la alcanzabilidad antes y después de retirar ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "Usa la pista de texto claro conocido para verificar la alineación de la clave repetitiva.",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "Después de invertir todas las capas, vuelve a calcular la suma de comprobación ponderada módulo 997.",
+        "The expected integrity checksum is ": "La suma de comprobación de integridad esperada es ",
+        "A cut must block every directed route from S to T, not just one visible path.": "Un corte debe bloquear todas las rutas dirigidas de S a T, no solo una ruta visible.",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "Compara el coste total de aislamiento de los conjuntos candidatos y verifica que no quede ninguna ruta de S a T.",
+        "Check the two branches and the cross-links before choosing a cut.": "Revisa las dos ramas y las conexiones cruzadas antes de elegir un corte.",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Considera si un Interrupt exitoso ahora aplicará daño antes de la siguiente acción.",
+        "The delayed strike resolves before the next turn's response, so order matters.": "El golpe retardado se aplica antes de la respuesta del siguiente turno, así que el orden importa.",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Después de programar el golpe retardado, conserva una respuesta válida para la siguiente intención.",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "Fórmula: suma de (posición desde 1 × punto de código Unicode); incluye espacios y puntuación."
+    },
+    "fr": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / INTERVENTION CAUSALE",
+        "INTERVENTION: the verified edge ": "INTERVENTION : la liaison vérifiée ",
+        " fails and is removed.": " échoue et est supprimée.",
+        "Which events can no longer be reached from ": "Quels événements ne sont plus accessibles depuis ",
+        " through verified records?": " via les relevés vérifiés ?",
+        "Enter every affected event ID in ascending order, separated by spaces.": "Saisissez tous les ID concernés par ordre croissant, séparés par des espaces.",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / ISOLEMENT PAR COUPE MINIMALE",
+        "Directed links · Source S · Critical node T": "Liaisons orientées · Source S · Nœud critique T",
+        " · ISOLATION COST ": " · COÛT D’ISOLEMENT ",
+        "Disconnect S from T with the minimum total isolation cost.": "Séparez S de T avec le coût total d’isolement minimal.",
+        "Report the selected link IDs in ascending order and the total cost.": "Indiquez les ID des liaisons choisies par ordre croissant, puis le coût total.",
+        "KNOWN-PLAINTEXT CRIB: ": "INDICE EN TEXTE CLAIR CONNU : ",
+        " (before transposition).": " (avant transposition).",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "CONTRÔLE D’INTÉGRITÉ : somme de contrôle pondérée mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "Déchiffrez la phrase, puis vérifiez sa somme de contrôle avant l’envoi.",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ORDRE DES TOURS : un INTERRUPT réussi programme 12 dégâts différés.",
+        "That damage resolves at the start of the next turn before its action.": "Ces dégâts sont appliqués au début du tour suivant, avant son action.",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Planifiez la séquence ; une frappe différée peut vaincre le Gardien avant une autre action.",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "Suivez toutes les routes depuis la source ; ne supposez pas qu’un nœud dépend d’une seule liaison entrante.",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "Retirez temporairement la liaison défaillante, puis recalculez l’accessibilité. Des itinéraires alternatifs peuvent encore étayer un événement.",
+        "Compare reachability before and after removing ": "Comparez l’accessibilité avant et après le retrait de ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "Utilisez l’indice en texte clair connu pour vérifier l’alignement de la clé répétée.",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "Après avoir inversé chaque couche, recalculez la somme de contrôle pondérée modulo 997.",
+        "The expected integrity checksum is ": "La somme de contrôle d’intégrité attendue est ",
+        "A cut must block every directed route from S to T, not just one visible path.": "Une coupe doit bloquer toutes les routes orientées de S à T, pas seulement un chemin visible.",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "Comparez le coût total d’isolement des ensembles de liaisons candidats et vérifiez qu’aucune route S-T ne subsiste.",
+        "Check the two branches and the cross-links before choosing a cut.": "Vérifiez les deux branches et les liaisons croisées avant de choisir une coupe.",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Demandez-vous si un Interrupt réussi maintenant infligera des dégâts avant l’action suivante.",
+        "The delayed strike resolves before the next turn's response, so order matters.": "La frappe différée s’applique avant la réponse du tour suivant : l’ordre est donc important.",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Après avoir programmé la frappe différée, conservez une réponse valide pour l’intention suivante.",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "Formule : somme de (position à partir de 1 × point de code Unicode) ; espaces et ponctuation inclus."
+    },
+    "de": {
+        "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / KAUSALE INTERVENTION",
+        "INTERVENTION: the verified edge ": "INTERVENTION: Die bestätigte Verbindung ",
+        " fails and is removed.": " fällt aus und wird entfernt.",
+        "Which events can no longer be reached from ": "Welche Ereignisse sind von ",
+        " through verified records?": " über bestätigte Aufzeichnungen nicht mehr erreichbar?",
+        "Enter every affected event ID in ascending order, separated by spaces.": "Gib alle betroffenen Ereignis-IDs aufsteigend und durch Leerzeichen getrennt ein.",
+        "FRACTURE / MINIMUM-CUT ISOLATION": "FRACTURE / MINIMUM-CUT-ISOLIERUNG",
+        "Directed links · Source S · Critical node T": "Gerichtete Verbindungen · Quelle S · Kritischer Knoten T",
+        " · ISOLATION COST ": " · ISOLIERUNGSKOSTEN ",
+        "Disconnect S from T with the minimum total isolation cost.": "Trenne S von T mit den geringstmöglichen gesamten Isolierungskosten.",
+        "Report the selected link IDs in ascending order and the total cost.": "Gib die ausgewählten Verbindungs-IDs aufsteigend und die Gesamtkosten an.",
+        "KNOWN-PLAINTEXT CRIB: ": "BEKANNTES KLARTEXTMUSTER: ",
+        " (before transposition).": " (vor der Transposition).",
+        "INTEGRITY CHECK: weighted character checksum mod 997 = ": "INTEGRITÄTSPRÜFUNG: gewichtete Zeichenprüfsumme mod 997 = ",
+        "Recover the phrase, then verify its checksum before submission.": "Entschlüssle die Phrase und prüfe vor dem Absenden die Prüfsumme.",
+        "TURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage.": "ZUGREIHENFOLGE: Ein erfolgreicher INTERRUPT setzt 12 verzögerten Schaden fest.",
+        "That damage resolves at the start of the next turn before its action.": "Dieser Schaden wird zu Beginn des nächsten Zuges vor dessen Aktion angewendet.",
+        "Plan the sequence; a delayed strike can finish the Warden before another action.": "Plane die Reihenfolge; ein verzögerter Treffer kann den Wächter vor der nächsten Aktion besiegen.",
+        "Trace every route from the source; do not assume a node depends on only one incoming edge.": "Verfolge alle Wege vom Startpunkt aus; gehe nicht davon aus, dass ein Knoten nur von einer eingehenden Kante abhängt.",
+        "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.": "Entferne die ausgefallene Kante vorübergehend und berechne die Erreichbarkeit erneut. Alternative Wege können ein Ereignis weiterhin stützen.",
+        "Compare reachability before and after removing ": "Vergleiche die Erreichbarkeit vor und nach dem Entfernen von ",
+        "Use the known-plaintext crib to verify the repeating-key alignment.": "Nutze das bekannte Klartextmuster, um die Ausrichtung des wiederholten Schlüssels zu prüfen.",
+        "After reversing every layer, recompute the weighted checksum modulo 997.": "Berechne nach dem Umkehren aller Ebenen die gewichtete Prüfsumme modulo 997 erneut.",
+        "The expected integrity checksum is ": "Die erwartete Integritätsprüfsumme lautet ",
+        "A cut must block every directed route from S to T, not just one visible path.": "Ein Schnitt muss alle gerichteten Wege von S nach T blockieren, nicht nur einen sichtbaren Pfad.",
+        "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.": "Vergleiche die gesamten Isolierungskosten möglicher Kantensätze und prüfe, dass kein S-T-Weg übrig bleibt.",
+        "Check the two branches and the cross-links before choosing a cut.": "Prüfe beide Zweige und die Querverbindungen, bevor du einen Schnitt auswählst.",
+        "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Überlege, ob ein erfolgreicher Interrupt jetzt vor der nächsten Aktion Schaden auslöst.",
+        "The delayed strike resolves before the next turn's response, so order matters.": "Der verzögerte Treffer wird vor der Reaktion im nächsten Zug angewendet; die Reihenfolge ist daher wichtig.",
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Bewahre nach dem Planen des verzögerten Treffers eine gültige Reaktion für die nächste Absicht auf.",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "Formel: Summe aus (Position ab 1 × Unicode-Codepoint); Leerzeichen und Satzzeichen mitzählen."
+    }
+}
+
+
+_CIPHER_MODE_PROMPT_COPY = {
+    "vi": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "BÀN GIẢI MÃ / GIẢI MÃ TÍN HIỆU",
+        "Key: ": "Khóa: ",
+        "Method: 2-rail fence transposition.": "Phương pháp: hoán vị hàng rào 2 hàng.",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "Đảo ngược phép hoán vị hàng rào 2 hàng; chỉ nhập chính xác cụm từ đã giải mã.",
+        "Repeating-key Vigenere.": "Mã Vigenère dùng khóa lặp.",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "Hoàn tác phép dịch Caesar; chỉ nhập chính xác cụm từ đã giải mã.",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Đảo ngược lớp Vigenère dùng khóa lặp; chỉ nhập chính xác cụm từ đã giải mã.",
+        "A Caesar shift moves every letter by the same signed amount.": "Phép dịch Caesar dịch mọi chữ cái cùng một số bước theo dấu đã cho.",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "Hoàn tác phép dịch Caesar được nêu; không dùng khóa lặp.",
+        "This is a Caesar-only signal. Reverse the listed shift.": "Đây là tín hiệu chỉ dùng Caesar. Đảo ngược phép dịch được nêu.",
+        "Undo the listed Caesar shift to recover the original phrase.": "Hoàn tác phép dịch Caesar được nêu để khôi phục cụm từ gốc.",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "Dùng khóa lặp để đảo ngược lớp Vigenère và khôi phục cụm từ.",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "Lặp khóa trên các chữ cái בלבד, sau đó đảo ngược phép dịch Vigenère.",
+        "Use the key clue to identify the repeating key.": "Dùng manh mối để xác định khóa lặp."
+    },
+    "ja": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "暗号解析室 / 信号解読",
+        "Key: ": "鍵：",
+        "Method: 2-rail fence transposition.": "方式：2段レールフェンス転置。",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "2段レールフェンス転置を逆順に戻し、復号した語句のみを正確に入力してください。",
+        "Repeating-key Vigenere.": "反復鍵ヴィジュネル暗号。",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "シーザーシフトを戻し、復号した語句のみを正確に入力してください。",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "反復鍵ヴィジュネル層を逆変換し、復号した語句のみを正確に入力してください。",
+        "A Caesar shift moves every letter by the same signed amount.": "シーザー暗号は、すべての文字を同じ符号付きの量だけ移動します。",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "指定されたシーザーシフトを戻してください。反復鍵は使用しません。",
+        "This is a Caesar-only signal. Reverse the listed shift.": "これはシーザー暗号のみの信号です。指定されたシフトを逆にしてください。",
+        "Undo the listed Caesar shift to recover the original phrase.": "指定されたシーザーシフトを戻して元の語句を復元してください。",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "反復鍵を使ってヴィジュネル層を逆変換し、語句を復元してください。",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "文字のみに鍵を繰り返し適用し、ヴィジュネルのシフトを逆変換してください。",
+        "Use the key clue to identify the repeating key.": "鍵の手掛かりから反復鍵を特定してください。"
+    },
+    "zh-CN": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "密码工作台 / 信号解码",
+        "Key: ": "密钥：",
+        "Method: 2-rail fence transposition.": "方法：双轨栅栏换位。",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "逆转双轨栅栏换位；只填写准确解出的短语。",
+        "Repeating-key Vigenere.": "重复密钥维吉尼亚密码。",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "撤销凯撒位移；只填写准确解出的短语。",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "逆转重复密钥维吉尼亚层；只填写准确解出的短语。",
+        "A Caesar shift moves every letter by the same signed amount.": "凯撒位移会让每个字母按相同的带符号步数移动。",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "撤销题目给出的凯撒位移；不要使用重复密钥。",
+        "This is a Caesar-only signal. Reverse the listed shift.": "这是仅使用凯撒密码的信号。请逆转给定的位移。",
+        "Undo the listed Caesar shift to recover the original phrase.": "撤销给定的凯撒位移以恢复原始短语。",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "使用重复密钥逆转维吉尼亚层并恢复短语。",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "仅对字母重复密钥，然后逆转维吉尼亚位移。",
+        "Use the key clue to identify the repeating key.": "根据密钥线索确定重复密钥。"
+    },
+    "hi": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "सिफर कार्यशाला / संकेत डिकोडिंग",
+        "Key: ": "कुंजी: ",
+        "Method: 2-rail fence transposition.": "विधि: 2-रेल फेंस ट्रांसपोज़िशन।",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "2-रेल फेंस ट्रांसपोज़िशन को उलटें; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
+        "Repeating-key Vigenere.": "दोहराई जाने वाली कुंजी वाला Vigenère।",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "सीज़र शिफ्ट को उलटें; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "दोहराई जाने वाली कुंजी वाली Vigenère परत को उलटें; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
+        "A Caesar shift moves every letter by the same signed amount.": "सीज़र शिफ्ट हर अक्षर को समान चिह्नित मात्रा से आगे या पीछे करता है।",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "दिए गए सीज़र शिफ्ट को उलटें; दोहराई जाने वाली कुंजी का उपयोग न करें।",
+        "This is a Caesar-only signal. Reverse the listed shift.": "यह केवल Caesar वाला संकेत है। दिए गए शिफ्ट को उलटें।",
+        "Undo the listed Caesar shift to recover the original phrase.": "मूल वाक्यांश पाने के लिए दिए गए सीज़र शिफ्ट को उलटें।",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "Vigenère परत को उलटने और वाक्यांश पाने के लिए दोहराई जाने वाली कुंजी का उपयोग करें।",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "कुंजी को केवल अक्षरों पर दोहराएँ, फिर Vigenère शिफ्ट उलटें।",
+        "Use the key clue to identify the repeating key.": "दोहराई जाने वाली कुंजी पहचानने के लिए कुंजी संकेत का उपयोग करें।"
+    },
+    "ko": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "암호 작업대 / 신호 해독",
+        "Key: ": "키: ",
+        "Method: 2-rail fence transposition.": "방식: 2레일 펜스 전치.",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "2레일 펜스 전치를 역순으로 되돌리고 해독된 문구만 정확히 입력하세요.",
+        "Repeating-key Vigenere.": "반복 키 비제네르 암호.",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "카이사르 이동을 되돌리고 해독된 문구만 정확히 입력하세요.",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "반복 키 비제네르 계층을 역변환하고 해독된 문구만 정확히 입력하세요.",
+        "A Caesar shift moves every letter by the same signed amount.": "카이사르 이동은 모든 문자를 동일한 부호 있는 값만큼 이동시킵니다.",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "표시된 카이사르 이동을 되돌리세요. 반복 키는 사용하지 마세요.",
+        "This is a Caesar-only signal. Reverse the listed shift.": "카이사르만 사용하는 신호입니다. 표시된 이동을 역으로 적용하세요.",
+        "Undo the listed Caesar shift to recover the original phrase.": "원래 문구를 복원하려면 표시된 카이사르 이동을 되돌리세요.",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "반복 키를 사용해 비제네르 계층을 역변환하고 문구를 복원하세요.",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "문자에만 키를 반복 적용한 다음 비제네르 이동을 역변환하세요.",
+        "Use the key clue to identify the repeating key.": "키 단서를 사용해 반복 키를 찾으세요."
+    },
+    "es": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "MESA DE CIFRADO / DESCIFRADO DE SEÑALES",
+        "Key: ": "Clave: ",
+        "Method: 2-rail fence transposition.": "Método: transposición de valla de 2 rieles.",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "Invierte la transposición de valla de 2 rieles; introduce solo la frase descifrada exacta.",
+        "Repeating-key Vigenere.": "Cifrado Vigenère de clave repetida.",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "Deshaz el desplazamiento César; introduce solo la frase descifrada exacta.",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Invierte la capa Vigenère de clave repetida; introduce solo la frase descifrada exacta.",
+        "A Caesar shift moves every letter by the same signed amount.": "Un desplazamiento César mueve todas las letras la misma cantidad con signo.",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "Deshaz el desplazamiento César indicado; no uses una clave repetida.",
+        "This is a Caesar-only signal. Reverse the listed shift.": "Esta señal solo usa César. Invierte el desplazamiento indicado.",
+        "Undo the listed Caesar shift to recover the original phrase.": "Deshaz el desplazamiento César indicado para recuperar la frase original.",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "Usa la clave repetida para invertir la capa Vigenère y recuperar la frase.",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "Repite la clave solo sobre las letras y después invierte los desplazamientos Vigenère.",
+        "Use the key clue to identify the repeating key.": "Usa la pista para identificar la clave repetida."
+    },
+    "fr": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "ATELIER DE CHIFFREMENT / DÉCODAGE DU SIGNAL",
+        "Key: ": "Clé : ",
+        "Method: 2-rail fence transposition.": "Méthode : transposition en clôture à 2 rails.",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "Inversez la transposition en clôture à 2 rails ; saisissez uniquement la phrase exacte déchiffrée.",
+        "Repeating-key Vigenere.": "Chiffrement Vigenère à clé répétée.",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "Annulez le décalage de César ; saisissez uniquement la phrase exacte déchiffrée.",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Inversez la couche Vigenère à clé répétée ; saisissez uniquement la phrase exacte déchiffrée.",
+        "A Caesar shift moves every letter by the same signed amount.": "Un décalage de César déplace chaque lettre de la même quantité signée.",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "Annulez le décalage de César indiqué ; n’utilisez pas de clé répétée.",
+        "This is a Caesar-only signal. Reverse the listed shift.": "Ce signal utilise uniquement César. Inversez le décalage indiqué.",
+        "Undo the listed Caesar shift to recover the original phrase.": "Annulez le décalage de César indiqué pour retrouver la phrase d’origine.",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "Utilisez la clé répétée pour inverser la couche Vigenère et retrouver la phrase.",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "Répétez la clé sur les lettres uniquement, puis inversez les décalages Vigenère.",
+        "Use the key clue to identify the repeating key.": "Utilisez l’indice pour identifier la clé répétée."
+    },
+    "de": {
+        "CIPHER WORKBENCH / SIGNAL DECODING": "CIPHER-WERKBANK / SIGNALENTSCHLÜSSELUNG",
+        "Key: ": "Schlüssel: ",
+        "Method: 2-rail fence transposition.": "Methode: 2-Schienen-Zickzack-Transposition.",
+        "Reverse the 2-rail fence transposition; enter the exact decoded phrase only.": "Mache die 2-Schienen-Zickzack-Transposition rückgängig und gib nur die exakt entschlüsselte Phrase ein.",
+        "Repeating-key Vigenere.": "Vigenère-Verschlüsselung mit wiederholtem Schlüssel.",
+        "Undo the Caesar shift; enter the exact decoded phrase only.": "Mache die Caesar-Verschiebung rückgängig und gib nur die exakt entschlüsselte Phrase ein.",
+        "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only.": "Mache die Vigenère-Schicht mit wiederholtem Schlüssel rückgängig und gib nur die exakt entschlüsselte Phrase ein.",
+        "A Caesar shift moves every letter by the same signed amount.": "Bei einer Caesar-Verschiebung wird jeder Buchstabe um denselben vorzeichenbehafteten Wert verschoben.",
+        "Undo the listed Caesar shift; do not apply a repeating key.": "Mache die angegebene Caesar-Verschiebung rückgängig; verwende keinen wiederholten Schlüssel.",
+        "This is a Caesar-only signal. Reverse the listed shift.": "Dieses Signal verwendet nur Caesar. Kehre die angegebene Verschiebung um.",
+        "Undo the listed Caesar shift to recover the original phrase.": "Mache die angegebene Caesar-Verschiebung rückgängig, um die ursprüngliche Phrase wiederherzustellen.",
+        "Use the repeating key to reverse the Vigenere layer and recover the phrase.": "Verwende den wiederholten Schlüssel, um die Vigenère-Schicht umzukehren und die Phrase wiederherzustellen.",
+        "Repeat the key over letters only, then reverse the Vigenere shifts.": "Wiederhole den Schlüssel nur über Buchstaben und kehre dann die Vigenère-Verschiebungen um.",
+        "Use the key clue to identify the repeating key.": "Nutze den Schlüsselhinweis, um den wiederholten Schlüssel zu bestimmen."
+    }
+}
+
 def localize_arcade_prompt(language: str, value: object) -> str:
     """Translate generated prompt prose while preserving exact puzzle tokens."""
     locale = str(language or "en")
     source = str(value or "")
     if locale == "en":
         return source
+    for original, translated in _ANSWER_MODE_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _CIPHER_MODE_PROMPT_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _ARCHETYPE_PROMPT_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _ADDITIONAL_LOCALE_PROMPT_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    dynamic_locale_templates = {
+        "es": {
+            "relay": "VENTANA DE RETRANSMISIÓN: ≤ {value} ciclos; suma los retrasos de cada tramo. Solo cuentan las rutas dentro del límite.",
+            "phase": "FASE: {phase}; los enlaces coincidentes reciben +{bonus} de carga.",
+            "override": "CAMBIO DE RESPUESTA: intercambia las respuestas de {left} y {right}.",
+            "counts": "{events} eventos · {records} registros · 4 afirmaciones (1 falsa)",
+            "active": "Enlaces activos: {links} · Límite del reactor: {limit}",
+        },
+        "fr": {
+            "relay": "FENÊTRE DE RELAIS : ≤ {value} cycles ; additionnez les délais des segments. Seuls les chemins dans la limite sont valides.",
+            "phase": "PHASE : {phase} ; les liaisons de même phase gagnent +{bonus} de charge.",
+            "override": "ÉCHANGE DE RÉPONSE : échangez les réponses de {left} et {right}.",
+            "counts": "{events} événements · {records} relevés · 4 affirmations (1 fausse)",
+            "active": "Liaisons actives : {links} · Limite du réacteur : {limit}",
+        },
+        "de": {
+            "relay": "RELAISFENSTER: ≤ {value} Zyklen; addiere die Verzögerungen aller Kanten. Nur Pfade innerhalb des Grenzwerts zählen.",
+            "phase": "PHASE: {phase}; Verbindungen derselben Phase erhalten +{bonus} Last.",
+            "override": "REAKTIONSWECHSEL: Tausche die Reaktionen für {left} und {right}.",
+            "counts": "{events} Ereignisse · {records} Datensätze · 4 Aussagen (1 falsch)",
+            "active": "Aktive Verbindungen: {links} · Reaktorgrenze: {limit}",
+        },
+    }.get(locale)
+    if dynamic_locale_templates:
+        claim_copy = {
+            "es": "{index}. {left} ocurrió antes que {right}",
+            "fr": "{index}. {left} s’est produit avant {right}",
+            "de": "{index}. {left} trat vor {right} auf",
+        }
+        source = re.sub(
+            r"(?m)^(\d+)\. (E-\d+) occurred before (E-\d+)$",
+            lambda m: claim_copy[locale].format(index=m.group(1), left=m.group(2), right=m.group(3)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^(\d+) events · (\d+) records · 4 claims \(1 false\)$",
+            lambda m: dynamic_locale_templates["counts"].format(events=m.group(1), records=m.group(2)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^Active links: (\d+) · Reactor limit: (\d+)$",
+            lambda m: dynamic_locale_templates["active"].format(links=m.group(1), limit=m.group(2)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^RELAY WINDOW: ≤ (\d+) cycles; sum edge delays along a path\. Only paths within the window count\.$",
+            lambda m: dynamic_locale_templates["relay"].format(value=m.group(1)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^PHASE: ([A-C]); matching links gain \+(\d+)\.$",
+            lambda m: dynamic_locale_templates["phase"].format(phase=m.group(1), bonus=m.group(2)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^RESPONSE OVERRIDE: exchange the responses for (CHARGE|GUARD|CHANNEL) and (CHARGE|GUARD|CHANNEL)\.$",
+            lambda m: dynamic_locale_templates["override"].format(left=m.group(1), right=m.group(2)),
+            source,
+        )
+        claim_templates = {
+            "es": "{left} ocurrió antes que {right}",
+            "fr": "{left} s’est produit avant {right}",
+            "de": "{left} trat vor {right} auf",
+        }
+        source = re.sub(
+            r"(?m)^(E-\d+) occurred before (E-\d+)$",
+            lambda m: claim_templates[locale].format(left=m.group(1), right=m.group(2)),
+            source,
+        )
+        telemetry_templates = {
+            "es": "LINK {left} → {right} · CARGA {load} / LÍMITE BUS {cap}",
+            "fr": "LINK {left} → {right} · CHARGE {load} / LIMITE BUS {cap}",
+            "de": "LINK {left} → {right} · LAST {load} / BUS-GRENZE {cap}",
+        }
+        phase_suffixes = {"es": " · FASE {phase}", "fr": " · PHASE {phase}", "de": " · PHASE {phase}"}
+        def translate_telemetry(match):
+            values = {"left": match.group(1), "right": match.group(2), "load": match.group(3), "cap": match.group(4)}
+            rendered = telemetry_templates[locale].format(**values)
+            if match.group(5):
+                rendered += phase_suffixes[locale].format(phase=match.group(5))
+            return rendered
+        source = re.sub(
+            r"(?m)^LINK ([A-Z]) → ([A-Z]) · LOAD (\d+) / BUS CAP (\d+)(?: · PHASE ([A-C]))?$",
+            translate_telemetry,
+            source,
+        )
+        protocol_templates = {
+            "es": "Protocolo de doctrina codificado: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Decodifica cada valor con x = {multiplier} × (y - {offset}) mod 4. Clave de acciones: 0=ATACAR, 1=DEFENDER, 2=HABILIDAD, 3=INTERRUMPIR",
+            "fr": "Protocole de doctrine codé : CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Décodez chaque valeur avec x = {multiplier} × (y - {offset}) mod 4. Clé d’action : 0=ATTAQUER, 1=DÉFENDRE, 2=COMPÉTENCE, 3=INTERROMPRE",
+            "de": "Codiertes Doktrinprotokoll: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Dekodiere jeden Wert mit x = {multiplier} × (y - {offset}) mod 4. Aktionsschlüssel: 0=ANGRIFF, 1=VERTEIDIGEN, 2=FÄHIGKEIT, 3=UNTERBRECHEN",
+        }
+        source = re.sub(
+            r"Encoded doctrine protocol: CHARGE=(\d+), GUARD=(\d+), CHANNEL=(\d+)\. Decode each value with x = (\d+) × \(y - (\d+)\) mod 4\. Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT",
+            lambda m: protocol_templates[locale].format(
+                charge=m.group(1), guard=m.group(2), channel=m.group(3),
+                multiplier=m.group(4), offset=m.group(5),
+            ),
+            source,
+        )
     cipher_first_line = _CIPHER_FIRST_LINE_COPY.get(locale)
     if cipher_first_line:
         source = source.replace("First line must contain only the exact decoded archive phrase.", cipher_first_line)
@@ -786,7 +1692,27 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             ),
             source,
         )
+    route_crib_templates = {
+        "vi": "MẪU TUYẾN: {count} chữ cái đầu sau Vigenère/Caesar và trước phép hoán vị là {crib}.",
+        "ja": "ルート手掛かり：ヴィジュネル／シーザー処理後、転置前の先頭{count}文字は{crib}です。",
+        "zh-CN": "路线线索：维吉尼亚/凯撒处理后、换位前的前{count}个字母为{crib}。",
+        "hi": "रूट संकेत: Vigenère/Caesar के बाद और ट्रांसपोज़िशन से पहले के पहले {count} अक्षर {crib} हैं。",
+        "ko": "경로 단서: 비제네르/시저 처리 후 전치 전 첫 {count}개 문자는 {crib}입니다.",
+        "es": "PISTA DE RUTA: las primeras {count} letras tras Vigenère/César y antes de la transposición son {crib}.",
+        "fr": "INDICE DE PARCOURS : les {count} premières lettres après Vigenère/César et avant la transposition sont {crib}.",
+        "de": "ROUTENHINWEIS: Die ersten {count} Buchstaben nach Vigenère/Caesar und vor der Transposition lauten {crib}.",
+    }
+    if locale in route_crib_templates:
+        source = re.sub(
+            r"(?m)^ROUTE CRIB: the first (\d+) letters after Vigenere/Caesar, before transposition, are ([A-Z]+)\.$",
+            lambda match: route_crib_templates[locale].format(
+                count=match.group(1), crib=match.group(2)
+            ),
+            source,
+        )
     for original, translated in _COMPACT_RULE_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _RAID_INITIATE_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
 
     submit_templates = {
@@ -928,6 +1854,9 @@ def normalize_localized_arcade_answer(language: str, value: object) -> str:
         "zh-CN": r"^(E-\d+)\s+发生在\s+(E-\d+)\s+之前[。.]?$",
         "hi": r"^(E-\d+),\s*(E-\d+)\s*से पहले घटित हुआ[।.]?$",
         "ko": r"^(E-\d+)(?:은|는)\s*(E-\d+)\s*보다 먼저 발생[.!]?$",
+        "es": r"^(E-\d+)\s+ocurrió antes que\s+(E-\d+)[.!]?$",
+        "fr": r"^(E-\d+)\s+s’est produit avant\s+(E-\d+)[.!]?$",
+        "de": r"^(E-\d+)\s+trat vor\s+(E-\d+) auf[.!]?$",
     }
     fracture_patterns = {
         "vi": r"^LIÊN KẾT ([A-Z]) BỊ QUÁ TẢI[.!]?$",
@@ -944,6 +1873,42 @@ def normalize_localized_arcade_answer(language: str, value: object) -> str:
     if match:
         lines[0] = f"LINK {match.group(1)} IS OVERLOADED"
         return "\n".join(lines)
+
+    # Cipher payloads are intentionally not translated: only the short,
+    # locale-specific label may be removed before exact payload validation.
+    cipher_prefixes = {
+        "en": ("decoded message:", "decoded phrase:"),
+        "vi": ("bản giải mã:", "cụm từ đã giải mã:"),
+        "ja": ("復号文：", "復号した語句："),
+        "zh-CN": ("解码内容：", "解码短语："),
+        "hi": ("डिकोड किया गया संदेश:", "डिकोड किया गया वाक्यांश:"),
+        "ko": ("해독된 메시지:", "복호화된 문구:"),
+        "es": ("mensaje descifrado:", "frase descifrada:"),
+        "fr": ("message déchiffré :", "expression déchiffrée :"),
+        "de": ("entschlüsselte nachricht:", "entschlüsselter ausdruck:"),
+    }
+    folded_first = first.casefold()
+    for prefix in cipher_prefixes.get(locale, ()):
+        if folded_first.startswith(prefix.casefold()):
+            lines[0] = first[len(prefix):].strip()
+            return "\n".join(lines)
+
+    # Raid's outcome is invariant across locales; accept natural localized
+    # conclusions while keeping one canonical, deterministic game result.
+    raid_answers = {
+        "en": ("TACTICAL VICTORY", "THE PARTY SURVIVES AND THE WARDEN FALLS", "THE WARDEN FALLS WHILE THE PARTY SURVIVES"),
+        "vi": ("CHIẾN THẮNG TOÀN ĐỘI", "ĐỘI SỐNG SÓT VÀ WARDEN BỊ ĐÁNH BẠI", "WARDEN GỤC NGÃ, CẢ ĐỘI VẪN SỐNG SÓT"),
+        "ja": ("部隊は生存し、ウォーデンを撃破", "全員が生き残り、ウォーデンを倒した"),
+        "zh-CN": ("队伍存活并击败守卫者", "全队幸存，守卫者被击败"),
+        "hi": ("दल सुरक्षित रहा और वार्डन हार गया", "पूरी टीम बची और वार्डन पराजित हुआ"),
+        "ko": ("파티가 생존하고 워든을 격파했다", "팀 전원이 살아남고 워든을 물리쳤다"),
+        "es": ("EL GRUPO SOBREVIVE Y EL GUARDIÁN CAE", "EL EQUIPO SOBREVIVE Y DERROTA AL GUARDIÁN"),
+        "fr": ("LE GROUPE SURVIT ET LE GARDIEN TOMBE", "L'ÉQUIPE SURVIT ET VAINC LE GARDIEN"),
+        "de": ("DIE GRUPPE ÜBERLEBT UND DER WÄCHTER FÄLLT", "DAS TEAM ÜBERLEBT UND BESIEGT DEN WÄCHTER"),
+    }
+    if first.casefold() in {item.casefold() for item in raid_answers.get(locale, ())}:
+        lines[0] = "TACTICAL VICTORY"
+        return "\n".join(lines)
     return str(value or "")
 
 
@@ -956,7 +1921,7 @@ _QUESTION_TYPE_COPY = {
         "type": "Type",
         "how": "How to play",
         "current": "Current encounter",
-        "open_ended": ("Open-ended", "Enter the answer manually and include the requested evidence; no answer choices are shown."),
+        "open_ended": ("Open-ended", "Enter the answer manually; add evidence only when the prompt asks for it."),
         "logical_reasoning": ("Logical reasoning", "Combine multiple clues and follow each valid implication to reach the conclusion."),
         "scenario_analysis": ("Scenario analysis", "Evaluate the situation, choose a viable response and justify it with the given facts."),
         "mathematics": ("Mathematics", "Show the calculation or pattern that connects the supplied values to the result."),
@@ -970,7 +1935,7 @@ _QUESTION_TYPE_COPY = {
         "type": "Dạng",
         "how": "Cách chơi",
         "current": "Dạng trong màn hiện tại",
-        "open_ended": ("Tự luận", "Tự nhập đáp án và dẫn chứng được yêu cầu; không có lựa chọn đáp án."),
+        "open_ended": ("Tự luận", "Tự nhập đáp án; chỉ thêm dẫn chứng khi đề yêu cầu."),
         "logical_reasoning": ("Suy luận logic", "Kết hợp nhiều manh mối và lần theo từng hệ quả hợp lệ để tìm kết luận."),
         "scenario_analysis": ("Phân tích tình huống", "Đánh giá tình huống, chọn phương án khả thi và giải thích dựa trên dữ kiện."),
         "mathematics": ("Toán học", "Trình bày phép tính nhiều bước hoặc quy luật nối các số liệu với kết quả."),
@@ -984,7 +1949,7 @@ _QUESTION_TYPE_COPY = {
         "type": "形式",
         "how": "解き方",
         "current": "この遭遇の形式",
-        "open_ended": ("自由記述", "選択肢はありません。答えを入力し、指定された証拠も含めてください。"),
+        "open_ended": ("自由記述", "答えを入力し、証拠は問題で求められた場合のみ追加してください。"),
         "logical_reasoning": ("論理的推論", "複数の手掛かりを組み合わせ、成立する推論をたどって結論を導きます。"),
         "scenario_analysis": ("シナリオ分析", "状況を評価し、実行可能な対応策を選び、与えられた事実で根拠を説明します。"),
         "mathematics": ("数学", "提示された数値を結ぶ多段階の計算やパターンを示します。"),
@@ -998,7 +1963,7 @@ _QUESTION_TYPE_COPY = {
         "type": "类型",
         "how": "解题方式",
         "current": "当前关卡类型",
-        "open_ended": ("开放作答", "手动输入答案并提供要求的证据；不显示选项。"),
+        "open_ended": ("开放作答", "输入答案；仅在题目要求时提供证据。"),
         "logical_reasoning": ("逻辑推理", "结合多条线索，沿着有效推论逐步得出结论。"),
         "scenario_analysis": ("情境分析", "评估当前情境，提出可行方案，并用已给事实说明理由。"),
         "mathematics": ("数学", "展示多步计算，或说明连接已知数值与结果的规律。"),
@@ -1012,7 +1977,7 @@ _QUESTION_TYPE_COPY = {
         "type": "प्रकार",
         "how": "कैसे हल करें",
         "current": "मौजूदा चुनौती का प्रकार",
-        "open_ended": ("खुला उत्तर", "उत्तर स्वयं लिखें और माँगे गए प्रमाण शामिल करें; विकल्प नहीं दिखाए जाते।"),
+        "open_ended": ("खुला उत्तर", "उत्तर स्वयं लिखें; प्रमाण केवल तभी दें जब प्रश्न माँगे।"),
         "logical_reasoning": ("तार्किक तर्क", "कई संकेतों को जोड़ें और वैध निष्कर्षों का अनुसरण करके उत्तर तक पहुँचें।"),
         "scenario_analysis": ("परिस्थिति विश्लेषण", "स्थिति का मूल्यांकन करें, व्यवहार्य उपाय सुझाएँ और दिए गए तथ्यों से कारण समझाएँ।"),
         "mathematics": ("गणित", "दिए गए मानों से परिणाम तक पहुँचाने वाली बहु-चरणीय गणना या पैटर्न दिखाएँ।"),
@@ -1026,7 +1991,7 @@ _QUESTION_TYPE_COPY = {
         "type": "유형",
         "how": "풀이 방법",
         "current": "현재 조우 유형",
-        "open_ended": ("서술형", "선택지는 없습니다. 답을 직접 입력하고 요구된 근거를 포함하세요."),
+        "open_ended": ("서술형", "답을 직접 입력하고 근거는 문제에서 요청한 경우에만 추가하세요。"),
         "logical_reasoning": ("논리 추론", "여러 단서를 결합하고 유효한 추론을 따라 결론을 도출하세요."),
         "scenario_analysis": ("상황 분석", "상황을 평가하고 실행 가능한 해결책을 제안한 뒤 주어진 사실로 근거를 설명하세요."),
         "mathematics": ("수학", "주어진 수치와 결과를 연결하는 다단계 계산이나 패턴을 제시하세요."),
@@ -1036,6 +2001,45 @@ _QUESTION_TYPE_COPY = {
         "constraint_challenge": ("제약 도전", "정해진 모든 제한, 단계 수, 자원 예산을 지키면서 유효한 해답을 찾으세요."),
     },
 }
+
+# The language selector exposes nine locales. Keep the question taxonomy complete
+# in Spanish, French and German as well as the five original Arcade locales.
+_QUESTION_TYPE_COPY.update({
+    "es": {
+        "title": "TIPOS DE PREGUNTAS · CÓMO JUGAR", "type": "Tipo", "how": "Cómo resolver", "current": "Desafío actual",
+        "open_ended": ("Respuesta abierta", "Introduce la respuesta; añade pruebas solo si se solicitan."),
+        "logical_reasoning": ("Razonamiento lógico", "Combina pistas y sigue las implicaciones válidas."),
+        "scenario_analysis": ("Análisis de escenarios", "Evalúa la situación y elige una respuesta viable según los datos."),
+        "mathematics": ("Matemáticas", "Calcula o identifica el patrón que conecta los valores con el resultado."),
+        "cryptography": ("Criptografía", "Identifica las capas del cifrado y revierte cada transformación en orden."),
+        "investigation": ("Investigación", "Contrasta las pruebas e identifica la afirmación incompatible con los registros."),
+        "strategy": ("Estrategia", "Planifica los turnos equilibrando acciones, tiempos y recursos."),
+        "constraint_challenge": ("Desafío de restricciones", "Encuentra una solución que respete todos los límites y recursos."),
+    },
+    "fr": {
+        "title": "TYPES DE QUESTIONS · COMMENT JOUER", "type": "Type", "how": "Méthode", "current": "Défi actuel",
+        "open_ended": ("Réponse libre", "Saisissez la réponse ; ajoutez des preuves uniquement si elles sont demandées."),
+        "logical_reasoning": ("Raisonnement logique", "Combinez les indices et suivez les implications valides."),
+        "scenario_analysis": ("Analyse de situation", "Évaluez la situation et choisissez une réponse viable selon les faits."),
+        "mathematics": ("Mathématiques", "Effectuez le calcul ou trouvez le motif reliant les valeurs au résultat."),
+        "cryptography": ("Cryptographie", "Identifiez les couches du chiffrement et inversez chaque transformation dans l’ordre."),
+        "investigation": ("Enquête", "Comparez les preuves et trouvez l’affirmation contredite par les archives."),
+        "strategy": ("Stratégie", "Planifiez les tours en équilibrant actions, timing et ressources."),
+        "constraint_challenge": ("Défi sous contraintes", "Trouvez une solution respectant toutes les limites et ressources."),
+    },
+    "de": {
+        "title": "FRAGETYPEN · SPIELANLEITUNG", "type": "Typ", "how": "Vorgehen", "current": "Aktuelle Herausforderung",
+        "open_ended": ("Freie Antwort", "Gib die Antwort ein; Belege nur, wenn sie ausdrücklich verlangt werden."),
+        "logical_reasoning": ("Logisches Denken", "Kombiniere Hinweise und folge gültigen Schlussfolgerungen."),
+        "scenario_analysis": ("Situationsanalyse", "Bewerte die Lage und wähle anhand der Fakten eine umsetzbare Reaktion."),
+        "mathematics": ("Mathematik", "Berechne das Ergebnis oder erkenne das Muster zwischen den Werten."),
+        "cryptography": ("Kryptografie", "Erkenne die Verschlüsselungsebenen und kehre jede Umwandlung in der richtigen Reihenfolge um."),
+        "investigation": ("Ermittlung", "Prüfe die Belege und finde die Aussage, die den Aufzeichnungen widerspricht."),
+        "strategy": ("Strategie", "Plane alle Runden und stimme Aktionen, Timing und begrenzte Ressourcen ab."),
+        "constraint_challenge": ("Nebenbedingungen", "Finde eine Lösung, die alle Grenzwerte und Ressourcen einhält."),
+    },
+})
+
 
 
 def _question_type_locale(language: str) -> dict:
