@@ -3085,7 +3085,7 @@ class SectionedMuseumView(AstrixLayoutView):
           label=ui_text(self.language, "Auto-Upgrade") + ": " + ui_text(self.language, "ON" if toggles.get("auto_upgrade", False) else "OFF"),
           emoji="⚙️", style=discord.ButtonStyle.secondary))
     actions[0].callback = single_flight_callback(self, self._open_upgrades)
-    actions[1].callback = single_flight_callback(self, self._refresh)
+    actions[1].callback = single_flight_callback(self, self._refresh_museum)
     cursor = 2
     if has_curate:
       actions[cursor].callback = single_flight_callback(self, self._auto_curate)
@@ -3127,7 +3127,9 @@ class SectionedMuseumView(AstrixLayoutView):
 
   async def _update(self, interaction):
     await defer_interaction(interaction)
-    await self._render_and_edit(interaction)
+    payload = await asyncio.to_thread(self.logic.build_payload, self.player)
+    self._render(payload)
+    await interaction.edit_original_response(view=self, attachments=self.banner_files)
 
   async def _search(self, interaction):
     if not await self._check_owner(interaction):
@@ -3155,7 +3157,7 @@ class SectionedMuseumView(AstrixLayoutView):
     self.logic.page = 0
     await self._update(interaction)
 
-  async def _refresh(self, interaction):
+  async def _refresh_museum(self, interaction):
     if not await self._check_owner(interaction):
       return
     await defer_interaction(interaction)
