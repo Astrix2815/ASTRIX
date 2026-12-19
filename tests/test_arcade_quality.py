@@ -363,7 +363,10 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         sources = {item.metadata["overload_source"] for item in session.encounters}
         self.assertEqual(sources, {"local_bus", "reactor"})
         forms = {item.metadata["task_form"] for item in session.encounters}
-        self.assertEqual(forms, {"overload_scan", "governing_limit"})
+        self.assertGreaterEqual(len(forms), 2)
+        self.assertTrue(forms.issubset({
+            "overload_scan", "governing_limit", "boundary_link_scan",
+        }))
         combinations = {
             (item.metadata["task_form"], item.metadata["overload_source"])
             for item in session.encounters
@@ -385,6 +388,36 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 self.assertIn(encounter.metadata["required_first_line"], encounter.metadata["accepted_answers"])
                 self.assertIn(f"OPTION {expected_code}", encounter.metadata["required_evidence"])
                 self.assertTrue(encounter.metadata["required_first_line"])
+
+    def test_fracture_adept_seed_pool_covers_boundary_task(self):
+        encounters = [
+            generate_fracture_encounter(f"fracture-adept-form-pool:{seed}", seed, "adept")
+            for seed in range(64)
+        ]
+        self.assertEqual(
+            {item.metadata["task_form"] for item in encounters},
+            {"overload_scan", "governing_limit", "boundary_link_scan"},
+        )
+        boundary = next(
+            item for item in encounters
+            if item.metadata["task_form"] == "boundary_link_scan"
+        )
+        self.assertIn("equals the reactor limit", boundary.prompt)
+        self.assertFalse(boundary.metadata["required_first_line"])
+        self.assertTrue(boundary.metadata["requires_explanation"])
+        expected = {
+            "vi": "Tìm liên kết duy nhất có LOAD bằng đúng giới hạn lò phản ứng.",
+            "ja": "LOADがリアクター上限と等しい唯一のリンクを見つけ",
+            "zh-CN": "找出LOAD恰好等于反应堆上限的唯一链路",
+            "hi": "वह एकमात्र लिंक खोजें जिसका LOAD रिएक्टर सीमा के बिल्कुल बराबर है",
+            "ko": "LOAD가 원자로 한도와 정확히 같은 링크 하나를 찾고",
+            "es": "Encuentra el único enlace cuyo LOAD es exactamente igual",
+            "fr": "Trouvez la seule liaison dont LOAD est exactement égal",
+            "de": "Finde die einzige Verbindung, deren LOAD genau der Reaktorgrenze entspricht",
+        }
+        for locale, phrase in expected.items():
+            with self.subTest(locale=locale):
+                self.assertIn(phrase, localize_arcade_prompt(locale, boundary.prompt))
 
     def test_fracture_adept_governing_limit_task_is_localized(self):
         encounter = next(
