@@ -11227,6 +11227,13 @@ def ui_text(language: str | None, value: str) -> str:
     for source, translated in phrases.items():
         if "{" not in source or "}" not in source:
             continue
+        # A template made only of placeholders and punctuation (for example
+        # "{category} • {state}") is not a safe translation key: it can capture
+        # unrelated titles, prose and banner chips. Require a meaningful
+        # literal anchor before matching dynamic values.
+        static_anchor = re.sub(r"\{[^{}]+\}", "", source)
+        if sum(char.isalnum() for char in static_anchor) < 3:
+            continue
         tokens = re.split(r"(\{[^{}]+\})", source)
         pattern = "^" + "".join(
             "(.+?)" if token.startswith("{") and token.endswith("}")
