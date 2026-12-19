@@ -1257,3 +1257,43 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     rendered = localized.format(**values)
                     for value in values.values():
                         self.assertIn(str(value), rendered)
+
+    def test_community_snapshot_report_inbox_and_runtime_digest_copy(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        fixed = (
+            "Read-only overview. Anyone can run this; no Administrator or Manage Server permission is required. This checks only text/forum channels currently cached and visible to ASTRIX.",
+            "Community",
+            "Structure",
+            "Gateway",
+            "Latency",
+            "Servers",
+            "Cached users",
+            "Review this server's community reports",
+            "Update a report's triage status",
+        )
+        templates = (
+            ("Community Pulse · {guild_name}", {"guild_name": "Aster Guild"}),
+            ("{guild_name} · Server snapshot", {"guild_name": "Aster Guild"}),
+            ("Gateway latency: **{latency} ms** · {status}", {"latency": 45, "status": "Online"}),
+            ("Members: **{members}**", {"members": 120}),
+            ("Roles: **{roles}**", {"roles": 8}),
+            ("Visible: **{visible} / {cached}** cached\nCan send messages: **{send_messages}**\nCan send embeds: **{send_embeds}**\nCan read history: **{read_history}**", {
+                "visible": 8, "cached": 10, "send_messages": "Yes", "send_embeds": "Yes", "read_history": "No",
+            }),
+            ("{guild_name} • Community Report Inbox", {"guild_name": "Aster Guild"}),
+            ("{guild_name} • Runtime Error Digest", {"guild_name": "Aster Guild"}),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
