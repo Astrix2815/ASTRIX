@@ -6,7 +6,7 @@ const notice = document.getElementById("site-notice");
 const menuToggle = document.querySelector(".menu-toggle");
 const primaryNavigation = document.getElementById("primary-navigation");
 
-document.querySelectorAll(".site-year").forEach(node => {
+document.querySelectorAll(".site-year, #year").forEach(node => {
   node.textContent = String(new Date().getFullYear());
 });
 function setMenuOpen(open) {
