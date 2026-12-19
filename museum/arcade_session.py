@@ -710,6 +710,10 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     link_count = 4 + rank
+    task_form = (
+        rng.choice(("overload_scan", "safe_link_count"))
+        if rank == 0 else "overload_scan"
+    )
     reactor_limit = rng.randint(84, 112)
     variant = (
         "dual_capacity_bus"
@@ -780,7 +784,36 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         for pos, (load, bus_cap, _is_overloaded, phase) in enumerate(records)
     )
     answer_index = next(pos for pos, record in enumerate(records) if record[2])
-    answer = options[answer_index]
+    overloaded_answer = options[answer_index]
+    safe_link_count = link_count - 1
+    answer = str(safe_link_count) if task_form == "safe_link_count" else overloaded_answer
+    accepted_answers = [
+        chr(65 + answer_index),
+        f"LINK {chr(65 + answer_index)}",
+        f"LINK {chr(65 + answer_index)} IS OVERLOADED",
+        f"{chr(65 + answer_index)} IS OVERLOADED",
+        f"LINK {chr(65 + answer_index)} LOAD {overloaded_load}",
+    ]
+    semantic_answer_aliases = [
+        f"THE OVERLOADED LINK IS {chr(65 + answer_index)}",
+        f"{chr(65 + answer_index)} IS THE OVERLOADED LINK",
+        f"ISOLATE LINK {chr(65 + answer_index)}",
+        f"LINK {chr(65 + answer_index)} IS THE OVERLOAD",
+    ]
+    required_first_line = f"LINK {chr(65 + answer_index)} IS OVERLOADED"
+    required_first_line_aliases = list(semantic_answer_aliases)
+    if task_form == "safe_link_count":
+        accepted_answers = [
+            answer, f"{answer} LINKS", f"{answer} SAFE LINKS",
+            f"{answer} LINKS ARE SAFE",
+        ]
+        semantic_answer_aliases = [
+            f"{answer} LINKS ARE SAFE",
+            f"THERE ARE {answer} SAFE LINKS",
+            f"{answer} LINKS DO NOT EXCEED THE LIMIT",
+        ]
+        required_first_line = None
+        required_first_line_aliases = []
     rotate_index = next(pos for pos in range(link_count) if pos != answer_index)
     initial_angles = [120] * link_count
     initial_angles[rotate_index] = 90
@@ -800,7 +833,12 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         if phase_surcharge else ""
     )
     reason = (
-        f"{answer} has effective load {overloaded_effective_load} and exceeds its "
+        (
+            f"{answer} links are safe because their LOAD values are at or below the reactor limit; "
+            f"the remaining link {overloaded_answer} exceeds it."
+        )
+        if task_form == "safe_link_count"
+        else f"{overloaded_answer} has effective load {overloaded_effective_load} and exceeds its "
         f"local bus cap of {overloaded_bus_cap} while remaining under the global "
         f"reactor limit of {reactor_limit}; every other link is within both limits."
         if variant == "dual_capacity_bus"
@@ -827,7 +865,11 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\n"
             )
             + (
-                "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.\n"
+                (
+                    "Find how many links have LOAD at or below the reactor limit. Enter the count only.\n"
+                    if task_form == "safe_link_count"
+                    else "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.\n"
+                )
                 if rank == 0 else
                 "Isolate the sole overload, connect every safe link, and align the node.\n"
                 "Answer with the overloaded link only (for example: LINK C). "
@@ -866,27 +908,10 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "overload_phase_surcharge": overload_surcharge,
             "overloaded_effective_load": overloaded_effective_load,
             "overloaded_index": answer_index,
-            "required_first_line": f"LINK {overloaded_letter} IS OVERLOADED",
-            "accepted_answers": [
-                overloaded_letter,
-                f"LINK {overloaded_letter}",
-                f"LINK {overloaded_letter} IS OVERLOADED",
-                f"{overloaded_letter} IS OVERLOADED",
-                f"LINK {overloaded_letter} LOAD {overloaded_load}",
-            ],
-            "semantic_answer_aliases": [
-                f"THE OVERLOADED LINK IS {overloaded_letter}",
-                f"{overloaded_letter} IS THE OVERLOADED LINK",
-                f"ISOLATE LINK {overloaded_letter}",
-                f"LINK {overloaded_letter} IS THE OVERLOAD",
-            ],
-            "required_first_line_aliases": [
-                f"LINK {overloaded_letter} IS OVERLOADED",
-                f"THE OVERLOADED LINK IS {overloaded_letter}",
-                f"{overloaded_letter} IS THE OVERLOADED LINK",
-                f"ISOLATE LINK {overloaded_letter}",
-                f"LINK {overloaded_letter} IS THE OVERLOAD",
-            ],
+            "required_first_line": required_first_line,
+            "accepted_answers": accepted_answers,
+            "semantic_answer_aliases": semantic_answer_aliases,
+            "required_first_line_aliases": required_first_line_aliases,
             "requires_explanation": rank >= 1,
             "minimum_explanation_words": 58 if rank == 5 else (0 if rank == 0 else 10 + rank * 8),
             "max_explanation_words": 70,
@@ -900,8 +925,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "boundary_limits": [reactor_limit, reactor_limit],
             "overloaded_governing_limit": overloaded_governing_limit,
             "variant": variant,
-            "rule_mix_version": 2,
-            "rule_mix": [variant, *(["phase_interference"] if phase_surcharge else [])],
+            "task_form": task_form,
+            "rule_mix_version": 3,
+            "rule_mix": [variant, task_form, *(["phase_interference"] if phase_surcharge else [])],
             "proof_contract_version": ARCADE_FRACTURE_PROOF_CONTRACT_VERSION,
         },
     )
@@ -2317,7 +2343,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
             or ("source_reliability_filter" if "source_reliability_filter" in item.metadata.get("rule_mix", [])
                 else "verified_records_only")
         )),
-        "fracture": (True, lambda item: str(item.metadata.get("variant") or "")),
+        "fracture": (True, lambda item: str(
+            item.metadata.get("task_form") or item.metadata.get("variant") or ""
+        )),
         "cipher": (True, lambda item: (
             item.metadata.get("reasoning_archetype")
             or item.metadata.get("cipher_mode")
@@ -2327,9 +2355,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
     }
     require_profile_mix, profile_for = profile_requirements[game]
     if game == "fracture" and tier_rank == 0:
-        # The entry Fracture model is intentionally single-profile; vary the
-        # evidence without introducing a second capacity rule at the easy tier.
-        require_profile_mix = False
+        # Keep the entry tier on one simple capacity rule while mixing two
+        # different one-step tasks (identify the overload / count safe links).
+        profile_for = lambda item: str(item.metadata.get("task_form") or "overload_scan")
     profiles_seen: set[str] = set()
     profile_history: list[str] = []
     # Structural fingerprints are intentionally a soft preference, not a
