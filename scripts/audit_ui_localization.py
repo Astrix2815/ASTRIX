@@ -133,6 +133,38 @@ def _is_wrapped_in_localizer(parents: list[ast.AST]) -> bool:
     return False
 
 
+def _placeholder_name(node: ast.AST) -> str:
+    """Return a stable, readable placeholder for a dynamic f-string expression."""
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return node.attr
+    if isinstance(node, ast.Subscript):
+        key = node.slice
+        if isinstance(key, ast.Constant) and isinstance(key.value, str):
+            return key.value
+        return _placeholder_name(node.value)
+    if isinstance(node, ast.Call):
+        # Common mapping access: player.get("coins") -> {coins}.
+        if (
+            isinstance(node.func, ast.Attribute)
+            and node.func.attr == "get"
+            and node.args
+            and isinstance(node.args[0], ast.Constant)
+            and isinstance(node.args[0].value, str)
+        ):
+            return node.args[0].value
+        if isinstance(node.func, ast.Attribute):
+            return node.func.attr
+        if isinstance(node.func, ast.Name):
+            return node.func.id
+    if isinstance(node, ast.BinOp):
+        return _placeholder_name(node.left)
+    if isinstance(node, ast.FormattedValue):
+        return _placeholder_name(node.value)
+    return "value"
+
+
 def _source_text(node: ast.AST) -> tuple[str | None, bool]:
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value, False
@@ -142,9 +174,12 @@ def _source_text(node: ast.AST) -> tuple[str | None, bool]:
         for value in node.values:
             if isinstance(value, ast.Constant) and isinstance(value.value, str):
                 pieces.append(value.value)
+            elif isinstance(value, ast.FormattedValue):
+                dynamic = True
+                pieces.append("{" + _placeholder_name(value.value) + "}")
             else:
                 dynamic = True
-                pieces.append("{dynamic}")
+                pieces.append("{value}")
         return "".join(pieces), dynamic
     return None, False
 
