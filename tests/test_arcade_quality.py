@@ -1,0 +1,55 @@
+"""Regression tests for offline Arcade quality metrics and seed sweeps."""
+import unittest
+from museum.arcade_quality import (
+    aggregate_player_analytics, cognitive_diversity_score,
+    estimate_cognitive_load, run_seed_sweep,
+)
+from museum.arcade_session import build_session
+
+class ArcadeQualityMetricsTests(unittest.TestCase):
+    def test_cognitive_diversity_reports_multiple_families(self):
+        session = build_session("paradox", "expert", "quality-diversity")
+        result = cognitive_diversity_score(session.encounters)
+        self.assertGreaterEqual(result["unique_families"], 2)
+        self.assertGreater(result["score"], 35)
+        self.assertEqual(sum(result["distribution"].values()), len(session.encounters))
+
+    def test_repeated_family_scores_below_mixed_family(self):
+        session = build_session("cipher", "adept", "quality-entropy")
+        repeated = [session.encounters[0]] * 4
+        mixed = list(session.encounters)
+        self.assertLess(cognitive_diversity_score(repeated)["score"],
+                        cognitive_diversity_score(mixed)["score"])
+
+    def test_load_estimate_is_bounded_for_every_engine(self):
+        for game in ("paradox", "fracture", "cipher", "raid"):
+            encounter = build_session(game, "expert", "quality-load-" + game).current
+            result = estimate_cognitive_load(encounter)
+            self.assertGreaterEqual(result["score"], 0)
+            self.assertLessEqual(result["score"], 100)
+            self.assertGreaterEqual(result["estimated_steps"], 1)
+            self.assertIn(result["band"], {"introductory", "moderate", "challenging", "advanced"})
+
+    def test_seed_sweep_is_reproducible_and_has_no_duplicate_fingerprints(self):
+        first = run_seed_sweep("raid", "expert", range(8))
+        second = run_seed_sweep("raid", "expert", range(8))
+        self.assertEqual(first, second)
+        self.assertEqual(first["seeds_checked"], 8)
+        self.assertEqual(first["duplicate_question_count"], 0)
+        self.assertEqual(first["encounters_checked"], first["unique_question_fingerprints"])
+
+    def test_aggregate_analytics_and_empty_input(self):
+        result = aggregate_player_analytics([
+            {"finished": True, "attempts": 4, "correct_answers": 3, "wrong_answers": 1,
+             "hints_used": 1, "encounters_total": 3, "first_try_solves": 2},
+            {"finished": False, "attempts": 2, "correct_answers": 1, "wrong_answers": 1,
+             "hints_used": 0, "encounters_total": 3, "first_try_solves": 1},
+        ])
+        self.assertEqual(result["sessions"], 2)
+        self.assertEqual(result["completion_rate"], 0.5)
+        self.assertEqual(result["answer_accuracy"], 4 / 6)
+        self.assertEqual(result["hint_rate"], 1 / 6)
+        self.assertEqual(aggregate_player_analytics([])["sessions"], 0)
+
+if __name__ == "__main__":
+    unittest.main()
