@@ -28,9 +28,9 @@ from padding prompts, unexplained exceptions or excessive proof length.
   gradually increasing key and shift constraints. Initiate uses one-step methods
   (Caesar, Vigenere with the key shown, or a 2-rail fence). Adept bridges from
   clue-based single-layer Vigenere to two-layer Vigenere/Caesar. Expert strengthens
-  the two-layer solve; Master adds rail-fence transposition; Nightmare introduces
-  hidden key alignment and crib recovery. Numeric suffixes, checksum and Impossible
-  certificates remain progressively layered.
+  the two-layer solve; Master adds rail-fence transposition; Nightmare rotates
+  among base decoding, hidden key-alignment inference, known-plaintext crib plus
+  checksum, and checksum-only audit. Impossible adds the strict proof certificate.
 - Raid Initiate omits the atmospheric anomaly and lowers the Warden to 64 HP, so
   any two correct doctrine responses defeat it early. Higher tiers require all
   three responses and progressively add response exchange, energy rules,
