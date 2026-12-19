@@ -2,7 +2,10 @@
 import unittest
 from types import SimpleNamespace
 
-from museum.arcade_structural import structural_fingerprint, structural_profile
+from museum.arcade_structural import (
+    structural_fingerprint, structural_profile,
+    _initial_graph_color, _refined_graph_color,
+)
 from museum.arcade_session import (
     build_session, generate_cipher_encounter, generate_fracture_encounter,
     generate_paradox_encounter, generate_raid_encounter,
@@ -15,6 +18,26 @@ def encounter(game, metadata, mechanic="fixture"):
 
 
 class ArcadeStructuralFingerprintTests(unittest.TestCase):
+    def test_graph_color_caches_preserve_shape_and_reuse_refinements(self):
+        _initial_graph_color.cache_clear()
+        _refined_graph_color.cache_clear()
+        first = encounter("paradox", {
+            "graph": {"A": ["B", "C"], "B": ["D"], "C": ["D"], "D": []},
+        })
+        relabeled = encounter("paradox", {
+            "graph": {"W": [], "Z": ["W"], "Y": ["W"], "X": ["Y", "Z"]},
+        })
+        first_fingerprint = structural_fingerprint(first)
+        initial_after_first = _initial_graph_color.cache_info()
+        refined_after_first = _refined_graph_color.cache_info()
+        second_fingerprint = structural_fingerprint(relabeled)
+
+        self.assertEqual(first_fingerprint, second_fingerprint)
+        self.assertGreater(refined_after_first.hits, 0)
+        self.assertGreater(_initial_graph_color.cache_info().hits, initial_after_first.hits)
+        self.assertLessEqual(_initial_graph_color.cache_info().currsize, 512)
+        self.assertLessEqual(_refined_graph_color.cache_info().currsize, 16384)
+
     def test_paradox_graph_ignores_event_labels_and_mapping_order(self):
         left = encounter("paradox", {
             "graph": {"A": ["B", "C"], "B": ["D"], "C": ["D"], "D": []},
