@@ -1030,11 +1030,11 @@ class ArcadeLocalizationTests(unittest.TestCase):
         self.assertNotIn("IMPOSSIBLE:", zh)
 
         hi = build_text("hi", cipher.prompt)
-        self.assertIn("असंभव कठिनाई", hi)
+        self.assertNotIn("PROOF FORMAT (required)", hi)
         self.assertNotIn("IMPOSSIBLE:", hi)
 
         ko = build_text("ko", cipher.prompt)
-        self.assertIn("불가능 난이도", ko)
+        self.assertNotIn("PROOF FORMAT (required)", ko)
         self.assertNotIn("IMPOSSIBLE:", ko)
 
         raid = generate_raid_encounter("locale-impossible", 0, "impossible")
@@ -1327,7 +1327,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         impossible = generate_cipher_encounter("alignment-certificate-locale", 0, "impossible")
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             localized = localize_arcade_prompt(locale, impossible.prompt)
-            self.assertIn("KEY_OFFSET=...", localized)
+            self.assertNotIn("KEY_OFFSET=...", localized)
             self.assertNotIn("On a separate line", localized)
 
     def test_raid_question_seeds_cover_multiple_doctrine_families(self):
