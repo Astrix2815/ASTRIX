@@ -3643,6 +3643,17 @@ class AstralActivities(commands.Cog):
     @commands.hybrid_command(name="progression_sync", aliases=["progression-sync"], description="Audit and reconcile progression roles in this server", hidden=True)
     async def progression_sync_cmd(self, ctx):
         """Owner-only Explorer-cohort audit; prepare roles once, then reconcile holders."""
+        # Acknowledge slash interactions before the player-preference lookup can
+        # touch the save backend; Discord's initial response window is short.
+        if getattr(ctx, "interaction", None) is not None:
+            if not interaction_is_done(ctx.interaction):
+                await defer_interaction(ctx.interaction, ephemeral=True, thinking=True)
+
+        try:
+            language = await self._language(ctx.author.id)
+        except Exception:
+            language = "en"
+
         if not await _is_progression_owner(ctx):
             guild = getattr(ctx, "guild", None)
             author = getattr(ctx, "author", None)
@@ -3655,26 +3666,19 @@ class AstralActivities(commands.Cog):
                 f"administrator={getattr(permissions, 'administrator', False)}.",
                 flush=True,
             )
-            return await ctx.send(
-                "Access denied: this command requires the server owner, a server administrator, "
-                "or the ASTRIX bot/application owner."
-            )
+            return await ctx.send(ui_text(
+                language,
+                "Access denied: this command requires the server owner, a server administrator, or the ASTRIX bot/application owner."
+            ))
 
         if ctx.guild is None:
-            return await ctx.send("Run this command inside the ASTRIX server.")
+            return await ctx.send(ui_text(language, "Run this command inside the ASTRIX server."))
         game = self._game()
         if game is None:
-            return await ctx.send("The Museum systems are still loading.")
+            return await ctx.send(ui_text(language, "The Museum systems are still loading."))
         bot_member = ctx.guild.me
         if bot_member is None or not bot_member.guild_permissions.manage_roles:
-            return await ctx.send("I need Manage Roles permission before synchronizing roles.")
-
-        language = await self._language(ctx.author.id)
-
-        # Slash invocations must acknowledge within Discord's 3-second window.
-        if getattr(ctx, "interaction", None) is not None:
-            if not interaction_is_done(ctx.interaction):
-                await defer_interaction(ctx.interaction, ephemeral=True, thinking=True)
+            return await ctx.send(ui_text(language, "I need Manage Roles permission before synchronizing roles."))
 
         progress_message = await ctx.send(ui_text(language, "Preparing ASTRIX progression roles…"))
         print(
@@ -3687,12 +3691,12 @@ class AstralActivities(commands.Cog):
         print(f"[ASTRIX] progression_sync role preparation result: {setup_status}.", flush=True)
         if setup_status != "ready":
             explanations = {
-                "missing_manage_roles": "The bot needs Manage Roles.",
-                "missing_role_permission": "I cannot create/edit roles. Check Manage Roles.",
-                "role_hierarchy_blocked": "Move the ASTRIX bot role above every ASTRIX managed role.",
-                "role_creation_failed": "Discord rejected role creation. Check hierarchy and role limits.",
-                "role_color_update_failed": "Discord rejected a role color update.",
-                "role_order_warning": "Roles exist but main-tier ordering failed; check hierarchy.",
+                "missing_manage_roles": ui_text(language, "The bot needs Manage Roles."),
+                "missing_role_permission": ui_text(language, "I cannot create/edit roles. Check Manage Roles."),
+                "role_hierarchy_blocked": ui_text(language, "Move the ASTRIX bot role above every ASTRIX managed role."),
+                "role_creation_failed": ui_text(language, "Discord rejected role creation. Check hierarchy and role limits."),
+                "role_color_update_failed": ui_text(language, "Discord rejected a role color update."),
+                "role_order_warning": ui_text(language, "Roles exist but main-tier ordering failed; check hierarchy."),
             }
             return await progress_message.edit(
                 content=ui_text(language, "Could not prepare roles: {reason}").format(
@@ -3722,7 +3726,10 @@ class AstralActivities(commands.Cog):
                 flush=True,
             )
             return await progress_message.edit(
-                content=f"Could not load player saves or server members ({type(exc).__name__}). Check production logs."
+                content=ui_text(
+                    language,
+                    "Could not load player saves or server members ({error_type}). Check production logs."
+                ).format(error_type=type(exc).__name__)
             )
 
         members = {str(member.id): member for member in ctx.guild.members}
@@ -3748,7 +3755,10 @@ class AstralActivities(commands.Cog):
             flush=True,
         )
         await progress_message.edit(
-            content=f"Synchronizing progression roles… **0/{len(targets)}** players checked."
+            content=ui_text(
+                language,
+                "Synchronizing progression roles… **{checked}/{total}** players checked."
+            ).format(checked=0, total=len(targets))
         )
 
         for uid, member, player in targets:
@@ -3770,16 +3780,23 @@ class AstralActivities(commands.Cog):
                 failures[status] = failures.get(status, 0) + 1
             if checked % 20 == 0:
                 await progress_message.edit(
-                    content=f"Synchronizing progression roles… **{checked}/{len(targets)}** players checked."
+                    content=ui_text(
+                        language,
+                        "Synchronizing progression roles… **{checked}/{total}** players checked."
+                    ).format(checked=checked, total=len(targets))
                 )
             await asyncio.sleep(0.08)
 
         failure_text = ", ".join(f"{key}: {value}" for key, value in sorted(failures.items())) or "none"
-        summary = (
+        summary = ui_text(
+            language,
             "**ASTRIX Player Progression repair complete.**\n"
-            f"Explorer role holders checked: **{checked}**\n"
-            f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
-            f"Failures: **{failed}** ({failure_text})"
+            "Explorer role holders checked: **{checked}**\n"
+            "Roles reconciled: **{synced}** • Already correct: **{already}**\n"
+            "Failures: **{failed}** ({failure_text})"
+        ).format(
+            checked=checked, synced=synced, already=already,
+            failed=failed, failure_text=failure_text,
         )
         await progress_message.edit(content=summary)
         print(
@@ -3790,54 +3807,87 @@ class AstralActivities(commands.Cog):
 
     @progression_sync_cmd.error
     async def progression_sync_error(self, ctx, error):
+        try:
+            language = await self._language(ctx.author.id)
+        except Exception:
+            language = "en"
         if isinstance(error, commands.CheckFailure):
-            return await ctx.send("This recovery command is restricted to the ASTRIX bot/application owner, or this server owner/administrator.")
+            return await ctx.send(ui_text(
+                language,
+                "This recovery command is restricted to the ASTRIX bot/application owner, or this server owner/administrator."
+            ))
         original = getattr(error, "original", error)
         print(f"[ASTRIX] progression_sync failed: {type(original).__name__}: {original}", flush=True)
-        await ctx.send(f"Progression sync failed: {type(original).__name__}. Check production logs.")
+        await ctx.send(ui_text(
+            language,
+            "Progression sync failed: {error_type}. Check production logs."
+        ).format(error_type=type(original).__name__))
 
     @commands.command(name="progression_role", hidden=True)
     @commands.check(_is_progression_owner)
     async def progression_role_cmd(self, ctx, member: discord.Member, action: str, *, role_name: str):
         """Owner-only manual management for permanent special honor roles."""
+        try:
+            language = await self._language(ctx.author.id)
+        except Exception:
+            language = "en"
         if ctx.guild is None:
-            return await ctx.send("Run this command inside the ASTRIX server.")
+            return await ctx.send(ui_text(language, "Run this command inside the ASTRIX server."))
         action = action.strip().lower()
         role_name = role_name.strip()
         allowed = set(self._SPECIAL_ROLE_NAMES)
         if action not in {"add", "remove"} or role_name not in allowed:
-            return await ctx.send(
-                "Usage: `a progression_role @member <add|remove> <special role>`. "
-                "Allowed: " + ", ".join(sorted(allowed))
-            )
+            return await ctx.send(ui_text(
+                language,
+                "Usage: `a progression_role @member <add|remove> <special role>`. Allowed: {allowed}"
+            ).format(allowed=", ".join(sorted(allowed))))
         role = discord.utils.get(ctx.guild.roles, name=f"ASTRIX • {role_name}")
         if role is None:
             status = await self._ensure_progression_roles(ctx.guild)
             if status != "ready":
-                return await ctx.send(f"Could not prepare special roles: {status}")
+                return await ctx.send(ui_text(
+                    language, "Could not prepare special roles: {status}"
+                ).format(status=status))
             role = discord.utils.get(ctx.guild.roles, name=f"ASTRIX • {role_name}")
         if role is None:
-            return await ctx.send("That special role does not exist.")
+            return await ctx.send(ui_text(language, "That special role does not exist."))
         try:
             if action == "add":
                 if role not in member.roles:
                     await member.add_roles(role, reason="ASTRIX owner-awarded special honor")
-                message = f"Granted **{role.name}** to {member.mention}."
+                message = ui_text(
+                    language, "Granted **{role_name}** to {mention}."
+                ).format(role_name=role.name, mention=member.mention)
             else:
                 if role in member.roles:
                     await member.remove_roles(role, reason="ASTRIX owner revoked special honor")
-                message = f"Removed **{role.name}** from {member.mention}."
+                message = ui_text(
+                    language, "Removed **{role_name}** from {mention}."
+                ).format(role_name=role.name, mention=member.mention)
             await ctx.send(message, allowed_mentions=discord.AllowedMentions.none())
         except discord.Forbidden:
-            await ctx.send("I cannot manage that role. Move the bot role above it and check Manage Roles.")
+            await ctx.send(ui_text(
+                language, "I cannot manage that role. Move the bot role above it and check Manage Roles."
+            ))
         except discord.HTTPException as exc:
-            await ctx.send(f"Discord rejected the role change: {type(exc).__name__}.")
+            await ctx.send(ui_text(
+                language, "Discord rejected the role change: {error_type}."
+            ).format(error_type=type(exc).__name__))
 
     @progression_role_cmd.error
     async def progression_role_error(self, ctx, error):
+        try:
+            language = await self._language(ctx.author.id)
+        except Exception:
+            language = "en"
         if isinstance(error, commands.CheckFailure):
-            return await ctx.send("This role management command is restricted to the ASTRIX bot/application owner.")
-        await ctx.send("Usage: `a progression_role @member <add|remove> <special role>`.")
+            return await ctx.send(ui_text(
+                language,
+                "This role management command is restricted to the ASTRIX bot/application owner."
+            ))
+        await ctx.send(ui_text(
+            language, "Usage: `a progression_role @member <add|remove> <special role>`."
+        ))
 
     async def _interaction_allowed(self, interaction):
         # Prefix entry points post the owner-locked Arcade UI in the invoking
@@ -4660,11 +4710,12 @@ class AstralActivities(commands.Cog):
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
     async def activities_admin(self, ctx):
         """Owner-only mini-game diagnostics and recovery."""
+        language = await self._language(ctx.author.id)
         if not await _is_progression_owner(ctx):
-            return await ctx.send("Owner only.")
+            return await ctx.send(ui_text(language, "Owner only."))
         game = self._game()
         if game is None:
-            return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
+            return await ctx.send(ui_text(language, "Mini-game diagnostics unavailable: MuseumGame is not loaded."))
         data = await asyncio.to_thread(game._load_saves)
         players = [p for uid, p in data.items() if not str(uid).startswith("_") and isinstance(p, dict)]
         guild_id = getattr(ctx.guild, "id", None)
@@ -4726,14 +4777,14 @@ class AstralActivities(commands.Cog):
     @activities_admin.command(name="telemetry")
     async def activities_admin_telemetry(self, ctx, game_key: str = "all"):
         """Inspect aggregate completion, abandonment, replay, duration and device metrics."""
-        if not await _is_progression_owner(ctx):
-            return await ctx.send("Owner only.")
         language = await self._language(ctx.author.id)
+        if not await _is_progression_owner(ctx):
+            return await ctx.send(ui_text(language, "Owner only."))
         if self._game() is None:
-            return await ctx.send("Mini-game telemetry unavailable: MuseumGame is not loaded.")
+            return await ctx.send(ui_text(language, "Mini-game telemetry unavailable: MuseumGame is not loaded."))
         key = str(game_key or "all").strip().lower()
         if key not in {"all", *LABELS.keys()}:
-            return await ctx.send("Invalid game. Use memory, cipher, expedition, raid or all.")
+            return await ctx.send(ui_text(language, "Invalid game. Use memory, cipher, expedition, raid or all."))
         data = await asyncio.to_thread(self._game()._load_saves)
         players = [
             player for uid, player in data.items()
@@ -4807,10 +4858,11 @@ class AstralActivities(commands.Cog):
     @activities_admin.command(name="player")
     async def activities_admin_player(self, ctx, member: discord.User):
         """Inspect one player's Arcade score, attempts, wallet and achievements."""
+        language = await self._language(ctx.author.id)
         if not await _is_progression_owner(ctx):
-            return await ctx.send("Owner only.")
+            return await ctx.send(ui_text(language, "Owner only."))
         if self._game() is None:
-            return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
+            return await ctx.send(ui_text(language, "Mini-game diagnostics unavailable: MuseumGame is not loaded."))
         data, player = await self._load_player(member.id)
         today = _today(player, data, getattr(ctx.guild, "id", None))
         daily = player.get("astral_activities")
@@ -4857,14 +4909,15 @@ class AstralActivities(commands.Cog):
     @activities_admin.command(name="reset")
     async def activities_admin_reset(self, ctx, member: discord.User, game_key: str = "all"):
         """Reset daily eligibility; lifetime and weekly leaderboard scores remain intact."""
+        language = await self._language(ctx.author.id)
         if not await _is_progression_owner(ctx):
-            return await ctx.send("Owner only.")
+            return await ctx.send(ui_text(language, "Owner only."))
         key = str(game_key or "all").strip().lower()
         if key not in {"all", *LABELS.keys()}:
-            return await ctx.send("Invalid game. Use memory, cipher, expedition, raid, or all.")
+            return await ctx.send(ui_text(language, "Invalid game. Use memory, cipher, expedition, raid, or all."))
         game = self._game()
         if game is None:
-            return await ctx.send("Mini-game reset unavailable: MuseumGame is not loaded.")
+            return await ctx.send(ui_text(language, "Mini-game reset unavailable: MuseumGame is not loaded."))
         async with game._user_lock(member.id):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(member.id), data)
@@ -4887,16 +4940,17 @@ class AstralActivities(commands.Cog):
     @activities_admin.command(name="preview")
     async def activities_admin_preview(self, ctx, game_key: str, difficulty: str = "medium"):
         """Preview the same generated encounter and answer rubric used by live Arcade."""
+        language = await self._language(ctx.author.id)
         if not await _is_progression_owner(ctx):
-            return await ctx.send("Owner only.")
+            return await ctx.send(ui_text(language, "Owner only."))
         key = str(game_key or "").strip().lower()
         tier = str(difficulty or "medium").strip().lower()
         if key not in LABELS:
-            return await ctx.send("Invalid game. Use memory, cipher, expedition, or raid.")
+            return await ctx.send(ui_text(language, "Invalid game. Use memory, cipher, expedition, or raid."))
         aliases = {"easy": "initiate", "medium": "adept", "hard": "expert"}
         tier = aliases.get(tier, tier)
         if tier not in {"initiate", "adept", "expert", "master", "nightmare", "impossible"}:
-            return await ctx.send("Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible.")
+            return await ctx.send(ui_text(language, "Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible."))
 
         # Always call the live Arcade generator. Historical one-shot helpers
         # are not allowed to create a second, contradictory preview question bank.
@@ -4909,7 +4963,7 @@ class AstralActivities(commands.Cog):
         )
         encounter = session.current
         if encounter is None:
-            return await ctx.send("The generated Arcade preview is empty.")
+            return await ctx.send(ui_text(language, "The generated Arcade preview is empty."))
 
         def compact(value, limit=1000):
             text = str(value or "")

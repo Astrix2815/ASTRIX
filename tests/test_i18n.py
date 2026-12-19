@@ -651,7 +651,16 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
             "✦ ASTRIX Field Guide", "📚 Index & Collection", "🏛️ Museum & Team",
             "🎲 Gameplay & Rewards", "⚙️ Help & Status",
         )
-        for locale in set(i18n.LANGUAGES) - {"en"}:
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        # Spanish, French and German remain future-update metadata only.
+        # They are deliberately excluded from the active UI localization matrix.
+        from museum.language_policy import FUTURE_LANGUAGE_CODES
+        active_locales = set(SELECTABLE_LANGUAGE_CODES) - {"en"}
+        self.assertEqual(active_locales, {"vi", "ja", "zh-CN", "hi", "ko"})
+        self.assertEqual(FUTURE_LANGUAGE_CODES, ("es", "fr", "de"))
+        self.assertTrue(set(FUTURE_LANGUAGE_CODES).isdisjoint(SELECTABLE_LANGUAGE_CODES))
+        for locale in sorted(active_locales):
             for source in samples:
                 with self.subTest(locale=locale, source=source):
                     self.assertNotEqual(ui_text(locale, source), source)
@@ -737,3 +746,412 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
         placeholders = {item.placeholder for item in view.children}
         self.assertIn("Thêm vai trò trò chơi…", placeholders)
         self.assertIn("Gỡ vai trò trò chơi…", placeholders)
+
+
+class GlobalLocalizationRegressionTests(unittest.TestCase):
+    def test_field_guide_copy_is_translated_in_all_active_locales(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "✦ ASTRIX Field Guide",
+            "Use prefix **`a `** (for example, `a index`) or the matching slash command. Start with `a start`, then choose a module.",
+            "📚 Index & Collection",
+            "`a index` — browse Characters, Armaments, Curios and Geodes\n`a unlock` — view your restored entries and fragments\n`a profile` — open your curator dashboard\n`a inventory` / `a progress` — inspect items and progress",
+            "🏛️ Museum & Team",
+            "`a museum` — view your Curios and Armaments exhibition\n`a team` — manage your character lineup\n`a team equip <character> | <armament>` — equip a restored Armament\n`a team unequip <character>` — remove its Armament",
+            "🎲 Gameplay & Rewards",
+            "`a pull [count] [coins|shards]` — open Supply Crates\n`a dig` → `a claim` — start and claim an expedition\n`a geode` / `a crack` — buy, select and crack Rough, Astral or event-only Primordial stones\n`a daily`, `a quest`, `a shop`, `a ach`, `a title`",
+            "⚙️ Help & Status",
+            "`a cooldown` — view cooldowns, events and command rate limits\n`a help` — browse the command list\nThe Museum is for Curios and Armaments; Characters belong in Index and Team.",
+            "ASTRIX • Explore the Multiverse Archive",
+            "ASTRIX — Field Guide",
+            "Quick command reference. Use prefix a or the matching slash command.",
+            "Index & Collection — a index, a unlock, a profile, a inventory, a progress",
+            "Museum & Team — a museum, a team, a team equip, a team unequip",
+            "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title",
+            "Help & Status — a cooldown, a help, a phone, a language",
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+
+    def test_progression_sync_dynamic_templates_preserve_values(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        fixed_phrases = (
+            "This recovery command is restricted to the ASTRIX bot/application owner, or this server owner/administrator.",
+            "That special role does not exist.",
+            "I cannot manage that role. Move the bot role above it and check Manage Roles.",
+            "This role management command is restricted to the ASTRIX bot/application owner.",
+            "Usage: `a progression_role @member <add|remove> <special role>`.",
+            "Owner only.",
+            "Mini-game diagnostics unavailable: MuseumGame is not loaded.",
+            "Mini-game telemetry unavailable: MuseumGame is not loaded.",
+            "Invalid game. Use memory, cipher, expedition, raid or all.",
+            "Invalid game. Use memory, cipher, expedition, raid, or all.",
+            "Mini-game reset unavailable: MuseumGame is not loaded.",
+            "Invalid game. Use memory, cipher, expedition, or raid.",
+            "Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible.",
+            "The generated Arcade preview is empty.",
+        )
+        dynamic_cases = (
+            ("Could not prepare roles: {reason}", {"reason": "permission denied"}, ("permission denied",)),
+            ("Could not load player saves or server members ({error_type}). Check production logs.", {"error_type": "TimeoutError"}, ("TimeoutError",)),
+            ("Synchronizing progression roles… **{checked}/{total}** players checked.", {"checked": 3, "total": 12}, ("3", "12")),
+            (
+                "**ASTRIX Player Progression repair complete.**\n"
+                "Explorer role holders checked: **{checked}**\n"
+                "Roles reconciled: **{synced}** • Already correct: **{already}**\n"
+                "Failures: **{failed}** ({failure_text})",
+                {"checked": 3, "synced": 2, "already": 1, "failed": 0, "failure_text": "none"},
+                ("3", "2", "1", "0", "none"),
+            ),
+            ("Progression sync failed: {error_type}. Check production logs.", {"error_type": "TimeoutError"}, ("TimeoutError",)),
+            ("Usage: `a progression_role @member <add|remove> <special role>`. Allowed: {allowed}", {"allowed": "Explorer, Curator"}, ("Explorer", "Curator")),
+            ("Could not prepare special roles: {status}", {"status": "missing_manage_roles"}, ("missing_manage_roles",)),
+            ("Granted **{role_name}** to {mention}.", {"role_name": "Explorer", "mention": "@player"}, ("Explorer", "@player")),
+            ("Removed **{role_name}** from {mention}.", {"role_name": "Explorer", "mention": "@player"}, ("Explorer", "@player")),
+            ("Discord rejected the role change: {error_type}.", {"error_type": "TimeoutError"}, ("TimeoutError",)),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed_phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values, expected_values in dynamic_cases:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for expected in expected_values:
+                        self.assertIn(expected, rendered)
+                    for placeholder in ("reason", "error_type", "checked", "total", "synced", "already", "failed", "failure_text", "allowed", "status", "role_name", "mention"):
+                        self.assertNotIn("{" + placeholder + "}", rendered)
+
+    def test_future_locales_remain_metadata_only(self):
+        from museum.language_policy import FUTURE_LANGUAGE_CODES, SELECTABLE_LANGUAGE_CODES
+        self.assertEqual(FUTURE_LANGUAGE_CODES, ("es", "fr", "de"))
+        self.assertTrue(set(FUTURE_LANGUAGE_CODES).isdisjoint(SELECTABLE_LANGUAGE_CODES))
+
+    def test_static_scanner_reports_unlocalized_discord_message_literals(self):
+        import tempfile
+        from scripts.audit_ui_localization import scan_python_file
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = (
+                "async def handler(ctx):\n"
+                "    await ctx.send('Brand new scanner-only UI phrase')\n"
+                "    await ctx.send(ui_text('vi', 'Already wrapped copy'))\n"
+            )
+            path = root / "sample.py"
+            path.write_text(source, encoding="utf-8")
+            findings = scan_python_file(path, root)
+
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["line"], 2)
+        self.assertEqual(findings[0]["field"], "content")
+        self.assertIn("vi", findings[0]["missing_locales"])
+
+    async def test_community_command_send_wrapper_uses_saved_player_language(self):
+        from types import SimpleNamespace
+        from museum.community import CommunityCog
+
+        sent = {}
+
+        class FakeContext:
+            author = SimpleNamespace(id=123)
+            guild = SimpleNamespace(id=456)
+
+            async def send(self, content=None, **kwargs):
+                sent["content"] = content
+                sent["kwargs"] = kwargs
+                return "sent"
+
+        class FakeCog:
+            bot = SimpleNamespace(get_cog=lambda _name: object())
+
+            async def _get_message_profile_context(self, museum, user_id, guild_id):
+                self.assert_context = (museum is not None, user_id, guild_id)
+                return "vi", "Asia/Ho_Chi_Minh"
+
+        fake = FakeCog()
+        fake._send_ui = CommunityCog._send_ui.__get__(fake, FakeCog)
+        result = await fake._send_ui(FakeContext(), "Owner only.")
+
+        self.assertEqual(result, "sent")
+        self.assertEqual(sent["content"], "Chỉ chủ sở hữu mới có quyền sử dụng lệnh này.")
+        self.assertEqual(fake.assert_context, (True, 123, 456))
+
+    def test_community_memory_and_knowledge_feedback_is_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "Run `a community setup` first.",
+            "Game role menu posted in #game-roles.",
+            "Long-term memory is unavailable: persistent storage is not configured.",
+            "Enable memory first with `a community memory on`.",
+            "No saved AI memories found. Enable memory and save a note first.",
+            "Use `a community memory share on` or `off`.",
+            "Knowledge-gap storage is unavailable.",
+            "Source URL removed.",
+            "That source URL was not registered.",
+            "No source snapshots yet. The daily monitor records a baseline on its first check.",
+            "Checking registered sources now…",
+            "Source check finished. No new changes or freshness transitions were detected.",
+            "No pending external research proposals.",
+            "No approved knowledge entries currently need source review.",
+            "No approved knowledge entries available for evidence assessment.",
+            "**ASTRIX · Continuous Validation**\nNo current review candidates. This does not prove every entry is correct.",
+            "No knowledge evolution proposals have been created.",
+            "Proposal not found, already reviewed, or evolution storage unavailable.",
+            "No approved community knowledge entries yet.",
+            "I need **Manage Roles**, and my highest role must be above the notification roles.",
+            "Discord could not create the notification roles. Please try again.",
+            "Created notification roles:",
+            "✦ Choose Your Game Realms",
+            "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.",
+            "Select every game you want updates for. You can change your choices at any time.",
+            "ASTRIX • Your notifications, your choice",
+        )
+        templates = (
+            ("Memory #{memory_id} was not found in your account.", {"memory_id": 7}, ("7",)),
+            ("Pending knowledge question #{gap_id} was not found.", {"gap_id": 4}, ("4",)),
+            ("Pending knowledge question #{gap_id} was not found or storage is unavailable.", {"gap_id": 5}, ("5",)),
+            ("Pending research proposal #{proposal_id} was not found.", {"proposal_id": 8}, ("8",)),
+            ("Proposal #{proposal_id} was not found in this server.", {"proposal_id": 9}, ("9",)),
+            ("Game Museum setup complete.\nChannels created: {channels}\nRoles created: {roles}\nThe role menu is posted in #game-roles.", {"channels": "#codes", "roles": "Explorer"}, ("#codes", "Explorer")),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values, expected in templates:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in expected:
+                        self.assertIn(value, rendered)
+
+    async def test_community_command_send_wrapper_uses_saved_player_language(self):
+        from types import SimpleNamespace
+        from museum.community import CommunityCog
+
+        sent = {}
+
+        class FakeContext:
+            author = SimpleNamespace(id=123)
+            guild = SimpleNamespace(id=456)
+
+            async def send(self, content=None, **kwargs):
+                sent["content"] = content
+                sent["kwargs"] = kwargs
+                return "sent"
+
+        class FakeCog:
+            bot = SimpleNamespace(get_cog=lambda _name: object())
+
+            async def _get_message_profile_context(self, museum, user_id, guild_id):
+                self.assert_context = (museum is not None, user_id, guild_id)
+                return "vi", "Asia/Ho_Chi_Minh"
+
+        fake = FakeCog()
+        fake._send_ui = CommunityCog._send_ui.__get__(fake, FakeCog)
+        result = await fake._send_ui(FakeContext(), "Owner only.")
+
+        self.assertEqual(result, "sent")
+        self.assertEqual(sent["content"], "Chỉ chủ sở hữu mới có quyền sử dụng lệnh này.")
+        self.assertEqual(fake.assert_context, (True, 123, 456))
+
+    def test_static_scanner_ignores_command_identifiers_and_select_values(self):
+        import tempfile
+        from pathlib import Path
+        from scripts.audit_ui_localization import scan_python_file
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = (
+                "@commands.hybrid_command(name='owner_tool', description='New owner-facing description')\n"
+                "async def owner_tool(ctx):\n"
+                "    option = discord.SelectOption(label='New visible option label', value='internal|stable-key')\n"
+            )
+            path = root / "metadata.py"
+            path.write_text(source, encoding="utf-8")
+            findings = scan_python_file(path, root)
+
+        self.assertEqual(
+            {(item["field"], item["source"]) for item in findings},
+            {
+                ("description", "New owner-facing description"),
+                ("label", "New visible option label"),
+            },
+        )
+
+    def test_core_roster_and_build_data_copy_is_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "Please run the roster command yourself to search your list.",
+            "❌ Run the lookup command yourself to browse your own page.",
+            "Find a character",
+            "e.g. silver wolf, ach, firefly…",
+            "Character name or part of a name",
+            "No close matches. Try a shorter name or spelling.",
+            "Character artwork",
+            "No local portrait is available yet; Build Data links are still available above.",
+            "❌ This Build Data command is only available in its assigned game channel. Use the matching game's Build Data channel.",
+            "❌ Owner only.",
+            "❌ Museum cog is not loaded.",
+            "❌ No local save file found.",
+            "❌ Community AI module is not loaded.",
+            "AI quality storage is unavailable. Configure ASTRIX_DATA_DIR on a persistent Railway Volume.",
+            "📦 Museum save backup:",
+        )
+        dynamic = (
+            ("No close matches for **{query}**. Try a shorter name.", {"query": "firefly"}, ("firefly",)),
+            ("No character cards found in `{game_code}/`.", {"game_code": "hsr"}, ("hsr",)),
+            ("Use `a {game_code} <name>` or press **Search** to find a character.", {"game_code": "zzz"}, ("zzz",)),
+            ("Showing **{start}–{end}** of **{count}**", {"start": 1, "end": 4, "count": 12}, ("1", "4", "12")),
+            ("📊 {game_title} — Character Roster", {"game_title": "Honkai: Star Rail"}, ("Honkai: Star Rail",)),
+            ("📜 Characters (Page {page}/{total})", {"page": 2, "total": 8}, ("2", "8")),
+            ("ASTRIX Database • {game_title}", {"game_title": "Wuthering Waves"}, ("Wuthering Waves",)),
+            ("❌ No Build Data entry found for **{name}** in **{game_title}**.{hint}", {"name": "Firefly", "game_title": "HSR", "hint": "Try a roster."}, ("Firefly", "HSR", "Try a roster.")),
+            ("✦ {character} — {game_title} Build Data", {"character": "Firefly", "game_title": "HSR"}, ("Firefly", "HSR")),
+            (
+                "**Equipment:** {equipment}\n**Reference directory:** [{source}]({url})\nExternal references are research links; open a source to review the current build.",
+                {"equipment": "Light Cone", "source": "Guide", "url": "https://example.com"},
+                ("Light Cone", "Guide", "https://example.com"),
+            ),
+            ("[Open {character} research]({url})", {"character": "Firefly", "url": "https://example.com"}, ("Firefly", "https://example.com")),
+            ("✅ Synced **{count}** global slash commands!", {"count": 42}, ("42",)),
+            ("✅ Successfully loaded/reloaded `{extension}`!", {"extension": "museum.cog"}, ("museum.cog",)),
+            ("❌ Failed to reload museum extension: `{error}`", {"error": "TimeoutError"}, ("TimeoutError",)),
+            ("❌ Slash sync error: `{error}`", {"error": "TimeoutError"}, ("TimeoutError",)),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values, expected in dynamic:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in expected:
+                        self.assertIn(value, rendered)
+
+
+    def test_cooldown_redeem_and_leaderboard_copy_is_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "Active events, player timers and command rate limits.",
+            "No cooldown data found.",
+            "*No cooldown data found.*",
+            "⚠️ I couldn't load the cooldown dashboard. The error was logged; please try again shortly.",
+            "🎁 ASTRIX Redeem Successful",
+            "Your gift code has been redeemed. Rewards have been added to your account.",
+            "Rewards",
+            "🏆 Multiverse Museum Leaderboard",
+            "Top 10 Curators",
+            "Top curators ranked by restored collection, then Coins.",
+            "No leaderboard entries yet.",
+        )
+        templates = (
+            ("⏱️ {username} — Cooldowns & Timers", {"username": "Player"}, ("Player",)),
+            ("Code: {code}", {"code": "ASTRIX-123"}, ("ASTRIX-123",)),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values, expected in templates:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in expected:
+                        self.assertIn(value, rendered)
+
+    def test_astral_resonance_presentation_is_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "Weapon compatibility",
+            "This character is in the 386-character directory, but its legal weapon family has not been verified yet. ASTRIX will not show a guessed or potentially incompatible weapon.",
+            "Research status",
+            "Weapon family pending · no fabricated Signature, alternatives or score.",
+            "Weapon family lock",
+            "ASTRIX role",
+            "✦ Curated Signature Candidate",
+            "✦ ASTRIX Primary Fit · Not a Signature",
+            "No curated Signature is recorded for this character. This is the highest-ranked ASTRIX option within the verified weapon family.",
+            "✦ Weapon Recommendation",
+            "No compatible weapon is indexed for this family yet.",
+            "◈ Best Alternatives · ASTRIX ranking",
+            "Stat Priority",
+            "ASTRIX Gameplay Focus",
+            "ASTRIX Combat Loop",
+            "Skill Priority",
+            "Equipment Affinity",
+            "Team Synergy",
+            "✧ Cross-Game Bond Discoveries",
+            "↗ External reference · not the ASTRIX ranking",
+            "ASTRIX Resonance · Scores are ASTRIX design values, not source-game DPS simulations.",
+        )
+        templates = (
+            ("✦ {character} — Astral Resonance", {"character": "Firefly"}, ("Firefly",)),
+            ("**{game_name}** · **{role}**\nASTRIX-native weapon fit. External game guides are references only.", {"game_name": "HSR", "role": "DPS"}, ("HSR", "DPS")),
+            ("**{weapon_class}** · only this family can be recommended.", {"weapon_class": "Light Cone"}, ("Light Cone",)),
+            ("Special Bond: **{bond}**", {"bond": "Perfect Synchronization"}, ("Perfect Synchronization",)),
+            ("[Open {game_name} reference]({url})", {"game_name": "HSR", "url": "https://example.com"}, ("HSR", "https://example.com")),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values, expected in templates:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in expected:
+                        self.assertIn(value, rendered)
+
+    def test_static_scanner_covers_button_modal_and_embed_metadata(self):
+        import tempfile
+        from pathlib import Path
+        from scripts.audit_ui_localization import scan_python_file
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = (
+                "class SearchModal(discord.ui.Modal, title='Find a special archive entry'):\n"
+                "    pass\n"
+                "@discord.ui.button(label='Inspect this archive item')\n"
+                "async def inspect(self, interaction, button):\n"
+                "    embed.set_footer(text='Archive page summary and navigation')\n"
+                "    embed.set_author(name='Curator archive profile')\n"
+            )
+            path = root / "visible_components.py"
+            path.write_text(source, encoding="utf-8")
+            findings = scan_python_file(path, root)
+
+        fields = {(item["field"], item["source"]) for item in findings}
+        self.assertIn(("title", "Find a special archive entry"), fields)
+        self.assertIn(("label", "Inspect this archive item"), fields)
+        self.assertIn(("text", "Archive page summary and navigation"), fields)
+        self.assertIn(("name", "Curator archive profile"), fields)
