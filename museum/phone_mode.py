@@ -363,11 +363,11 @@ def build_phone_overview_embed(
     mode_label = ui_text(locale, "Enabled" if is_phone_mode(player) else "Disabled")
     phone_enabled = is_phone_mode(player)
     embed = discord.Embed(
-        title="ASTRIX — Phone Overview",
-        description=(
-            f"Compact phone view for {display_name}. Phone Mode: {mode_label}. "
-            "Rarity and completion are stated in text, not by color alone."
-        ),
+        title=ui_text(locale, "ASTRIX — Phone Overview"),
+        description=ui_text(
+            locale,
+            "Compact phone view for {display_name}. Phone Mode: {mode_label}. Rarity and completion are stated in text, not by color alone."
+        ).format(display_name=display_name, mode_label=mode_label),
         color=discord.Color.from_rgb(85, 200, 232) if phone_enabled else discord.Color.from_rgb(155, 123, 255),
     )
     embed.add_field(
@@ -378,36 +378,53 @@ def build_phone_overview_embed(
         inline=False,
     )
     embed.add_field(
-        name="Resources",
-        value=(
-            f"Coins: {int(player.get('coins', 0) or 0):,}\n"
-            f"{shard_name}: {int(player.get(shard_key, 0) or 0):,}\n"
-            f"Rough Geode Stones: {int(stones.get('rough', 0) or 0)}\n"
-            f"Astral Geode Stones: {int(stones.get('astral', 0) or 0)}\n"
-            f"Primordial Relic Cores: {int(stones.get('primordial', 0) or 0)}"
+        name=ui_text(locale, "Resources"),
+        value=ui_text(
+            locale,
+            "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stones: {rough}\nAstral Geode Stones: {astral}\nPrimordial Relic Cores: {primordial}"
+        ).format(
+            coins=f"{int(player.get('coins', 0) or 0):,}",
+            shard_name=ui_text(locale, shard_name),
+            shards=f"{int(player.get(shard_key, 0) or 0):,}",
+            rough=int(stones.get("rough", 0) or 0),
+            astral=int(stones.get("astral", 0) or 0),
+            primordial=int(stones.get("primordial", 0) or 0),
         ), inline=False,
     )
     pct = len(completed) / max(1, int(total_entries)) * 100
     embed.add_field(
-        name="Collection",
-        value=f"Restored: {len(completed)}/{max(0, int(total_entries))} ({pct:.1f}%)\n"
-              f"Partial fragment entries: {len(fragments)}",
+        name=ui_text(locale, "Collection"),
+        value=ui_text(
+            locale,
+            "Restored: {restored}/{total} ({percent}%)\nPartial fragment entries: {fragments}"
+        ).format(
+            restored=len(completed),
+            total=max(0, int(total_entries)),
+            percent=f"{pct:.1f}",
+            fragments=len(fragments),
+        ),
         inline=False,
     )
     if not compact:
-        team_lines = [f"Slot {i}: {name}" for i, name in enumerate(team[:4], 1) if name]
+        team_lines = [
+            ui_text(locale, "Slot {slot}: {name}").format(slot=i, name=name)
+            for i, name in enumerate(team[:4], 1) if name
+        ]
         embed.add_field(
-            name="Active Team",
-            value="\n".join(team_lines) if team_lines else "No characters assigned.",
+            name=ui_text(locale, "Active Team"),
+            value="\n".join(team_lines) if team_lines else ui_text(locale, "No characters assigned."),
             inline=False,
         )
         embed.add_field(
-            name="Progression",
-            value=(
-                f"Museum Level: {int(player.get('museum_lv', 1) or 1)}\n"
-                f"Excavation Level: {int(player.get('dig_lv', 1) or 1)}\n"
-                f"Daily Streak: {int(player.get('streak', player.get('daily_streak', 0)) or 0)} days\n"
-                f"Equipped Title: {player.get('equipped_title') or 'None'}"
+            name=ui_text(locale, "Progression"),
+            value=ui_text(
+                locale,
+                "Museum Level: {museum_level}\nExcavation Level: {excavation_level}\nDaily Streak: {streak} days\nEquipped Title: {title}"
+            ).format(
+                museum_level=int(player.get("museum_lv", 1) or 1),
+                excavation_level=int(player.get("dig_lv", 1) or 1),
+                streak=int(player.get("streak", player.get("daily_streak", 0)) or 0),
+                title=ui_text(locale, str(player.get("equipped_title") or "None")),
             ), inline=False,
         )
         if daily_quests:
@@ -419,10 +436,17 @@ def build_phone_overview_embed(
                 status = "Claimed" if qid in claimed else (
                     "Ready to claim" if current >= target else "In progress"
                 )
-                quest_lines.append(f"{quest.get('name', qid)}: {current}/{target} — {status}")
+                quest_lines.append(ui_text(
+                    locale, "{name}: {current}/{target} — {status}"
+                ).format(
+                    name=ui_text(locale, str(quest.get("name", qid))),
+                    current=current,
+                    target=target,
+                    status=ui_text(locale, status),
+                ))
             embed.add_field(
-                name="Daily Quests",
-                value="\n".join(quest_lines) if quest_lines else "No daily quests configured.",
+                name=ui_text(locale, "Daily Quests"),
+                value="\n".join(quest_lines) if quest_lines else ui_text(locale, "No daily quests configured."),
                 inline=False,
             )
     embed.set_footer(text=ui_text(locale, "Use the controls below to switch layout or expand details.") + "  ·  a profile  ·  a index  ·  a unlock  ·  a inv")
