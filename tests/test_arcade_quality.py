@@ -2,7 +2,7 @@
 import unittest
 from museum.arcade_quality import (
     aggregate_player_analytics, cognitive_diversity_score,
-    estimate_cognitive_load, run_seed_sweep,
+    estimate_cognitive_load, run_calibration_matrix, run_seed_sweep,
 )
 from museum.arcade_session import build_session
 
@@ -37,6 +37,23 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertEqual(first["seeds_checked"], 8)
         self.assertEqual(first["duplicate_question_count"], 0)
         self.assertEqual(first["encounters_checked"], first["unique_question_fingerprints"])
+
+    def test_full_engine_tier_matrix_covers_all_cells_and_is_reproducible(self):
+        games = ("paradox", "fracture", "cipher", "raid")
+        tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
+        first = run_calibration_matrix(games, tiers, range(3))
+        second = run_calibration_matrix(games, tiers, range(3))
+        self.assertEqual(first, second)
+        self.assertEqual(first["matrix_cells"], 24)
+        self.assertEqual(first["seeds_per_cell"], 3)
+        self.assertEqual(len(first["cells"]), 24)
+        self.assertEqual(first["encounters_checked"], 3 * sum(
+            {"initiate": 3, "adept": 4, "expert": 5, "master": 6,
+             "nightmare": 7, "impossible": 8}[tier] for _game in games for tier in tiers
+        ))
+        self.assertGreaterEqual(first["duplicate_rate"], 0.0)
+        self.assertLessEqual(first["duplicate_rate"], 1.0)
+        self.assertEqual(sum(first["load_distribution"].values()), first["encounters_checked"])
 
     def test_aggregate_analytics_and_empty_input(self):
         result = aggregate_player_analytics([
