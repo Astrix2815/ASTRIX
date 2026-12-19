@@ -1739,9 +1739,12 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
   """Owner-only Astral Arcade health, score and player activity report."""
   if not await _is_bot_owner(ctx.author):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
+  def t(template: str, **values) -> str:
+    return ui_text(language, template).format(**values)
   cog = bot.get_cog("MuseumGame")
   if cog is None:
-    return await ctx.send("❌ Museum save system is not loaded.")
+    return await ctx.send(ui_text(language, "❌ Museum save system is not loaded."))
   data = await asyncio.to_thread(cog._load_saves)
   if member is not None:
     player = cog._get_player(str(member.id), data)
@@ -1760,18 +1763,30 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
       game_wins.append(f"{game_key}={wins}")
     exchange_week = player.get("astral_activity_exchange_week")
     exchange_week = exchange_week if isinstance(exchange_week, dict) else {}
-    description = (
-        f"Lifetime AP: **{int(player.get('astral_activity_points', 0) or 0):,}**\n"
-        f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0) or 0):,}**\n"
-        f"Daily AP: **{int(daily.get('points', 0) or 0):,}/100**\n"
-        f"Scored games: **{', '.join(daily.get('played', [])) or 'None'}**\n"
-        f"Daily wins: **{int(daily.get('wins', 0) or 0)}**\n"
-        f"Weekly AP: **{int(weekly.get('points', 0) or 0):,}**\n"
-        f"Arcade wins by game: **{', '.join(game_wins) or 'None'}**\n"
-        f"Weekly exchange: **{exchange_week.get('week', 'None')}**"
+    description = t(
+        "Lifetime AP: **{lifetime}**\n"
+        "Spendable AP: **{spendable}**\n"
+        "Daily AP: **{daily_ap}/100**\n"
+        "Scored games: **{scored_games}**\n"
+        "Daily wins: **{daily_wins}**\n"
+        "Weekly AP: **{weekly_ap}**\n"
+        "Arcade wins by game: **{game_wins}**\n"
+        "Weekly exchange: **{weekly_exchange}**",
+        lifetime=f"{int(player.get('astral_activity_points', 0) or 0):,}",
+        spendable=f"{int(player.get('astral_activity_spendable_ap', 0) or 0):,}",
+        daily_ap=f"{int(daily.get('points', 0) or 0):,}",
+        scored_games=", ".join(daily.get("played", [])) or "None",
+        daily_wins=int(daily.get("wins", 0) or 0),
+        weekly_ap=f"{int(weekly.get('points', 0) or 0):,}",
+        game_wins=", ".join(game_wins) or "None",
+        weekly_exchange=exchange_week.get("week", "None"),
     )
-    embed = discord.Embed(title=f"🎮 Astral Arcade · {member.display_name}", description=description, color=discord.Color.from_rgb(75, 65, 140))
-    embed.set_footer(text=f"Player ID: {member.id} · Read-only report")
+    embed = discord.Embed(
+        title=t("🎮 Astral Arcade · {display_name}", display_name=member.display_name),
+        description=description,
+        color=discord.Color.from_rgb(75, 65, 140),
+    )
+    embed.set_footer(text=t("Player ID: {player_id} · Read-only report", player_id=member.id))
   else:
     participants, today_players, today_points, weekly_points = [], 0, 0, 0
     now = datetime.now(timezone.utc)
@@ -1790,17 +1805,26 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
       if isinstance(weekly, dict) and weekly.get("week") == week_key:
         weekly_points += int(weekly.get("points", 0))
     participants.sort(reverse=True)
-    top = "\n".join(f"**{i}.** <@{uid}> · {score:,} AP" for i, (score, uid) in enumerate(participants[:5], 1)) or "No ranked players yet."
-    description = (
-        f"Ranked players: **{len(participants)}**\n"
-        f"Players active today: **{today_players}**\n"
-        f"Daily AP issued: **{today_points:,}**\n"
-        f"Weekly AP issued: **{weekly_points:,}**\n\n"
-        f"**Hall of Explorers**\n{top}"
+    top = "\n".join(f"**{i}.** <@{uid}> · {score:,} AP" for i, (score, uid) in enumerate(participants[:5], 1)) or ui_text(language, "No ranked players yet.")
+    description = t(
+        "Ranked players: **{ranked}**\n"
+        "Players active today: **{active_today}**\n"
+        "Daily AP issued: **{daily_ap}**\n"
+        "Weekly AP issued: **{weekly_ap}**\n\n"
+        "**Hall of Explorers**\n{top}",
+        ranked=len(participants),
+        active_today=today_players,
+        daily_ap=f"{today_points:,}",
+        weekly_ap=f"{weekly_points:,}",
+        top=top,
     )
-    embed = discord.Embed(title="🎮 ASTRIX · Astral Arcade Operations", description=description, color=discord.Color.from_rgb(75, 65, 140))
-    embed.set_footer(text="100 AP daily combined ceiling · no farmable currency")
-  await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+    embed = discord.Embed(
+        title=ui_text(language, "🎮 ASTRIX · Astral Arcade Operations"),
+        description=description,
+        color=discord.Color.from_rgb(75, 65, 140),
+    )
+    embed.set_footer(text=ui_text(language, "100 AP daily combined ceiling · no farmable currency"))
+  await ctx.send(embed=localize_embed(embed, language), allowed_mentions=discord.AllowedMentions.none())
 
 
 @bot.command(name="admin_activity_reset", hidden=True)
@@ -1808,9 +1832,10 @@ async def admin_activity_reset_cmd(ctx: commands.Context, member: discord.User):
   """Owner-only reset of one player Astral Arcade scores and records."""
   if not await _is_bot_owner(ctx.author):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   cog = bot.get_cog("MuseumGame")
   if cog is None:
-    return await ctx.send("❌ Museum save system is not loaded.")
+    return await ctx.send(ui_text(language, "❌ Museum save system is not loaded."))
   async with cog._user_lock(member.id):
     data = await asyncio.to_thread(cog._load_saves)
     player = cog._get_player(str(member.id), data)
@@ -1825,17 +1850,24 @@ async def admin_activity_reset_cmd(ctx: commands.Context, member: discord.User):
           if not (isinstance(item, str) and item.startswith("arcade_"))
       ]
     await cog._save_data(data)
-  await ctx.send(f"♻️ Reset only Astral Arcade records for {member.mention}. All other Museum progress was preserved.", allowed_mentions=discord.AllowedMentions.none())
+  await ctx.send(
+      ui_text(
+          language,
+          "♻️ Reset only Astral Arcade records for {mention}. All other Museum progress was preserved.",
+      ).format(mention=member.mention),
+      allowed_mentions=discord.AllowedMentions.none(),
+  )
 
 @bot.command(name="reload", hidden=True)
 async def reload_cog_cmd(ctx: commands.Context):
   if not await _is_bot_owner(ctx.author):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   ok, info = await bot.load_museum_extension()
   if ok:
-    await ctx.send(f"✅ Reloaded `{info}`.", delete_after=8)
+    await ctx.send(ui_text(language, "✅ Reloaded `{extension}`.").format(extension=info), delete_after=8)
   else:
-    await ctx.send(f"❌ Reload error: `{info}`", delete_after=12)
+    await ctx.send(ui_text(language, "❌ Reload error: `{error}`").format(error=info), delete_after=12)
 
 
 @bot.command(name="ai_quality_resolve", hidden=True)
@@ -1843,14 +1875,18 @@ async def ai_quality_resolve_cmd(ctx: commands.Context, guild_id: int, response_
   """Resolve an incorrect/incomplete answer after Owner review."""
   if not await _is_bot_owner(ctx.author):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   cog = bot.get_cog("CommunityCog")
   store = getattr(getattr(cog, "assistant", None), "answer_quality", None) if cog else None
   if store is None or not store.available:
-    return await ctx.send("❌ AI quality storage is unavailable.", delete_after=10)
+    return await ctx.send(ui_text(language, "❌ AI quality storage is unavailable."), delete_after=10)
   removed = await asyncio.to_thread(store.resolve, guild_id, response_id)
   await ctx.send(
-      "✅ Review item resolved and removed from the queue."
-      if removed else "⚠️ No matching flagged answer was found.",
+      ui_text(
+          language,
+          "✅ Review item resolved and removed from the queue."
+          if removed else "⚠️ No matching flagged answer was found.",
+      ),
       delete_after=12,
   )
 
@@ -1859,8 +1895,9 @@ async def ai_quality_resolve_cmd(ctx: commands.Context, guild_id: int, response_
 async def sync_tree_cmd(ctx: commands.Context):
   if not await _is_bot_owner(ctx.author):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   synced = await bot.tree.sync()
-  await ctx.send(f"✅ Synced **{len(synced)}** slash commands.", delete_after=8)
+  await ctx.send(ui_text(language, "✅ Synced **{count}** slash commands.").format(count=len(synced)), delete_after=8)
 
 
 def _feedback_category(raw: str) -> str | None:
