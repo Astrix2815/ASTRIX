@@ -151,21 +151,26 @@ class ArcadeReasoningArchetypeTests(unittest.TestCase):
                 self.assertNotEqual(translated_hint, encounter.observation_hint, (game, locale))
 
     def test_expert_sessions_include_new_and_existing_reasoning_profiles(self):
+        # Seed sweep: each advanced run starts with the familiar encounter,
+        # then introduces at least one new reasoning archetype before it ends.
         for game in ("paradox", "fracture", "cipher", "raid"):
-            session = build_session(game, "expert", f"archetype-mix-{game}")
-            profiles = {
-                item.metadata.get("reasoning_archetype")
-                or item.metadata.get("variant")
-                or item.metadata.get("energy_rule")
-                or ("rail_fence" if item.metadata.get("rail_fence_rails") else "classic")
-                for item in session.encounters
-            }
-            self.assertGreaterEqual(len(profiles), 2, game)
-            replay = build_session(game, "expert", f"archetype-mix-{game}")
-            self.assertEqual(
-                [item.answer for item in session.encounters],
-                [item.answer for item in replay.encounters],
-            )
+            for seed_index in range(32):
+                seed = f"archetype-mix-{game}-{seed_index:03d}"
+                session = build_session(game, "expert", seed)
+                self.assertIsNone(session.encounters[0].metadata.get("reasoning_archetype"), game)
+                self.assertTrue(
+                    any(item.metadata.get("reasoning_archetype") for item in session.encounters),
+                    (game, seed),
+                )
+                self.assertTrue(
+                    any(not item.metadata.get("reasoning_archetype") for item in session.encounters),
+                    (game, seed),
+                )
+                replay = build_session(game, "expert", seed)
+                self.assertEqual(
+                    [item.answer for item in session.encounters],
+                    [item.answer for item in replay.encounters],
+                )
 
 
 if __name__ == "__main__":
