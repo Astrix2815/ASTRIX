@@ -222,7 +222,11 @@ function servePath(res, file, status = 200, head = false, req = null) {
     }
     const extension = path.extname(file).toLowerCase();
     const compressible = [".html", ".css", ".js", ".svg", ".xml", ".txt", ".webmanifest"].includes(extension);
-    const acceptsGzip = String(req?.headers?.["accept-encoding"] || "").split(",").some(value => value.trim().split(";")[0] === "gzip");
+    const acceptsGzip = String(req?.headers?.["accept-encoding"] || "").split(",").some(value => {
+      const [coding, ...parameters] = value.trim().toLowerCase().split(";");
+      const quality = parameters.find(parameter => parameter.trim().startsWith("q="));
+      return coding === "gzip" && (!quality || Number(quality.trim().slice(2)) > 0);
+    });
     const body = compressible && content.length >= 1024 && acceptsGzip
       ? zlib.gzipSync(content, { level:zlib.constants.Z_BEST_SPEED })
       : content;
