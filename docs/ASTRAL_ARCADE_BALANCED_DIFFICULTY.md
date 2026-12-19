@@ -24,13 +24,14 @@ from padding prompts, unexplained exceptions or excessive proof length.
   safe links. Both use a direct-answer control without forcing the engineering
   simulation. Adept introduces the dual-capacity model; Expert+ retains phase interference.
 - Cipher uses explicit minimum and maximum plaintext-length bands per tier, plus
-  gradually increasing key and shift constraints. Initiate stays single-method or
-  classic two-layer decoding; Adept may add one clearly stated rail-fence
-  transposition; Expert adds key alignment. Numeric suffixes, crib/checksum and
-  Impossible certificates remain progressively layered.
-- Raid Initiate omits the atmospheric anomaly from the reasoning prompt. The
-  explicit three-turn doctrine remains, while response exchange, energy rules,
-  carry-over and encoded doctrine stay in higher tiers.
+  gradually increasing key and shift constraints. Initiate uses only one-step
+  methods (Caesar, Vigenere with the key shown, or a 2-rail fence); Adept may add
+  a clearly stated extra transposition; Expert adds key alignment. Numeric suffixes,
+  crib/checksum and Impossible certificates remain progressively layered.
+- Raid Initiate omits the atmospheric anomaly and lowers the Warden to 64 HP, so
+  any two correct doctrine responses defeat it early. Higher tiers require all
+  three responses and progressively add response exchange, energy rules,
+  carry-over and encoded doctrine.
 
 ## Compatibility and verification
 
