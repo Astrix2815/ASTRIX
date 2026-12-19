@@ -134,7 +134,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             generate_cipher_encounter(f"cipher-initiate-{seed}", 0, "initiate").metadata["cipher_mode"]
             for seed in range(64)
         }
-        self.assertEqual(modes, {"caesar_only", "vigenere_only", "classic_layers"})
+        self.assertEqual(modes, {"caesar_only", "vigenere_only", "rail_fence_only"})
 
     def test_cipher_initiate_prompts_only_describe_the_active_cipher_layers(self):
         encounters = [
@@ -142,7 +142,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             for seed in range(64)
         ]
         by_mode = {item.metadata["cipher_mode"]: item for item in encounters}
-        self.assertEqual(set(by_mode), {"caesar_only", "vigenere_only", "classic_layers"})
+        self.assertEqual(set(by_mode), {"caesar_only", "vigenere_only", "rail_fence_only"})
 
         caesar = by_mode["caesar_only"]
         self.assertIn("Method: Caesar shift", caesar.prompt)
@@ -153,14 +153,17 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
 
         vigenere = by_mode["vigenere_only"]
         self.assertIn("Method: repeating-key Vigenere", vigenere.prompt)
-        self.assertIn("Key clue", vigenere.prompt)
+        self.assertIn("Key: ", vigenere.prompt)
+        self.assertNotIn("Key clue", vigenere.prompt)
         self.assertNotIn("Caesar", vigenere.prompt)
         self.assertNotIn("Caesar", vigenere.explanation + vigenere.reasoning_hint)
 
-        layered = by_mode["classic_layers"]
-        self.assertIn("Key clue", layered.prompt)
-        self.assertIn("Second layer: Caesar shift", layered.prompt)
-        self.assertIn("Reverse Vigenere first, then Caesar", layered.prompt)
+        rail_fence = by_mode["rail_fence_only"]
+        self.assertIn("Method: 2-rail fence transposition", rail_fence.prompt)
+        self.assertIn("Reverse the 2-rail fence transposition", rail_fence.prompt)
+        self.assertNotIn("Vigenere", rail_fence.prompt)
+        self.assertNotIn("Caesar", rail_fence.prompt)
+        self.assertEqual(rail_fence.metadata["rail_fence_rails"], 2)
 
     def test_fracture_initiate_single_limit_prompt_is_localized_in_all_eight_languages(self):
         encounter = generate_fracture_encounter("fracture-initiate-locales", 0, "initiate")
@@ -213,11 +216,15 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         for locale in locales:
             caesar_prompt = localize_arcade_prompt(locale, by_mode["caesar_only"].prompt)
             vigenere_prompt = localize_arcade_prompt(locale, by_mode["vigenere_only"].prompt)
+            rail_prompt = localize_arcade_prompt(locale, by_mode["rail_fence_only"].prompt)
             self.assertNotIn("CIPHER WORKBENCH", caesar_prompt, locale)
             self.assertNotIn("Undo the Caesar shift", caesar_prompt, locale)
             self.assertNotIn("Repeating-key Vigenere", vigenere_prompt, locale)
             self.assertNotIn("Undo the repeating-key Vigenere", vigenere_prompt, locale)
             self.assertNotIn("Caesar shift by", caesar_prompt, locale)
+            self.assertNotIn("Method: 2-rail fence transposition", rail_prompt, locale)
+            self.assertNotIn("Reverse the 2-rail fence transposition", rail_prompt, locale)
+            self.assertNotIn("Key: ", vigenere_prompt, locale)
     def test_raid_load_estimate_scales_with_tier_for_same_seed(self):
         tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
         scores = [
