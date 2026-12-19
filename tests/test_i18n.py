@@ -2202,3 +2202,66 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         )
         helper_segment = ast.get_source_segment(source, send_helper) or ""
         self.assertIn("cog._send_localized(ctx, content, **kwargs)", helper_segment)
+
+    def test_balance_redeem_leaderboard_and_cooldown_embeds_are_localized(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        fixed = (
+            "🎁 ASTRIX Redeem Successful",
+            "Your gift code has been redeemed. Rewards have been added to your account.",
+            "Rewards",
+            "🏆 Multiverse Museum Leaderboard",
+            "Top 10 Curators",
+            "Top curators ranked by restored collection, then Coins.",
+            "No leaderboard entries yet.",
+            "Active events, player timers and command rate limits.",
+        )
+        templates = (
+            (
+                "💰 **{username}'s Balance:** **{coins} Coins** • {shard_emoji} "
+                "**{shard_name}:** **{shards}** | Streak: **{streak}d**\n"
+                "🎖️ Active Title: `{title}`\n"
+                "🪨 Stones: Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**",
+                {
+                    "username": "Curator", "coins": "12,500", "shard_emoji": "💠",
+                    "shard_name": "Astral Shards", "shards": "75", "streak": 4,
+                    "title": "Mythic Chosen", "rough": 2, "astral": 1, "primordial": 0,
+                },
+            ),
+            ("⏱️ {username} — Cooldowns & Timers", {"username": "Curator"}),
+            ("ASTRIX — {username}'s Cooldowns", {"username": "Curator"}),
+            (
+                "Page {page} of {total}",
+                {"page": 1, "total": 3},
+            ),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template[:65]):
+                    translated = ui_text(locale, template)
+                    self.assertNotEqual(translated, template)
+                    rendered = translated.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
+
+    def test_balance_command_uses_saved_locale_and_registered_dynamic_template(self):
+        source = Path("museum/cog.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        museum_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "MuseumGame"
+        )
+        method = next(
+            node for node in museum_class.body
+            if isinstance(node, ast.AsyncFunctionDef) and node.name == "bal_cmd"
+        )
+        segment = ast.get_source_segment(source, method) or ""
+        self.assertIn('language = normalize_language(player.get("language"))', segment)
+        self.assertIn("ui_text(", segment)
+        self.assertIn("balance_message", segment)
+        self.assertIn("_language=language", segment)
