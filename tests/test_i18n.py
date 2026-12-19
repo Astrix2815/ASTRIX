@@ -1894,3 +1894,85 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                 ui_text(locale, "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown."),
                 "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown.",
             )
+
+    def test_arcade_admin_overview_player_and_preview_rubric_templates(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        fixed = (
+            "ASTRIX · Mini-Game Operations",
+            "Today's activity",
+            "Configured limits",
+            "Daily game breakdown",
+            "Owner commands",
+            "Used",
+            "Open-ended",
+            "Logical reasoning",
+            "Scenario analysis",
+            "Mathematics",
+            "Cryptography",
+            "Investigation",
+            "Strategy",
+            "Constraint challenge",
+            "Answer contract / scoring rubric",
+            "Generator explanation",
+        )
+        cases = (
+            ("UTC day: **{date}**\nRegistered player records: **{players}**", {"date": "2026-12-20", "players": "14"}),
+            (
+                "Players with a daily record: **{daily}**\n"
+                "Score-eligible games completed: **{played}/{possible}**\n"
+                "AP awarded today: **{ap}/{cap}**",
+                {"daily": "8", "played": "12", "possible": "32", "ap": "800", "cap": "3,200"},
+            ),
+            ("Daily cap: **{cap} AP/player**\n{rewards}\nDifficulty: {difficulty}", {
+                "cap": 400, "rewards": "Memory: 100 AP max", "difficulty": "Initiate 50%",
+            }),
+            ("{game}: **{count}** scored plays", {"game": "Cipher", "count": 5}),
+            ("**{game}:** {availability} today · {wins}/{plays} wins · {points} lifetime AP", {
+                "game": "Cipher", "availability": "Used", "wins": 4, "plays": 6, "points": 900,
+            }),
+            ("Mini-game record · {member}", {"member": "Player#1234"}),
+            ("Date: **{date}**\nAP: **{points}/{cap}**\nCorrect answers: **{wins}**\n{game_lines}", {
+                "date": "2026-12-20", "points": 40, "cap": 400, "wins": 3, "game_lines": "Memory: Used",
+            }),
+            ("Lifetime AP: **{lifetime}**\nSpendable AP: **{spendable}**\nThis week's AP: **{weekly}**\nArcade achievements: **{achievements}**", {
+                "lifetime": "1,200", "spendable": "500", "weekly": "300", "achievements": 4,
+            }),
+            ("Reset {scope} for {mention}. Lifetime AP, spendable AP and weekly leaderboard scores were not changed.", {
+                "scope": "daily eligibility", "mention": "@player",
+            }),
+            ("Preview · {game} · {difficulty}", {"game": "Cipher", "difficulty": "Impossible"}),
+            ("Question type: {type_label}", {"type_label": "Cryptography"}),
+            ("Supporting skills: {skills}", {"skills": "Mathematics, Open-ended"}),
+            ("Expected first line: {answer}", {"answer": "ARCHIVE"}),
+            ("Proof required: {required}", {"required": "Yes"}),
+            ("Proof length: {minimum}–{maximum} (certificate lines excluded)", {"minimum": 80, "maximum": 120}),
+            ("Proof contract: v{version}", {"version": 2}),
+            ("Required numeric evidence: load {load} · global {global_load} · local BUS CAP {bus_cap}", {
+                "load": 300, "global_load": 600, "bus_cap": 200,
+            }),
+            ("Link count: {count}", {"count": 4}),
+            ("Key: {key} · Caesar shift: {shift}", {"key": "VIGENERE", "shift": 3}),
+            ("Intermediate: {intermediate}", {"intermediate": "REDACTED"}),
+            ("Doctrine map: {doctrine}", {"doctrine": "CHARGE → ATTACK"}),
+            ("Encoded protocol: {protocol}", {"protocol": "abc123"}),
+            ("Verified causal path: {path}", {"path": "E01 > E02"}),
+            ("Live Arcade generator · Preview only · no attempt, AP, Coins or player data changed.", {}),
+            ("Aggregate player-save metrics · {starts} starts · {completed} completed · {rate}% completion · {seconds}s average session", {
+                "starts": "100", "completed": "80", "rate": "80.0", "seconds": "42.1",
+            }),
+            ("Bounded event history · no answers, message content, channel or guild identifiers stored.", {}),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values in cases:
+                with self.subTest(locale=locale, template=template[:70]):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
