@@ -1743,3 +1743,92 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         self.assertIn("response_id", flagged_loop_source)
         self.assertIn("question", flagged_loop_source)
         self.assertIn("answer", flagged_loop_source)
+
+    def test_owner_action_feedback_is_localized_with_saved_owner_language(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        cases = (
+            (
+                "🛑 **Global Event Ended.** Drop rates and Coin income returned to normal.",
+                {},
+            ),
+            (
+                "🎉 **Global Event Started: `{name}`!**\n"
+                "• **Bonus:** **x{multiplier}** Museum Coin Income & Rare+ Drop Luck\n"
+                "• **Duration:** **{hours} hour(s)**",
+                {"name": "Nebula", "multiplier": "2.00", "hours": "6"},
+            ),
+            (
+                "👑 **Owner Full-Unlock Complete!**\n"
+                "• **Unlocked Items:** {unlocked} / {total} (100%)\n"
+                "• **Achievements:** {achievements} / {achievement_total} (100%)\n"
+                "• **Shop Passes & Items:** Unlocked + 10x consumables\n"
+                "• **Museum & Excavation:** Lv.{museum_level} / Lv.{excavation_level}\n"
+                "• **Balance:** {coins} Coins • {shards} {shard_name}",
+                {
+                    "unlocked": 386, "total": 386, "achievements": 50, "achievement_total": 50,
+                    "museum_level": 20, "excavation_level": 20, "coins": "999,999",
+                    "shards": "500", "shard_name": "Astral Shards",
+                },
+            ),
+            (
+                "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown.",
+                {},
+            ),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for template, values in cases:
+                with self.subTest(locale=locale, template=template[:70]):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
+
+    def test_owner_cog_action_methods_accept_and_use_locale(self):
+        cog_source = Path("museum/cog.py").read_text(encoding="utf-8")
+        bot_source = Path("bot.py").read_text(encoding="utf-8")
+        cog_tree = ast.parse(cog_source)
+        bot_tree = ast.parse(bot_source)
+        museum_class = next(
+            node for node in cog_tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "MuseumGame"
+        )
+        expected = {
+            "set_global_event",
+            "grant_full_unlock",
+            "admin_reset_cooldowns",
+        }
+        methods = {
+            node.name: node for node in museum_class.body
+            if isinstance(node, ast.AsyncFunctionDef) and node.name in expected
+        }
+        self.assertEqual(set(methods), expected)
+        for name, method in methods.items():
+            with self.subTest(method=name):
+                self.assertIn("language", [arg.arg for arg in method.args.kwonlyargs] + [arg.arg for arg in method.args.args])
+                source = ast.get_source_segment(cog_source, method) or ""
+                self.assertIn("normalize_language(language)", source)
+                self.assertIn("ui_text(", source)
+
+        owner_view = next(
+            node for node in bot_tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "OwnerSecretView"
+        )
+        calls = [
+            node for node in ast.walk(owner_view)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in expected
+        ]
+        seen = set()
+        for call in calls:
+            seen.add(call.func.attr)
+            with self.subTest(method=call.func.attr):
+                self.assertTrue(
+                    any(keyword.arg == "language" for keyword in call.keywords),
+                    "Owner action must receive the panel's saved locale.",
+                )
+        self.assertEqual(seen, expected)
