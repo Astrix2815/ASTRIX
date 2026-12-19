@@ -2280,9 +2280,12 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             "\nRecover the phrase, infer the key start, then verify the checksum."
         )
         metadata = dict(encounter.metadata)
+        required_evidence = list(metadata.get("required_evidence", ()))
+        required_evidence.append(f"{checksum:03d}")
         metadata.update({
             "reasoning_archetype": "key_alignment_inference",
             "key_offset_inferred": True,
+            "required_evidence": required_evidence,
             "known_plaintext_crib": crib_plain,
             "known_ciphertext_crib": crib_cipher,
             "integrity_checksum": checksum,
@@ -2505,9 +2508,12 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             "\nRecover the phrase, then verify its checksum before submission."
         )
         metadata = dict(encounter.metadata)
+        required_evidence = list(metadata.get("required_evidence", ()))
+        required_evidence.append(f"{checksum:03d}")
         metadata.update({
             "reasoning_archetype": "known_plaintext_checksum",
             "known_plaintext_crib": crib_plain,
+            "required_evidence": required_evidence,
             "known_ciphertext_crib": crib_cipher,
             "integrity_checksum": checksum,
             "rule_mix": [*metadata.get("rule_mix", []), "known_plaintext_crib", "integrity_checksum"],
