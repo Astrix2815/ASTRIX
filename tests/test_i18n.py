@@ -1083,3 +1083,50 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     rendered = localized.format(**values)
                     for value in expected:
                         self.assertIn(value, rendered)
+
+    def test_astral_resonance_presentation_is_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "Weapon compatibility",
+            "This character is in the 386-character directory, but its legal weapon family has not been verified yet. ASTRIX will not show a guessed or potentially incompatible weapon.",
+            "Research status",
+            "Weapon family pending · no fabricated Signature, alternatives or score.",
+            "Weapon family lock",
+            "ASTRIX role",
+            "✦ Curated Signature Candidate",
+            "✦ ASTRIX Primary Fit · Not a Signature",
+            "No curated Signature is recorded for this character. This is the highest-ranked ASTRIX option within the verified weapon family.",
+            "✦ Weapon Recommendation",
+            "No compatible weapon is indexed for this family yet.",
+            "◈ Best Alternatives · ASTRIX ranking",
+            "Stat Priority",
+            "ASTRIX Gameplay Focus",
+            "ASTRIX Combat Loop",
+            "Skill Priority",
+            "Equipment Affinity",
+            "Team Synergy",
+            "✧ Cross-Game Bond Discoveries",
+            "↗ External reference · not the ASTRIX ranking",
+            "ASTRIX Resonance · Scores are ASTRIX design values, not source-game DPS simulations.",
+        )
+        templates = (
+            ("✦ {character} — Astral Resonance", {"character": "Firefly"}, ("Firefly",)),
+            ("**{game_name}** · **{role}**\nASTRIX-native weapon fit. External game guides are references only.", {"game_name": "HSR", "role": "DPS"}, ("HSR", "DPS")),
+            ("**{weapon_class}** · only this family can be recommended.", {"weapon_class": "Light Cone"}, ("Light Cone",)),
+            ("Special Bond: **{bond}**", {"bond": "Perfect Synchronization"}, ("Perfect Synchronization",)),
+            ("[Open {game_name} reference]({url})", {"game_name": "HSR", "url": "https://example.com"}, ("HSR", "https://example.com")),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values, expected in templates:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in expected:
+                        self.assertIn(value, rendered)
