@@ -1114,16 +1114,23 @@ class ArcadeSessionView(discord.ui.View):
                 f"{tr('Mode')}: {tr('Written investigation')}"
             )
         elif self.record_key == "expedition":
-            selected = (
-                f"{tr('Link')} {self.fracture_selected_index + 1}"
-                if self.fracture_selected_index is not None else tr("None")
-            )
-            game_state = (
-                f"{tr('Selected node')}: {selected} · "
-                f"{tr('Connected')}: {len(self.fracture_connected)}/{max(0, len(encounter.metadata['loads']) - 1)} · "
-                f"{tr('Isolated')}: {tr('Yes') if self.fracture_isolated_index is not None else tr('No')} · "
-                f"{tr('Simulation')}: {tr('Passed') if self.fracture_simulation_passed else tr('Pending')}"
-            )
+            if encounter.metadata.get("reasoning_archetype") == "minimum_cut":
+                game_state = (
+                    f"{tr('Network')}: S → T · "
+                    f"{tr('Links')}: {len(encounter.metadata.get('minimum_cut_network', ())) } · "
+                    f"{tr('Minimum cut')}: {tr('Pending')}"
+                )
+            else:
+                selected = (
+                    f"{tr('Link')} {self.fracture_selected_index + 1}"
+                    if self.fracture_selected_index is not None else tr("None")
+                )
+                game_state = (
+                    f"{tr('Selected node')}: {selected} · "
+                    f"{tr('Connected')}: {len(self.fracture_connected)}/{max(0, len(encounter.metadata['loads']) - 1)} · "
+                    f"{tr('Isolated')}: {tr('Yes') if self.fracture_isolated_index is not None else tr('No')} · "
+                    f"{tr('Simulation')}: {tr('Passed') if self.fracture_simulation_passed else tr('Pending')}"
+                )
         elif self.record_key == "cipher":
             game_state = (
                 f"{tr('Key Lab')}: {tr('Accepted') if self.cipher_candidate_key == encounter.metadata['key'] else tr('Pending')} · "
