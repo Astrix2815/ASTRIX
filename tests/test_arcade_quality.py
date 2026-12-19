@@ -50,7 +50,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         small = cognitive_diversity_score(session.encounters[:3])
         large = cognitive_diversity_score(session.encounters * 20)
         self.assertEqual(small["unique_families"], large["unique_families"])
-        self.assertGreaterEqual(large["score"], small["score"] - 0.01)
+        self.assertEqual(large["coverage_score"], small["coverage_score"])
         self.assertEqual(large["encounter_count"], len(session.encounters) * 20)
 
     def test_initiate_raid_load_is_not_automatically_advanced(self):
