@@ -955,7 +955,7 @@ class OwnerSecretView(AstrixView):
           ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
-    summary = await cog.grant_full_unlock(str(interaction.user.id))
+    summary = await cog.grant_full_unlock(str(interaction.user.id), language=self.language)
     await interaction.followup.send(summary, ephemeral=True)
 
   @discord.ui.button(
@@ -982,6 +982,7 @@ class OwnerSecretView(AstrixView):
         hours=6.0,
         name="Admin Astral Geode Surge",
         auto_triggered=False,
+        language=self.language,
     )
     await interaction.followup.send(msg, ephemeral=True)
 
@@ -1004,7 +1005,7 @@ class OwnerSecretView(AstrixView):
           ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
-    msg = await cog.set_global_event(multiplier=1.0, hours=0)
+    msg = await cog.set_global_event(multiplier=1.0, hours=0, language=self.language)
     await interaction.followup.send(msg, ephemeral=True)
 
   @discord.ui.button(
@@ -1075,7 +1076,7 @@ class OwnerSecretView(AstrixView):
           ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
-    msg = await cog.admin_reset_cooldowns(str(interaction.user.id))
+    msg = await cog.admin_reset_cooldowns(str(interaction.user.id), language=self.language)
     await interaction.followup.send(msg, ephemeral=True)
 
   @discord.ui.button(
