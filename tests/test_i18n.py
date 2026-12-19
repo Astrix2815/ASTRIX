@@ -1517,3 +1517,111 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     any(keyword.arg == "language" for keyword in pager.keywords),
                     "Every PhoneTextPager opened from MuseumGame must receive the saved player locale.",
                 )
+
+    def test_owner_runtime_health_and_maintenance_templates_are_localized(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        fixed = (
+            "🩺 ASTRIX · Runtime Health",
+            "📚 ASTRIX · Knowledge Intelligence",
+            "🛠️ ASTRIX · Maintenance Audit",
+            "Gateway",
+            "Latency",
+            "Persistent Save",
+            "Neon PostgreSQL",
+            "Private Backup Verification",
+            "Online",
+            "Not ready",
+            "Unknown",
+            "MuseumGame storage is not loaded.",
+            "Guild-level aggregate only. No question text, user IDs, or answer content is displayed.",
+            "Community AI module is not loaded.",
+            "Knowledge storage is unavailable. Check the persistent data directory and SQLite initialization.",
+            "Guilds checked",
+            "Opt-in enabled",
+            "Unanswered topics",
+            "Evidence review flags",
+            "Open update proposals",
+            "Trust policy",
+            "Trusted answers are not auto-replaced. Evidence changes and quality flags remain review candidates until Owner approval.",
+            "Aggregate counts only · capped at 100 connected guilds",
+            "Persistent data",
+            "Artwork inventory",
+            "Items requiring attention",
+            "Result",
+            "All configured checks passed.",
+            "Metadata and file-structure checks only · No automatic repair",
+            "🧠 AI Answer Quality & Reliability",
+            "Runtime Health",
+            "Knowledge Intelligence",
+            "Maintenance Audit",
+            "Unlock Everything (Self)",
+            "Start 2x Geode Event (6h)",
+            "End Active Event",
+            "Reload Museum Cog",
+            "Sync Slash Commands",
+            "Reset My Cooldowns",
+            "Send Save Backup",
+            "AI Answer Quality Report",
+        )
+        templates = (
+            (
+                "Path: {path}\nExists: **{exists}** · Size: **{size} bytes**\n"
+                "Local backup: **{backup}**\nPrivate remote configured: **{remote_configured}**\n"
+                "Push blocked: **{push_blocked}** · Remote conflict: **{remote_conflict}**",
+                {"path": "/data/saves.json", "exists": "Yes", "size": "12,000", "backup": "Yes",
+                 "remote_configured": "No", "push_blocked": "No", "remote_conflict": "No"},
+            ),
+            (
+                "Configured: **{configured}** · Ready: **{ready}**\n"
+                "Storage mode: **{storage_mode}**\n"
+                "Read source: **Local JSON snapshot** (restored from Neon at startup when database records exist)\n"
+                "Initialization error: **{initialization_error}**",
+                {"configured": "Yes", "ready": "Yes", "storage_mode": "Neon durable store + JSON working snapshot",
+                 "initialization_error": "None"},
+            ),
+            (
+                "Last status this process: **{status}**\nRecords in last verified push: **{records}**\n"
+                "SHA-256: **{hash}** · Commit: **{commit}**\nVerified at: **{verified_at}**",
+                {"status": "success", "records": "120", "hash": "a1b2c3d4e5f6", "commit": "abcdef1234",
+                 "verified_at": "2026-12-20 12:00 UTC"},
+            ),
+            (
+                "Python {version} · Read-only diagnostics; no player data exposed",
+                {"version": "3.11.9"},
+            ),
+            (
+                "Overall status: **{severity}**\nRead-only inspection. No saves, backups, or artwork files were changed.",
+                {"severity": "WARNING"},
+            ),
+            (
+                "Estimated capacity: **~{capacity} players** (conservative; includes one local backup)",
+                {"capacity": "12,345"},
+            ),
+            (
+                "Primary save records: **{save_records}**\nBackup records: **{backup_records}**\n"
+                "Free disk: **{free_disk} MB**\nSave size: **{save_size} KB**\n"
+                "{capacity_line}\nRemote backup auth: **{remote_detail}**",
+                {"save_records": "10", "backup_records": "9", "free_disk": "250.0", "save_size": "12.0",
+                 "capacity_line": "Estimated capacity: unavailable", "remote_detail": "not configured"},
+            ),
+            (
+                "Image files scanned: **{artwork_files}**\nEmpty/unreadable: **{empty_artwork}**",
+                {"artwork_files": "2,500", "empty_artwork": "3"},
+            ),
+            ("{count} empty or unreadable artwork files", {"count": 3}),
+            ("{count} expected artwork directories are missing", {"count": 2}),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
