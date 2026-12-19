@@ -1,4 +1,5 @@
 """Tests for the Discord-independent ASTRAL ARCADE session engine."""
+import asyncio
 import unittest
 import inspect
 import re
@@ -2036,7 +2037,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
                 self.assertNotEqual(ui_text(locale, "ROUTE REJECTED"), "ROUTE REJECTED")
                 self.assertNotEqual(ui_text(locale, "KEY AND ROUTE ACCEPTED"), "KEY AND ROUTE ACCEPTED")
 
-    async def test_cipher_route_transform_rejects_wrong_rail_count_without_revealing_output(self):
+    def test_cipher_route_transform_rejects_wrong_rail_count_without_revealing_output(self):
         session = build_session("cipher", "nightmare", "cipher-route-transform-gate")
         route_index = next(
             index for index, item in enumerate(session.encounters)
@@ -2051,7 +2052,7 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         view.cipher_candidate_key = metadata["key"]
         view.cipher_candidate_rails = 2
         interaction = self._interaction(123)
-        await view._cipher_transform(interaction)
+        asyncio.run(view._cipher_transform(interaction))
         self.assertFalse(view.cipher_transform_ready)
         self.assertEqual(view.cipher_transformed_text, "")
         self.assertEqual(len(interaction.response.sent), 1)
