@@ -886,3 +886,86 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         self.assertEqual(result, "sent")
         self.assertEqual(sent["content"], "Chỉ chủ sở hữu mới có quyền sử dụng lệnh này.")
         self.assertEqual(fake.assert_context, (True, 123, 456))
+
+    def test_community_memory_and_knowledge_feedback_is_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "Run `a community setup` first.",
+            "Game role menu posted in #game-roles.",
+            "Long-term memory is unavailable: persistent storage is not configured.",
+            "Enable memory first with `a community memory on`.",
+            "No saved AI memories found. Enable memory and save a note first.",
+            "Use `a community memory share on` or `off`.",
+            "Knowledge-gap storage is unavailable.",
+            "Source URL removed.",
+            "That source URL was not registered.",
+            "No source snapshots yet. The daily monitor records a baseline on its first check.",
+            "Checking registered sources now…",
+            "Source check finished. No new changes or freshness transitions were detected.",
+            "No pending external research proposals.",
+            "No approved knowledge entries currently need source review.",
+            "No approved knowledge entries available for evidence assessment.",
+            "**ASTRIX · Continuous Validation**\nNo current review candidates. This does not prove every entry is correct.",
+            "No knowledge evolution proposals have been created.",
+            "Proposal not found, already reviewed, or evolution storage unavailable.",
+            "No approved community knowledge entries yet.",
+            "I need **Manage Roles**, and my highest role must be above the notification roles.",
+            "Discord could not create the notification roles. Please try again.",
+            "Created notification roles:",
+            "✦ Choose Your Game Realms",
+            "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.",
+            "Select every game you want updates for. You can change your choices at any time.",
+            "ASTRIX • Your notifications, your choice",
+        )
+        templates = (
+            ("Memory #{memory_id} was not found in your account.", {"memory_id": 7}, ("7",)),
+            ("Pending knowledge question #{gap_id} was not found.", {"gap_id": 4}, ("4",)),
+            ("Pending knowledge question #{gap_id} was not found or storage is unavailable.", {"gap_id": 5}, ("5",)),
+            ("Pending research proposal #{proposal_id} was not found.", {"proposal_id": 8}, ("8",)),
+            ("Proposal #{proposal_id} was not found in this server.", {"proposal_id": 9}, ("9",)),
+            ("Game Museum setup complete.\nChannels created: {channels}\nRoles created: {roles}\nThe role menu is posted in #game-roles.", {"channels": "#codes", "roles": "Explorer"}, ("#codes", "Explorer")),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values, expected in templates:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in expected:
+                        self.assertIn(value, rendered)
+
+    def test_community_command_send_wrapper_uses_saved_player_language(self):
+        from types import SimpleNamespace
+        from museum.community import CommunityCog
+
+        sent = {}
+
+        class FakeContext:
+            author = SimpleNamespace(id=123)
+            guild = SimpleNamespace(id=456)
+
+            async def send(self, content=None, **kwargs):
+                sent["content"] = content
+                sent["kwargs"] = kwargs
+                return "sent"
+
+        class FakeCog:
+            bot = SimpleNamespace(get_cog=lambda _name: object())
+
+            async def _get_message_profile_context(self, museum, user_id, guild_id):
+                self.assert_context = (museum is not None, user_id, guild_id)
+                return "vi", "Asia/Ho_Chi_Minh"
+
+        fake = FakeCog()
+        fake._send_ui = CommunityCog._send_ui.__get__(fake, FakeCog)
+        result = await fake._send_ui(FakeContext(), "Owner only.")
+
+        self.assertEqual(result, "sent")
+        self.assertEqual(sent["content"], "Chỉ chủ sở hữu mới có quyền sử dụng lệnh này.")
+        self.assertEqual(fake.assert_context, (True, 123, 456))
