@@ -450,8 +450,10 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         raid = generate_raid_encounter("rule-mix-profile", 0, "impossible")
 
         for encounter in (paradox, fracture, cipher, raid):
-            self.assertEqual(encounter.metadata.get("rule_mix_version"), 2)
+            expected_version = 3 if encounter.game == "fracture" else 2
+            self.assertEqual(encounter.metadata.get("rule_mix_version"), expected_version)
             self.assertTrue(encounter.metadata.get("rule_mix"))
+        self.assertIn(fracture.metadata["task_form"], fracture.metadata["rule_mix"])
 
         self.assertIn("branching_causal_graph", paradox.metadata["rule_mix"])
         self.assertIn("weighted_relay_window", paradox.metadata["rule_mix"])
