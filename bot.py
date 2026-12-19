@@ -118,6 +118,8 @@ def _reload_museum_modules():
 async def _start_web_server():
   try:
     app = web.Application()
+    from museum.website import register_routes
+    register_routes(app)
 
     async def live(_request):
       # Liveness only: the process and event loop can answer HTTP.
