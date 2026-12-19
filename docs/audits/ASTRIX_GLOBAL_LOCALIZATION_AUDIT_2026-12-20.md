@@ -58,12 +58,39 @@ Active player-facing locales for this release: `en`, `vi`, `ja`, `zh-CN`, `hi`, 
 6. Exercise every banner renderer in PC and saved Phone Mode, checking clipping/overflow with longer translations and non-Latin glyphs.
 7. Run focused tests, full ASTRIX CI and performance benchmarks; only then request review and consider merge.
 
-## Current change set
+## Current change set (refreshed 2026-12-20)
 
-- `museum/language_policy.py`: explicit `FUTURE_LANGUAGE_CODES = ("es", "fr", "de")` while retaining the six selectable locales.
-- `tests/test_i18n.py`: active cross-command localization matrix now checks only the six active locales and asserts future locales remain excluded.
+The PR currently changes 16 files across core command responses, Museum views, Phone Mode, Build UI, Community UI, translation packs, the static scanner, tests and CI artifact reporting. It is 178 commits ahead of its original base at the time of this refresh; this is not a small guardrail-only change.
 
-No production runtime behavior, gameplay, player data, artwork, website, Neon/Railway configuration or deployment was changed.
+Recent remediation commits on this branch:
+- Add saved-locale handling to inventory/team/build/phone/community and command error paths.
+- Add six-locale copy for inventory, team, Build Archive and Index UI.
+- Preserve `Mythic Chosen` as a canonical title rather than translating part of the proper name.
+- Extend the static scanner to include visible text fields and a defensive AST pass for decorated components and embed metadata.
+- Normalize Hindi/Chinese/Korean dynamic Arcade count and diagnostic labels.
+- Add regression assertions for PhoneTextPager, saved locale routing and component copy.
+
+## Latest observed validation
+
+The last available full CI run before the newest remediation commits ran 1,627 unit tests and failed with 37 failures. The failure groups included:
+- Inventory category wording and wallet/state dynamic templates.
+- The canonical `Mythic Chosen` title in UI and Build banner text.
+- Static scanner coverage for visible component text, footer/author metadata and command/option metadata.
+- Hindi/Chinese/Korean Arcade dynamic count and phase diagnostic formatting.
+- Hindi rasterized Index banner heading.
+
+Performance Benchmarks passed on that same earlier head. This does not validate the newer commits. GitHub has not reported a workflow run or status check for the newest branch head yet; no passing CI claim is made.
+
+## Remaining release gates
+
+1. Re-run the complete 1,627+ test suite on the current HEAD and fix every product defect and valid regression assertion failure.
+2. Re-run the localization scanner; classify intentional canonical identifiers/data separately and remediate every player-facing finding.
+3. Verify all six locales in runtime-generated Discord embeds, Components V2, buttons, selects, modals, error paths and callbacks.
+4. Render and inspect all PC and saved Phone Mode banners, especially Hindi glyph coverage, clipping and long translated text.
+5. Run full ASTRIX CI and Performance Benchmarks on the exact final HEAD.
+6. Update this report with the final audit findings and evidence, then request review. Merge and production deployment remain separate release decisions.
+
+The PR remains a draft and is not release-ready. No production deployment has been performed.
 ## Historical localization work and outstanding branch hygiene
 
 - #239 (Help Center and six active locales) is already merged; do not duplicate its changes.
