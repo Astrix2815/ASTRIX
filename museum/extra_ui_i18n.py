@@ -5619,3 +5619,59 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Geode archive, Crack Results pager and purchase feedback templates.
+for _locale, _entries in {
+    "vi": {
+        "Event exclusive": "Chỉ có trong sự kiện",
+        "Available": "Khả dụng",
+        "Event active": "Sự kiện đang diễn ra",
+        "Buy · {cost} Coins": "Mua · {cost} Coins",
+        "Not enough Coins. Need {cost}; balance: {balance}.": "Không đủ Coins. Cần {cost}; số dư hiện tại: {balance}.",
+        "Purchased 1x {name}.": "Đã mua 1 {name}.",
+        "Crack Result {page}/{total} · {stone_name}": "Kết quả đập {page}/{total} · {stone_name}",
+        "{stone_emoji} Crack Results": "{stone_emoji} Kết quả đập Geode"
+    },
+    "ja": {
+        "Event exclusive": "イベント限定",
+        "Available": "利用可能",
+        "Event active": "イベント開催中",
+        "Buy · {cost} Coins": "購入 · {cost} Coins",
+        "Not enough Coins. Need {cost}; balance: {balance}.": "Coinsが不足しています。必要：{cost}、残高：{balance}。",
+        "Purchased 1x {name}.": "{name}を1個購入しました。",
+        "Crack Result {page}/{total} · {stone_name}": "クラック結果 {page}/{total} · {stone_name}",
+        "{stone_emoji} Crack Results": "{stone_emoji} クラック結果"
+    },
+    "zh-CN": {
+        "Event exclusive": "仅限活动",
+        "Available": "可用",
+        "Event active": "活动进行中",
+        "Buy · {cost} Coins": "购买 · {cost} Coins",
+        "Not enough Coins. Need {cost}; balance: {balance}.": "Coins 不足。需要 {cost}，当前余额：{balance}。",
+        "Purchased 1x {name}.": "已购买 1 个 {name}。",
+        "Crack Result {page}/{total} · {stone_name}": "开启结果 {page}/{total} · {stone_name}",
+        "{stone_emoji} Crack Results": "{stone_emoji} 开启结果"
+    },
+    "hi": {
+        "Event exclusive": "केवल इवेंट के दौरान",
+        "Available": "उपलब्ध",
+        "Event active": "इवेंट सक्रिय",
+        "Buy · {cost} Coins": "खरीदें · {cost} Coins",
+        "Not enough Coins. Need {cost}; balance: {balance}.": "पर्याप्त Coins नहीं हैं। आवश्यक: {cost}; शेष: {balance}।",
+        "Purchased 1x {name}.": "{name} का 1 खरीदा गया।",
+        "Crack Result {page}/{total} · {stone_name}": "क्रैक परिणाम {page}/{total} · {stone_name}",
+        "{stone_emoji} Crack Results": "{stone_emoji} क्रैक परिणाम"
+    },
+    "ko": {
+        "Event exclusive": "이벤트 전용",
+        "Available": "사용 가능",
+        "Event active": "이벤트 진행 중",
+        "Buy · {cost} Coins": "구매 · {cost} Coins",
+        "Not enough Coins. Need {cost}; balance: {balance}.": "Coins가 부족합니다. 필요: {cost}, 잔액: {balance}.",
+        "Purchased 1x {name}.": "{name} 1개를 구매했습니다.",
+        "Crack Result {page}/{total} · {stone_name}": "균열 결과 {page}/{total} · {stone_name}",
+        "{stone_emoji} Crack Results": "{stone_emoji} 균열 결과"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
