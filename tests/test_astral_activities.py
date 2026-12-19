@@ -98,7 +98,7 @@ class ArcadeResumeIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(telemetry["resumes"], 1)
         rejected = [
             interaction for interaction in interactions
-            if interaction.edited and "already have an active Arcade run" in
+            if interaction.edited and "already open or another Resume action is in progress" in
             str(interaction.edited.get("content", ""))
         ]
         self.assertEqual(len(rejected), 1)
@@ -256,7 +256,7 @@ class ArcadeResumeIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(restored_views[0].run_id, "concurrent-run-raid")
         rejected = [
             item for item in interactions
-            if item.edited and "already have an active Arcade run" in item.edited.get("content", "")
+            if item.edited and "already open or another Resume action is in progress" in item.edited.get("content", "")
         ]
         self.assertEqual(len(rejected), 1)
         self.assertEqual(
