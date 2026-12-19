@@ -48,7 +48,8 @@ updated progression. Every generated cipher remains reversible and each engine's
 answer contract is checked by the existing solver/session tests.
 
 The cognitive-load estimator accounts for Fracture's second capacity limit and
-phase adjustments, as well as Raid's simpler entry-tier prompt.
+phase adjustments, Raid's two-strike Initiate shortcut versus three-strike
+Adept+ requirement, and Cipher's fully disclosed one-step Initiate methods.
 A deterministic test checks that the estimated load does not decrease as the same
 seed moves through the six tiers for any engine. This is a QA heuristic; real
 difficulty still requires human playtesting.
