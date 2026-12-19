@@ -6,6 +6,7 @@ on:
       - "museum/arcade_quality.py"
       - "museum/arcade_structural.py"
       - "museum/arcade_session.py"
+      - "docs/ASTRAL_ARCADE_GENERATOR_PERFORMANCE.md"
       - "museum/arcade_discord.py"
       - "scripts/arcade_seed_sweep.py"
       - "scripts/arcade_profile_generation.py"
