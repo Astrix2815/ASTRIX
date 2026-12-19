@@ -1109,7 +1109,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         "CONSTELLATION": "a named pattern of stars in the sky",
     }
     key_length = len(key)
-    key_clue = key_clues[key]
+    key_clue = key_clues.get(key, "")
     if cipher_mode == "caesar_only":
         method_lines = f"Method: Caesar shift by {shift}.\n"
         decode_instruction = "Undo the Caesar shift; enter the exact decoded phrase only."
