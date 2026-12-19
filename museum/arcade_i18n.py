@@ -1668,6 +1668,24 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             ),
             source,
         )
+    route_crib_templates = {
+        "vi": "MẪU TUYẾN: {count} chữ cái đầu sau Vigenère/Caesar và trước phép hoán vị là {crib}.",
+        "ja": "ルート手掛かり：ヴィジュネル／シーザー処理後、転置前の先頭{count}文字は{crib}です。",
+        "zh-CN": "路线线索：维吉尼亚/凯撒处理后、换位前的前{count}个字母为{crib}。",
+        "hi": "रूट संकेत: Vigenère/Caesar के बाद और ट्रांसपोज़िशन से पहले के पहले {count} अक्षर {crib} हैं。",
+        "ko": "경로 단서: 비제네르/시저 처리 후 전치 전 첫 {count}개 문자는 {crib}입니다.",
+        "es": "PISTA DE RUTA: las primeras {count} letras tras Vigenère/César y antes de la transposición son {crib}.",
+        "fr": "INDICE DE PARCOURS : les {count} premières lettres après Vigenère/César et avant la transposition sont {crib}.",
+        "de": "ROUTENHINWEIS: Die ersten {count} Buchstaben nach Vigenère/Caesar und vor der Transposition lauten {crib}.",
+    }
+    if locale in route_crib_templates:
+        source = re.sub(
+            r"(?m)^ROUTE CRIB: the first (\\d+) letters after Vigenere/Caesar, before transposition, are ([A-Z]+)\\.$",
+            lambda match: route_crib_templates[locale].format(
+                count=match.group(1), crib=match.group(2)
+            ),
+            source,
+        )
     for original, translated in _COMPACT_RULE_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
     for original, translated in _RAID_INITIATE_COPY.get(locale, {}).items():
