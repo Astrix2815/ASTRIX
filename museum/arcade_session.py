@@ -162,12 +162,16 @@ def _fingerprint_prompt(encounter: "Encounter") -> str:
     """
     prompt = str(encounter.prompt or "")
     if encounter.game == "fracture":
-        prompt = re.sub(
-            r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
-            r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+(?: · PHASE [A-C])?\n)+\n?",
-            "",
-            prompt,
-        )
+        # For count-only entry tasks, the telemetry table is the evidence and
+        # the answer options are merely numeric choices. Keep the table in the
+        # fingerprint so different telemetry cannot collapse into duplicates.
+        if encounter.metadata.get("task_form") != "safe_link_count":
+            prompt = re.sub(
+                r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
+                r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+(?: · PHASE [A-C])?\n)+\n?",
+                "",
+                prompt,
+            )
         prompt = prompt.replace(
             "Every row includes a separate local capacity reading.",
             "Each link also displays its own BUS CAP.",
@@ -787,12 +791,20 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     overloaded_letter = chr(65 + answer_index)
     overloaded_answer = telemetry_rows[answer_index]
     safe_link_count = link_count - 1
-    answer = str(safe_link_count) if task_form == "safe_link_count" else overloaded_answer
-    options = (
-        tuple(str(value) for value in range(1, link_count + 1))
-        if task_form == "safe_link_count"
-        else telemetry_rows
+    boundary_index = next(
+        pos for pos, record in enumerate(records)
+        if record[0] == reactor_limit and not record[2]
     )
+    boundary_letter = chr(65 + boundary_index)
+    if task_form == "safe_link_count":
+        answer = str(safe_link_count)
+        options = tuple(str(value) for value in range(1, link_count + 1))
+    elif task_form == "boundary_link_scan":
+        answer = telemetry_rows[boundary_index]
+        options = telemetry_rows
+    else:
+        answer = overloaded_answer
+        options = telemetry_rows
     accepted_answers = [
         chr(65 + answer_index),
         f"LINK {chr(65 + answer_index)}",
@@ -820,6 +832,19 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         ]
         required_first_line = None
         required_first_line_aliases = []
+    elif task_form == "boundary_link_scan":
+        accepted_answers = [
+            boundary_letter, f"LINK {boundary_letter}",
+            f"LINK {boundary_letter} IS AT THE LIMIT",
+            f"LINK {boundary_letter} LOAD {reactor_limit}",
+        ]
+        semantic_answer_aliases = [
+            f"THE LINK AT THE LIMIT IS {boundary_letter}",
+            f"{boundary_letter} IS EXACTLY AT THE REACTOR LIMIT",
+            f"LINK {boundary_letter} IS EXACTLY AT THE LIMIT",
+        ]
+        required_first_line = None
+        required_first_line_aliases = []
     rotate_index = next(pos for pos in range(link_count) if pos != answer_index)
     initial_angles = [120] * link_count
     initial_angles[rotate_index] = 90
@@ -841,6 +866,11 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         reason = (
             f"{answer} links are safe because their LOAD values are at or below the reactor limit; "
             f"the remaining link {overloaded_answer} exceeds it."
+        )
+    elif task_form == "boundary_link_scan":
+        reason = (
+            f"LINK {boundary_letter} has LOAD exactly equal to the reactor limit of "
+            f"{reactor_limit}; equality is safe. The separate overload is {overloaded_answer}."
         )
     elif variant == "dual_capacity_bus":
         reason = (
@@ -877,7 +907,11 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 (
                     "Find how many links have LOAD at or below the reactor limit. Enter the count only.\n"
                     if task_form == "safe_link_count"
-                    else "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.\n"
+                    else (
+                        "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.\n"
+                        if task_form == "boundary_link_scan"
+                        else "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.\n"
+                    )
                 )
                 if rank == 0 else
                 "Isolate the sole overload, connect every safe link, and align the node.\n"
@@ -936,6 +970,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "overloaded_governing_limit": overloaded_governing_limit,
             "variant": variant,
             "task_form": task_form,
+            "boundary_index": boundary_index,
+            "boundary_letter": boundary_letter,
             "rule_mix_version": 3,
             "rule_mix": [variant, task_form, *(["phase_interference"] if phase_surcharge else [])],
             "proof_contract_version": ARCADE_FRACTURE_PROOF_CONTRACT_VERSION,
@@ -2429,9 +2465,11 @@ def build_session(game: str, difficulty: str, seed: int | str,
         "raid": (True, lambda item: str(item.metadata.get("doctrine") or "")),
     }
     require_profile_mix, profile_for = profile_requirements[game]
+    required_profile_count = 2
     if game == "fracture" and tier_rank == 0:
-        # Keep the entry tier on one simple capacity rule while mixing two
-        # different one-step tasks (identify the overload / count safe links).
+        # The three entry tasks all use one simple limit, but test different
+        # one-step operations: above, at, or below the threshold.
+        required_profile_count = 3
         profile_for = lambda item: str(item.metadata.get("task_form") or "overload_scan")
     profiles_seen: set[str] = set()
     profile_history: list[str] = []
@@ -2467,7 +2505,7 @@ def build_session(game: str, difficulty: str, seed: int | str,
             if (
                 require_profile_mix
                 and count >= 2
-                and len(profiles_seen) < 2
+                and len(profiles_seen) < required_profile_count
                 and candidate_profile in profiles_seen
             ):
                 continue
