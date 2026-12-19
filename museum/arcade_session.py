@@ -2003,6 +2003,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         encounter.prompt += (
             f"\nKNOWN-PLAINTEXT CRIB: {crib_plain} → {crib_cipher} (before transposition)."
             f"\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
+            "\nFormula: sum(1-based position × Unicode code point); include spaces and punctuation."
             "\nRecover the phrase, then verify its checksum before submission."
         )
         encounter.explanation += (
