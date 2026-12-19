@@ -26,8 +26,9 @@ from padding prompts, unexplained exceptions or excessive proof length.
   Initiate encounters and samples three of the four tasks. All use direct answers
   without forcing the engineering simulation. Adept always introduces a second
   local BUS CAP limit, rotates between local-bus and global-reactor breaches,
-  and alternates overload identification with a binding-limit decision; Expert+
-  adds phase interference. The session builder
+  and samples overload identification, binding-limit diagnosis, or a boundary
+  equality check. Expert+ adds phase interference and can introduce a solver-
+  verified minimum-cut network. The session builder
   samples a wider candidate pool on Adept and on high-tier Cipher to reduce
   repeated structures without rejecting valid questions.
 - Cipher uses explicit minimum and maximum plaintext-length bands per tier, plus
@@ -62,9 +63,10 @@ The cognitive-load estimator uses observable mechanics: link count and active
 limits for Fracture, cipher layers/key work for Cipher, and tactical turns,
 response diversity and resource rules for Raid. It no longer adds a bonus merely
 because metadata says a tier is higher. Seed-matrix tests still check aggregate
-progression, while a paired-metadata regression proves that changing only a tier
-label cannot inflate a score. This is a QA heuristic; real difficulty still
-requires human playtesting.
+progression and report within-session cognitive-profile coverage separately
+from structural repeats, while paired-metadata regressions prove that changing
+only a tier label cannot inflate a score. This is a QA heuristic; real difficulty
+still requires human playtesting.
 
 No scoring, rewards, player records, production settings or deployment behavior
 are changed by this branch.
