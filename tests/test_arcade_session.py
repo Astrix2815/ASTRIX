@@ -1186,6 +1186,13 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
             * math.factorial(3) * 3 * 3 * 8 * 2
         )
         self.assertEqual(question_space_estimate("raid", "impossible"), expected_raid)
+        expected_raid_initiate = (
+            900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
+            * 2 * math.factorial(3)
+        )
+        self.assertEqual(
+            question_space_estimate("raid", "initiate"), expected_raid_initiate
+        )
 
     def test_all_impossible_games_have_billions_of_theoretical_variants(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
@@ -1537,6 +1544,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 self.assertIsNone(raid.metadata["response_override"])
                 self.assertIsNone(raid.metadata["encoded_protocol"])
                 self.assertNotIn("Environmental anomaly:", raid.prompt)
+                self.assertIsNone(raid.metadata["anomaly"])
                 expected_key = (
                     f"BEGINNER KEY: CHARGE → {raid.metadata['solution']['CHARGE'].upper()}; "
                     f"GUARD → {raid.metadata['solution']['GUARD'].upper()}; "
