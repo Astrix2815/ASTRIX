@@ -2115,7 +2115,7 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                 )
 
         self.assertTrue(
-            calls_with_language(method("shop_use_cmd"), "set_global_event"),
+            calls_with_language(method("shop_cmd"), "set_global_event"),
             "Using a Fissure Beacon must pass the player's saved locale to the event helper.",
         )
 
