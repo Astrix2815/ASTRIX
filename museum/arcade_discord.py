@@ -739,7 +739,7 @@ class ArcadeSessionView(discord.ui.View):
         first, second = (options[index] for index in self.pinned_indices)
         if self.phone_mode:
             if self.session.current.answer not in {first, second}:
-                message = "Neither pinned claim resolves the contradiction. Unpin one and inspect another claim."
+                message = "Neither pinned record resolves the contradiction. Unpin one and inspect another record."
                 await interaction.response.send_message(localize_arcade_text(self.language, message), ephemeral=True)
                 return
             self.paradox_compared = True
