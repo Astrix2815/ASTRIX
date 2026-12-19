@@ -28,8 +28,10 @@ Weisfeiler–Lehman-style bucket, not a complete graph-isomorphism solver.
 Fracture and Raid profiles intentionally retain mechanics that affect player
 decisions, while dropping incidental names and numeric magnitudes.
 
-Seed sweeps now report both exact question repeats and structural repeat counts.
-These are offline QA metrics only. They do not reject generation candidates,
-change encounter selection, affect accepted answers, scoring, rewards, checkpoints,
-or player data collection. Human playtests remain necessary before setting
-release thresholds.
+Seed sweeps report exact question repeats and structural repeats within each
+engine × difficulty calibration cell. The full matrix separately reports profiles
+shared across cells, so a common structure across different tiers is not counted
+as an in-cell repeat. These are offline QA metrics only. They do not reject
+generation candidates, change encounter selection, affect accepted answers,
+scoring, rewards, checkpoints, or player data collection. Human playtests remain
+necessary before setting release thresholds.
