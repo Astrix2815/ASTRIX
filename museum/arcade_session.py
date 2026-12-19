@@ -2322,7 +2322,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
         "raid": (True, lambda item: str(item.metadata.get("doctrine") or "")),
     }
     require_profile_mix, profile_for = profile_requirements[game]
-    if game == "fracture" and tier_rank == 0:
+    if (game == "fracture" and tier_rank == 0) or (game == "cipher" and tier_rank == 1):
+        # The entry Fracture model and Adept Cipher layer are intentionally
+        # single-profile tiers; vary the generated evidence, not the core rule.
         require_profile_mix = False
     profiles_seen: set[str] = set()
     profile_history: list[str] = []
