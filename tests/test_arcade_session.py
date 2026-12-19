@@ -1186,6 +1186,11 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
             * math.factorial(3) * 3 * 3 * 8 * 2
         )
         self.assertEqual(question_space_estimate("raid", "impossible"), expected_raid)
+        from museum.arcade_session import _cipher_key_pool, _cipher_phrase_pool
+        self.assertEqual(
+            question_space_estimate("cipher", "initiate"),
+            len(_cipher_phrase_pool(0)) * (6 + len(_cipher_key_pool(0))),
+        )
         expected_raid_initiate = (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
             * 2 * math.factorial(3)
@@ -1621,7 +1626,11 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         )
         self.assertEqual(
             [item.metadata["maximum_plaintext_letters"] for item in cipher],
-            sorted(item.metadata["maximum_plaintext_letters"] for item in cipher),
+            [7, 12, 20, 24, 28, 32],
+        )
+        self.assertEqual(
+            [item.metadata["minimum_plaintext_letters"] for item in cipher],
+            [4, 8, 12, 13, 15, 17],
         )
         self.assertEqual([item.metadata["tier_rank"] for item in raid], list(range(6)))
         for item in (*paradox, *fracture, *cipher, *raid):
@@ -1652,6 +1661,30 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             for seed in range(100)
         }
         self.assertGreaterEqual(len(doctrines), 3)
+
+    def test_adept_raid_requires_all_three_correct_responses(self):
+        for seed in range(64):
+            with self.subTest(seed=seed):
+                encounter = generate_raid_encounter(f"adept-three-hit-{seed}", 0, "adept")
+                state = {
+                    "turn": 0, "boss_hp": encounter.metadata["boss_hp"],
+                    "player_hp": encounter.metadata["player_hp"],
+                    "energy": encounter.metadata["energy"],
+                    "coordinate_bonus": False, "log": [],
+                }
+                for intent in encounter.metadata["intents"][:2]:
+                    action = encounter.metadata["solution"][intent]
+                    state = resolve_raid_turn(
+                        encounter, state, action, targeted=(action == "attack"),
+                    )
+                self.assertFalse(state["victory"])
+                self.assertGreater(state["boss_hp"], 0)
+                intent = encounter.metadata["intents"][2]
+                action = encounter.metadata["solution"][intent]
+                state = resolve_raid_turn(
+                    encounter, state, action, targeted=(action == "attack"),
+                )
+                self.assertTrue(state["victory"])
 
     def test_raid_has_a_solvable_three_intent_cycle(self):
         for tier in DIFFICULTY_ENCOUNTERS:
