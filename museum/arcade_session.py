@@ -2317,7 +2317,13 @@ class ArcadeSession:
             self.adaptive_first_try_streak = 0
         else:
             self.adaptive_first_try_streak += 1
-            self.adaptive_mode = "stretch" if self.adaptive_first_try_streak >= 2 else "steady"
+            # Initiate stays a true onboarding tier: a clean streak never adds
+            # an optional second-route challenge to the next encounter.
+            self.adaptive_mode = (
+                "stretch"
+                if self.difficulty != "initiate" and self.adaptive_first_try_streak >= 2
+                else "steady"
+            )
         self.correct_answers += 1
         self.results.append(True)
         self.current_index += 1
