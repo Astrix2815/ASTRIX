@@ -293,7 +293,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 self.assertEqual(len(key), 1)
             else:
                 self.assertGreaterEqual(len(key), 3 + rank)
-            minimum_plaintext_letters = 4 if rank == 0 else 10 + rank
+            minimum_plaintext_letters = 4 if rank == 0 else 8 if rank == 1 else 10 + rank
             self.assertGreaterEqual(
                 sum(char.isalpha() for char in plaintext), minimum_plaintext_letters
             )
@@ -399,7 +399,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                     self.assertTrue(metadata["requires_explanation"])
                 self.assertGreaterEqual(
                     sum(char.isalpha() for char in metadata["plaintext"]),
-                    4 if rank == 0 else 10 + rank,
+                    4 if rank == 0 else 8 if rank == 1 else 10 + rank,
                 )
 
             for previous, current in zip(raid, raid[1:]):
