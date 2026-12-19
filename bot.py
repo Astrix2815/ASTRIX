@@ -1400,59 +1400,85 @@ async def _build_owner_maintenance_embed(
     report: dict | None = None, language: str = "en"
 ) -> discord.Embed:
   report = report or await _collect_owner_maintenance_report()
+
+  def t(template: str, **values) -> str:
+    return ui_text(language, template).format(**values)
+
   colors = {
       "ok": discord.Color.green(),
       "warning": discord.Color.orange(),
       "critical": discord.Color.red(),
   }
+  severity = str(report["severity"]).upper()
   embed = discord.Embed(
-      title="🛠️ ASTRIX · Maintenance Audit",
-      description=(
-          f"Overall status: **{report['severity'].upper()}**\n"
-          "Read-only inspection. No saves, backups, or artwork files were changed."
+      title=ui_text(language, "🛠️ ASTRIX · Maintenance Audit"),
+      description=t(
+          "Overall status: **{severity}**\n"
+          "Read-only inspection. No saves, backups, or artwork files were changed.",
+          severity=ui_text(language, severity),
       ),
       color=colors.get(report["severity"], discord.Color.orange()),
       timestamp=datetime.now(timezone.utc),
   )
   capacity = report.get("estimated_total_players")
   capacity_line = (
-      f"Estimated capacity: **~{capacity:,} players** (conservative; includes one local backup)"
-      if capacity is not None else "Estimated capacity: unavailable"
+      t(
+          "Estimated capacity: **~{capacity} players** (conservative; includes one local backup)",
+          capacity=f"{capacity:,}",
+      )
+      if capacity is not None else ui_text(language, "Estimated capacity: unavailable")
   )
   remote_detail = str(next(
       (item.get("detail", "") for item in report.get("checks", [])
        if item.get("label") == "Remote backup sync"),
-      ""
+      "",
   ) or "not configured")
   embed.add_field(
-      name="Persistent data",
-      value=(
-          f"Primary save records: **{report['save_records']:,}**\n"
-          f"Backup records: **{report['backup_records']:,}**\n"
-          f"Free disk: **{report['disk_free_bytes'] / (1024 * 1024):.1f} MB**\n"
-          f"Save size: **{report.get('save_bytes', 0) / 1024:.1f} KB**\n"
-          f"{capacity_line}\n"
-          f"Remote backup auth: **{remote_detail[:80]}**"
+      name=ui_text(language, "Persistent data"),
+      value=t(
+          "Primary save records: **{save_records}**\n"
+          "Backup records: **{backup_records}**\n"
+          "Free disk: **{free_disk} MB**\n"
+          "Save size: **{save_size} KB**\n"
+          "{capacity_line}\n"
+          "Remote backup auth: **{remote_detail}**",
+          save_records=f"{report['save_records']:,}",
+          backup_records=f"{report['backup_records']:,}",
+          free_disk=f"{report['disk_free_bytes'] / (1024 * 1024):.1f}",
+          save_size=f"{report.get('save_bytes', 0) / 1024:.1f}",
+          capacity_line=capacity_line,
+          remote_detail=remote_detail[:80],
       ),
       inline=True,
   )
   embed.add_field(
-      name="Artwork inventory",
-      value=(
-          f"Image files scanned: **{report['artwork_files']:,}**\n"
-          f"Empty/unreadable: **{report['empty_artwork']:,}**"
+      name=ui_text(language, "Artwork inventory"),
+      value=t(
+          "Image files scanned: **{artwork_files}**\n"
+          "Empty/unreadable: **{empty_artwork}**",
+          artwork_files=f"{report['artwork_files']:,}",
+          empty_artwork=f"{report['empty_artwork']:,}",
       ),
       inline=True,
   )
   if report["issues"]:
     embed.add_field(
-        name="Items requiring attention",
-        value="\n".join(f"• {str(issue)[:220]}" for issue in report["issues"][:8])[:1000],
+        name=ui_text(language, "Items requiring attention"),
+        value="\n".join(
+            f"• {ui_text(language, str(issue)[:220])}"
+            for issue in report["issues"][:8]
+        )[:1000],
         inline=False,
     )
   else:
-    embed.add_field(name="Result", value="All configured checks passed.", inline=False)
-  embed.set_footer(text="Metadata and file-structure checks only · No automatic repair")
+    embed.add_field(
+        name=ui_text(language, "Result"),
+        value=ui_text(language, "All configured checks passed."),
+        inline=False,
+    )
+  embed.set_footer(
+      text=ui_text(language, "Metadata and file-structure checks only · No automatic repair")
+  )
   return localize_embed(embed, language)
 
 
