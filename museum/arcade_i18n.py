@@ -680,6 +680,22 @@ for _locale, _copy in _FRACTURE_INITIATE_COPY.items():
     _COMPACT_RULE_COPY.setdefault(_locale, {}).update(_copy)
 
 
+_CIPHER_ALIGNMENT_RECOVERY_COPY = {
+    "vi": "KHÔI PHỤC VỊ TRÍ KHÓA: vị trí bắt đầu đã bị ẩn. Dùng phép dịch Caesar và gợi ý bản rõ đã biết để suy ra vị trí; khóa lặp chỉ tiến qua các chữ cái.",
+    "ja": "鍵位置の復元：開始位置は隠されています。指定されたシーザーシフトと既知平文の手掛かりから位置を推定してください。繰り返し鍵は文字上でのみ進みます。",
+    "zh-CN": "密钥对齐推断：起始位置已隐藏。结合给出的凯撒位移和已知明文线索推断起始位置；循环密钥只在字母处前进。",
+    "hi": "कुंजी संरेखण पुनर्प्राप्ति: शुरुआती स्थान छिपा है। दिए गए Caesar shift और ज्ञात-पाठ संकेत से स्थान निकालें; दोहराई जाने वाली कुंजी केवल अक्षरों पर आगे बढ़ती है।",
+    "ko": "키 정렬 복구: 시작 위치가 숨겨져 있습니다. 제시된 카이사르 이동과 알려진 평문 단서로 위치를 추론하세요. 반복 키는 문자에서만 진행됩니다.",
+    "es": "RECUPERACIÓN DE ALINEACIÓN: la posición inicial está oculta. Dedúcela con el desplazamiento César indicado y la pista de texto conocido; la clave avanza solo en las letras.",
+    "fr": "RECONSTITUTION DE L’ALIGNEMENT : la position de départ est masquée. Déduisez-la avec le décalage César indiqué et l’indice en clair connu ; la clé avance uniquement sur les lettres.",
+    "de": "SCHLÜSSELPOSITION ERMITTELN: Die Startposition ist verborgen. Leite sie aus der angegebenen Caesar-Verschiebung und dem Klartext-Hinweis ab; der wiederholte Schlüssel rückt nur bei Buchstaben weiter.",
+}
+for _locale, _translation in _CIPHER_ALIGNMENT_RECOVERY_COPY.items():
+    _COMPACT_RULE_COPY.setdefault(_locale, {})[
+        "ALIGNMENT RECOVERY: the starting key position is hidden. Use the stated Caesar shift and this known-plaintext crib to infer it; the repeating key advances on letters only."
+    ] = _translation
+
+
 # Answer-first copy is intentionally short. Arcade supports all nine account
 # locales; these strings are translated independently from optional proof copy.
 _ANSWER_MODE_COPY = {
