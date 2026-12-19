@@ -48,7 +48,7 @@ COMPONENT_CALLS = {
     "Label",
     "Modal",
 }
-COMPONENT_VISIBLE_KEYWORDS = {"description", "label", "placeholder"}
+COMPONENT_VISIBLE_KEYWORDS = {"description", "label", "placeholder", "text"}
 COMMAND_VISIBLE_KEYWORDS = {"description"}
 LOCALIZER_NAMES = {
     "ui_text",
