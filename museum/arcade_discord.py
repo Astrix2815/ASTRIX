@@ -36,6 +36,12 @@ def _claim_arcade_ai_hint_global_budget(now: float | None = None) -> bool:
         return True
 
 
+_PARADOX_DIRECT_ANSWER_ARCHETYPES = frozenset({
+    "causal_intervention",
+    "origin_node_identification",
+})
+
+
 GAME_RULES = {
     "memory": "Inspect the verified timeline constraints and identify the one contradictory archive record.",
     "expedition": "Compare each crystal link's load with the reactor limit. Isolate only a connection that violates the stated constraint.",
@@ -93,7 +99,7 @@ class CipherKeyModal(discord.ui.Modal):
         self.key = discord.ui.TextInput(
             placeholder=ui_text(view.language, "Enter the recovered key")[:100],
             required=True,
-            # Single-layer Initiate modes use the valid one-character sentinel "A".
+            # Defensive fallback; single-layer Initiate is normally keyless.
             min_length=1 if len(expected_key) == 1 else 2,
             max_length=16,
         )
@@ -419,7 +425,7 @@ class ArcadeSessionView(discord.ui.View):
 
         archetype = encounter.metadata.get("reasoning_archetype")
         if self.record_key == "memory":
-            if archetype == "causal_intervention":
+            if archetype in _PARADOX_DIRECT_ANSWER_ARCHETYPES:
                 self._add_button("Written Answer", self._open_answer_modal, row=0, style=discord.ButtonStyle.primary)
             else:
                 selector = discord.ui.Select(
@@ -489,17 +495,12 @@ class ArcadeSessionView(discord.ui.View):
                     style=discord.ButtonStyle.primary,
                 )
         elif self.record_key == "cipher":
-            cipher_mode = str(encounter.metadata.get("cipher_mode") or "")
-            needs_key_lab = cipher_mode not in {"caesar_only", "rail_fence_only"}
-            if needs_key_lab:
-                self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
+            self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
             if not self.phone_mode:
                 self._add_button("Frequency", self._cipher_frequency, row=0)
                 self._add_button("Pattern", self._cipher_pattern, row=0)
                 self._add_button("Transform", self._cipher_transform, row=0)
                 self._add_button("Compare", self._cipher_compare, row=0)
-            elif not needs_key_lab:
-                self._add_button("Transform", self._cipher_transform, row=0, style=discord.ButtonStyle.primary)
             self._add_button("Validate", self._cipher_validate, row=1 if not self.phone_mode else 0,
                              disabled=not self.cipher_transform_ready)
             self._add_button("Submit", self._open_answer_modal, row=1 if not self.phone_mode else 0,
@@ -602,8 +603,7 @@ class ArcadeSessionView(discord.ui.View):
             return
         embed = self._embed(state_label)
         visual = await self._visual(state_label)
-        if visual is not None:
-            embed.set_image(url="attachment://astral_arcade.png")
+        self._attach_visual(embed, visual)
         await interaction.edit_original_response(
             embed=embed,
             view=self,
@@ -759,7 +759,12 @@ class ArcadeSessionView(discord.ui.View):
         if not await self._authorized(interaction):
             return
         index = self.selected_option_index
-        if self.record_key == "memory" and self.session.current.metadata.get("reasoning_archetype") != "causal_intervention" and not self.paradox_compared:
+        if (
+            self.record_key == "memory"
+            and self.session.current.metadata.get("reasoning_archetype")
+            not in _PARADOX_DIRECT_ANSWER_ARCHETYPES
+            and not self.paradox_compared
+        ):
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
@@ -778,6 +783,13 @@ class ArcadeSessionView(discord.ui.View):
     async def _open_cipher_key_lab(self, interaction):
         if not await self._authorized(interaction):
             return
+        metadata = self.session.current.metadata if self.session.current else {}
+        if metadata.get("cipher_mode") in {"caesar_only", "rail_fence_only"}:
+            # These disclosed single-layer methods have no repeating key. Their
+            # internal sentinel key must never be presented as a player input.
+            self.cipher_candidate_key = str(metadata.get("key") or "A")
+            self.cipher_candidate_rails = None
+            return await self._cipher_transform(interaction, authorized=True)
         await interaction.response.send_modal(CipherKeyModal(self))
 
     async def _cipher_frequency(self, interaction):
@@ -807,8 +819,13 @@ class ArcadeSessionView(discord.ui.View):
         intermediate = metadata.get("intermediate", "")
         plaintext = self.cipher_transformed_text
         lines = [f"**{ui_text(self.language, 'CIPHER TRANSFORM OUTPUT')}**"]
-        if metadata.get("cipher_mode") not in {"caesar_only", "rail_fence_only"}:
-            lines.append(f"**{ui_text(self.language, 'Vigenere intermediate')}:** {intermediate}")
+        # The intermediate is meaningful only when Vigenere is one of multiple
+        # layers. On one-layer Initiate methods it is either the final phrase or
+        # the same Caesar ciphertext, so the old label was misleading.
+        if metadata.get("cipher_mode") in {None, "classic_layers"}:
+            lines.append(
+                f"**{ui_text(self.language, 'Vigenere intermediate')}:** {intermediate}"
+            )
         lines.append(f"**{ui_text(self.language, 'Recovered phrase')}:** {plaintext}")
         if include_checksum:
             checksum = sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
@@ -825,17 +842,11 @@ class ArcadeSessionView(discord.ui.View):
         lines.append(ui_text(self.language, "Use Validate to check the recovered phrase."))
         return "\n".join(lines)
 
-    async def _cipher_transform(self, interaction):
-        if not await self._authorized(interaction):
+    async def _cipher_transform(self, interaction, *, authorized: bool = False):
+        if not authorized and not await self._authorized(interaction):
             return
         metadata = self.session.current.metadata
-        cipher_mode = str(metadata.get("cipher_mode") or "")
-        if cipher_mode in {"caesar_only", "rail_fence_only"}:
-            # These one-layer modes have no secret repeating key; "A" is only
-            # an internal no-key sentinel and must never be requested from players.
-            candidate = str(metadata.get("key") or "A")
-        else:
-            candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())
+        candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())
         if candidate != metadata["key"]:
             return await interaction.response.send_message(
                 ui_text(self.language, "Recover and enter the correct key in Key Lab first."),
@@ -1250,19 +1261,41 @@ class ArcadeSessionView(discord.ui.View):
         summary = self.session.summary()
         state_detail = self._state_detail(encounter)
         status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
+        # Keep a complete text fallback in the embed in case local Stitch
+        # artwork is unavailable (missing asset, font, or renderer dependency).
+        # Successful image renders remove this duplicate description before send.
+        fallback_prompt = prompt.strip()
+        prompt_limit = 2600
+        if len(fallback_prompt) > prompt_limit:
+            fallback_prompt = fallback_prompt[:prompt_limit].rstrip() + "…"
+        description_parts = [
+            (
+                f"**{self._difficulty_title().upper()}** · "
+                f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**"
+            ),
+            fallback_prompt,
+        ]
+        if state_detail:
+            description_parts.append(state_detail)
+        description_parts.append(
+            f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
+            f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']} · "
+            f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}"
+        )
         embed = discord.Embed(
             title=title,
-            description=(
-                f"**{self._difficulty_title().upper()}** · "
-                f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**\n\n"
-                + (f"{state_detail}\n\n" if state_detail else "")
-                + f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
-                f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']} · "
-                f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}"
-            ),
+            description="\n\n".join(part for part in description_parts if part),
             color=discord.Color.from_rgb(155, 123, 255),
         )
         embed.set_footer(text=ui_text(self.language, status))
+        return embed
+
+    @staticmethod
+    def _attach_visual(embed, visual):
+        """Use the image banner as the primary UI without duplicating its text."""
+        if visual is not None:
+            embed.description = None
+            embed.set_image(url="attachment://astral_arcade.png")
         return embed
 
     async def _visual(self, state_label: str | None = None):
@@ -1304,8 +1337,7 @@ class ArcadeSessionView(discord.ui.View):
             return
         embed = self._embed()
         visual = await self._visual()
-        if visual is not None:
-            embed.set_image(url="attachment://astral_arcade.png")
+        self._attach_visual(embed, visual)
         await interaction.edit_original_response(
             embed=embed,
             view=self,
@@ -1346,7 +1378,12 @@ class ArcadeSessionView(discord.ui.View):
             return
         if not await self._authorized(interaction):
             return
-        if self.record_key == "memory" and not self.paradox_compared:
+        if (
+            self.record_key == "memory"
+            and self.session.current.metadata.get("reasoning_archetype")
+            not in _PARADOX_DIRECT_ANSWER_ARCHETYPES
+            and not self.paradox_compared
+        ):
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
@@ -1468,8 +1505,7 @@ class ArcadeSessionView(discord.ui.View):
             self.phone_mode,
             self.language,
         )
-        if visual is not None:
-            embed.set_image(url="attachment://astral_arcade.png")
+        self._attach_visual(embed, visual)
         await interaction.edit_original_response(
             embed=embed,
             view=result_view,
