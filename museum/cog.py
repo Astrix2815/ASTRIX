@@ -4422,6 +4422,8 @@ class MuseumGame(commands.Cog):
     await asyncio.to_thread(self._sync_character_registry)
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
+    language = normalize_language(player.get("language"))
+    shard_name = ui_text(language, str(SHARD_CURRENCY.get("name", "Astral Shards")))
     ev = self._get_active_event(data)
     shard_k = self._shard_key()
     shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
@@ -4497,17 +4499,17 @@ class MuseumGame(commands.Cog):
           completed_set.add(item_name)
           player["completed"].append(item_name)
           unlocked_any = True
-          lines.append(
-              f"{emoji} ✨ **JACKPOT FULL RESTORATION:** **{item_name}**"
-              f" `[{info.get('game', 'HSR')}]`!"
-          )
+          lines.append(ui_text(
+              language,
+              "{emoji} ✨ **JACKPOT FULL RESTORATION:** **{name}** `[{game}]`!",
+          ).format(emoji=emoji, name=item_name, game=info.get("game", "HSR")))
         else:
           ref = int(st["cost"] * 0.45)
           player["coins"] += ref
-          lines.append(
-              f"{emoji} Duplicate **{item_name}** -> Refunded **+{ref:,}"
-              " Coins**!"
-          )
+          lines.append(ui_text(
+              language,
+              "{emoji} Duplicate **{name}** → Refunded **+{refund} Coins**!",
+          ).format(emoji=emoji, name=item_name, refund=f"{ref:,}"))
       else:
         frags = st["bonus_fragments"]
         cur = fragments.get(item_name, 0) + frags
@@ -4517,10 +4519,14 @@ class MuseumGame(commands.Cog):
           completed_set.add(item_name)
           player["completed"].append(item_name)
           unlocked_any = True
-          lines.append(f"{emoji} ✨ **COMPLETED ({required}/{required}):** **{item_name}**!")
+          lines.append(ui_text(
+              language, "{emoji} ✨ **COMPLETED ({required}/{required}):** **{name}**!"
+          ).format(emoji=emoji, required=required, name=item_name))
         else:
           fragments[item_name] = cur
-          lines.append(f"{emoji} **+{frags}x [{item_name}]** (`{cur}/{required}`)")
+          lines.append(ui_text(
+              language, "{emoji} **+{fragments}x [{name}]** (`{current}/{required}`)"
+          ).format(emoji=emoji, fragments=frags, name=item_name, current=cur, required=required))
 
       result_cards.append({
           "name": item_name,
@@ -4532,10 +4538,9 @@ class MuseumGame(commands.Cog):
 
     if shards_gained > 0:
       player[shard_k] = int(player.get(shard_k, 0)) + shards_gained
-      lines.append(
-          f"{shard_emoji} Found **+{shards_gained} {shard_name}** inside the"
-          " geode!"
-      )
+      lines.append(ui_text(
+          language, "{shard_emoji} Found **+{amount} {shard_name}** inside the geode!"
+      ).format(shard_emoji=shard_emoji, amount=shards_gained, shard_name=shard_name))
 
     auto_equip_logs = []
     if unlocked_any:
@@ -4551,9 +4556,13 @@ class MuseumGame(commands.Cog):
         summary_parts.append(f"{shard_emoji} +{shards_gained} {shard_name}")
       automation_logs = auto_equip_logs + auto_logs
       if automation_logs:
-        summary_parts.append("Auto-Pass: " + " · ".join(str(item) for item in automation_logs))
+        summary_parts.append(ui_text(language, "Auto-Pass: {items}").format(
+            items=" · ".join(ui_text(language, str(item)) for item in automation_logs)
+        ))
       if notes:
-        summary_parts.append("Achievements: " + " · ".join(str(item) for item in notes))
+        summary_parts.append(ui_text(language, "Achievements: {items}").format(
+            items=" · ".join(ui_text(language, str(item)) for item in notes)
+        ))
       result_view = GeodeCrackResultsView(
           owner_id=ctx.author.id,
           stone_name=st["name"],
@@ -4579,10 +4588,15 @@ class MuseumGame(commands.Cog):
           color=discord.Color.gold(),
       )
       result_embed.set_author(
-          name=f"{st['emoji']} Crack Result {index}/{count} • {st['name']}"
+          name=ui_text(
+              language, "{stone_emoji} Crack Result {index}/{count} • {stone_name}"
+          ).format(stone_emoji=st["emoji"], index=index, count=count, stone_name=st["name"])
       )
       result_embed.set_footer(
-          text=f"{result.get('game', 'HSR')} • {result.get('rarity', 'Common')}"
+          text=ui_text(language, "{game} • {rarity}").format(
+              game=result.get("game", "HSR"),
+              rarity=ui_text(language, str(result.get("rarity", "Common"))),
+          )
       )
       image_path = result.get("image")
       if image_path and os.path.isfile(image_path):
@@ -4592,20 +4606,22 @@ class MuseumGame(commands.Cog):
       result_embeds.append(result_embed)
 
     batch_summary = discord.Embed(
-        title=f"{st['emoji']} Cracked {count}x {st['name']}",
+        title=ui_text(
+            language, "{stone_emoji} Cracked {count}x {stone_name}"
+        ).format(stone_emoji=st["emoji"], count=count, stone_name=st["name"]),,
         color=discord.Color.gold(),
     )
     if shards_gained > 0:
       batch_summary.add_field(
-          name="💠 Bonus reward",
+          name=ui_text(language, "💠 Bonus reward"),
           value=f"+{shards_gained} {shard_name}",
           inline=False,
       )
     automation_logs = auto_equip_logs + auto_logs
     if automation_logs:
-      safe_add_fields(batch_summary, "⚙️ Auto-Pass Actions", automation_logs)
+      safe_add_fields(batch_summary, ui_text(language, "⚙️ Auto-Pass Actions"), automation_logs)
     if notes:
-      safe_add_fields(batch_summary, "🏆 Unlocked", notes)
+      safe_add_fields(batch_summary, ui_text(language, "🏆 Unlocked"), notes)
     result_embeds.insert(0, batch_summary)
     return await self._send_localized(
         ctx, embeds=result_embeds, files=result_files
