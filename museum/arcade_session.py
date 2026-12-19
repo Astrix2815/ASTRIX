@@ -2268,6 +2268,14 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
     return encounter
 
 
+def _select_structurally_novel_candidate(candidate_pool, structural_counts):
+    """Choose the least-used structure, preserving deterministic attempt order."""
+    return min(
+        candidate_pool,
+        key=lambda item: (structural_counts.get(item[0], 0), item[1]),
+    )
+
+
 def build_session(game: str, difficulty: str, seed: int | str,
                   legacy_generators: dict[str, Callable] | None = None,
                   language: str = "en",
@@ -2313,7 +2321,6 @@ def build_session(game: str, difficulty: str, seed: int | str,
     # Keep the first encounter's seed behavior stable; for later slots, inspect a
     # small deterministic candidate window and choose the least-used structure.
     structural_counts: dict[str, int] = {}
-    selected_question_fingerprints: set[str] = set()
     structural_candidate_window = 6
     for index in range(count):
         encounter = None
@@ -2385,10 +2392,7 @@ def build_session(game: str, difficulty: str, seed: int | str,
             # Prefer a structure that has appeared less often in this session.
             # Attempt order is the deterministic tie-breaker; no candidate is
             # invalidated merely because its structure has already appeared.
-            chosen = min(
-                candidate_pool,
-                key=lambda item: (structural_counts.get(item[0], 0), item[1]),
-            )
+            chosen = _select_structurally_novel_candidate(candidate_pool, structural_counts)
             (
                 chosen_structure,
                 _,
@@ -2398,7 +2402,6 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 candidate_fingerprints,
             ) = chosen
             session_seen.update(candidate_fingerprints)
-            selected_question_fingerprints.update(candidate_fingerprints)
             structural_counts[chosen_structure] = structural_counts.get(chosen_structure, 0) + 1
             if require_profile_mix and candidate_profile:
                 profiles_seen.add(candidate_profile)
