@@ -45,15 +45,19 @@ support.
   repeating-key Vigenere cipher with the key printed in the prompt. No Rail Fence
   transposition, hidden key clue, key offset or multi-layer reversal appears at
   this tier. PC and Phone Mode both use the already-disclosed key without an
-  unnecessary key-entry step. Adept+ restores key inference, layered decoding,
-  alignment, transposition and checksum/route-recovery challenges in stages.
+  unnecessary key-entry step. Adept uses eight-to-twelve letters and bridges
+  from a hidden Vigenere key clue to an optional second Caesar layer; Expert+
+  lengthens signals and restores alignment, transposition and checksum/route-
+  recovery challenges in stages.
 
 - **Raid:** Initiate uses only the two most direct doctrine families, shows a
   beginner response key for CHARGE/GUARD/CHANNEL, omits the environmental
   anomaly and lowers the Warden to 56 HP. Two correct responses are sufficient
-  to win. Later tiers raise boss pressure and introduce the remaining doctrine
-  families, response exchanges, energy rules, carry-over effects and the encoded
-  doctrine protocol progressively.
+  to win. Adept raises the Warden to 88–90 HP, so the two strongest responses
+  still cannot finish it; the player must match all three telegraphed intents.
+  HP then increases by four per tier while later tiers introduce the remaining
+  doctrine families, response exchanges, energy rules, carry-over effects and
+  the encoded doctrine protocol progressively.
 
 ## Compatibility and verification
 
