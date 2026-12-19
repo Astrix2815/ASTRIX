@@ -166,8 +166,15 @@ def estimate_cognitive_load(encounter) -> dict:
         key_length = int(metadata.get("key_length", len(str(metadata.get("key", ""))) or 1))
         alignment_step = int(bool(metadata.get("key_offset_inferred")))
         steps = layers + alignment_step
-        components = {"cipher_layers": layers, "key_length": key_length,
-                      "alignment_step": alignment_step}
+        proof_words = int(metadata.get("minimum_explanation_words", 0) or 0)
+        proof_effort = min(15.0, proof_words * 0.25)
+        components = {
+            "cipher_layers": layers,
+            "key_length": key_length,
+            "alignment_step": alignment_step,
+            "required_proof_words": proof_words,
+            "proof_effort": round(proof_effort, 2),
+        }
         method_disclosed = bool(metadata.get("method_disclosed"))
         key_disclosed = bool(metadata.get("key_disclosed"))
         fully_disclosed = method_disclosed and (key_length <= 1 or key_disclosed)
@@ -176,6 +183,7 @@ def estimate_cognitive_load(encounter) -> dict:
             raw = 10 + layers * 6 + min(key_length, 6) * 0.5 + len(rules)
         else:
             raw = 10 + layers * 7 + min(key_length, 12) * 1.5 + steps * 2 + len(rules) * 1.5
+        raw += proof_effort
     elif game == "raid":
         steps = int(metadata.get("turns", 3))
         solution = metadata.get("solution") or {}
