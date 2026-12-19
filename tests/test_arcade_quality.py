@@ -431,7 +431,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         overloaded_letter = chr(65 + boundary.metadata["overloaded_index"])
         self.assertEqual(
             boundary.metadata["required_first_line"],
-            f"LINK {overloaded_letter} IS OVERLOADED",
+            f"LINK {boundary.metadata['boundary_letter']} IS AT THE LIMIT",
         )
         self.assertIn(boundary.metadata["boundary_letter"], boundary.answer)
         self.assertTrue(boundary.metadata["requires_explanation"])
