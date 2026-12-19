@@ -9,7 +9,7 @@ from museum.views import SectionedTeamView
 from museum.phone_mode import PhoneTextPager
 from museum.config import is_allowed_gameplay_channel
 from museum.ui_policy import interaction_is_done
-from museum.i18n import normalize_language, ui_text
+from museum.i18n import localize_embed, normalize_language, ui_text
 
 CHARACTER_ALIASES: dict[str, str] = {
     "sw999": "Silver Wolf Lv.999",
