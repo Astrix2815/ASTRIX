@@ -4121,10 +4121,11 @@ class SectionedTeamView(AstrixLayoutView):
         geode_chance=f"{buffs.get('geode_chance', 0.0):.1%}",
         fragment_chance=f"{buffs.get('bonus_fragment_chance', 0.0):.1%}",
     )
-    if buffs.get("team_amp") is not None:
-      bonus_template += " · ×{team_amp} Team Amplification"
-      bonus_values["team_amp"] = f"{1 + float(buffs.get('team_amp', 0) or 0):.2f}"
     bonus_summary = ui_text(self.language, bonus_template).format(**bonus_values)
+    if buffs.get("team_amp") is not None:
+      bonus_summary += ui_text(
+          self.language, " · ×{team_amp} Team Amplification"
+      ).format(team_amp=f"{1 + float(buffs.get('team_amp', 0) or 0):.2f}")
     header = ui_text(
         self.language,
         "# 👥 {display_name}'s Active Team\n"
