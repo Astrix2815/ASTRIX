@@ -2187,7 +2187,7 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         tree = ast.parse(source)
         cog = next(
             node for node in tree.body
-            if isinstance(node, ast.ClassDef) and node.name == "ExtraMuseumCog"
+            if isinstance(node, ast.ClassDef) and node.name == "ExtraMuseumCommands"
         )
         guide = next(
             node for node in cog.body
