@@ -789,6 +789,13 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
             "Explorer role holders checked: **{checked}**\n"
             "Roles reconciled: **{synced}** • Already correct: **{already}**\n"
             "Failures: **{failed}** ({failure_text})",
+            "This recovery command is restricted to the ASTRIX bot/application owner, or this server owner/administrator.",
+            "Progression sync failed: {error_type}. Check production logs.",
+            "Usage: `a progression_role @member <add|remove> <special role>`. Allowed: {allowed}",
+            "Could not prepare special roles: {status}",
+            "Granted **{role_name}** to {mention}.",
+            "Removed **{role_name}** from {mention}.",
+            "Discord rejected the role change: {error_type}.",
         )
         for locale in SELECTABLE_LANGUAGE_CODES:
             if locale == "en":
