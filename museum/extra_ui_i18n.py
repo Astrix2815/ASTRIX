@@ -6690,3 +6690,25 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Correct localized Index title and preserve established Hindi game-filter wording.
+for _locale, _entries in {
+    "vi": {
+        "📚 ASTRIX Museum Index / {category}": "📚 ASTRIX · Danh mục Museum / {category}"
+    },
+    "ja": {
+        "📚 ASTRIX Museum Index / {category}": "📚 ASTRIX · Museum索引 / {category}"
+    },
+    "zh-CN": {
+        "📚 ASTRIX Museum Index / {category}": "📚 ASTRIX · Museum 索引 / {category}"
+    },
+    "hi": {
+        "📚 ASTRIX Museum Index / {category}": "📚 ASTRIX · म्यूज़ियम सूची / {category}",
+        "Filter by Game...": "गेम के अनुसार फ़िल्टर करें..."
+    },
+    "ko": {
+        "📚 ASTRIX Museum Index / {category}": "📚 ASTRIX · Museum 색인 / {category}"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
