@@ -2953,3 +2953,39 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Roster pager metadata and Build Data research-link labels.
+for _locale, _entries in {
+    "vi": {
+        "📜 Characters (Page {page}/{total})": "📜 Nhân vật (Trang {page}/{total})",
+        "Page **`{page}/{total}`**": "Trang **`{page}/{total}`**",
+        "[Open {character} research]({url})": "[Mở tài liệu nghiên cứu của {character}]({url})",
+        "Build source": "Nguồn build"
+    },
+    "ja": {
+        "📜 Characters (Page {page}/{total})": "📜 キャラクター（ページ {page}/{total}）",
+        "Page **`{page}/{total}`**": "ページ **`{page}/{total}`**",
+        "[Open {character} research]({url})": "[{character}の調査資料を開く]({url})",
+        "Build source": "ビルドソース"
+    },
+    "zh-CN": {
+        "📜 Characters (Page {page}/{total})": "📜 角色（第 {page}/{total} 页）",
+        "Page **`{page}/{total}`**": "第 **`{page}/{total}`** 页",
+        "[Open {character} research]({url})": "[打开 {character} 研究资料]({url})",
+        "Build source": "配装来源"
+    },
+    "hi": {
+        "📜 Characters (Page {page}/{total})": "📜 कैरेक्टर (पृष्ठ {page}/{total})",
+        "Page **`{page}/{total}`**": "पृष्ठ **`{page}/{total}`**",
+        "[Open {character} research]({url})": "[{character} का शोध खोलें]({url})",
+        "Build source": "बिल्ड स्रोत"
+    },
+    "ko": {
+        "📜 Characters (Page {page}/{total})": "📜 캐릭터 (페이지 {page}/{total})",
+        "Page **`{page}/{total}`**": "페이지 **`{page}/{total}`**",
+        "[Open {character} research]({url})": "[{character} 연구 자료 열기]({url})",
+        "Build source": "빌드 출처"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
