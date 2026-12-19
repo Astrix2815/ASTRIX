@@ -82,10 +82,10 @@ def _privacy(_request: web.Request) -> web.Response:
 
 
 def _oauth_configured() -> bool:
-    return all(os.getenv(key, "").strip() for key in (
+    token = os.getenv("DISCORD_TOKEN") or os.getenv("BOT_TOKEN") or os.getenv("TOKEN")
+    return all((os.getenv(key) or "").strip() for key in (
         "DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "DISCORD_REDIRECT_URI",
-        "DISCORD_TOKEN",
-    ))
+    )) and bool(token.strip() if token else False)
 
 
 async def _register_linked_role_metadata(app: web.Application) -> None:
@@ -93,7 +93,7 @@ async def _register_linked_role_metadata(app: web.Application) -> None:
         app["linked_roles_ready"] = False
         return
     client_id = os.environ["DISCORD_CLIENT_ID"].strip()
-    token = os.environ["DISCORD_TOKEN"].strip()
+    token = (os.getenv("DISCORD_TOKEN") or os.getenv("BOT_TOKEN") or os.getenv("TOKEN") or "").strip()
     payload = [{
         "type": 7,
         "key": META_KEY,
