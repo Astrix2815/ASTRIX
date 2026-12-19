@@ -168,10 +168,11 @@ def estimate_cognitive_load(encounter) -> dict:
         steps = layers + alignment_step
         components = {"cipher_layers": layers, "key_length": key_length,
                       "alignment_step": alignment_step}
-        tier_rank = int(metadata.get("tier_rank", 0))
-        if tier_rank == 0:
-            # Initiate gives the full method/key/shift, so long displayed keys
-            # should not be scored like hidden-key cryptanalysis.
+        method_disclosed = bool(metadata.get("method_disclosed"))
+        key_disclosed = bool(metadata.get("key_disclosed"))
+        fully_disclosed = method_disclosed and (key_length <= 1 or key_disclosed)
+        if fully_disclosed:
+            # Score what the prompt actually reveals, not its tier label.
             raw = 10 + layers * 6 + min(key_length, 6) * 0.5 + len(rules)
         else:
             raw = 10 + layers * 7 + min(key_length, 12) * 1.5 + steps * 2 + len(rules) * 1.5
