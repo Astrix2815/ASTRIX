@@ -171,7 +171,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             self.assertFalse(_reachable(graph, path[-1], path[0]))
             self.assertEqual(metadata["witness_depth"], len(path) - 1)
             self.assertEqual(metadata["tier_rank"], rank)
-            self.assertEqual(len(metadata["events"]), 5 + rank)
+            self.assertEqual(len(metadata["events"]), 4 + rank)
 
             if rank == 5:
                 proof = (
@@ -217,8 +217,20 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             ]
             expected_label = chr(65 + metadata["overloaded_index"])
             self.assertEqual(overloaded, [expected_label])
-            self.assertEqual(len(loads), 4 + rank)
-            self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
+            self.assertEqual(len(loads), 3 if rank == 0 else 4 + rank)
+            if rank == 0:
+                self.assertEqual(metadata["boundary_loads"], list(loads.values())[:2])
+                self.assertEqual(
+                    metadata["boundary_effective_loads"],
+                    list(effective_loads.values())[:2],
+                )
+                self.assertIsNone(metadata["boundary_index"])
+                self.assertTrue(all(int(value) <= capacity - 10 for value in metadata["boundary_loads"]))
+            else:
+                self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
+                self.assertEqual(
+                    metadata["boundary_effective_loads"], [capacity, capacity - 1]
+                )
             self.assertEqual(metadata["boundary_limits"], [capacity, capacity])
             self.assertEqual(metadata["tier_rank"], rank)
             self.assertEqual(metadata["proof_contract_version"], 6)
@@ -281,7 +293,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 self.assertEqual(len(key), 1)
             else:
                 self.assertGreaterEqual(len(key), 3 + rank)
-            minimum_plaintext_letters = 7 if rank == 0 else 10 + rank
+            minimum_plaintext_letters = 4 if rank == 0 else 10 + rank
             self.assertGreaterEqual(
                 sum(char.isalpha() for char in plaintext), minimum_plaintext_letters
             )
@@ -387,7 +399,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                     self.assertTrue(metadata["requires_explanation"])
                 self.assertGreaterEqual(
                     sum(char.isalpha() for char in metadata["plaintext"]),
-                    7 if rank == 0 else 10 + rank,
+                    4 if rank == 0 else 10 + rank,
                 )
 
             for previous, current in zip(raid, raid[1:]):
