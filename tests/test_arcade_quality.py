@@ -10,7 +10,7 @@ from museum.arcade_session import (
     _cipher_structural_minimum_candidate_window, _select_structurally_novel_candidate,
     _cipher_candidate_search_is_saturated, _cipher_phrase_pool, _cipher_key_pool,
     _cipher_route_recovery_crib, _cipher_integrity_checksum, _cipher_pre_transposition,
-    _letters_only, _apply_reasoning_archetype, _weighted_causal_reachable,
+    _letters_only, _apply_reasoning_archetype, _minimum_cut, _weighted_causal_reachable,
     _weighted_causal_path, generate_paradox_encounter,
     generate_fracture_encounter, generate_cipher_encounter, generate_raid_encounter,
 )
@@ -30,6 +30,56 @@ def _without_generation_latency(report):
 
 
 class ArcadeQualityMetricsTests(unittest.TestCase):
+    def test_fracture_partition_min_cut_matches_exhaustive_reference(self):
+        topology = (
+            ("S", "A"), ("S", "B"), ("A", "C"), ("A", "D"),
+            ("B", "C"), ("B", "D"), ("C", "T"), ("D", "T"),
+        )
+
+        def exhaustive_reference(edges, source, sink):
+            best_cost = None
+            best_cuts = set()
+            for mask in range(1 << len(edges)):
+                removed = frozenset(
+                    index for index in range(len(edges))
+                    if mask & (1 << index)
+                )
+                seen = {source}
+                pending = [source]
+                while pending:
+                    node = pending.pop()
+                    for index, (left, right, _capacity) in enumerate(edges):
+                        if index not in removed and left == node and right not in seen:
+                            seen.add(right)
+                            pending.append(right)
+                if sink in seen:
+                    continue
+                cost = sum(edges[index][2] for index in removed)
+                if best_cost is None or cost < best_cost:
+                    best_cost, best_cuts = cost, {removed}
+                elif cost == best_cost:
+                    best_cuts.add(removed)
+            if best_cost is None or len(best_cuts) != 1:
+                return None
+            return best_cost, sorted(next(iter(best_cuts)))
+
+        for seed in range(64):
+            edges = [
+                (left, right, ((seed * 13 + index * 17) % 31) + 1)
+                for index, (left, right) in enumerate(topology)
+            ]
+            with self.subTest(seed=seed):
+                self.assertEqual(
+                    _minimum_cut(edges, "S", "T"),
+                    exhaustive_reference(edges, "S", "T"),
+                )
+
+    def test_fracture_min_cut_preserves_tie_and_disconnected_semantics(self):
+        tied = [("S", "A", 1), ("A", "T", 1)]
+        self.assertIsNone(_minimum_cut(tied, "S", "T"))
+        disconnected = [("A", "B", 5)]
+        self.assertEqual(_minimum_cut(disconnected, "S", "T"), (0, []))
+
     def test_cipher_candidate_window_scales_with_tier_complexity(self):
         self.assertEqual(
             [_cipher_structural_candidate_window(rank) for rank in range(6)],
