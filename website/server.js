@@ -74,8 +74,24 @@ async function discord(pathname, options = {}) {
   if (!response.ok) throw new Error(data.message || `Discord API returned ${response.status}`);
   return data;
 }
+async function registerRoleMetadata() {
+  if (!BOT_TOKEN || !APP_ID) {
+    console.warn("[linked-roles] metadata registration skipped: DISCORD_BOT_TOKEN or DISCORD_APPLICATION_ID is missing");
+    return;
+  }
+  try {
+    const result = await discord(`/applications/${APP_ID}/role-connections/metadata`, {
+      method:"PUT",
+      headers:{ Authorization:"Bot " + BOT_TOKEN, "Content-Type":"application/json" },
+      body:JSON.stringify([{ key:"astrix_account", name:"ASTRIX Account", description:"Connected an ASTRIX account to Discord", type:7 }])
+    });
+    console.log("[linked-roles] metadata registered", JSON.stringify(result));
+  } catch (error) {
+    console.error("[linked-roles] metadata registration failed:", error.message);
+  }
+}
 function startOAuth(res, flow = "login") {
-  if (!CLIENT_ID || !REDIRECT_URI || !SESSION_SECRET) return json(res, 503, { error:"Discord login is not configured yet. Set DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_REDIRECT_URI and SESSION_SECRET." });
+  if (!CLIENT_ID || !CLIENT_SECRET || !REDIRECT_URI || !SESSION_SECRET) return json(res, 503, { error:"Discord login is not configured. Check DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_REDIRECT_URI and SESSION_SECRET on the ASTRIX Website service." });
   const state = crypto.randomBytes(24).toString("hex");
   setCookie(res, "astrix_oauth_state", state + "." + sign(state), 600);
   const params = new URLSearchParams({ client_id:CLIENT_ID, redirect_uri:REDIRECT_URI, response_type:"code", scope:"identify role_connections.write", state });
@@ -119,7 +135,7 @@ async function handle(req, res) {
       catch (error) { session.role_connection_error = error.message; }
       setCookie(res, "astrix_session", encrypt(session));
       clearCookie(res, "astrix_oauth_state");
-      return redirect(res, "/?login=success");
+      return redirect(res, session.role_connection_updated ? "/?login=success" : "/?login=role-error");
     } catch (error) {
       console.error("[oauth]", error.message);
       return redirect(res, "/?login=error");
@@ -127,7 +143,7 @@ async function handle(req, res) {
   }
   if (req.method === "GET" && pathname === "/api/me") {
     const session = decrypt(cookie(req, "astrix_session"));
-    return json(res, 200, { authenticated:!!session?.user, user:session?.user || null, linkedRoleReady:!!session?.role_connection_updated });
+    return json(res, 200, { authenticated:!!session?.user, user:session?.user || null, linkedRoleReady:!!session?.role_connection_updated, roleConnectionError:session?.role_connection_error || null });
   }
   if (req.method === "POST" && pathname === "/auth/logout") {
     clearCookie(res, "astrix_session"); return json(res, 200, { ok:true });
@@ -138,7 +154,7 @@ async function handle(req, res) {
     try {
       const result = await discord(`/applications/${APP_ID}/role-connections/metadata`, {
         method:"PUT", headers:{ Authorization:"Bot " + BOT_TOKEN, "Content-Type":"application/json" },
-        body:JSON.stringify([{ key:"astrix_account", name:"ASTRIX Account", description:"Connected an ASTRIX account to Discord", type:5 }])
+        body:JSON.stringify([{ key:"astrix_account", name:"ASTRIX Account", description:"Connected an ASTRIX account to Discord", type:7 }])
       });
       return json(res, 200, { ok:true, metadata:result });
     } catch (error) { return json(res, 502, { error:error.message }); }
@@ -171,4 +187,4 @@ function servePath(res, file) {
   });
 }
 const server = http.createServer((req, res) => { handle(req, res).catch(error => { console.error("[server]", error.message); if (!res.headersSent) json(res, 500, { error:"Internal server error" }); else res.end(); }); });
-server.listen(PORT, "0.0.0.0", () => console.log(`ASTRIX website listening on ${PORT}`));
+server.listen(PORT, "0.0.0.0", () => { console.log(`ASTRIX website listening on ${PORT}`); registerRoleMetadata(); });
