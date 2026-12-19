@@ -76,6 +76,76 @@ class ArcadeStructuralFingerprintTests(unittest.TestCase):
         self.assertEqual(structural_fingerprint(first), structural_fingerprint(same_shape))
         self.assertNotEqual(structural_fingerprint(first), structural_fingerprint(changed_order))
 
+    def test_reasoning_archetype_overlays_change_structural_profiles(self):
+        paradox_base = encounter("paradox", {
+            "graph": {"A": ["B"], "B": ["C"], "C": []},
+        })
+        paradox_intervention = encounter("paradox", {
+            "graph": {"A": ["B"], "B": ["C"], "C": []},
+            "reasoning_archetype": "causal_intervention",
+            "intervention_edge": ["A", "B"],
+            "intervention_affected": ["B", "C"],
+        })
+        self.assertNotEqual(
+            structural_fingerprint(paradox_base),
+            structural_fingerprint(paradox_intervention),
+        )
+
+        fracture_base = encounter("fracture", {
+            "variant": "dual_capacity_bus", "capacity": 100,
+            "loads": [100, 80], "effective_loads": [100, 80],
+            "bus_caps": [100, 90],
+        })
+        fracture_cut = encounter("fracture", {
+            "variant": "dual_capacity_bus", "capacity": 100,
+            "loads": [100, 80], "effective_loads": [100, 80],
+            "bus_caps": [100, 90],
+            "reasoning_archetype": "minimum_cut",
+            "minimum_cut_edges": ["L1", "L4"],
+            "minimum_cut_network": [
+                {"id": "L1", "source": "S", "target": "A", "cost": 3},
+                {"id": "L2", "source": "S", "target": "B", "cost": 7},
+                {"id": "L3", "source": "A", "target": "T", "cost": 15},
+                {"id": "L4", "source": "B", "target": "T", "cost": 31},
+            ],
+        })
+        self.assertNotEqual(
+            structural_fingerprint(fracture_base),
+            structural_fingerprint(fracture_cut),
+        )
+
+        cipher_base = encounter("cipher", {
+            "cipher_mode": "classic_layers", "key_length": 6,
+        })
+        cipher_crib = encounter("cipher", {
+            "cipher_mode": "classic_layers", "key_length": 6,
+            "reasoning_archetype": "known_plaintext_checksum",
+            "known_plaintext_crib": "ORIO",
+            "integrity_checksum": 317,
+        })
+        self.assertNotEqual(
+            structural_fingerprint(cipher_base),
+            structural_fingerprint(cipher_crib),
+        )
+
+        raid_base = encounter("raid", {
+            "intents": ["CHARGE", "GUARD", "CHANNEL"],
+            "solution": {"CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill"},
+            "doctrine": "Fortress Counter",
+        })
+        raid_carryover = encounter("raid", {
+            "intents": ["CHARGE", "GUARD", "CHANNEL"],
+            "solution": {"CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill"},
+            "doctrine": "Fortress Counter",
+            "reasoning_archetype": "turn_order_carryover",
+            "carryover_rule": "interrupt_stagger",
+            "carryover_damage": 12,
+        })
+        self.assertNotEqual(
+            structural_fingerprint(raid_base),
+            structural_fingerprint(raid_carryover),
+        )
+
     def test_profiles_are_deterministic_and_expose_reasonable_features(self):
         item = generate_paradox_encounter("structural-determinism", 0, "expert")
         first = structural_profile(item)
