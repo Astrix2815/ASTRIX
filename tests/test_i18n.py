@@ -1349,3 +1349,106 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     rendered = localized.format(**values)
                     for value in values.values():
                         self.assertIn(str(value), rendered)
+
+    def test_phone_overview_dashboard_uses_saved_locale(self):
+        from museum.phone_mode import build_phone_overview_embed
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            player = {
+                "language": locale,
+                "phone_mode": True,
+                "coins": 1200,
+                "astral_shards": 25,
+                "stones": {"rough": 2, "astral": 1, "primordial": 0},
+                "completed": ["Firefly"],
+                "fragments": {"Acheron": 2},
+                "team": ["Firefly", None, None, None],
+                "museum_lv": 3,
+                "dig_lv": 2,
+                "streak": 7,
+                "equipped_title": "Explorer",
+            }
+            embed = build_phone_overview_embed(
+                display_name="Curator",
+                player=player,
+                total_entries=10,
+                daily_quests=[{"id": "daily-1", "name": "Daily Challenge", "target": 3}],
+            )
+            with self.subTest(locale=locale):
+                self.assertTrue(embed.title)
+                self.assertTrue(embed.fields)
+                names = [field.name for field in embed.fields]
+                values = "\n".join(field.value for field in embed.fields)
+                if locale == "en":
+                    self.assertIn("Resources", names)
+                    self.assertIn("Collection", names)
+                else:
+                    self.assertNotIn("Resources", names)
+                    self.assertNotIn("Collection", names)
+                    self.assertNotIn("Rough Geode Stones:", values)
+                    self.assertNotIn("Astral Geode Stones:", values)
+                    self.assertNotIn("Primordial Relic Cores:", values)
+                    self.assertNotIn("Museum Level:", values)
+                    self.assertNotIn("Excavation Level:", values)
+
+    def test_phone_overview_dynamic_templates_preserve_player_values(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        templates = (
+            ("Compact phone view for {display_name}. Phone Mode: {mode_label}. Rarity and completion are stated in text, not by color alone.", {"display_name": "Curator", "mode_label": "Enabled"}),
+            ("Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stones: {rough}\nAstral Geode Stones: {astral}\nPrimordial Relic Cores: {primordial}", {
+                "coins": "1,200", "shard_name": "Astral Shards", "shards": "25", "rough": 2, "astral": 1, "primordial": 0,
+            }),
+            ("Museum Level: {museum_level}\nExcavation Level: {excavation_level}\nDaily Streak: {streak} days\nEquipped Title: {title}", {
+                "museum_level": 3, "excavation_level": 2, "streak": 7, "title": "Explorer",
+            }),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template):
+                    translated = ui_text(locale, template)
+                    self.assertNotEqual(translated, template)
+                    formatted = translated.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), formatted)
+
+    def test_community_server_snapshot_and_report_titles_are_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "ASTRIX connection",
+            "Channels ASTRIX can inspect",
+            "What this means",
+            "Some cached channels are not visible to ASTRIX; their names and contents are not disclosed.",
+            "Snapshot only — this is not a full security audit or a review of member activity.",
+            "Open reports",
+            "No open reports.",
+            "Only aggregate counts are displayed; individual choices are not shown.",
+            "Only command name, exception class and daily counts are stored here; inspect restricted Railway logs for stack traces.",
+        )
+        templates = (
+            ("Community Pulse · {pulse_id}", {"pulse_id": "AB12"}),
+            ("{guild_name} · Server snapshot", {"guild_name": "ASTRIX"}),
+            ("{guild_name} • Community Report Inbox", {"guild_name": "ASTRIX"}),
+            ("{guild_name} • Runtime Error Digest", {"guild_name": "ASTRIX"}),
+            ("Gateway latency: **{latency} ms** · {status}", {"latency": 40, "status": "healthy"}),
+            ("• `a {command}` — **{error}**: **{occurrences}** · last seen {date} UTC", {
+                "command": "profile", "error": "TimeoutError", "occurrences": 3, "date": "2026-12-20",
+            }),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template):
+                    translated = ui_text(locale, template)
+                    self.assertNotEqual(translated, template)
+                    rendered = translated.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
