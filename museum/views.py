@@ -3421,9 +3421,9 @@ class GeodeCrackResultsView(AstrixView):
 
     self.page = max(0, min(self.page, total - 1))
     result = self.results[self.page]
-    name = str(result.get("name") or "Unknown Relic")
-    game = str(result.get("game") or "Unknown game")
-    rarity = str(result.get("rarity") or "Common")
+    name = str(result.get("name") or ui_text(self.language, "Unknown Relic"))
+    game = str(result.get("game") or ui_text(self.language, "Unknown game"))
+    rarity = ui_text(self.language, str(result.get("rarity") or "Common"))
     embed = discord.Embed(
         title=f"{self.stone_emoji} {name}",
         description=ui_text(self.language, str(result.get("result") or "Relic discovered.")),
@@ -3443,7 +3443,7 @@ class GeodeCrackResultsView(AstrixView):
     if self.page == 0 and self.summary:
       embed.add_field(
           name=ui_text(self.language, "Batch Summary"),
-          value=self.summary[:1024],
+          value=ui_text(self.language, self.summary)[:1024],
           inline=False,
       )
     embed.set_footer(
