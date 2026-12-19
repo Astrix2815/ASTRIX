@@ -223,16 +223,20 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             self.assertEqual(metadata["tier_rank"], rank)
             self.assertEqual(metadata["proof_contract_version"], 6)
 
-            if metadata["variant"] == "dual_capacity_bus":
+            if metadata["overload_source"] == "local_bus":
                 self.assertGreater(int(effective_loads[expected_label]), int(bus_caps[expected_label]))
                 self.assertLessEqual(int(effective_loads[expected_label]), capacity)
+            else:
+                self.assertGreater(int(effective_loads[expected_label]), capacity)
+                self.assertLessEqual(int(effective_loads[expected_label]), int(bus_caps[expected_label]))
+
+            if metadata["variant"] == "dual_capacity_bus":
                 self.assertTrue(any(
                     int(bus_caps[label]) < capacity
                     for label in loads if label != expected_label
                 ))
             else:
                 self.assertEqual(metadata["variant"], "global_reactor_limit")
-                self.assertGreater(int(effective_loads[expected_label]), capacity)
                 self.assertEqual(int(bus_caps[expected_label]), capacity)
 
             if rank == 5:
