@@ -4205,7 +4205,7 @@ class _SectionedCatalogSearchModal(AstrixModal):
   async def on_submit(self, interaction: discord.Interaction):
     parent = self.parent_view
     if str(interaction.user.id) != parent.uid:
-      return await interaction.response.send_message("Only the curator who opened this panel can search it.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(parent.language, "Only the curator who opened this panel can search it."), ephemeral=True)
     if not interaction_is_done(interaction):
       await defer_interaction(interaction)
     parent.logic.search_query = str(self.query_input.value or "").strip()
