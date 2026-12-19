@@ -770,6 +770,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         else "local_bus" if variant == "dual_capacity_bus"
         else "reactor"
     )
+    governing_name = "local BUS CAP" if overload_source == "local_bus" else "global REACTOR LIMIT"
+    governing_option = "1" if overload_source == "local_bus" else "2"
     if overload_source == "local_bus":
         # Breach only the local bus cap while remaining under the reactor.
         overloaded_bus_cap = reactor_limit - rng.randint(4, 12)
