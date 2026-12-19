@@ -131,10 +131,12 @@ def _semantic_answer_candidates(encounter: "Encounter") -> list[str]:
     metadata = encounter.metadata or {}
     values = [encounter.answer]
     values.extend(metadata.get("accepted_answers") or ())
-    values.extend(metadata.get("semantic_answer_aliases") or ())
+    # Keep structured equivalence groups ahead of optional free-form aliases,
+    # so the 96-candidate cap cannot silently discard the explicit groups.
     for group in metadata.get("answer_equivalence_groups") or ():
         if isinstance(group, (list, tuple, set)):
             values.extend(group)
+    values.extend(metadata.get("semantic_answer_aliases") or ())
     candidates = []
     seen = set()
     for value in values[:96]:
