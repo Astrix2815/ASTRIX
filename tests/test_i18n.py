@@ -1202,3 +1202,58 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     rendered = localized.format(**values)
                     self.assertNotIn("{display_name}", rendered)
                     self.assertNotIn("{coins}", rendered)
+
+    def test_museum_event_redeem_timezone_and_quest_copy_is_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        fixed = (
+            "Browse unlocked characters & armaments with detail & image previews",
+            "Browse or search Weapons, Light Cones, Artifacts & Characters",
+            "Open Supply Crates x1, x10, or x50 with Coins or Astral Shards",
+            "A new transmission has arrived from the Astral Archive.\nClaim these limited-time gifts before the portal closes.",
+            "💠 CODE 01 · ASTRAL WELCOME",
+            "🏛️ CODE 02 · MUSEUM TREASURE",
+            "♾️ Maximum Uses",
+            "Unlimited · once per account for each code",
+            "⌛ Expires",
+            "✦ HOW TO REDEEM",
+            "Press a **Copy Code** button below, then use `/redeem CODE` or `a redeem CODE`.",
+            "💠 Bonus reward",
+            "🎉 Rewards claimed",
+            "Only members with Manage Server can set the server timezone.",
+            "Usage: a timezone server set Area/City",
+            "Your personal timezone override was cleared. ASTRIX will use the server timezone, or UTC.",
+            "Descriptions and reward breakdowns are available in the expanded view.",
+            "Only the curator who opened this Quest board can use its controls.",
+            "That Bond is no longer on this page.",
+        )
+        templates = (
+            ("🌋 ARCHAEOLOGICAL GEODE EVENT: {event_name}!", {"event_name": "Nebula"}),
+            (
+                "{event_description}\n• **Primordial Relic Core** (`🌟`) unlocked in `a geode` & `a crack`!\n• **100% Geode Stone drop** on every expedition claim (`a claim`)!",
+                {"event_description": "The event is live."},
+            ),
+            ("Duration: **{hours}h** • Earned: **+{coins} Coins**{bonus}{suffix}", {"hours": 8, "coins": 1200, "bonus": "", "suffix": ""}),
+            ("Restored: **{restored}/{total}** (**{percent}%**) • In-Progress Fragments: **{fragments}**", {"restored": 2, "total": 4, "percent": "50", "fragments": 1}),
+            ("<t:{timestamp}:F>\n<t:{timestamp}:R>", {"timestamp": 1790000000}),
+            ("<@&{role_id}>  **A gift has arrived. Your next adventure starts here.**", {"role_id": 123456}),
+            ("+{amount} {reward_name}", {"amount": 10, "reward_name": "Coins"}),
+            ("Server timezone set to {timezone}. Personal timezone settings still take priority.", {"timezone": "Asia/Ho_Chi_Minh"}),
+            ("Your timezone is now {timezone}. Date-based chat recaps will use your local calendar.", {"timezone": "Asia/Tokyo"}),
+            ("📋 ASTRIX · {period} Quests · {timezone}", {"period": "Weekly", "timezone": "UTC"}),
+            ("**{claimed}/{total} claimed** · **{ready} ready to claim**\nQuest progress updates automatically as you play.", {"claimed": 2, "total": 4, "ready": 1}),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    self.assertIn("{", localized)
+                    rendered = localized.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
