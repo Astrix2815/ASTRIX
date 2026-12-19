@@ -128,7 +128,7 @@ async function handle(req, res) {
         body:new URLSearchParams({ client_id:CLIENT_ID, client_secret:CLIENT_SECRET, grant_type:"authorization_code", code, redirect_uri:REDIRECT_URI })
       });
       const tokens = await tokenResponse.json();
-      if (!tokenResponse.ok) throw new Error(tokens.error_description || "Discord token exchange failed");
+      if (!tokenResponse.ok) { console.error("[oauth] token exchange rejected", tokenResponse.status, tokens.error || "unknown_error", tokens.error_description || ""); throw new Error(tokens.error_description || `Discord token exchange failed (${tokenResponse.status})`); }
       const user = await discord("/users/@me", { headers:{ Authorization:"Bearer " + tokens.access_token } });
       const session = { user:{ id:user.id, username:user.username, global_name:user.global_name, avatar:user.avatar }, access_token:tokens.access_token, refresh_token:tokens.refresh_token, expires_at:Date.now() + Number(tokens.expires_in || 604800) * 1000 };
       try { await updateRoleConnection(tokens.access_token, user); session.role_connection_updated = true; }
@@ -170,6 +170,7 @@ async function handle(req, res) {
   if (req.method === "GET" && pathname === "/terms") return serveFile(res, "terms.html");
   if (req.method === "GET" && pathname === "/privacy") return serveFile(res, "privacy.html");
   if (req.method === "GET" && pathname === "/guide") return serveFile(res, "guide.html");
+  if (req.method === "GET" && pathname === "/contact") return serveFile(res, "contact.html");
   if (req.method === "GET" && pathname === "/") return serveFile(res, "index.html");
   if (req.method === "GET") {
     const candidate = path.resolve(ROOT, "." + pathname);
