@@ -225,6 +225,24 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             self.assertNotIn("Method: 2-rail fence transposition", rail_prompt, locale)
             self.assertNotIn("Reverse the 2-rail fence transposition", rail_prompt, locale)
             self.assertNotIn("Key: ", vigenere_prompt, locale)
+    def test_raid_initiate_two_strike_rule_is_localized_in_all_eight_languages(self):
+        encounter = generate_raid_encounter("raid-initiate-locales", 0, "initiate")
+        expected = {
+            "vi": "Chọn phản ứng theo chiến thuật",
+            "ja": "各意図に戦術どおり",
+            "zh-CN": "根据战术应对每个意图",
+            "hi": "हर इरादे के लिए रणनीति",
+            "ko": "각 의도에 맞는 전술 대응",
+            "es": "Elige la respuesta doctrinal",
+            "fr": "Choisissez la réponse doctrinale",
+            "de": "Wähle für jede Absicht",
+        }
+        for locale, phrase in expected.items():
+            with self.subTest(locale=locale):
+                localized = localize_arcade_prompt(locale, encounter.prompt)
+                self.assertIn(phrase, localized)
+                self.assertNotIn("Choose the doctrine response", localized)
+
     def test_raid_load_estimate_scales_with_tier_for_same_seed(self):
         tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
         scores = [
