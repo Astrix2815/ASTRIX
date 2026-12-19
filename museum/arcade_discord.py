@@ -86,10 +86,15 @@ class CipherKeyModal(discord.ui.Modal):
         self.session_view = view
         self.run_id = view.run_id
         self.encounter_index = view.session.current_index
+        expected_key = str(
+            view.session.current.metadata.get("key", "")
+            if view.session.current is not None else ""
+        )
         self.key = discord.ui.TextInput(
             placeholder=ui_text(view.language, "Enter the recovered key")[:100],
             required=True,
-            min_length=2,
+            # Single-layer Initiate modes use the valid one-character sentinel "A".
+            min_length=1 if len(expected_key) == 1 else 2,
             max_length=16,
         )
         self.add_item(discord.ui.Label(

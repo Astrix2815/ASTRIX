@@ -2057,6 +2057,33 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertEqual(sum(isinstance(item, discord.ui.Label) for item in modal.children), 1)
         self.assertIsNone(modal.route_count)
 
+    def test_cipher_key_lab_accepts_one_character_keys_for_initiate_modes(self):
+        from museum.arcade_discord import CipherKeyModal
+        for mode in ("caesar_only", "rail_fence_only"):
+            with self.subTest(mode=mode):
+                encounter = next(
+                    generate_cipher_encounter(
+                        f"cipher-single-letter-{mode}-{seed}", 0, "initiate"
+                    )
+                    for seed in range(128)
+                    if generate_cipher_encounter(
+                        f"cipher-single-letter-{mode}-{seed}", 0, "initiate"
+                    ).metadata["cipher_mode"] == mode
+                )
+                session = build_session("cipher", "initiate", f"single-key-view-{mode}")
+                encounters = list(session.encounters)
+                encounters[0] = encounter
+                session.encounters = tuple(encounters)
+                view = ArcadeSessionView(
+                    self.FakeCog(), 123, "en", "cipher", session,
+                    reward=20, reward_eligible=True, phone_mode=True,
+                )
+                modal = CipherKeyModal(view)
+                self.assertEqual(encounter.metadata["key"], "A")
+                self.assertEqual(modal.key.min_length, 1)
+                modal.key._value = "A"
+                self.assertEqual(str(modal.key.value), "A")
+
     def test_cipher_route_recovery_key_lab_requires_route_input_on_both_layouts(self):
         session = build_session("cipher", "nightmare", "cipher-route-key-lab-ui")
         route_index = next(
