@@ -971,7 +971,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 if rank == 0 else
                 (
                     "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.\n"
-                    "Start your diagnosis with the overloaded LINK ID, then explain why that limit is binding.\n"
+                    "Start with LINK ID IS OVERLOADED, then state 1 or 2 and explain why that limit is binding.\n"
                     "Use the controls to isolate the sole overload, connect every safe link and align the node."
                     if task_form == "governing_limit"
                     else
