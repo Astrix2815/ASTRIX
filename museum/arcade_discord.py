@@ -1302,28 +1302,27 @@ class ArcadeSessionView(discord.ui.View):
             phone_mode=self.phone_mode, compact=True,
         )
         status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
-        # Keep a complete text fallback in the embed in case local Stitch
-        # artwork is unavailable (missing asset, font, or renderer dependency).
-        # Successful image renders remove this duplicate description before send.
-        fallback_prompt = prompt.strip()
-        prompt_limit = 2600
-        if len(fallback_prompt) > prompt_limit:
-            fallback_prompt = fallback_prompt[:prompt_limit].rstrip() + "…"
-        description_parts = [
-            (
-                f"**{self._difficulty_title().upper()}** · "
-                f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**"
-            ),
-            action_guide,
-            fallback_prompt,
-        ]
-        if state_detail:
-            description_parts.append(state_detail)
-        description_parts.append(
+        # Keep the controls and progress visible while budgeting the question
+        # against the complete embed, not against the prompt in isolation.
+        header = (
+            f"**{self._difficulty_title().upper()}** · "
+            f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**"
+        )
+        stats = (
             f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
             f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']} · "
             f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}"
         )
+        fixed_parts = [header, action_guide, state_detail, stats]
+        fixed_parts = [part for part in fixed_parts if part]
+        fixed_length = sum(len(part) for part in fixed_parts) + max(0, len(fixed_parts) - 1) * 2
+        # Keep the full embed under 2,900 characters so the visible prompt can
+        # end with an ellipsis even when guidance and state details are present.
+        prompt_limit = max(160, 2900 - fixed_length - (2 if fixed_parts else 0))
+        fallback_prompt = prompt.strip()
+        if len(fallback_prompt) > prompt_limit:
+            fallback_prompt = fallback_prompt[:max(1, prompt_limit - 1)].rstrip() + "…"
+        description_parts = [*fixed_parts, fallback_prompt]
         embed = discord.Embed(
             title=title,
             description="\n\n".join(part for part in description_parts if part),
