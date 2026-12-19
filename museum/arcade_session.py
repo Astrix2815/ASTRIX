@@ -716,11 +716,15 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     link_count = 4 + rank
     task_form = (
         rng.choice(("overload_scan", "safe_link_count", "boundary_link_scan"))
-        if rank == 0 else "overload_scan"
+        if rank == 0
+        else rng.choice(("overload_scan", "safe_link_count"))
+        if rank == 1
+        else "overload_scan"
     )
     reactor_limit = rng.randint(84, 112)
     variant = (
         "global_reactor_limit" if rank == 0
+        else "dual_capacity_bus" if rank == 1
         else rng.choice(("global_reactor_limit", "dual_capacity_bus"))
     )
 
@@ -862,10 +866,16 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         if phase_surcharge else ""
     )
     if task_form == "safe_link_count":
-        reason = (
-            f"{answer} links are safe because their LOAD values are at or below the reactor limit; "
-            f"the remaining link {overloaded_answer} exceeds it."
-        )
+        if variant == "dual_capacity_bus":
+            reason = (
+                f"{answer} links are within both their local BUS CAP and the global reactor limit; "
+                f"the remaining link {overloaded_answer} exceeds its governing local capacity."
+            )
+        else:
+            reason = (
+                f"{answer} links are safe because their LOAD values are at or below the reactor limit; "
+                f"the remaining link {overloaded_answer} exceeds it."
+            )
     elif task_form == "boundary_link_scan":
         reason = (
             f"LINK {boundary_letter} has LOAD exactly equal to the reactor limit of "
@@ -904,7 +914,11 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             )
             + (
                 (
-                    "Find how many links have LOAD at or below the reactor limit. Enter the count only.\n"
+                    (
+                        "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.\n"
+                        if variant == "dual_capacity_bus"
+                        else "Find how many links have LOAD at or below the reactor limit. Enter the count only.\n"
+                    )
                     if task_form == "safe_link_count"
                     else (
                         "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.\n"
@@ -2529,6 +2543,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
         # The three entry tasks all use one simple limit, but test different
         # one-step operations: above, at, or below the threshold.
         required_profile_count = 3
+        profile_for = lambda item: str(item.metadata.get("task_form") or "overload_scan")
+    elif game == "fracture" and tier_rank == 1:
+        # Adept keeps the dual-capacity model but alternates scan and count tasks.
         profile_for = lambda item: str(item.metadata.get("task_form") or "overload_scan")
     profiles_seen: set[str] = set()
     profile_history: list[str] = []
