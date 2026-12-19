@@ -781,42 +781,47 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
     def test_progression_sync_dynamic_templates_preserve_values(self):
         from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 
-        templates = (
-            "Could not prepare roles: {reason}",
-            "Could not load player saves or server members ({error_type}). Check production logs.",
-            "Synchronizing progression roles… **{checked}/{total}** players checked.",
-            "**ASTRIX Player Progression repair complete.**\n"
-            "Explorer role holders checked: **{checked}**\n"
-            "Roles reconciled: **{synced}** • Already correct: **{already}**\n"
-            "Failures: **{failed}** ({failure_text})",
+        fixed_phrases = (
             "This recovery command is restricted to the ASTRIX bot/application owner, or this server owner/administrator.",
-            "Progression sync failed: {error_type}. Check production logs.",
-            "Usage: `a progression_role @member <add|remove> <special role>`. Allowed: {allowed}",
-            "Could not prepare special roles: {status}",
-            "Granted **{role_name}** to {mention}.",
-            "Removed **{role_name}** from {mention}.",
-            "Discord rejected the role change: {error_type}.",
+            "That special role does not exist.",
+            "I cannot manage that role. Move the bot role above it and check Manage Roles.",
+            "This role management command is restricted to the ASTRIX bot/application owner.",
+            "Usage: `a progression_role @member <add|remove> <special role>`.",
+        )
+        dynamic_cases = (
+            ("Could not prepare roles: {reason}", {"reason": "permission denied"}, ("permission denied",)),
+            ("Could not load player saves or server members ({error_type}). Check production logs.", {"error_type": "TimeoutError"}, ("TimeoutError",)),
+            ("Synchronizing progression roles… **{checked}/{total}** players checked.", {"checked": 3, "total": 12}, ("3", "12")),
+            (
+                "**ASTRIX Player Progression repair complete.**\n"
+                "Explorer role holders checked: **{checked}**\n"
+                "Roles reconciled: **{synced}** • Already correct: **{already}**\n"
+                "Failures: **{failed}** ({failure_text})",
+                {"checked": 3, "synced": 2, "already": 1, "failed": 0, "failure_text": "none"},
+                ("3", "2", "1", "0", "none"),
+            ),
+            ("Progression sync failed: {error_type}. Check production logs.", {"error_type": "TimeoutError"}, ("TimeoutError",)),
+            ("Usage: `a progression_role @member <add|remove> <special role>`. Allowed: {allowed}", {"allowed": "Explorer, Curator"}, ("Explorer", "Curator")),
+            ("Could not prepare special roles: {status}", {"status": "missing_manage_roles"}, ("missing_manage_roles",)),
+            ("Granted **{role_name}** to {mention}.", {"role_name": "Explorer", "mention": "@player"}, ("Explorer", "@player")),
+            ("Removed **{role_name}** from {mention}.", {"role_name": "Explorer", "mention": "@player"}, ("Explorer", "@player")),
+            ("Discord rejected the role change: {error_type}.", {"error_type": "TimeoutError"}, ("TimeoutError",)),
         )
         for locale in SELECTABLE_LANGUAGE_CODES:
             if locale == "en":
                 continue
-            for template in templates:
+            for phrase in fixed_phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values, expected_values in dynamic_cases:
                 with self.subTest(locale=locale, template=template):
                     localized = ui_text(locale, template)
                     self.assertNotEqual(localized, template)
-                    rendered = localized.format(
-                        reason="permission denied",
-                        error_type="TimeoutError",
-                        checked=3,
-                        total=12,
-                        synced=2,
-                        already=1,
-                        failed=0,
-                        failure_text="none",
-                    )
-                    self.assertNotIn("{checked}", rendered)
-                    self.assertIn("3", rendered)
-                    self.assertIn("12", rendered)
+                    rendered = localized.format(**values)
+                    for expected in expected_values:
+                        self.assertIn(expected, rendered)
+                    for placeholder in ("reason", "error_type", "checked", "total", "synced", "already", "failed", "failure_text", "allowed", "status", "role_name", "mention"):
+                        self.assertNotIn("{" + placeholder + "}", rendered)
 
     def test_future_locales_remain_metadata_only(self):
         from museum.language_policy import FUTURE_LANGUAGE_CODES, SELECTABLE_LANGUAGE_CODES
