@@ -1,4 +1,5 @@
 from datetime import datetime
+import asyncio
 from functools import lru_cache
 import re
 import discord
@@ -8,6 +9,7 @@ from museum.views import SectionedTeamView
 from museum.phone_mode import PhoneTextPager
 from museum.config import is_allowed_gameplay_channel
 from museum.ui_policy import interaction_is_done
+from museum.i18n import normalize_language, ui_text
 
 CHARACTER_ALIASES: dict[str, str] = {
     "sw999": "Silver Wolf Lv.999",
@@ -48,8 +50,15 @@ class ExtraMuseumCommands(commands.Cog):
     if is_allowed_gameplay_channel(interaction.channel):
       return True
     if not interaction_is_done(interaction):
+      museum = self._get_museum()
+      try:
+        data = await asyncio.to_thread(museum._load_saves) if museum is not None else {}
+        player = museum._get_player(str(interaction.user.id), data) if museum is not None else {}
+        language = normalize_language(player.get("language"))
+      except Exception:
+        language = "en"
       await interaction.response.send_message(
-          "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
+          ui_text(language, "🎮 Gameplay commands are only available in the designated ASTRIX game categories."),
           ephemeral=True,
       )
     return False
@@ -57,7 +66,11 @@ class ExtraMuseumCommands(commands.Cog):
   async def cog_check(self, ctx: commands.Context) -> bool:
     if is_allowed_gameplay_channel(ctx.channel):
       return True
-    await ctx.send("🎮 Gameplay commands are only available in the designated ASTRIX game categories.")
+    await self._send(
+        ctx,
+        self._get_museum(),
+        "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
+    )
     return False
 
   def __init__(self, bot: commands.Bot):
