@@ -82,6 +82,12 @@ def _valid_submission(encounter):
                 f"OPTION {metadata['governing_option']} identifies the "
                 f"{metadata['governing_name']} as binding. " + body
             )
+        elif metadata.get("task_form") == "boundary_link_scan":
+            boundary = metadata["boundary_letter"]
+            body = (
+                f"LINK {boundary} IS AT THE LIMIT. Equality with the reactor limit is safe. "
+                + body
+            )
         body += " " + " ".join(["therefore"] * max(0, minimum - len(body.split()) + 2))
         if tier_rank >= 5:
             audit = "AUDIT: " + "; ".join(
@@ -745,6 +751,20 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             )
             self.assertTrue(result["correct"], (source, encounter.answer, encounter.metadata))
 
+
+    def test_fracture_adept_boundary_task_accepts_overload_and_boundary_proof(self):
+        base = build_session("fracture", "adept", "fracture-adept-boundary-proof")
+        encounter = next(
+            item for item in base.encounters
+            if item.metadata["task_form"] == "boundary_link_scan"
+        )
+        ordered_encounters = (
+            encounter,
+            *(item for item in base.encounters if item is not encounter),
+        )
+        session = ArcadeSession("fracture", "adept", base.seed, ordered_encounters)
+        result = session.submit(_valid_submission(encounter), require_explanation=True)
+        self.assertTrue(result["correct"], (encounter.answer, encounter.metadata))
 
     def test_impossible_fracture_requires_all_dual_limit_evidence_and_audit(self):
         encounter = generate_fracture_encounter("complete-fracture-proof", 0, "impossible")
