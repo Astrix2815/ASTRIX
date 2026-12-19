@@ -5803,3 +5803,24 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Exact source template for the saved-locale cooldown dashboard title.
+for _locale, _entries in {
+    "vi": {
+        "ASTRIX — {username}'s Cooldowns": "ASTRIX — Thời gian hồi của {username}"
+    },
+    "ja": {
+        "ASTRIX — {username}'s Cooldowns": "ASTRIX — {username}のクールダウン"
+    },
+    "zh-CN": {
+        "ASTRIX — {username}'s Cooldowns": "ASTRIX — {username} 的冷却时间"
+    },
+    "hi": {
+        "ASTRIX — {username}'s Cooldowns": "ASTRIX — {username} के कूलडाउन"
+    },
+    "ko": {
+        "ASTRIX — {username}'s Cooldowns": "ASTRIX — {username}의 쿨다운"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
