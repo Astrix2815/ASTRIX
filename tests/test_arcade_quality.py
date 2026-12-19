@@ -98,7 +98,9 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
     def test_fracture_initiate_uses_only_the_single_global_capacity_model(self):
         session = build_session("fracture", "initiate", "fracture-initiate-profile-mix")
         variants = {item.metadata["variant"] for item in session.encounters}
+        task_forms = {item.metadata["task_form"] for item in session.encounters}
         self.assertEqual(variants, {"global_reactor_limit"})
+        self.assertEqual(task_forms, {"overload_scan", "safe_link_count"})
         for item in session.encounters:
             metadata = item.metadata
             loads = metadata["effective_loads"]
