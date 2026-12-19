@@ -159,7 +159,7 @@ def estimate_cognitive_load(encounter) -> dict:
         components = {"tactical_turns": steps, "distinct_responses": distinct_responses,
                       "doctrine_modifiers": modifiers, "resource_rules": resource_rules}
         tier_pressure = int(metadata.get("tier_rank", 0)) * 4
-        raw = 10 + steps * 5 + distinct_responses * 6 + modifiers * 4 + resource_rules * 3 + tier_pressure
+        raw = 5 + steps * 3 + distinct_responses * 3 + modifiers * 4 + resource_rules * 3 + tier_pressure
     else:
         steps = 1
         components = {"steps": steps}
