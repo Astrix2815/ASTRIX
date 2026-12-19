@@ -114,3 +114,22 @@ doctrines in every tier while avoiding adjacent doctrine repeats. The Raid and
 Cipher load estimates now include a small explicit tier-pressure component.
 These are generator/session-selection changes, not merely relabeling the report.
 A fresh matrix run is required before treating the changes as validated.
+
+## Generator v10 re-calibration
+
+After the low-tier balancing changes, the 64-seed matrix was rerun on all 24
+engine/tier cells. It again produced 8,448 unique normalized fingerprints and
+zero duplicates. The new aggregate load distribution is 384 introductory,
+1,795 moderate, 4,945 challenging, and 1,324 advanced.
+
+The focused profile results now show:
+- Raid Initiate: four doctrine profiles; Raid Adept: four doctrine profiles.
+- Fracture Adept: both global-reactor and dual-bus models are present.
+- Fracture Expert: four composite profiles in the measured sample.
+- Raid estimated mean load rises across tiers from 43 (Initiate) to 72.51
+  (Impossible).
+
+These are deterministic generator coverage and heuristic-load observations, not
+human difficulty measurements. The full unit-test and multilingual retrieval
+checks must pass before this PR is considered validated. The generator version
+is now 10; previously saved checkpoints keep their serialized encounter payloads.
