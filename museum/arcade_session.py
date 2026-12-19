@@ -1002,7 +1002,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                     if task_form == "safe_link_count"
                     else (
                         "PROBE LINK: LINK " + chr(65 + probe_index) + "\n"
-                        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.\\n"
+                        "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.\n"
                         if task_form == "single_link_check"
                         else (
                             "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.\n"
@@ -1013,19 +1013,22 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 )
                 if rank == 0 else
                 (
-                    "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.\n"
-                    "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.\n"
-                    "Use the controls to isolate the sole overload, connect every safe link and align the node."
-                    if task_form == "governing_limit"
-                    else (
-                        "Find the link whose LOAD equals the global reactor limit. Equality is safe. "
-                        "Start with its LINK ID, then explain the separate overload and stabilize the network.\n"
-                        if task_form == "boundary_link_scan"
-                        else
-                        "Isolate the sole overload, connect every safe link, and align the node.\n"
+                    (
+                        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.\n"
+                        "Start your diagnosis with the overloaded LINK ID, then state OPTION 1 or OPTION 2 and explain why that limit is binding.\n"
+                        "Use the controls to isolate the sole overload, connect every safe link and align the node."
+                        if task_form == "governing_limit"
+                        else (
+                            "Find the link whose LOAD equals the global reactor limit. Equality is safe. "
+                            "Start with its LINK ID, then explain the separate overload and stabilize the network.\n"
+                            "Use the controls to isolate the actual overload and connect every safe link."
+                            if task_form == "boundary_link_scan"
+                            else
+                            "Isolate the sole overload, connect every safe link, and align the node.\n"
+                            "Answer with the overloaded link only (for example: LINK C). "
+                            "Use the controls to isolate it, connect safe links and align the node."
+                        )
                     )
-                    "Answer with the overloaded link only (for example: LINK C). "
-                    "Use the controls to isolate it, connect safe links and align the node."
                 )
             )
         ),
