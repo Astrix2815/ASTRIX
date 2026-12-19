@@ -2411,6 +2411,7 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 f"Could not find an unseen {game} question after 256 generation attempts; "
                 "refusing to repeat a saved question."
             )
+        encounters.append(encounter)
     return ArcadeSession(
         game=game, difficulty=tier, seed=str(seed),
         encounters=tuple(encounters),
