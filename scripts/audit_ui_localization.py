@@ -12,6 +12,7 @@ import argparse
 import ast
 import json
 from pathlib import Path
+from functools import lru_cache
 from typing import Any
 
 from museum.i18n import ui_text
@@ -47,16 +48,8 @@ COMPONENT_CALLS = {
     "Label",
     "Modal",
 }
-VISIBLE_KEYWORDS = {
-    "content",
-    "title",
-    "description",
-    "name",
-    "value",
-    "label",
-    "placeholder",
-    "default",
-}
+COMPONENT_VISIBLE_KEYWORDS = {"description", "label", "placeholder"}
+COMMAND_VISIBLE_KEYWORDS = {"description"}
 LOCALIZER_NAMES = {
     "ui_text",
     "language_text",
@@ -66,6 +59,8 @@ LOCALIZER_NAMES = {
     "localize_view",
     "localize_modal",
     "translate_catalog_description",
+    "_send_ui",
+    "_send_localized",
 }
 
 
@@ -109,12 +104,17 @@ def _literal_candidates(call: ast.Call, kind: str):
         for keyword in call.keywords:
             if keyword.arg in {"name", "value"}:
                 yield keyword.arg, keyword.value
-    elif kind in {"component", "discord_metadata"}:
+    elif kind == "component":
         for keyword in call.keywords:
-            if keyword.arg in VISIBLE_KEYWORDS:
+            if keyword.arg in COMPONENT_VISIBLE_KEYWORDS:
                 yield keyword.arg, keyword.value
-        if kind == "component" and call.args:
+        if call.args:
             yield "content", call.args[0]
+    elif kind == "discord_metadata":
+        # Command names and option values are stable identifiers, not localized UI.
+        for keyword in call.keywords:
+            if keyword.arg in COMMAND_VISIBLE_KEYWORDS:
+                yield keyword.arg, keyword.value
 
 
 def _is_wrapped_in_localizer(parents: list[ast.AST]) -> bool:
@@ -153,6 +153,7 @@ def _is_probably_nonprose(value: str) -> bool:
     return False
 
 
+@lru_cache(maxsize=8192)
 def _untranslated_locales(value: str) -> list[str]:
     if _is_probably_nonprose(value):
         return []
