@@ -1938,11 +1938,11 @@ _ARCADE_HINT_LABELS = {
 }
 
 _ARCADE_BUTTON_LABELS = {
-    "vi": {"Rules": "Luật chơi", "Connect": "Kết nối", "Attack": "Tấn công", "Skill": "Kỹ năng", "Interrupt": "Ngắt quãng", "Target": "Mục tiêu"},
-    "ja": {"Rules": "ルール", "Connect": "接続", "Attack": "攻撃", "Skill": "スキル", "Interrupt": "中断", "Target": "ターゲット"},
-    "zh-CN": {"Rules": "玩法", "Connect": "连接", "Attack": "攻击", "Skill": "技能", "Interrupt": "打断", "Target": "目标"},
-    "hi": {"Rules": "नियम", "Connect": "जोड़ें", "Attack": "आक्रमण", "Skill": "कौशल", "Interrupt": "रोकें", "Target": "लक्ष्य"},
-    "ko": {"Rules": "규칙", "Connect": "연결", "Attack": "공격", "Skill": "스킬", "Interrupt": "방해", "Target": "대상 지정"},
+    "vi": {"Rules": "Luật chơi", "Connect": "Kết nối", "Attack": "Tấn công", "Skill": "Kỹ năng", "Interrupt": "Ngắt quãng", "Target": "Mục tiêu"}, "Signal Frequency": "Tần suất tín hiệu", "Repeating-Letter Map": "Bản đồ chữ cái lặp", "Warden Telegraph": "Thông báo hành động của Warden", "Next intent": "Ý định tiếp theo", "Causal Comparison": "So sánh nhân quả", "Link Diagnostic": "Chẩn đoán liên kết",
+    "ja": {"Rules": "ルール", "Connect": "接続", "Attack": "攻撃", "Skill": "スキル", "Interrupt": "中断", "Target": "ターゲット"}, "Signal Frequency": "信号頻度", "Repeating-Letter Map": "反復文字マップ", "Warden Telegraph": "ウォーデンの行動予告", "Next intent": "次の意図", "Causal Comparison": "因果関係の比較", "Link Diagnostic": "リンク診断",
+    "zh-CN": {"Rules": "玩法", "Connect": "连接", "Attack": "攻击", "Skill": "技能", "Interrupt": "打断", "Target": "目标"}, "Signal Frequency": "信号频率", "Repeating-Letter Map": "重复字母分布", "Warden Telegraph": "Warden 行动预告", "Next intent": "下一意图", "Causal Comparison": "因果比较", "Link Diagnostic": "链路诊断",
+    "hi": {"Rules": "नियम", "Connect": "जोड़ें", "Attack": "आक्रमण", "Skill": "कौशल", "Interrupt": "रोकें", "Target": "लक्ष्य"}, "Signal Frequency": "सिग्नल आवृत्ति", "Repeating-Letter Map": "दोहराए गए अक्षरों का नक्शा", "Warden Telegraph": "वार्डन की कार्रवाई का संकेत", "Next intent": "अगला इरादा", "Causal Comparison": "कारणात्मक तुलना", "Link Diagnostic": "लिंक निदान",
+    "ko": {"Rules": "규칙", "Connect": "연결", "Attack": "공격", "Skill": "스킬", "Interrupt": "방해", "Target": "대상 지정"}, "Signal Frequency": "신호 빈도", "Repeating-Letter Map": "반복 문자 패턴", "Warden Telegraph": "워든 행동 예고", "Next intent": "다음 의도", "Causal Comparison": "인과 비교", "Link Diagnostic": "링크 진단",
 }
 
 
@@ -1952,7 +1952,9 @@ def localize_arcade_text(language: str, value: object) -> str:
     from museum.build_i18n import build_text
 
     locale = normalize_language(language)
-    source = localize_arcade_prompt(locale, value)
+    # build_text already applies Arcade prompt translations, protocol fragments,
+    # and the shared phrase catalog. Do not apply the prompt dictionary twice.
+    source = build_text(locale, value)
     if locale in _ARCADE_BUTTON_LABELS:
         for original, translated in _ARCADE_BUTTON_LABELS[locale].items():
             source = re.sub(
