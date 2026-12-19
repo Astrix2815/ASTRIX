@@ -49,16 +49,20 @@ that local or production hardware will report identical wall-clock values.
 
 ## Measured results
 
-The final generator-v17 calibration (workflow run #235) covered 4 engines × 6
-tiers × 64 seeds (8,448 encounters) and reported zero exact duplicate
-questions. Against the PR #423 baseline artifact:
+The latest generator-v17 calibration (workflow run
+[50492030513](https://github.com/Astrix2815/ASTRIX/actions/runs/50492030513))
+covered 4 engines × 6 tiers × 64 seeds (8,448 encounters) and reported zero
+exact duplicate questions. It was compared with the PR #423 baseline run
+[50488266828](https://github.com/Astrix2815/ASTRIX/actions/runs/50488266828),
+using the same 64-seed matrix and GitHub Actions runner class.
 
-- Overall generation mean fell from 185.775 ms to 28.342 ms; p95 fell from
-  1,004.477 ms to 106.163 ms.
-- Cipher Nightmare mean fell from 928.100 ms to 2.782 ms; p95 fell from
-  1,175.795 ms to 3.654 ms.
-- Cipher Impossible mean fell from 1,240.201 ms to 5.191 ms; p95 fell from
-  1,483.572 ms to 6.083 ms.
+- Overall session-generation mean fell from 185.775 ms to 37.397 ms
+  (79.9%); p50 fell from 72.312 ms to 12.957 ms (82.1%); p95 fell from
+  1,004.477 ms to 141.442 ms (85.9%).
+- Cipher Nightmare mean fell from 928.100 ms to 5.322 ms; p95 fell from
+  1,175.795 ms to 7.019 ms.
+- Cipher Impossible mean fell from 1,240.201 ms to 9.945 ms; p95 fell from
+  1,483.572 ms to 11.843 ms.
 - Nightmare unique structures/session improved from 6.781 to 6.906 and
   within-session structural repeats fell from 14 to 6 across 64 sessions.
 - Impossible unique structures/session improved from 7.188 to 7.219 and
@@ -66,18 +70,17 @@ questions. Against the PR #423 baseline artifact:
 - Across all cells, within-session structural repeats fell from 110 to 101
   and mean unique structures/session rose from 5.428 to 5.434.
 
-Component profiling found 52.961 Cipher candidate-generation calls and
-51.961 archetype-overlay calls per profiled session, down from 85.188 and
-84.188 before profile planning. The profile report includes nested stage
-timings; they must not be summed because generator, validation, archetype,
-and fingerprint calls overlap. Profiled session latency was mean 4.286 ms and
-p95 6.063 ms with instrumentation enabled.
+Component profiling recorded 52.961 Cipher candidate-generation calls and
+51.961 archetype-overlay calls per profiled Cipher session, down from 85.188
+and 84.188 before profile planning. The profile report includes nested stage
+timings; do not sum them because generator, validation, archetype, and
+fingerprint calls overlap. The profiling wrapper also adds overhead, so the
+seed-sweep latency report above is the end-to-end comparison.
 
-Cipher Master had one small diversity regression (10 within-session structural
+Cipher Master has one small diversity regression (10 within-session structural
 repeats versus 9 in baseline, and 5.844 versus 5.859 unique structures/session).
 This remains visible in the calibration report and is not hidden by the
 Nightmare/Impossible improvements.
-
 ## Invariants
 
 - No candidate can bypass answer, proof, solver, or exact-duplicate checks.
