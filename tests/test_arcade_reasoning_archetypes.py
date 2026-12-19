@@ -4,7 +4,7 @@ from museum.arcade_session import (
     _apply_reasoning_archetype,
     _archetype_reachable,
     _minimum_cut,
-    _stable_rng,
+    _weighted_causal_path,
     build_session,
     decrypt_cipher_signal,
     generate_cipher_encounter,
@@ -30,8 +30,20 @@ class ArcadeReasoningArchetypeTests(unittest.TestCase):
         metadata = found.metadata
         graph = metadata["graph"]
         source, target = metadata["intervention_edge"]
-        before = _archetype_reachable(graph, source)
-        after = _archetype_reachable(graph, source, (source, target))
+        delays = metadata.get("relay_delays", {})
+        window = metadata.get("relay_window")
+        before = {
+            node for node in graph
+            if node != source and _weighted_causal_path(graph, delays, source, node, max_cost=window)
+        }
+        reduced = {
+            key: [value for value in values if (key, value) != (source, target)]
+            for key, values in graph.items()
+        }
+        after = {
+            node for node in graph
+            if node != source and _weighted_causal_path(reduced, delays, source, node, max_cost=window)
+        }
         self.assertEqual(sorted(before - after), metadata["intervention_affected"])
         self.assertEqual(found.answer, " ".join(metadata["intervention_affected"]))
         self.assertFalse(metadata["requires_explanation"])
