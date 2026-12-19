@@ -632,7 +632,7 @@ _FRACTURE_INITIATE_COPY = {
         "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.": "LUẬT INITIATE: mọi BUS CAP bằng giới hạn lò phản ứng; chỉ cần so LOAD với ngưỡng đó. Bằng ngưỡng vẫn an toàn.",
         "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Tìm liên kết duy nhất có LOAD vượt giới hạn lò phản ứng. Chỉ trả lời mã liên kết.",
         "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "Đếm số liên kết có LOAD không vượt giới hạn lò phản ứng. Chỉ nhập số lượng.",
-        "PROBE LINK:": "LINK DE SONDE :",
+        "PROBE LINK:": "LIÊN KẾT KIỂM TRA:",
         "Check the marked link only. Is it SAFE or OVERLOADED? Answer with one word.": "Chỉ kiểm tra liên kết được đánh dấu. Nó AN TOÀN hay QUÁ TẢI? Chỉ trả lời một từ.",
         "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "Đếm các liên kết có LOAD hiệu dụng không vượt cả BUS CAP cục bộ lẫn giới hạn lò phản ứng. Chỉ nhập số lượng.",
         "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "Giới hạn nào gây quá tải? 1 = BUS CAP cục bộ; 2 = giới hạn lò phản ứng toàn cục. Trả lời 1 hoặc 2.",
