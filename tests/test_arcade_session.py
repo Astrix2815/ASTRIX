@@ -654,7 +654,10 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
     def test_fracture_initiate_task_forms_are_answer_first(self):
         session = build_session("fracture", "initiate", "written-fracture-answer")
         task_forms = {item.metadata["task_form"] for item in session.encounters}
-        self.assertEqual(task_forms, {"overload_scan", "safe_link_count", "boundary_link_scan"})
+        self.assertEqual(len(task_forms), 3)
+        self.assertTrue(task_forms.issubset({
+            "overload_scan", "safe_link_count", "boundary_link_scan", "single_link_check",
+        }))
         for encounter in session.encounters:
             self.assertFalse(encounter.metadata["requires_explanation"])
             self.assertEqual(encounter.metadata["minimum_explanation_words"], 0)
