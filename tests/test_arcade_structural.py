@@ -6,6 +6,7 @@ from museum.arcade_structural import structural_fingerprint, structural_profile
 from museum.arcade_session import (
     build_session, generate_cipher_encounter, generate_fracture_encounter,
     generate_paradox_encounter, generate_raid_encounter,
+    _select_structurally_novel_candidate,
 )
 
 
@@ -166,6 +167,19 @@ class ArcadeStructuralFingerprintTests(unittest.TestCase):
                 profile = structural_profile(item)
                 self.assertEqual(len(profile["fingerprint"]), 20)
                 self.assertTrue(profile["shape"])
+
+    def test_soft_structural_selector_prefers_least_used_and_is_deterministic(self):
+        used = ("used", 1, None, "p1", "s1", set())
+        fresh = ("fresh", 4, None, "p2", "s2", set())
+        later = ("used", 7, None, "p3", "s3", set())
+        self.assertIs(
+            _select_structurally_novel_candidate([used, fresh, later], {"used": 2}),
+            fresh,
+        )
+        self.assertIs(
+            _select_structurally_novel_candidate([later, fresh], {}),
+            fresh,
+        )
 
     def test_session_generation_and_answer_contract_are_unchanged(self):
         session = build_session("cipher", "adept", "structural-no-side-effects")
