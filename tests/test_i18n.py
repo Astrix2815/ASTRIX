@@ -993,3 +993,59 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                 ("label", "New visible option label"),
             },
         )
+
+    def test_core_roster_and_build_data_copy_is_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "Please run the roster command yourself to search your list.",
+            "❌ Run the lookup command yourself to browse your own page.",
+            "Find a character",
+            "e.g. silver wolf, ach, firefly…",
+            "Character name or part of a name",
+            "No close matches. Try a shorter name or spelling.",
+            "Character artwork",
+            "No local portrait is available yet; Build Data links are still available above.",
+            "❌ This Build Data command is only available in its assigned game channel. Use the matching game's Build Data channel.",
+            "❌ Owner only.",
+            "❌ Museum cog is not loaded.",
+            "❌ No local save file found.",
+            "❌ Community AI module is not loaded.",
+            "AI quality storage is unavailable. Configure ASTRIX_DATA_DIR on a persistent Railway Volume.",
+            "📦 Museum save backup:",
+        )
+        dynamic = (
+            ("No close matches for **{query}**. Try a shorter name.", {"query": "firefly"}, ("firefly",)),
+            ("No character cards found in `{game_code}/`.", {"game_code": "hsr"}, ("hsr",)),
+            ("Use `a {game_code} <name>` or press **Search** to find a character.", {"game_code": "zzz"}, ("zzz",)),
+            ("Showing **{start}–{end}** of **{count}**", {"start": 1, "end": 4, "count": 12}, ("1", "4", "12")),
+            ("📊 {game_title} — Character Roster", {"game_title": "Honkai: Star Rail"}, ("Honkai: Star Rail",)),
+            ("📜 Characters (Page {page}/{total})", {"page": 2, "total": 8}, ("2", "8")),
+            ("ASTRIX Database • {game_title}", {"game_title": "Wuthering Waves"}, ("Wuthering Waves",)),
+            ("❌ No Build Data entry found for **{name}** in **{game_title}**.{hint}", {"name": "Firefly", "game_title": "HSR", "hint": "Try a roster."}, ("Firefly", "HSR", "Try a roster.")),
+            ("✦ {character} — {game_title} Build Data", {"character": "Firefly", "game_title": "HSR"}, ("Firefly", "HSR")),
+            (
+                "**Equipment:** {equipment}\n**Reference directory:** [{source}]({url})\nExternal references are research links; open a source to review the current build.",
+                {"equipment": "Light Cone", "source": "Guide", "url": "https://example.com"},
+                ("Light Cone", "Guide", "https://example.com"),
+            ),
+            ("[Open {character} research]({url})", {"character": "Firefly", "url": "https://example.com"}, ("Firefly", "https://example.com")),
+            ("✅ Synced **{count}** global slash commands!", {"count": 42}, ("42",)),
+            ("✅ Successfully loaded/reloaded `{extension}`!", {"extension": "museum.cog"}, ("museum.cog",)),
+            ("❌ Failed to reload museum extension: `{error}`", {"error": "TimeoutError"}, ("TimeoutError",)),
+            ("❌ Slash sync error: `{error}`", {"error": "TimeoutError"}, ("TimeoutError",)),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values, expected in dynamic:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in expected:
+                        self.assertIn(value, rendered)
+
