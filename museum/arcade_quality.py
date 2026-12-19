@@ -12,6 +12,9 @@ _ARCHETYPE_FAMILIES = {
     "causal_intervention": "causal_intervention",
     "minimum_cut": "network_optimization",
     "known_plaintext": "cryptanalysis",
+    "caesar_only": "single_shift_decoding",
+    "vigenere_only": "repeating_key_decoding",
+    "classic_layers": "layered_cryptanalysis",
     "known_plaintext_crib": "known_plaintext",
     "integrity_checksum": "integrity_verification",
     "turn_order_carryover": "temporal_strategy",
@@ -136,7 +139,8 @@ def estimate_cognitive_load(encounter) -> dict:
         raw = 10 + links * 3 + cut_size * 5 + len(rules) * 2
     elif game == "cipher":
         rails = int(metadata.get("rail_fence_rails", 0) or 0)
-        layers = 2 + int(bool(rails))
+        cipher_mode = str(metadata.get("cipher_mode") or "")
+        layers = (1 if cipher_mode in {"caesar_only", "vigenere_only"} else 2) + int(bool(rails))
         key_length = int(metadata.get("key_length", len(str(metadata.get("key", ""))) or 1))
         steps = layers + int("key_offset" in metadata)
         components = {"cipher_layers": layers, "key_length": key_length,
