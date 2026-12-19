@@ -243,38 +243,35 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 self.assertNotIn("INITIATE RULE:", localized)
                 self.assertNotIn("FRACTURE / SINGLE-LIMIT SCAN", localized)
 
-    def test_fracture_adept_mixes_dual_capacity_scan_and_count_tasks(self):
+    def test_fracture_adept_mixes_local_and_global_bottlenecks(self):
         session = build_session("fracture", "adept", "fracture-adept-task-mix")
-        forms = {item.metadata["task_form"] for item in session.encounters}
-        self.assertEqual(forms, {"overload_scan", "safe_link_count"})
+        sources = {item.metadata["overload_source"] for item in session.encounters}
+        self.assertEqual(sources, {"local_bus", "reactor"})
         for encounter in session.encounters:
+            self.assertEqual(encounter.metadata["task_form"], "overload_scan")
             self.assertEqual(encounter.metadata["variant"], "dual_capacity_bus")
-            if encounter.metadata["task_form"] == "safe_link_count":
-                self.assertIn("both their local BUS CAP and the global reactor limit", encounter.prompt)
-                self.assertTrue(encounter.metadata["requires_explanation"])
-                self.assertGreater(encounter.metadata["minimum_explanation_words"], 0)
+            self.assertIn("Safe iff effective load", encounter.prompt)
+            self.assertIn("local bus cap", encounter.prompt)
+            self.assertTrue(encounter.metadata["requires_explanation"])
+            self.assertGreater(encounter.metadata["minimum_explanation_words"], 0)
 
-    def test_fracture_adept_dual_capacity_count_copy_is_localized(self):
-        encounter = next(
-            generate_fracture_encounter("fracture-adept-count-locales", index, "adept")
-            for index in range(64)
-            if generate_fracture_encounter("fracture-adept-count-locales", index, "adept").metadata["task_form"] == "safe_link_count"
-        )
+    def test_fracture_adept_dual_capacity_rule_is_localized(self):
+        encounter = generate_fracture_encounter("fracture-adept-rule-locales", 0, "adept")
         expected = {
-            "vi": "Đếm các liên kết có LOAD hiệu dụng",
-            "ja": "実効LOADが各リンクのBUS CAP",
-            "zh-CN": "统计有效LOAD同时不超过",
-            "hi": "प्रभावी LOAD स्थानीय BUS CAP",
-            "ko": "유효 LOAD가 각 링크의 BUS CAP",
-            "es": "cuyo LOAD efectivo no supera",
-            "fr": "dont LOAD effectif ne dépasse",
-            "de": "deren effektive LOAD weder",
+            "vi": "An toàn khi tải hiệu dụng",
+            "ja": "実効負荷がリアクター上限とローカルバス上限",
+            "zh-CN": "仅当有效负载同时不超过反应堆上限",
+            "hi": "सुरक्षित तभी जब प्रभावी लोड रिएक्टर सीमा",
+            "ko": "유효 부하가 원자로 한도와 로컬 버스 용량",
+            "es": "Seguro si la carga efectiva",
+            "fr": "Sûr si la charge effective",
+            "de": "Sicher, wenn effektive Last",
         }
         for locale, phrase in expected.items():
             with self.subTest(locale=locale):
                 localized = localize_arcade_prompt(locale, encounter.prompt)
                 self.assertIn(phrase, localized)
-                self.assertNotIn("Count the links whose effective LOAD", localized)
+                self.assertNotIn("Safe iff effective load", localized)
 
     def test_fracture_initiate_boundary_scan_copy_is_localized(self):
         encounter = next(
