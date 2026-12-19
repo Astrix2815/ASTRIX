@@ -593,24 +593,26 @@ class RosterSearchModal(AstrixModal):
   """A low-friction, typo-tolerant search for long character rosters."""
 
   def __init__(self, roster_view):
-    super().__init__(title="Find a character", timeout=180)
     self.roster_view = roster_view
+    language = roster_view.language
+    super().__init__(title=ui_text(language, "Find a character"), timeout=180)
     self.query = discord.ui.TextInput(
-        placeholder="e.g. silver wolf, ach, firefly…",
+        placeholder=ui_text(language, "e.g. silver wolf, ach, firefly…"),
         min_length=1,
         max_length=64,
         required=True,
     )
     self.add_item(discord.ui.Label(
-        text="Character name or part of a name", component=self.query
+        text=ui_text(language, "Character name or part of a name"),
+        component=self.query,
     ))
-    localize_modal(self, "en")
+    localize_modal(self, language)
 
   async def on_submit(self, interaction: discord.Interaction):
     view = self.roster_view
     if str(interaction.user.id) != view.uid:
       return await interaction.response.send_message(
-          "Please run the roster command yourself to search your list.",
+          ui_text(view.language, "Please run the roster command yourself to search your list."),
           ephemeral=True,
       )
     raw = str(self.query.value or "").strip()
@@ -643,9 +645,10 @@ class RosterSearchModal(AstrixModal):
 
 class RosterPaginatorView(AstrixView):
 
-  def __init__(self, uid: str, game_code: str, stems: list[str]):
+  def __init__(self, uid: str, game_code: str, stems: list[str], language: str = "en"):
     super().__init__(timeout=600)
     self.uid = uid
+    self.language = normalize_language(language)
     self.game_code = game_code
     self.game_title = GAME_FOLDERS[game_code]
     self.all_stems = list(stems)
@@ -669,7 +672,7 @@ class RosterPaginatorView(AstrixView):
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
       await interaction.response.send_message(
-          "❌ Run the lookup command yourself to browse your own page.",
+          ui_text(self.language, "❌ Run the lookup command yourself to browse your own page."),
           ephemeral=True,
       )
       return False
@@ -679,34 +682,54 @@ class RosterPaginatorView(AstrixView):
     start = self.page * self.per_page
     end = start + self.per_page
     chunk = self.stems[start:end]
+
+    def t(template, **values):
+      return ui_text(self.language, template).format(**values)
+
     body = (
         ", ".join(f"`{name}`" for name in chunk)
         if chunk
         else (
-            f"No close matches for **{self.search_query}**. Try a shorter name."
+            t("No close matches for **{query}**. Try a shorter name.", query=self.search_query)
             if self.search_query
-            else f"No character cards found in `{self.game_code}/`."
+            else t("No character cards found in `{game_code}/`.", game_code=self.game_code)
         )
     )
+    status = (
+        t(
+            "Showing **{start}–{end}** of **{count}**",
+            start=start + 1,
+            end=min(end, len(self.stems)),
+            count=len(self.stems),
+        )
+        if self.stems
+        else t("No close matches. Try a shorter name or spelling.")
+    )
+    description = t(
+        "Use `a {game_code} <name>` or press **Search** to find a character.",
+        game_code=self.game_code,
+    )
+    if self.search_query:
+      description += "\n" + t("Search: **{query}** · ", query=self.search_query) + status
+    else:
+      description += "\n" + status
+    description += " • " + t(
+        "Page **`{page}/{total}`**", page=self.page + 1, total=self.total_pages
+    )
+
     embed = discord.Embed(
-        title=f"📊 {self.game_title} — Character Roster",
-        description=(
-            f"Use `a {self.game_code} <name>` or press **Search** to find a character.\n"
-            + (f"Search: **{self.search_query}** · " if self.search_query else "")
-            + (f"Showing **{start + 1}–{min(end, len(self.stems))}** of **{len(self.stems)}**"
-               if self.stems else "No close matches. Try a shorter name or spelling.")
-            + f" • Page **`{self.page + 1}/{self.total_pages}`**"
-        ),
+        title=t("📊 {game_title} — Character Roster", game_title=self.game_title),
+        description=description,
         color=discord.Color.from_rgb(0, 168, 255),
     )
     if len(body) > 1024:
       body = body[:1021].rsplit(", ", 1)[0] + " …"
     embed.add_field(
-        name=f"📜 Characters (Page {self.page + 1}/{self.total_pages})",
+        name=t("📜 Characters (Page {page}/{total})", page=self.page + 1, total=self.total_pages),
         value=body,
         inline=False,
     )
-    embed.set_footer(text=f"ASTRIX Database • {self.game_title}")
+    embed.set_footer(text=t("ASTRIX Database • {game_title}", game_title=self.game_title))
     return embed
 
   @discord.ui.button(
@@ -792,7 +815,9 @@ async def _send_character_lookup(
     await ctx.defer()
   if not clean_query:
     stems = list(GUIDE_ROSTERS.get(game_key, ()))
-    view = RosterPaginatorView(str(ctx.author.id), game_code, stems)
+    language = await _astrix_locale_for_async(ctx.author.id)
+    ctx._astrix_language = language
+    view = RosterPaginatorView(str(ctx.author.id), game_code, stems, language=language)
     message = await ctx.send(embed=view.build_embed(), view=view)
     view.message = message
     return message
