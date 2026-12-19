@@ -1452,3 +1452,29 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     rendered = translated.format(**values)
                     for value in values.values():
                         self.assertIn(str(value), rendered)
+
+    def test_build_archive_picker_copy_uses_active_locale_pack(self):
+        from museum.build_i18n import build_text
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "Curated",
+            "Weapon verified",
+            "Research pending",
+            "Character Selection",
+            "Filter characters by game...",
+            "Select a character to open its Build Guide...",
+            "ARCHIVE CONTROLS",
+            "Character Roster",
+            "Build Guide",
+            "more entries are available in the character selector.",
+            "No records match this search. Change the game filter or clear the query.",
+            "Select a character below to open its four-part Build dossier.",
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(build_text(locale, phrase), phrase)
+
