@@ -47,8 +47,8 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         ])
         self.assertEqual(result["sessions"], 2)
         self.assertEqual(result["completion_rate"], 0.5)
-        self.assertEqual(result["answer_accuracy"], 4 / 6)
-        self.assertEqual(result["hint_rate"], 1 / 6)
+        self.assertEqual(result["answer_accuracy"], 0.6667)
+        self.assertEqual(result["hint_rate"], 0.1667)
         self.assertEqual(aggregate_player_analytics([])["sessions"], 0)
 
     def test_session_summary_exposes_first_try_solves_without_raw_answers(self):
