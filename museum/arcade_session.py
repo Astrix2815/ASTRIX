@@ -812,8 +812,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
         prompt=(
-            "FRACTURE / DUAL-LIMIT ROUTING\n"
-            f"Active links: {link_count} · Reactor limit: {reactor_limit}\n"
+            ("FRACTURE / SINGLE-LIMIT SCAN\n" if rank == 0 else "FRACTURE / DUAL-LIMIT ROUTING\n")
+            + f"Active links: {link_count} · Reactor limit: {reactor_limit}\n"
             "ACTIVE LINK TELEMETRY\n"
             + "\n".join(options) + "\n"
             + (
@@ -826,9 +826,13 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 if rank == 0 else
                 "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\n"
             )
-            "Isolate the sole overload, connect every safe link, and align the node.\n"
-            "Answer with the overloaded link only (for example: LINK C)."
-            " Use the controls to isolate it, connect safe links and align the node."
+            + (
+                "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.\n"
+                if rank == 0 else
+                "Isolate the sole overload, connect every safe link, and align the node.\n"
+                "Answer with the overloaded link only (for example: LINK C). "
+                "Use the controls to isolate it, connect safe links and align the node."
+            )
         ),
         answer=answer,
         options=options,
