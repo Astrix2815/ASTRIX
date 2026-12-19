@@ -22,8 +22,8 @@ from museum.arcade_structural import structural_fingerprint
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 12
-ARCADE_ANSWER_CONTRACT_VERSION = 6
+ARCADE_GENERATOR_VERSION = 13
+ARCADE_ANSWER_CONTRACT_VERSION = 7
 ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
 
@@ -603,7 +603,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             rendered = ", ".join(targets)
         edge_lines.append(f"{left} → {rendered}")
     edge_count = sum(len(targets) for targets in graph.values())
-    min_words = 50 if rank == 5 else (20 + rank * 6 if rank >= 2 else 12 + rank * 4)
+    min_words = 50 if rank == 5 else (20 + rank * 6 if rank >= 2 else 0 if rank == 0 else 16)
     prompt = (
         "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION\n"
         f"{event_count} events · {edge_count} records · 4 claims (1 false)\n"
@@ -672,7 +672,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
             "required_first_line": answer,
             "required_intermediate_events": witness_path[1:-1],
             "proof_path": witness_path,
-            "requires_explanation": True,
+            "requires_explanation": rank >= 1,
             "minimum_explanation_words": min_words,
             "max_explanation_words": 70,
             "tier_rank": rank,
@@ -709,11 +709,11 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rng = _stable_rng(seed, "fracture", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    link_count = 4 + rank * 2
+    link_count = 4 + rank
     reactor_limit = rng.randint(84, 112)
     variant = (
         "dual_capacity_bus"
-        if rank >= 0 and rng.choice((True, False))
+        if rank >= 1 and rng.choice((True, False))
         else "global_reactor_limit"
     )
 
@@ -879,8 +879,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 f"ISOLATE LINK {overloaded_letter}",
                 f"LINK {overloaded_letter} IS THE OVERLOAD",
             ],
-            "requires_explanation": True,
-            "minimum_explanation_words": 58 if rank == 5 else 18 + rank * 8,
+            "requires_explanation": rank >= 1,
+            "minimum_explanation_words": 58 if rank == 5 else (0 if rank == 0 else 10 + rank * 8),
             "max_explanation_words": 70,
             "required_evidence": evidence,
             "rotate_index": rotate_index,
@@ -1066,7 +1066,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     rng = _stable_rng(seed, "cipher", index)
     tier = normalize_difficulty(difficulty)
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    minimum_letters = (7 if tier_rank == 0 else 10 + tier_rank)
+    minimum_letters = 7 + tier_rank * 2
     phrase_pool = [
         item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
         if len(_letters_only(item)) >= minimum_letters
@@ -1078,7 +1078,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     # Higher tiers retain the established layered progression.
     cipher_mode = rng.choice(("caesar_only", "vigenere_only", "classic_layers")) if tier_rank == 0 else None
     key = "A" if cipher_mode == "caesar_only" else rng.choice(key_pool or list(_CIPHER_KEYS))
-    shift_magnitude = rng.randint(2 + tier_rank, 9 + tier_rank)
+    shift_magnitude = rng.randint(2 + tier_rank, 5 + tier_rank)
     shift = (
         0 if cipher_mode == "vigenere_only"
         else shift_magnitude if rng.choice((True, False)) else -shift_magnitude
@@ -1088,7 +1088,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     if tier_rank >= 3:
         plaintext += f"-{rng.randint(0, 99999):05d}"
     intermediate = _caesar_encrypt(plaintext, shift)
-    rail_fence_rails = 3 if tier_rank >= 1 and rng.choice((True, False)) else 0
+    rail_fence_rails = 3 if tier_rank >= 2 and rng.choice((True, False)) else 0
     ciphertext = _vigenere_encrypt(intermediate, key, key_offset)
     if rail_fence_rails:
         ciphertext = _rail_fence_encrypt(ciphertext, rail_fence_rails)
@@ -1384,8 +1384,8 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "ASTRAL RAID / TACTICAL INCIDENT\n"
             f"Incident {incident_code} · Hostile: {warden}. Arena: {arena}.\n"
             f"Party integrity: {player_hp} · Warden integrity: {boss_hp} · Skill energy: {energy}.\n"
-            f"Environmental anomaly: {anomaly}.\n"
-            f"Telegraphed sequence: {sequence}.\n"
+            + (f"Environmental anomaly: {anomaly}.\n" if rank >= 1 else "")
+            + f"Telegraphed sequence: {sequence}.\n"
             f"Doctrine: {doctrine_name} — {doctrine_directive}.\n"
             + (f"{override_line}\n" if override_line else "")
             + (
@@ -2314,6 +2314,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
         "raid": (True, lambda item: str(item.metadata.get("doctrine") or "")),
     }
     require_profile_mix, profile_for = profile_requirements[game]
+    if game == "fracture" and tier_rank == 0:
+        require_profile_mix = False
     profiles_seen: set[str] = set()
     profile_history: list[str] = []
     # Structural fingerprints are intentionally a soft preference, not a
