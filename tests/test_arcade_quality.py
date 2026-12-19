@@ -96,12 +96,21 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             self.assertFalse(item.metadata["requires_explanation"])
 
     def test_fracture_initiate_uses_only_the_single_global_capacity_model(self):
-        session = build_session("fracture", "initiate", "fracture-initiate-profile-mix")
-        variants = {item.metadata["variant"] for item in session.encounters}
-        task_forms = {item.metadata["task_form"] for item in session.encounters}
+        sessions = [
+            build_session("fracture", "initiate", f"fracture-initiate-profile-mix:{seed}")
+            for seed in range(32)
+        ]
+        variants = {item.metadata["variant"] for session in sessions for item in session.encounters}
+        task_forms = {item.metadata["task_form"] for session in sessions for item in session.encounters}
         self.assertEqual(variants, {"global_reactor_limit"})
-        self.assertEqual(task_forms, {"overload_scan", "safe_link_count", "boundary_link_scan"})
-        for item in session.encounters:
+        self.assertEqual(
+            task_forms,
+            {"overload_scan", "safe_link_count", "boundary_link_scan", "single_link_check"},
+        )
+        for session in sessions:
+            self.assertEqual(len(session.encounters), 3)
+            self.assertEqual(len({item.metadata["task_form"] for item in session.encounters}), 3)
+        for item in (item for session in sessions for item in session.encounters):
             metadata = item.metadata
             loads = metadata["effective_loads"]
             limits = [
@@ -285,6 +294,34 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertNotIn("Caesar", rail_fence.prompt)
         self.assertEqual(rail_fence.metadata["rail_fence_rails"], 2)
 
+    def test_fracture_single_link_check_is_one_step_and_localized_in_all_eight_languages(self):
+        encounter = next(
+            generate_fracture_encounter("fracture-single-link-locale", index, "initiate")
+            for index in range(512)
+            if generate_fracture_encounter("fracture-single-link-locale", index, "initiate").metadata["task_form"] == "single_link_check"
+        )
+        self.assertIn(encounter.answer, {"SAFE", "OVERLOADED"})
+        self.assertEqual(encounter.options, ("SAFE", "OVERLOADED"))
+        self.assertFalse(encounter.metadata["requires_explanation"])
+        self.assertEqual(encounter.metadata["minimum_explanation_words"], 0)
+        self.assertIn("PROBE LINK: LINK ", encounter.prompt)
+        expected = {
+            "vi": ("LINK THỬ:", "Chỉ kiểm tra liên kết được đánh dấu."),
+            "ja": ("プローブリンク：", "マークされたリンクだけを確認してください。"),
+            "zh-CN": ("探测链路：", "只检查标记的链路。"),
+            "hi": ("जाँच लिंक:", "केवल चिह्नित लिंक जाँचें।"),
+            "ko": ("검사 링크:", "표시된 링크만 확인하세요."),
+            "es": ("ENLACE DE PRUEBA:", "Revisa solo el enlace marcado."),
+            "fr": ("LIAISON TEST :", "Vérifiez uniquement la liaison marquée."),
+            "de": ("PRÜFVERBINDUNG:", "Prüfe nur die markierte Verbindung."),
+        }
+        for locale, phrases in expected.items():
+            with self.subTest(locale=locale):
+                localized = localize_arcade_prompt(locale, encounter.prompt)
+                self.assertIn(phrases[0], localized)
+                self.assertIn(phrases[1], localized)
+                self.assertNotIn("Check the marked link only.", localized)
+
     def test_fracture_initiate_single_limit_prompt_is_localized_in_all_eight_languages(self):
         encounter = generate_fracture_encounter("fracture-initiate-locales", 0, "initiate")
         expected = {
@@ -303,6 +340,23 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 self.assertIn(phrase, localized)
                 self.assertNotIn("INITIATE RULE:", localized)
                 self.assertNotIn("FRACTURE / SINGLE-LIMIT SCAN", localized)
+
+    def test_fracture_task_forms_are_distinct_cognitive_signatures(self):
+        forms = {
+            "overload_scan",
+            "safe_link_count",
+            "boundary_link_scan",
+            "single_link_check",
+        }
+        signatures = {
+            cognitive_signature(SimpleNamespace(
+                game="fracture",
+                metadata={"task_form": form, "rule_mix": [form], "variant": "global_reactor_limit"},
+                mechanic="dual_capacity_bus_isolation",
+            ))
+            for form in forms
+        }
+        self.assertEqual(len(signatures), len(forms))
 
     def test_fracture_adept_mixes_local_and_global_bottlenecks(self):
         session = build_session("fracture", "adept", "fracture-adept-task-mix")
