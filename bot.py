@@ -947,12 +947,12 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ Museum cog is not loaded.", ephemeral=True
+          ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
     summary = await cog.grant_full_unlock(str(interaction.user.id))
@@ -969,12 +969,12 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ Museum cog is not loaded.", ephemeral=True
+          ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
     msg = await cog.set_global_event(
@@ -996,12 +996,12 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ Museum cog is not loaded.", ephemeral=True
+          ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
     msg = await cog.set_global_event(multiplier=1.0, hours=0)
@@ -1018,17 +1018,17 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True, thinking=True)
     ok, info = await bot.load_museum_extension()
     if ok:
       await interaction.followup.send(
-          f"✅ Successfully loaded/reloaded `{info}`!", ephemeral=True
+          ui_text(self.language, "✅ Successfully loaded/reloaded `{extension}`!").format(extension=info), ephemeral=True
       )
     else:
       await interaction.followup.send(
-          f"❌ Failed to reload museum extension: `{info}`", ephemeral=True
+          ui_text(self.language, "❌ Failed to reload museum extension: `{error}`").format(error=info), ephemeral=True
       )
 
   @discord.ui.button(
@@ -1042,18 +1042,18 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
     try:
       synced = await bot.tree.sync()
       await interaction.followup.send(
-          f"✅ Synced **{len(synced)}** global slash commands!",
+          ui_text(self.language, "✅ Synced **{count}** global slash commands!").format(count=len(synced)),
           ephemeral=True,
       )
     except Exception as e:
       await interaction.followup.send(
-          f"❌ Slash sync error: `{e}`", ephemeral=True
+          ui_text(self.language, "❌ Slash sync error: `{error}`").format(error=e), ephemeral=True
       )
 
   @discord.ui.button(
@@ -1067,12 +1067,12 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ Museum cog is not loaded.", ephemeral=True
+          ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
     msg = await cog.admin_reset_cooldowns(str(interaction.user.id))
@@ -1089,21 +1089,21 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ Museum cog is not loaded.", ephemeral=True
+          ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
     file = cog.admin_make_backup_file()
     if file is None:
       return await interaction.followup.send(
-          "❌ No local save file found.", ephemeral=True
+          ui_text(self.language, "❌ No local save file found."), ephemeral=True
       )
     await interaction.followup.send(
-        "📦 Museum save backup:", file=file, ephemeral=True
+        ui_text(self.language, "📦 Museum save backup:"), file=file, ephemeral=True
     )
 
   @discord.ui.button(
@@ -1116,28 +1116,38 @@ class OwnerSecretView(AstrixView):
       self, interaction: discord.Interaction, button: discord.ui.Button
   ):
     if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(self.language, "❌ Owner only."), ephemeral=True)
     cog = bot.get_cog("CommunityCog")
     if cog is None:
-      return await interaction.response.send_message("❌ Community AI module is not loaded.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(self.language, "❌ Community AI module is not loaded."), ephemeral=True)
     store = getattr(cog.assistant, "answer_quality", None)
     if store is None or not store.available:
       return await interaction.response.send_message(
-          "AI quality storage is unavailable. Configure ASTRIX_DATA_DIR on a persistent Railway Volume.",
+          ui_text(self.language, "AI quality storage is unavailable. Configure ASTRIX_DATA_DIR on a persistent Railway Volume."),
           ephemeral=True,
       )
     await defer_interaction(interaction, ephemeral=True, thinking=True)
     stats = await asyncio.to_thread(store.summary)
     flagged = await asyncio.to_thread(store.list_flagged, limit=5)
     lines = [
-        "**ASTRIX · AI Answer Quality**",
-        f"Responses tracked: **{stats['total']}**",
-        f"Helpful: **{stats['helpful']}** · Incorrect: **{stats['incorrect']}** · Incomplete: **{stats['incomplete']}** · Awaiting feedback: **{stats['pending']}**",
+        ui_text(self.language, "**ASTRIX · AI Answer Quality**"),
+        ui_text(self.language, "Responses tracked: **{total}**").format(total=stats["total"]),
+        ui_text(
+            self.language,
+            "Helpful: **{helpful}** · Incorrect: **{incorrect}** · Incomplete: **{incomplete}** · Awaiting feedback: **{pending}**",
+        ).format(
+            helpful=stats["helpful"],
+            incorrect=stats["incorrect"],
+            incomplete=stats["incomplete"],
+            pending=stats["pending"],
+        ),
         "",
-        "**Latest reports requiring review:**",
+        ui_text(self.language, "**Latest reports requiring review:**"),
     ]
     if not flagged:
-      lines.append("No high-risk or user-flagged answers are awaiting review.")
+      lines.append(ui_text(
+          self.language, "No high-risk or user-flagged answers are awaiting review."
+      ))
     for item in flagged:
       question = discord.utils.escape_markdown(str(item["question"]))[:150]
       answer = discord.utils.escape_markdown(str(item["answer"]))[:210]
@@ -1147,13 +1157,26 @@ class OwnerSecretView(AstrixView):
       except (TypeError, ValueError):
         reasons = []
       reason_text = "; ".join(str(reason) for reason in (reasons or [])[:2])[:180]
-      lines.append(
-          f"• **{str(item.get('risk_level', 'low')).upper()} risk** · score `{item.get('risk_score', 0)}/100` · feedback `{item['vote']}`"
-          f"\nServer `{item['guild_id']}` · response `{item['response_id']}`"
-          f"\nQ: {question}\nA: {answer}\nWhy: {reason_text or 'User feedback'}"
-          f"\nResolve after review: `a ai_quality_resolve {item['guild_id']} {item['response_id']}`"
-      )
-    lines.append("\nReports are signals for manual review, not proof that an answer is false.")
+      lines.append(ui_text(
+          self.language,
+          "• **{risk} risk** · score `{score}/100` · feedback `{vote}`"
+          "\\nServer `{guild_id}` · response `{response_id}`"
+          "\\nQ: {question}\\nA: {answer}\\nWhy: {reason}"
+          "\\nResolve after review: `a ai_quality_resolve {guild_id} {response_id}`",
+      ).format(
+          risk=str(item.get("risk_level", "low")).upper(),
+          score=item.get("risk_score", 0),
+          vote=item["vote"],
+          guild_id=item["guild_id"],
+          response_id=item["response_id"],
+          question=question,
+          answer=answer,
+          reason=reason_text or ui_text(self.language, "User feedback"),
+      ))
+    lines.append(ui_text(
+        self.language,
+        "\\nReports are signals for manual review, not proof that an answer is false.",
+    ))
     await interaction.followup.send("\n".join(lines)[:1950], ephemeral=True)
 
   @discord.ui.button(
@@ -1164,7 +1187,7 @@ class OwnerSecretView(AstrixView):
   )
   async def runtime_health(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(self.language, "❌ Owner only."), ephemeral=True)
     await defer_interaction(interaction, ephemeral=True, thinking=True)
     await interaction.followup.send(
         embed=await _build_owner_health_embed(self.language), ephemeral=True
@@ -1178,7 +1201,7 @@ class OwnerSecretView(AstrixView):
   )
   async def knowledge_intelligence(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(self.language, "❌ Owner only."), ephemeral=True)
     await defer_interaction(interaction, ephemeral=True, thinking=True)
     await interaction.followup.send(
         embed=await _build_owner_knowledge_embed(self.language), ephemeral=True
@@ -1192,7 +1215,7 @@ class OwnerSecretView(AstrixView):
   )
   async def maintenance_audit(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(self.language, "❌ Owner only."), ephemeral=True)
     await defer_interaction(interaction, ephemeral=True, thinking=True)
     await interaction.followup.send(
         embed=await _build_owner_maintenance_embed(language=self.language), ephemeral=True
