@@ -1871,8 +1871,66 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             self.sent.append((content, kwargs))
             self.done = True
 
+        async def defer(self, **kwargs):
+            self.done = True
+
     def _interaction(self, user_id):
-        return SimpleNamespace(user=SimpleNamespace(id=user_id), response=self.FakeResponse())
+        async def edit_original_response(**kwargs):
+            return None
+
+        return SimpleNamespace(
+            user=SimpleNamespace(id=user_id),
+            response=self.FakeResponse(),
+            edit_original_response=edit_original_response,
+        )
+
+    def test_arcade_embed_keeps_a_readable_question_fallback_on_pc_and_phone(self):
+        cases = (
+            ("paradox", "memory"),
+            ("fracture", "expedition"),
+            ("cipher", "cipher"),
+            ("raid", "raid"),
+        )
+        for game, record_key in cases:
+            session = build_session(game, "initiate", f"embed-fallback-{game}")
+            expected_first_line = build_text("vi", session.current.prompt).splitlines()[0]
+            for phone_mode in (False, True):
+                with self.subTest(game=game, phone_mode=phone_mode):
+                    view = ArcadeSessionView(
+                        self.FakeCog(), 123, "vi", record_key, session,
+                        reward=30, reward_eligible=True, phone_mode=phone_mode,
+                    )
+                    embed = view._embed()
+                    self.assertIsNotNone(embed.description)
+                    self.assertIn(expected_first_line, embed.description)
+                    self.assertLessEqual(len(embed.description), 4096)
+
+
+    def test_arcade_embed_clips_extremely_long_question_without_breaking_fallback(self):
+        session = build_session("cipher", "impossible", "long-embed-fallback")
+        session.encounters = (
+            replace(session.current, prompt="LONG-PROMPT " * 1000),
+            *session.encounters[1:],
+        )
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "cipher", session,
+            reward=30, reward_eligible=True, phone_mode=True,
+        )
+        embed = view._embed()
+        self.assertLessEqual(len(embed.description), 4096)
+        self.assertIn("LONG-PROMPT", embed.description)
+        self.assertTrue(embed.description.endswith("…") or len(embed.description) < 3000)
+
+
+    def test_image_banner_replaces_embed_fallback_without_duplicate_text(self):
+        embed = discord.Embed(title="ASTRAL ARCADE", description="Question fallback")
+        ArcadeSessionView._attach_visual(embed, object())
+        self.assertIsNone(embed.description)
+        self.assertEqual(embed.image.url, "attachment://astral_arcade.png")
+        ArcadeSessionView._attach_visual(embed, None)
+        self.assertIsNone(embed.description)
+        self.assertEqual(embed.image.url, "attachment://astral_arcade.png")
+
 
     def test_arcade_view_rejects_non_owner_interactions(self):
         view = ArcadeSessionView(
@@ -1884,6 +1942,79 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertFalse(asyncio.run(view._authorized(interaction)))
         self.assertEqual(len(interaction.response.sent), 1)
         self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
+
+    def test_paradox_origin_scan_uses_direct_written_answer_on_pc_and_phone(self):
+        session = None
+        for seed_index in range(128):
+            candidate = build_session(
+                "paradox", "initiate", f"paradox-origin-ui-{seed_index}"
+            )
+            origin_index = next((
+                index for index, item in enumerate(candidate.encounters)
+                if item.metadata.get("reasoning_archetype") == "origin_node_identification"
+            ), None)
+            if origin_index is not None:
+                encounters = list(candidate.encounters)
+                encounters[0], encounters[origin_index] = encounters[origin_index], encounters[0]
+                candidate.encounters = tuple(encounters)
+                candidate.current_index = 0
+                candidate.correct_answers = 0
+                candidate.results = []
+                session = candidate
+                break
+        self.assertIsNotNone(session, "seed sweep should expose an origin-node task")
+        self.assertFalse(session.current.metadata["requires_explanation"])
+
+        for phone_mode in (False, True):
+            with self.subTest(phone_mode=phone_mode):
+                view = ArcadeSessionView(
+                    self.FakeCog(), 123, "en", "memory", session,
+                    reward=30, reward_eligible=True, phone_mode=phone_mode,
+                )
+                buttons = {
+                    item.label: item for item in view.children
+                    if isinstance(item, discord.ui.Button)
+                }
+                self.assertIn("Written Answer", buttons)
+                self.assertFalse(buttons["Written Answer"].disabled)
+                self.assertFalse(any(
+                    isinstance(item, discord.ui.Select) for item in view.children
+                ))
+                self.assertNotIn("Compare Pinned", buttons)
+                self.assertNotIn("Pin Claim", buttons)
+
+
+    def test_paradox_origin_scan_can_submit_without_claim_comparison(self):
+        session = None
+        for seed_index in range(128):
+            candidate = build_session(
+                "paradox", "initiate", f"paradox-origin-submit-{seed_index}"
+            )
+            origin_index = next((
+                index for index, item in enumerate(candidate.encounters)
+                if item.metadata.get("reasoning_archetype") == "origin_node_identification"
+            ), None)
+            if origin_index is not None:
+                encounters = list(candidate.encounters)
+                encounters[0], encounters[origin_index] = encounters[origin_index], encounters[0]
+                candidate.encounters = tuple(encounters)
+                candidate.current_index = 0
+                candidate.correct_answers = 0
+                candidate.results = []
+                session = candidate
+                break
+        self.assertIsNotNone(session, "seed sweep should expose an origin-node task")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session,
+            reward=30, reward_eligible=True, phone_mode=True,
+        )
+        interaction = self._interaction(123)
+        asyncio.run(view.submit_answer(interaction, session.current.answer))
+        self.assertEqual(session.attempts, 1)
+        self.assertEqual(session.correct_answers, 1)
+        self.assertFalse(view.paradox_compared)
+        self.assertEqual(session.current_index, 1)
+
 
     def test_paradox_server_rejects_stale_or_uncompared_written_submissions(self):
         view = ArcadeSessionView(
@@ -2041,7 +2172,11 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertTrue(labels["Written Answer"].disabled)
         self.assertIn("Inspect Claim", labels)
         self.assertIn("Compare Pinned", labels)
-        self.assertNotIn(session.current.answer, view._embed().description)
+        description = view._embed().description
+        self.assertIn("DISPUTED CLAIMS:", description)
+        for claim in session.current.options:
+            self.assertIn(claim, description)
+        self.assertNotIn("CORRECT ANSWER", description.upper())
 
     def test_cipher_view_exposes_a_workbench_not_a_multiple_choice_answer(self):
         session = build_session("cipher", "master", "cipher-ui")
@@ -2110,6 +2245,42 @@ class ArcadeDiscordViewTests(unittest.TestCase):
                     output = interaction.followup.send.await_args.args[0]
                     self.assertIn(encounter.metadata["plaintext"], output)
                     self.assertNotIn("Vigenere intermediate", output)
+
+    def test_cipher_key_lab_auto_transforms_single_layer_methods_without_fake_keys(self):
+        sessions_by_mode = {}
+        for seed_index in range(64):
+            session = build_session("cipher", "initiate", f"keyless-key-lab-{seed_index}")
+            mode = session.current.metadata.get("cipher_mode")
+            if mode in {"caesar_only", "rail_fence_only"} and mode not in sessions_by_mode:
+                sessions_by_mode[mode] = session
+            if len(sessions_by_mode) == 2:
+                break
+        self.assertEqual(set(sessions_by_mode), {"caesar_only", "rail_fence_only"})
+
+        for mode, session in sessions_by_mode.items():
+            for phone_mode in (False, True):
+                with self.subTest(mode=mode, phone_mode=phone_mode):
+                    view = ArcadeSessionView(
+                        self.FakeCog(), 123, "en", "cipher", session,
+                        reward=30, reward_eligible=True, phone_mode=phone_mode,
+                    )
+                    calls = {}
+
+                    async def fake_transform(interaction, *, authorized=False):
+                        calls["interaction"] = interaction
+                        calls["authorized"] = authorized
+                        return "transformed"
+
+                    view._cipher_transform = fake_transform
+                    interaction = self._interaction(123)
+                    result = asyncio.run(view._open_cipher_key_lab(interaction))
+                    self.assertEqual(result, "transformed")
+                    self.assertEqual(view.cipher_candidate_key, "A")
+                    self.assertTrue(calls["authorized"])
+                    self.assertIs(calls["interaction"], interaction)
+                    self.assertEqual(interaction.response.sent, [])
+                    self.assertNotIn("Vigenere intermediate", view._cipher_output_message())
+
 
     def test_cipher_route_recovery_key_lab_requires_route_input_on_both_layouts(self):
         session = build_session("cipher", "nightmare", "cipher-route-key-lab-ui")
