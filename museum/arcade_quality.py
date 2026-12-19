@@ -12,65 +12,104 @@ _ARCHETYPE_FAMILIES = {
     "causal_intervention": "causal_intervention",
     "minimum_cut": "network_optimization",
     "known_plaintext": "cryptanalysis",
+    "known_plaintext_crib": "known_plaintext",
+    "integrity_checksum": "integrity_verification",
     "turn_order_carryover": "temporal_strategy",
     "source_reliability_filter": "evidence_provenance",
     "rail_fence": "cryptanalysis",
     "rail_fence_vigenere_caesar": "cryptanalysis",
+    "rail_fence_transposition": "cryptanalysis",
     "dual_capacity_bus_isolation": "constraint_isolation",
     "global_reactor_limit": "constraint_isolation",
     "dual_capacity_bus": "constraint_isolation",
-    "response_exchange": "temporal_strategy",
+    "phase_interference": "conditional_constraints",
+    "response_exchange": "response_adaptation",
     "interrupt_energy_refund": "resource_management",
     "base_doctrine": "tactical_mapping",
     "direct_doctrine": "tactical_mapping",
     "encoded_doctrine": "codebreaking",
     "classic_layers": "cryptanalysis",
+    "vigenere": "cryptanalysis",
+    "caesar": "cryptanalysis",
+    "key_alignment": "key_alignment",
+    "numeric_suffix": "numeric_reasoning",
+    "verified_records_only": "evidence_provenance",
+    "weighted_relay": "temporal_strategy",
+    "relay_window": "temporal_strategy",
 }
 
 def cognitive_signature(encounter) -> str:
-    """Return the authored reasoning family for an encounter."""
+    """Return a composite reasoning profile, retaining interacting rule families.
+
+    Older logic selected only the first matching rule. That hid secondary skills
+    (for example Raid resource management behind response exchange) and made
+    whole engines appear to have one cognitive family.
+    """
     metadata = getattr(encounter, "metadata", {}) or {}
+    tokens = set()
     archetype = str(metadata.get("reasoning_archetype") or "")
     if archetype:
-        return _ARCHETYPE_FAMILIES.get(archetype, archetype)
+        tokens.add(_ARCHETYPE_FAMILIES.get(archetype, archetype))
     for rule in metadata.get("rule_mix", ()):
-        if str(rule) in _ARCHETYPE_FAMILIES:
-            return _ARCHETYPE_FAMILIES[str(rule)]
+        family = _ARCHETYPE_FAMILIES.get(str(rule))
+        if family:
+            tokens.add(family)
     variant = str(metadata.get("variant") or "")
     if variant:
-        return _ARCHETYPE_FAMILIES.get(variant, variant)
-    return str(getattr(encounter, "mechanic", "unknown"))
+        family = _ARCHETYPE_FAMILIES.get(variant, variant)
+        tokens.add(family)
+    if not tokens:
+        mechanic = str(getattr(encounter, "mechanic", "unknown"))
+        tokens.add(mechanic)
+    return "+".join(sorted(tokens))
 
 def cognitive_diversity_score(encounters: Iterable) -> dict:
-    """Score family coverage, normalized entropy, and adjacent transitions."""
+    """Score composite-profile coverage, normalized entropy, and transitions.
+
+    Coverage is normalized to a modest three-profile target rather than divided
+    by encounter count; adding more seeds must not mechanically destroy a score.
+    """
     items = list(encounters)
     if not items:
         return {"score": 0.0, "unique_families": 0, "family_count": 0,
-                "entropy_score": 0.0, "transition_score": 0.0, "distribution": {}}
+                "encounter_count": 0, "entropy_score": 0.0,
+                "transition_score": 0.0, "distribution": {}}
     signatures = [cognitive_signature(item) for item in items]
     counts = Counter(signatures)
-    family_count = len(counts)
-    coverage = family_count / len(items)
-    if family_count <= 1:
+    profile_count = len(counts)
+    coverage = min(1.0, profile_count / 3.0)
+    if profile_count <= 1:
         entropy_score = 0.0
     else:
         total = len(signatures)
         entropy = -sum((count / total) * math.log(count / total) for count in counts.values())
-        entropy_score = entropy / math.log(family_count)
-    transitions = (sum(a != b for a, b in zip(signatures, signatures[1:])) / (len(signatures) - 1)
-                   if len(signatures) > 1 else 0.0)
+        entropy_score = entropy / math.log(profile_count)
+    transitions = (
+        sum(a != b for a, b in zip(signatures, signatures[1:])) / (len(signatures) - 1)
+        if len(signatures) > 1 else 0.0
+    )
     score = 100 * (0.45 * coverage + 0.35 * entropy_score + 0.20 * transitions)
-    return {"score": round(score, 2), "unique_families": family_count,
-            "family_count": len(items), "entropy_score": round(entropy_score * 100, 2),
-            "transition_score": round(transitions * 100, 2),
-            "distribution": dict(sorted(counts.items()))}
+    return {
+        "score": round(score, 2),
+        "unique_families": profile_count,
+        "family_count": profile_count,
+        "encounter_count": len(items),
+        "entropy_score": round(entropy_score * 100, 2),
+        "transition_score": round(transitions * 100, 2),
+        "distribution": dict(sorted(counts.items())),
+    }
 
 def estimate_cognitive_load(encounter) -> dict:
-    """Estimate structural effort from solver-visible problem properties."""
+    """Estimate structural effort with engine-normalized, inspectable components.
+
+    This remains a QA heuristic, not a claim about subjective human difficulty.
+    The v1 formula over-weighted raw rule counts and saturated most tiers at 100.
+    """
     metadata = getattr(encounter, "metadata", {}) or {}
     game = str(getattr(encounter, "game", ""))
     rules = set(str(item) for item in metadata.get("rule_mix", ()) if item)
     archetype = str(metadata.get("reasoning_archetype") or "")
+    components = {}
     if game == "paradox":
         graph = metadata.get("graph") or {}
         edges = sum(len(values) for values in graph.values()) if isinstance(graph, dict) else 0
@@ -78,27 +117,46 @@ def estimate_cognitive_load(encounter) -> dict:
         steps = max(1, len(metadata.get("proof_path", ())) - 1,
                     len(metadata.get("intervention_affected", ())))
         branches = max(0, edges - max(0, nodes - 1))
-        operations = steps + math.ceil(branches / 2) + len(metadata.get("unverified_reports", ()))
+        evidence = len(metadata.get("unverified_reports", ()))
+        components = {"steps": steps, "branch_points": branches, "evidence_checks": evidence}
+        raw = 12 + steps * 4 + branches * 1.5 + evidence * 3 + len(rules) * 2
     elif game == "fracture":
         links = len(metadata.get("loads", ())) or len(metadata.get("minimum_cut_network", ()))
+        cut_size = len(metadata.get("minimum_cut_edges", ()))
         steps = max(1, links)
-        operations = steps + len(metadata.get("minimum_cut_edges", ())) * 2
+        components = {"links_to_audit": links, "cut_edges": cut_size}
+        raw = 10 + links * 3 + cut_size * 5 + len(rules) * 2
     elif game == "cipher":
-        layers = 2 + int(bool(metadata.get("rail_fence_rails")))
+        rails = int(metadata.get("rail_fence_rails", 0) or 0)
+        layers = 2 + int(bool(rails))
         key_length = int(metadata.get("key_length", len(str(metadata.get("key", ""))) or 1))
         steps = layers + int("key_offset" in metadata)
-        operations = steps + math.ceil(key_length / 3)
+        components = {"cipher_layers": layers, "key_length": key_length,
+                      "alignment_step": int("key_offset" in metadata)}
+        raw = 10 + layers * 7 + min(key_length, 12) * 1.5 + steps * 2 + len(rules) * 1.5
     elif game == "raid":
         steps = int(metadata.get("turns", 3))
-        operations = steps * 2 + len(rules)
+        solution = metadata.get("solution") or {}
+        distinct_responses = len(set(str(value) for value in solution.values()))
+        modifiers = sum(bool(metadata.get(key)) for key in ("response_override", "encoded_protocol"))
+        resource_rules = int(metadata.get("energy_rule") == "interrupt_refund")
+        components = {"tactical_turns": steps, "distinct_responses": distinct_responses,
+                      "doctrine_modifiers": modifiers, "resource_rules": resource_rules}
+        raw = 10 + steps * 5 + distinct_responses * 6 + modifiers * 4 + resource_rules * 3
     else:
-        steps, operations = 1, 1
-    complexity = operations + len(rules) * 1.5 + (2 if archetype else 0)
-    score = min(100.0, max(0.0, 12.0 + complexity * 5.5))
-    return {"score": round(score, 2), "estimated_steps": int(steps),
-            "rule_count": len(rules), "archetype": archetype or None,
-            "band": ("introductory" if score < 30 else "moderate" if score < 50
-                     else "challenging" if score < 70 else "advanced")}
+        steps = 1
+        components = {"steps": steps}
+        raw = 15
+    score = min(100.0, max(0.0, float(raw)))
+    return {
+        "score": round(score, 2),
+        "estimated_steps": int(steps),
+        "rule_count": len(rules),
+        "archetype": archetype or None,
+        "components": components,
+        "band": ("introductory" if score < 30 else "moderate" if score < 50
+                 else "challenging" if score < 70 else "advanced"),
+    }
 
 def run_seed_sweep(game: str, difficulty: str, seeds: Iterable[str | int]) -> dict:
     """Generate reproducible sessions and report repeats, diversity, and load."""
