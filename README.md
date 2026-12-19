@@ -10,6 +10,27 @@ Các lệnh `a hsr`, `a gi`, `a wuwa`, `a zzz`, `a ae` mở ảnh build nhân v�
 
 Prefix: `a ` (hoặc `A `, hoặc @mention). Hầu hết lệnh cũng có dạng slash `/`.
 
+## Official website and Discord Linked Roles
+
+The ASTRIX web server also serves the public site and legal pages:
+
+- `/` — ASTRIX landing page
+- `/terms` — Terms of Service
+- `/privacy` — Privacy Policy
+- `/verify-user` — Discord Linked Roles OAuth verification entry point
+- `/live` and `/health` — process liveness and bot readiness checks
+
+To enable Linked Roles, configure these Railway Variables (never commit the secret):
+
+- `DISCORD_CLIENT_ID` — ASTRIX Discord application ID
+- `DISCORD_CLIENT_SECRET` — OAuth2 client secret from Discord Developer Portal
+- `DISCORD_REDIRECT_URI` — exact public callback URL, ending in `/verify-user`
+- `DISCORD_TOKEN` — existing bot token (or the supported `BOT_TOKEN` / `TOKEN` alias)
+
+Add the exact same `DISCORD_REDIRECT_URI` in Discord Developer Portal → OAuth2 → Redirects. The service registers one boolean metadata field (`astrix_connected`) at startup and updates the user's Linked Role connection after OAuth consent. The metadata currently represents a successfully linked Discord account; it does not assert guild membership or a gameplay threshold. The OAuth state is short-lived and process-local, so keep the bot at one replica as required by the existing player-save concurrency model.
+
+The legal pages describe the current documented storage and optional AI behavior. Review them whenever providers, retention practices or data collection change.
+
 ## Biến môi trường
 
 | Biến | Bắt buộc | Ý nghĩa |
