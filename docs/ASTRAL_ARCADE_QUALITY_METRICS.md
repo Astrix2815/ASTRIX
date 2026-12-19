@@ -171,7 +171,7 @@ is now 10; previously saved checkpoints keep their serialized encounter payloads
 ## Cipher generator candidate-window budget
 
 The session builder uses a tier-scaled structural candidate window for Cipher:
-4 candidates for Initiate/Adept, 6 for Expert/Master, and 8 for Nightmare/Impossible.
+4 candidates for Initiate/Adept, 6 for Expert/Master, 10 for Nightmare, and 12 for Impossible.
 The first encounter remains unchanged. Candidate acceptance rules, answer/solver
 validation, profile-mix requirements, anti-repeat checks, and deterministic
 attempt ordering are unchanged; the window only bounds the number of already-valid
