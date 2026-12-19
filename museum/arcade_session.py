@@ -165,7 +165,7 @@ def _fingerprint_prompt(encounter: "Encounter") -> str:
         # For count-only entry tasks, the telemetry table is the evidence and
         # the answer options are merely numeric choices. Keep the table in the
         # fingerprint so different telemetry cannot collapse into duplicates.
-        if encounter.metadata.get("task_form") not in {"safe_link_count", "governing_limit"}:
+        if encounter.metadata.get("task_form") not in {"safe_link_count", "governing_limit", "single_link_check"}:
             prompt = re.sub(
                 r"(?m)^ACTIVE LINK TELEMETRY[^\n]*\n"
                 r"(?:^LINK [A-Z] → [A-Z] · LOAD \d+ / BUS CAP \d+(?: · PHASE [A-C])?\n)+\n?",
@@ -715,7 +715,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     link_count = 4 + rank
     task_form = (
-        rng.choice(("overload_scan", "safe_link_count", "boundary_link_scan"))
+        rng.choice(("overload_scan", "safe_link_count", "boundary_link_scan", "single_link_check"))
         if rank == 0
         else rng.choice(("overload_scan", "governing_limit"))
         if rank == 1
@@ -811,7 +811,12 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         if record[0] == reactor_limit and not record[2]
     ), None)
     boundary_letter = chr(65 + boundary_index) if boundary_index is not None else None
-    if task_form == "safe_link_count":
+    probe_index = rng.randrange(link_count) if task_form == "single_link_check" else None
+    probe_status = ("OVERLOADED" if probe_index == answer_index else "SAFE") if probe_index is not None else None
+    if task_form == "single_link_check":
+        answer = probe_status
+        options = telemetry_rows
+    elif task_form == "safe_link_count":
         answer = str(safe_link_count)
         options = tuple(str(value) for value in range(1, link_count + 1))
     elif task_form == "governing_limit":
@@ -840,7 +845,20 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     ]
     required_first_line = f"LINK {chr(65 + answer_index)} IS OVERLOADED"
     required_first_line_aliases = list(semantic_answer_aliases)
-    if task_form == "safe_link_count":
+    if task_form == "single_link_check":
+        accepted_answers = [
+            probe_status,
+            "YES" if probe_status == "OVERLOADED" else "NO",
+            "OVERLOAD" if probe_status == "OVERLOADED" else "SAFE",
+            f"LINK {chr(65 + probe_index)} IS {probe_status}",
+        ]
+        semantic_answer_aliases = [
+            f"LINK {chr(65 + probe_index)} IS {probe_status}",
+            f"{chr(65 + probe_index)} IS {probe_status}",
+        ]
+        required_first_line = None
+        required_first_line_aliases = []
+    elif task_form == "safe_link_count":
         accepted_answers = [
             answer, f"{answer} LINKS", f"{answer} SAFE LINKS",
             f"{answer} LINKS ARE SAFE",
@@ -908,7 +926,14 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         f"{overload_surcharge}, producing effective load {overloaded_effective_load}."
         if phase_surcharge else ""
     )
-    if task_form == "safe_link_count":
+    if task_form == "single_link_check":
+        reason = (
+            f"LINK {chr(65 + probe_index)} is {probe_status.lower()}: its effective load "
+            f"is {effective_loads[probe_index]}, and its governing limit is "
+            f"{min(reactor_limit, bus_caps[probe_index])}. "
+            "A load above the limit is overloaded; equality or less is safe."
+        )
+    elif task_form == "safe_link_count":
         if variant == "dual_capacity_bus":
             reason = (
                 f"{answer} links are within both their local BUS CAP and the global reactor limit; "
@@ -976,9 +1001,13 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                     )
                     if task_form == "safe_link_count"
                     else (
-                        "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.\n"
-                        if task_form == "boundary_link_scan"
-                        else "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.\n"
+                        "Check only LINK " + chr(65 + probe_index) + ". Is it SAFE or OVERLOADED? Answer with one word.\n"
+                        if task_form == "single_link_check"
+                        else (
+                            "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.\n"
+                            if task_form == "boundary_link_scan"
+                            else "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.\n"
+                        )
                     )
                 )
                 if rank == 0 else
@@ -1050,6 +1079,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "task_form": task_form,
             "boundary_index": boundary_index,
             "boundary_letter": boundary_letter,
+            "probe_index": probe_index,
+            "probe_letter": chr(65 + probe_index) if probe_index is not None else None,
+            "probe_status": probe_status,
             "rule_mix_version": 3,
             "rule_mix": [variant, task_form, *(["phase_interference"] if phase_surcharge else [])],
             "proof_contract_version": ARCADE_FRACTURE_PROOF_CONTRACT_VERSION,
@@ -2676,9 +2708,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
             item.metadata.get("reasoning_archetype") or "base_decode"
         )
     if game == "fracture" and tier_rank == 0:
-        # The three entry tasks all use one simple limit, but test different
-        # one-step operations: above, at, or below the threshold.
-        required_profile_count = 3
+        # Four entry tasks all use one simple limit and one-step operations.
+        required_profile_count = 4
         profile_for = lambda item: str(item.metadata.get("task_form") or "overload_scan")
     elif game == "fracture" and tier_rank == 1:
         # Cover both reasoning forms against both possible binding limits.
