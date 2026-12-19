@@ -4459,28 +4459,51 @@ class _SectionedCatalogView(AstrixLayoutView):
 
   def _header(self, items, total_pages):
     if self.kind == "unlock":
-      title = f"🔓 {self.logic.target_user.display_name}'s Unlocked Collection"
-      summary = (
-          f"**{len(self.logic.unlocked_chars)} Characters** · "
-          f"**{len(self.logic.unlocked_arms)} Armaments** · "
-          f"**{len(items):,} matching entries** · Page **{self.logic.page + 1}/{total_pages}**"
+      title = ui_text(
+          self.language,
+          "🔓 {display_name}'s Unlocked Collection",
+      ).format(display_name=self.logic.target_user.display_name)
+      summary = ui_text(
+          self.language,
+          "**{characters} Characters** · **{armaments} Armaments** · "
+          "**{count} matching entries** · Page **{page}/{total}**",
+      ).format(
+          characters=len(self.logic.unlocked_chars),
+          armaments=len(self.logic.unlocked_arms),
+          count=f"{len(items):,}",
+          page=self.logic.page + 1,
+          total=total_pages,
       )
     else:
-      label = next((name for key, name, _ in self.logic.CATEGORY_TABS if key == self.logic.cat_key), self.logic.cat_key.title())
-      title = f"📚 ASTRIX Museum Index / {label}"
-      summary = f"**{len(items):,} matching entries** · Page **{self.logic.page + 1}/{total_pages}**"
+      label = next(
+          (name for key, name, _ in self.logic.CATEGORY_TABS if key == self.logic.cat_key),
+          self.logic.cat_key.title(),
+      )
+      title = ui_text(
+          self.language, "📚 ASTRIX Museum Index / {category}"
+      ).format(category=ui_text(self.language, label))
+      summary = ui_text(
+          self.language, "**{count} matching entries** · Page **{page}/{total}**"
+      ).format(count=f"{len(items):,}", page=self.logic.page + 1, total=total_pages)
+
     filters = []
     if getattr(self.logic, "game_filter", "All") != "All":
-      filters.append(f"Game: {self.logic.game_filter}")
+      filters.append(ui_text(self.language, "Game: {value}").format(value=self.logic.game_filter))
     if self.kind == "unlock":
       if self.logic.type_filter != "All":
-        filters.append(f"Type: {self.logic.type_filter}")
+        filters.append(ui_text(self.language, "Type: {value}").format(
+            value=ui_text(self.language, str(self.logic.type_filter))
+        ))
       if self.logic.status_filter != "All":
-        filters.append(f"Status: {self.logic.status_filter}")
+        filters.append(ui_text(self.language, "Status: {value}").format(
+            value=ui_text(self.language, str(self.logic.status_filter))
+        ))
     elif self.logic.tier_filter != "All":
-      filters.append(f"Rarity: {self.logic.tier_filter}")
+      filters.append(ui_text(self.language, "Rarity: {value}").format(
+          value=ui_text(self.language, str(self.logic.tier_filter))
+      ))
     if self.logic.search_query:
-      filters.append(f"Search: {self.logic.search_query}")
+      filters.append(ui_text(self.language, "Search: {query}").format(query=self.logic.search_query))
     if filters:
       summary += "\n" + " · ".join(filters)
     self.add_item(discord.ui.TextDisplay(f"# {title}\n{summary}"))
@@ -4488,7 +4511,7 @@ class _SectionedCatalogView(AstrixLayoutView):
 
   def _add_select(self, placeholder, options, callback):
     select = discord.ui.Select(
-        placeholder=placeholder,
+        placeholder=ui_text(self.language, placeholder),
         options=options,
         min_values=1,
         max_values=1,
@@ -4509,7 +4532,7 @@ class _SectionedCatalogView(AstrixLayoutView):
     if self.phone_mode:
       # Keep the primary Search action full-width on phones. Reset is a
       # secondary action and lives in the combined filter menu below.
-      search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+      search = discord.ui.Button(label=ui_text(self.language, "Search"), emoji="🔎", style=discord.ButtonStyle.primary)
       search.callback = single_flight_callback(self, self._search)
       self.add_item(discord.ui.ActionRow(search))
     else:
@@ -4521,7 +4544,7 @@ class _SectionedCatalogView(AstrixLayoutView):
           discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
           accessory=search,
       ))
-      clear = discord.ui.Button(label="Reset filters", emoji="🔄", style=discord.ButtonStyle.secondary)
+      clear = discord.ui.Button(label=ui_text(self.language, "Reset filters"), emoji="🔄", style=discord.ButtonStyle.secondary)
       clear.callback = single_flight_callback(self, self._clear)
       self.add_item(discord.ui.Section(
           discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
@@ -4533,18 +4556,25 @@ class _SectionedCatalogView(AstrixLayoutView):
       name = str(selected.get("name") or "Unknown")
       details = (
           f"**{name}**\n"
-          f"Game: **{selected.get('game', 'Unknown')}** · "
-          f"Section: **{selected.get('section', 'Entry')}** · "
-          f"Rarity: **{selected.get('rarity', 'Unrated')}**\n"
-          f"{selected.get('subtitle') or ''}\n"
-          f"{selected.get('lore') or ''}"
+          + ui_text(
+              self.language,
+              "Game: **{game}** · Section: **{section}** · Rarity: **{rarity}**",
+          ).format(
+              game=selected.get("game", "Unknown"),
+              section=ui_text(self.language, str(selected.get("section", "Entry"))),
+              rarity=ui_text(self.language, str(selected.get("rarity", "Unrated"))),
+          )
+          + f"\n{ui_text(self.language, str(selected.get('subtitle') or ''))}\n"
+          + f"{ui_text(self.language, str(selected.get('lore') or ''))}"
       )
       if self.kind == "unlock":
         fragments = int(self.logic.fragments.get(name, 0) or 0)
         required = required_fragments_for_entry(name, selected)
-        status = "Restored" if selected.get("is_unlocked") else f"{fragments}/{required} Fragments"
-        details += f"\nRestoration: **{status}**"
-      back = discord.ui.Button(label="Back to List", emoji="↩️", style=discord.ButtonStyle.secondary)
+        status = ui_text(self.language, "Restored") if selected.get("is_unlocked") else ui_text(
+            self.language, "{fragments}/{required} Fragments"
+        ).format(fragments=fragments, required=required)
+        details += "\n" + ui_text(self.language, "Restoration: **{status}**").format(status=status)
+      back = discord.ui.Button(label=ui_text(self.language, "Back to List"), emoji="↩️", style=discord.ButtonStyle.secondary)
       back.callback = single_flight_callback(self, self._back_to_list)
       self.add_item(discord.ui.Section(discord.ui.TextDisplay(details), accessory=back))
       image_url = None
@@ -4566,18 +4596,24 @@ class _SectionedCatalogView(AstrixLayoutView):
           self.add_item(gallery)
     else:
       if not chunk:
-        self.add_item(discord.ui.TextDisplay("No matching entries. Try another filter or search term."))
+        self.add_item(discord.ui.TextDisplay(ui_text(self.language, "No matching entries. Try another filter or search term.")))
       for offset, entry in enumerate(chunk):
         name = str(entry.get("name") or "Unknown")
         game = str(entry.get("game") or "Unknown")
         rarity = str(entry.get("rarity") or "Unrated")
         if self.kind == "unlock":
           owned = bool(entry.get("is_unlocked")) or name.casefold() in {x.casefold() for x in self.logic.unlocked_chars + self.logic.unlocked_arms}
-          state = "RESTORED" if owned else "MISSING"
-          sub = f"{game} · {rarity} · {state}"
+          state = ui_text(self.language, "RESTORED" if owned else "MISSING")
+          sub = ui_text(self.language, "{game} · {rarity} · {status}").format(
+              game=game, rarity=ui_text(self.language, rarity), status=state
+          )
         else:
-          sub = f"{game} · {rarity} · {entry.get('section', 'Entry')}"
-        button = discord.ui.Button(label="Details", emoji="↗️", style=discord.ButtonStyle.primary)
+          sub = ui_text(self.language, "{game} · {rarity} · {section}").format(
+              game=game,
+              rarity=ui_text(self.language, rarity),
+              section=ui_text(self.language, str(entry.get("section", "Entry"))),
+          )
+        button = discord.ui.Button(label=ui_text(self.language, "Details"), emoji="↗️", style=discord.ButtonStyle.primary)
         button.callback = single_flight_callback(self, lambda interaction, index=offset: self._show_detail(interaction, index))
         self.add_item(discord.ui.Section(
             discord.ui.TextDisplay(f"**{name}**\n{sub}\n{entry.get('subtitle') or ''}"),
