@@ -2259,7 +2259,7 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 and candidate_profile == profile_history[-1].rsplit("|", 1)[-1]
             ):
                 continue
-            if game == "cipher" and profile_history and candidate_profile == profile_history[-1].rsplit("|", 1)[-1]:
+            if game == "cipher" and profile_history and candidate_profile == profile_history[-1].split("|", 1)[0]:
                 continue
             # Anti-pattern cooldown: avoid repeating the same cognitive template
             # back-to-back, and on Master+ avoid a third copy in one run. Keep a
