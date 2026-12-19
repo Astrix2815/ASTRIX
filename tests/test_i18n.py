@@ -1700,4 +1700,4 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     translated = ui_text(locale, body)
                     self.assertNotEqual(translated, body)
                     self.assertIn("a ", translated)
-                    self.assertIn("\\n", translated)
+                    self.assertIn("\n", translated)
