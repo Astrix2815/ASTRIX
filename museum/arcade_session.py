@@ -1388,9 +1388,8 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "turns": 3,
             "tier_rank": rank,
             "semantic_answer_aliases": [
-                "WARDEN DEFEATED",
-                "THE WARDEN IS DEFEATED",
                 "THE PARTY SURVIVES AND THE WARDEN FALLS",
+                "THE WARDEN FALLS WHILE THE PARTY SURVIVES",
                 "VICTORY WITH PARTY INTEGRITY",
             ],
         },
