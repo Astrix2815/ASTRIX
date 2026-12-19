@@ -1214,21 +1214,28 @@ class OwnerSecretView(AstrixView):
 
 async def _build_owner_health_embed(language: str = "en") -> discord.Embed:
   """Private, metadata-only runtime and persistent-save diagnostics."""
+  def t(template: str, **values) -> str:
+    return ui_text(language, template).format(**values)
+
   embed = discord.Embed(
-      title="🩺 ASTRIX · Runtime Health",
+      title=ui_text(language, "🩺 ASTRIX · Runtime Health"),
       color=discord.Color.green() if bot.is_ready() else discord.Color.orange(),
       timestamp=datetime.now(timezone.utc),
   )
   latency = round(float(bot.latency) * 1000) if bot.latency is not None else None
-  embed.add_field(name="Gateway", value="Online" if bot.is_ready() else "Not ready", inline=True)
-  embed.add_field(name="Latency", value=f"{latency} ms" if latency is not None else "Unknown", inline=True)
-  embed.add_field(name="Servers", value=str(len(bot.guilds)), inline=True)
-  embed.add_field(name="Cached users", value=str(len(bot.users)), inline=True)
-  embed.add_field(name="Prefix commands", value=str(len(bot.commands)), inline=True)
-  embed.add_field(name="Slash commands", value=str(len(bot.tree.get_commands())), inline=True)
+  embed.add_field(name=ui_text(language, "Gateway"), value=ui_text(language, "Online" if bot.is_ready() else "Not ready"), inline=True)
   embed.add_field(
-      name="Loaded modules",
-      value=", ".join(sorted(bot.cogs.keys()))[:900] or "None",
+      name=ui_text(language, "Latency"),
+      value=t("{latency} ms", latency=latency) if latency is not None else ui_text(language, "Unknown"),
+      inline=True,
+  )
+  embed.add_field(name=ui_text(language, "Servers"), value=str(len(bot.guilds)), inline=True)
+  embed.add_field(name=ui_text(language, "Cached users"), value=str(len(bot.users)), inline=True)
+  embed.add_field(name=ui_text(language, "Prefix commands"), value=str(len(bot.commands)), inline=True)
+  embed.add_field(name=ui_text(language, "Slash commands"), value=str(len(bot.tree.get_commands())), inline=True)
+  embed.add_field(
+      name=ui_text(language, "Loaded modules"),
+      value=", ".join(sorted(bot.cogs.keys()))[:900] or ui_text(language, "None"),
       inline=False,
   )
   cog = bot.get_cog("MuseumGame")
@@ -1238,15 +1245,22 @@ async def _build_owner_health_embed(language: str = "en") -> discord.Embed:
     exists = os.path.isfile(path)
     size = os.path.getsize(path) if exists else 0
     backup = os.path.isfile(str(getattr(storage, "backup_file", f"{path}.bak")))
+    remote_configured = bool(getattr(storage, "github_repo", "") and getattr(storage, "github_token", ""))
     embed.add_field(
-        name="Persistent Save",
-        value=(
-            f"Path: `{path[:180]}`\n"
-            f"Exists: **{'Yes' if exists else 'No'}** · Size: **{size:,} bytes**\n"
-            f"Local backup: **{'Yes' if backup else 'No'}**\n"
-            f"Private remote configured: **{'Yes' if bool(getattr(storage, 'github_repo', '') and getattr(storage, 'github_token', '')) else 'No'}**\n"
-            f"Push blocked: **{'Yes' if getattr(storage, 'push_blocked', False) else 'No'}** · "
-            f"Remote conflict: **{'Yes' if getattr(storage, 'remote_conflict_detected', False) else 'No'}**"
+        name=ui_text(language, "Persistent Save"),
+        value=t(
+            "Path: {path}\n"
+            "Exists: **{exists}** · Size: **{size} bytes**\n"
+            "Local backup: **{backup}**\n"
+            "Private remote configured: **{remote_configured}**\n"
+            "Push blocked: **{push_blocked}** · Remote conflict: **{remote_conflict}**",
+            path=path[:180],
+            exists="Yes" if exists else "No",
+            size=f"{size:,}",
+            backup="Yes" if backup else "No",
+            remote_configured="Yes" if remote_configured else "No",
+            push_blocked="Yes" if getattr(storage, "push_blocked", False) else "No",
+            remote_conflict="Yes" if getattr(storage, "remote_conflict_detected", False) else "No",
         ),
         inline=False,
     )
@@ -1254,13 +1268,16 @@ async def _build_owner_health_embed(language: str = "en") -> discord.Embed:
     postgres_ready = bool(getattr(storage, "postgres_ready", False))
     postgres_error = str(getattr(storage, "postgres_error", "") or "")
     embed.add_field(
-        name="Neon PostgreSQL",
-        value=(
-            f"Configured: **{'Yes' if postgres_configured else 'No'}** · "
-            f"Ready: **{'Yes' if postgres_ready else 'No'}**\n"
-            f"Storage mode: **{'Neon durable store + JSON working snapshot' if postgres_ready else 'Local JSON fallback'}**\n"
-            f"Read source: **Local JSON snapshot** (restored from Neon at startup when database records exist)\n"
-            f"Initialization error: **{discord.utils.escape_markdown(postgres_error[:80]) if postgres_error else 'None'}**"
+        name=ui_text(language, "Neon PostgreSQL"),
+        value=t(
+            "Configured: **{configured}** · Ready: **{ready}**\n"
+            "Storage mode: **{storage_mode}**\n"
+            "Read source: **Local JSON snapshot** (restored from Neon at startup when database records exist)\n"
+            "Initialization error: **{initialization_error}**",
+            configured="Yes" if postgres_configured else "No",
+            ready="Yes" if postgres_ready else "No",
+            storage_mode="Neon durable store + JSON working snapshot" if postgres_ready else "Local JSON fallback",
+            initialization_error=discord.utils.escape_markdown(postgres_error[:80]) if postgres_error else "None",
         ),
         inline=False,
     )
@@ -1273,19 +1290,29 @@ async def _build_owner_health_embed(language: str = "en") -> discord.Embed:
         if backup_timestamp else "Not verified in this process yet"
     )
     embed.add_field(
-        name="Private Backup Verification",
-        value=(
-            f"Last status this process: **{discord.utils.escape_markdown(backup_status[:60])}**\n"
-            f"Records in last verified push: **{int(getattr(storage, 'github_last_push_players', 0) or 0):,}**\n"
-            f"SHA-256: **{backup_digest[:12] if backup_digest else 'N/A'}** · "
-            f"Commit: **{backup_commit[:10] if backup_commit else 'N/A'}**\n"
-            f"Verified at: **{backup_time_label}**"
+        name=ui_text(language, "Private Backup Verification"),
+        value=t(
+            "Last status this process: **{status}**\n"
+            "Records in last verified push: **{records}**\n"
+            "SHA-256: **{hash}** · Commit: **{commit}**\n"
+            "Verified at: **{verified_at}**",
+            status=discord.utils.escape_markdown(backup_status[:60]),
+            records=f"{int(getattr(storage, 'github_last_push_players', 0) or 0):,}",
+            hash=backup_digest[:12] if backup_digest else "N/A",
+            commit=backup_commit[:10] if backup_commit else "N/A",
+            verified_at=backup_time_label,
         ),
         inline=False,
     )
   else:
-    embed.add_field(name="Persistent Save", value="MuseumGame storage is not loaded.", inline=False)
-  embed.set_footer(text=f"Python {platform.python_version()} · Read-only diagnostics; no player data exposed")
+    embed.add_field(
+        name=ui_text(language, "Persistent Save"),
+        value=ui_text(language, "MuseumGame storage is not loaded."),
+        inline=False,
+    )
+  embed.set_footer(
+      text=t("Python {version} · Read-only diagnostics; no player data exposed", version=platform.python_version())
+  )
   return localize_embed(embed, language)
 
 
@@ -1300,12 +1327,12 @@ async def _build_owner_knowledge_embed(language: str = "en") -> discord.Embed:
   community = bot.get_cog("CommunityCog")
   if community is None:
     embed.description = "Community AI module is not loaded."
-    return embed
+    return localize_embed(embed, language)
   gaps = getattr(getattr(community, "assistant", None), "knowledge_gaps", None)
   evolution = getattr(community, "knowledge_evolution", None)
   if gaps is None or not getattr(gaps, "available", False):
     embed.description = "Knowledge storage is unavailable. Check the persistent data directory and SQLite initialization."
-    return embed
+    return localize_embed(embed, language)
 
   enabled_guilds = 0
   pending_gaps = 0
