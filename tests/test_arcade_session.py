@@ -1474,7 +1474,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         if fracture.metadata.get("task_form") == "single_link_check":
             self.assertEqual(fracture.options, ("SAFE", "OVERLOADED"))
         else:
-            self.assertEqual(len(fracture.options), 4)
+            self.assertEqual(len(fracture.options), 3)
         self.assertEqual(fracture.metadata["variant"], "global_reactor_limit")
         self.assertFalse(fracture.metadata["requires_explanation"])
         self.assertEqual(fracture.metadata["minimum_explanation_words"], 0)
@@ -1496,6 +1496,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         if cipher.metadata["cipher_mode"] == "vigenere_only":
             self.assertTrue(cipher.metadata["key_disclosed"])
         self.assertNotIn("Environmental anomaly:", raid.prompt)
+        self.assertIsNone(raid.metadata["anomaly"])
         self.assertIn(raid.metadata["doctrine"], {"Fortress Counter", "Disruption Breach"})
         self.assertIn("BEGINNER KEY:", raid.prompt)
         self.assertEqual(raid.metadata["boss_hp"], 56)
@@ -1608,8 +1609,8 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         self.assertEqual([len(item.metadata["events"]) for item in paradox],
                          sorted(len(item.metadata["events"]) for item in paradox))
         expected_fracture_options = [
-            2 if fracture[0].metadata.get("task_form") == "single_link_check" else 4,
-            5, 6, 7, 8, 9,
+            2 if fracture[0].metadata.get("task_form") == "single_link_check" else 3,
+            4, 5, 6, 7, 8,
         ]
         self.assertEqual(
             [len(item.options) for item in fracture], expected_fracture_options
