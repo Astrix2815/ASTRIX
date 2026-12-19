@@ -696,6 +696,34 @@ for _locale, _translation in _CIPHER_ALIGNMENT_RECOVERY_COPY.items():
     ] = _translation
 
 
+_RAID_INITIATE_COPY = {
+    "vi": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "Chọn phản ứng theo chiến thuật cho từng ý đồ; hai đòn đánh chính xác có thể kết thúc pha này sớm.",
+    },
+    "ja": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "各意図に戦術どおり対応してください。正しい攻撃を2回決めれば、この簡単なフェーズは早期終了します。",
+    },
+    "zh-CN": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "根据战术应对每个意图；两次正确命中即可提前结束这一简单阶段。",
+    },
+    "hi": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "हर इरादे के लिए रणनीति के अनुसार प्रतिक्रिया चुनें; दो सही वार इस आसान चरण को जल्दी समाप्त कर सकते हैं।",
+    },
+    "ko": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "각 의도에 맞는 전술 대응을 선택하세요. 정확한 타격 두 번이면 이 쉬운 페이즈를 조기에 끝낼 수 있습니다.",
+    },
+    "es": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "Elige la respuesta doctrinal para cada intención; dos golpes correctos pueden terminar antes esta fase sencilla.",
+    },
+    "fr": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "Choisissez la réponse doctrinale pour chaque intention ; deux frappes correctes peuvent terminer cette phase facile plus tôt.",
+    },
+    "de": {
+        "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "Wähle für jede Absicht die passende Doktrinreaktion; zwei richtige Treffer können diese einfache Phase vorzeitig beenden.",
+    },
+}
+
+
 # Answer-first copy is intentionally short. Arcade supports all nine account
 # locales; these strings are translated independently from optional proof copy.
 _ANSWER_MODE_COPY = {
@@ -1555,6 +1583,8 @@ def localize_arcade_prompt(language: str, value: object) -> str:
             source,
         )
     for original, translated in _COMPACT_RULE_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _RAID_INITIATE_COPY.get(locale, {}).items():
         source = source.replace(original, translated)
 
     submit_templates = {
