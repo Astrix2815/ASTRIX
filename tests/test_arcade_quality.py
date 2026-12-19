@@ -747,20 +747,20 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             if generate_fracture_encounter("fracture-boundary-locales", index, "adept").metadata["task_form"] == "boundary_link_scan"
         )
         expected = {
-            "vi": "Tìm liên kết duy nhất có LOAD bằng đúng",
-            "ja": "LOADがリアクター上限と等しい",
-            "zh-CN": "找出LOAD恰好等于",
-            "hi": "जिसका LOAD रिएक्टर सीमा के बिल्कुल बराबर",
-            "ko": "LOAD가 원자로 한도와 정확히 같은",
-            "es": "cuyo LOAD es exactamente igual",
-            "fr": "dont LOAD est exactement égal",
-            "de": "deren LOAD genau der Reaktorgrenze entspricht",
+            "vi": "Xác định liên kết có LOAD bằng giới hạn lò phản ứng",
+            "ja": "LOADがリアクター上限と等しい境界リンクを特定",
+            "zh-CN": "找出LOAD恰好等于反应堆上限的边界链路",
+            "hi": "उस सीमा लिंक की पहचान करें जिसका LOAD रिएक्टर सीमा के बराबर",
+            "ko": "LOAD가 원자로 한도와 같은 경계 링크를 찾으세요",
+            "es": "Identifica el enlace cuyo LOAD es igual al límite del reactor",
+            "fr": "Identifiez la liaison dont LOAD est égal à la limite du réacteur",
+            "de": "Finde die Verbindung, deren LOAD der Reaktorgrenze entspricht",
         }
         for locale, phrase in expected.items():
             with self.subTest(locale=locale):
                 localized = localize_arcade_prompt(locale, encounter.prompt)
                 self.assertIn(phrase, localized)
-                self.assertNotIn("Find the one link whose LOAD equals", localized)
+                self.assertNotIn("Identify the boundary link whose LOAD equals", localized)
 
     def test_fracture_initiate_overload_scan_copy_is_localized(self):
         encounter = next(
