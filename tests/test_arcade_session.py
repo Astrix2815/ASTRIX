@@ -2002,7 +2002,31 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertFalse(any(isinstance(item, discord.ui.Select) for item in view.children))
         self.assertTrue(any(item.label == "Submit" and item.disabled for item in view.children))
         modal = __import__("museum.arcade_discord", fromlist=["CipherKeyModal"]).CipherKeyModal(view)
-        self.assertTrue(any(isinstance(item, discord.ui.Label) for item in modal.children))
+        self.assertEqual(sum(isinstance(item, discord.ui.Label) for item in modal.children), 1)
+        self.assertIsNone(modal.route_count)
+
+    def test_cipher_route_recovery_key_lab_requires_route_input_on_both_layouts(self):
+        session = build_session("cipher", "nightmare", "cipher-route-key-lab-ui")
+        route_index = next(
+            index for index, item in enumerate(session.encounters)
+            if item.metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
+        )
+        session.current_index = route_index
+        modal_type = __import__("museum.arcade_discord", fromlist=["CipherKeyModal"]).CipherKeyModal
+        for phone_mode in (False, True):
+            with self.subTest(phone_mode=phone_mode):
+                view = ArcadeSessionView(
+                    self.FakeCog(), 123, "en", "cipher", session,
+                    reward=30, reward_eligible=True, phone_mode=phone_mode,
+                )
+                modal = modal_type(view)
+                self.assertIsNotNone(modal.route_count)
+                self.assertEqual(sum(isinstance(item, discord.ui.Label) for item in modal.children), 2)
+                view.cipher_candidate_rails = 3
+                checkpoint = view.to_checkpoint()
+                self.assertEqual(checkpoint["view_state"]["cipher_candidate_rails"], 3)
+                restored = ArcadeSessionView.from_checkpoint(self.FakeCog(), checkpoint)
+                self.assertEqual(restored.cipher_candidate_rails, 3)
 
     def test_raid_view_exposes_tactical_turn_controls(self):
         session = build_session("raid", "nightmare", "raid-ui")
