@@ -1680,7 +1680,7 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     }
     if locale in route_crib_templates:
         source = re.sub(
-            r"(?m)^ROUTE CRIB: the first (\\d+) letters after Vigenere/Caesar, before transposition, are ([A-Z]+)\\.$",
+            r"(?m)^ROUTE CRIB: the first (\d+) letters after Vigenere/Caesar, before transposition, are ([A-Z]+)\.$",
             lambda match: route_crib_templates[locale].format(
                 count=match.group(1), crib=match.group(2)
             ),
