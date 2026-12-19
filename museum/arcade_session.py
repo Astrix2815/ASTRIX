@@ -2648,10 +2648,12 @@ def _apply_reasoning_archetype(
         graph = {str(key): list(values) for key, values in encounter.metadata.get("graph", {}).items()}
         delays = encounter.metadata.get("relay_delays", {})
         window = encounter.metadata.get("relay_window")
+        topological_order = _causal_topological_order(graph)
         candidates = []
         for source in sorted(graph):
             before = _weighted_causal_reachable(
                 graph, delays, source, max_cost=window,
+                topological_order=topological_order,
             )
             for target in sorted(graph[source]):
                 reduced = {
@@ -2660,6 +2662,7 @@ def _apply_reasoning_archetype(
                 }
                 after = _weighted_causal_reachable(
                     reduced, delays, source, max_cost=window,
+                    topological_order=topological_order,
                 )
                 lost = sorted(before - after)
                 if lost and len(lost) <= 4:
