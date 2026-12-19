@@ -3643,6 +3643,12 @@ class AstralActivities(commands.Cog):
     @commands.hybrid_command(name="progression_sync", aliases=["progression-sync"], description="Audit and reconcile progression roles in this server", hidden=True)
     async def progression_sync_cmd(self, ctx):
         """Owner-only Explorer-cohort audit; prepare roles once, then reconcile holders."""
+        # Acknowledge slash interactions before the player-preference lookup can
+        # touch the save backend; Discord's initial response window is short.
+        if getattr(ctx, "interaction", None) is not None:
+            if not interaction_is_done(ctx.interaction):
+                await defer_interaction(ctx.interaction, ephemeral=True, thinking=True)
+
         try:
             language = await self._language(ctx.author.id)
         except Exception:
@@ -3673,11 +3679,6 @@ class AstralActivities(commands.Cog):
         bot_member = ctx.guild.me
         if bot_member is None or not bot_member.guild_permissions.manage_roles:
             return await ctx.send(ui_text(language, "I need Manage Roles permission before synchronizing roles."))
-
-        # Slash invocations must acknowledge within Discord's 3-second window.
-        if getattr(ctx, "interaction", None) is not None:
-            if not interaction_is_done(ctx.interaction):
-                await defer_interaction(ctx.interaction, ephemeral=True, thinking=True)
 
         progress_message = await ctx.send(ui_text(language, "Preparing ASTRIX progression roles…"))
         print(
