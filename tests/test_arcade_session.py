@@ -33,6 +33,7 @@ from museum.arcade_session import (
     _paradox_certificate_path,
     _rail_fence_encrypt,
     _rail_fence_decrypt,
+    _select_structurally_novel_candidate,
 )
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
@@ -154,6 +155,32 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertEqual(restored.summary(), session.summary())
                 self.assertEqual(restored.current.prompt, session.current.prompt)
                 self.assertEqual(restored.current.answer, session.current.answer)
+
+    def test_structural_candidate_selection_is_soft_and_deterministic(self):
+        # Candidate tuple shape mirrors build_session's bounded candidate pool.
+        first = ("used-profile", 2, "first", "profile-a", "sig-a", {"q1"})
+        second = ("fresh-profile", 5, "second", "profile-b", "sig-b", {"q2"})
+        third = ("used-profile", 7, "third", "profile-c", "sig-c", {"q3"})
+
+        selected = _select_structurally_novel_candidate(
+            [first, second, third],
+            {"used-profile": 3},
+        )
+        self.assertIs(selected, second)
+        # If all profiles have equal usage, earliest deterministic attempt wins.
+        self.assertIs(
+            _select_structurally_novel_candidate([third, second], {}),
+            second,
+        )
+        # Existing/saved-question validity remains a separate gate in build_session.
+        for game in ("paradox", "fracture", "cipher", "raid"):
+            with self.subTest(game=game):
+                left = build_session(game, "initiate", f"soft-structural-{game}")
+                right = build_session(game, "initiate", f"soft-structural-{game}")
+                self.assertEqual(
+                    [question_fingerprint(item) for item in left.encounters],
+                    [question_fingerprint(item) for item in right.encounters],
+                )
 
     def test_saved_question_fingerprints_force_new_questions_for_every_game(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
