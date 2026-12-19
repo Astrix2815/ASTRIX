@@ -181,6 +181,7 @@ class ArcadeSessionView(discord.ui.View):
         self.raid_boss_hp = int(encounter.metadata.get("boss_hp", 0)) if encounter else 0
         self.raid_player_hp = int(encounter.metadata.get("player_hp", 0)) if encounter else 0
         self.raid_energy = int(encounter.metadata.get("energy", 0)) if encounter else 0
+        self.raid_pending_damage = 0
         self.raid_action = None
         self.raid_targeted = False
         self.raid_coordinate_bonus = False
@@ -230,6 +231,7 @@ class ArcadeSessionView(discord.ui.View):
                 "raid_boss_hp": self.raid_boss_hp,
                 "raid_player_hp": self.raid_player_hp,
                 "raid_energy": self.raid_energy,
+                "raid_pending_damage": self.raid_pending_damage,
                 "raid_action": self.raid_action,
                 "raid_targeted": self.raid_targeted,
                 "raid_coordinate_bonus": self.raid_coordinate_bonus,
@@ -294,6 +296,7 @@ class ArcadeSessionView(discord.ui.View):
         view.raid_boss_hp = max(0, int(state.get("raid_boss_hp", 0)))
         view.raid_player_hp = max(0, int(state.get("raid_player_hp", 0)))
         view.raid_energy = max(0, int(state.get("raid_energy", 0)))
+        view.raid_pending_damage = max(0, int(state.get("raid_pending_damage", 0)))
         view.raid_action = state.get("raid_action")
         if view.raid_action not in {None, "attack", "defend", "skill", "interrupt"}:
             view.raid_action = None
@@ -369,74 +372,74 @@ class ArcadeSessionView(discord.ui.View):
         if encounter is None:
             return
 
+        archetype = encounter.metadata.get("reasoning_archetype")
         if self.record_key == "memory":
-            # The selector chooses a disputed claim to inspect; it never submits
-            # or scores an answer. The task remains an open-ended written proof.
-            selector = discord.ui.Select(
-                placeholder=ui_text(self.language, "Select Disputed Claim"),
-                min_values=1, max_values=1,
-                options=[
-                    discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
-                    for index, option in enumerate(encounter.options)
-                ],
-                row=0,
-            )
-            selector.callback = self._select_answer
-            self.add_item(selector)
-            self._add_button("Timeline", self._show_timeline, row=1)
-            self._add_button(
-                "Inspect Claim", self._inspect_selected, row=1,
-                disabled=self.selected_option_index is None,
-            )
-            self._add_button(
-                "Pin Claim", self._pin_fact, row=2,
-                disabled=self.selected_option_index is None,
-            )
-            self._add_button(
-                "Compare Pinned", self._compare_facts, row=2,
-                disabled=len(self.pinned_indices) != 2,
-            )
-            self._add_button(
-                "Written Answer", self._open_answer_modal, row=2,
-                disabled=not self.paradox_compared,
-                style=discord.ButtonStyle.primary,
-            )
-        elif self.record_key == "expedition":
-            selector = discord.ui.Select(
-                placeholder=ui_text(self.language, "Select Crystal Link"),
-                min_values=1, max_values=1,
-                options=[
-                    discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
-                    for index, option in enumerate(encounter.options)
-                ],
-                row=0,
-            )
-            selector.callback = self._select_answer
-            self.add_item(selector)
-            # Inspect is essential evidence on both layouts; Undo remains a
-            # desktop convenience so Phone keeps a compact row.
-            self._add_button(
-                "Inspect Crystal", self._inspect_selected, row=1,
-                disabled=self.fracture_selected_index is None,
-            )
-            if not self.phone_mode:
-                self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
-            self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
-            self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
-            self._add_button("Isolate", self._isolate_crystal, row=1, disabled=self.fracture_selected_index is None)
-            if self.phone_mode:
-                self._add_button("Simulate", self._simulate_fracture, row=2)
+            if archetype == "causal_intervention":
+                self._add_button("Written Answer", self._open_answer_modal, row=0, style=discord.ButtonStyle.primary)
             else:
-                self._add_button("Stabilize", self._stabilize_crystal, row=2)
-                self._add_button("Simulate", self._simulate_fracture, row=2)
-            # Written proof is a required part of every Fracture tier. The
-            # diagnosis control stays unavailable until the structural
-            # simulation succeeds on both desktop and phone.
-            self._add_button(
-                "Written Diagnosis", self._open_answer_modal, row=2,
-                disabled=not self.fracture_simulation_passed,
-                style=discord.ButtonStyle.primary,
-            )
+                selector = discord.ui.Select(
+                    placeholder=ui_text(self.language, "Select Disputed Claim"),
+                    min_values=1, max_values=1,
+                    options=[
+                        discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
+                        for index, option in enumerate(encounter.options)
+                    ],
+                    row=0,
+                )
+                selector.callback = self._select_answer
+                self.add_item(selector)
+                self._add_button("Timeline", self._show_timeline, row=1)
+                self._add_button(
+                    "Inspect Claim", self._inspect_selected, row=1,
+                    disabled=self.selected_option_index is None,
+                )
+                self._add_button(
+                    "Pin Claim", self._pin_fact, row=2,
+                    disabled=self.selected_option_index is None,
+                )
+                self._add_button(
+                    "Compare Pinned", self._compare_facts, row=2,
+                    disabled=len(self.pinned_indices) != 2,
+                )
+                self._add_button(
+                    "Written Answer", self._open_answer_modal, row=2,
+                    disabled=not self.paradox_compared,
+                    style=discord.ButtonStyle.primary,
+                )
+        elif self.record_key == "expedition":
+            if archetype == "minimum_cut":
+                self._add_button("Written Diagnosis", self._open_answer_modal, row=0, style=discord.ButtonStyle.primary)
+            else:
+                selector = discord.ui.Select(
+                    placeholder=ui_text(self.language, "Select Crystal Link"),
+                    min_values=1, max_values=1,
+                    options=[
+                        discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
+                        for index, option in enumerate(encounter.options)
+                    ],
+                    row=0,
+                )
+                selector.callback = self._select_answer
+                self.add_item(selector)
+                self._add_button(
+                    "Inspect Crystal", self._inspect_selected, row=1,
+                    disabled=self.fracture_selected_index is None,
+                )
+                if not self.phone_mode:
+                    self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
+                self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
+                self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
+                self._add_button("Isolate", self._isolate_crystal, row=1, disabled=self.fracture_selected_index is None)
+                if self.phone_mode:
+                    self._add_button("Simulate", self._simulate_fracture, row=2)
+                else:
+                    self._add_button("Stabilize", self._stabilize_crystal, row=2)
+                    self._add_button("Simulate", self._simulate_fracture, row=2)
+                self._add_button(
+                    "Written Diagnosis", self._open_answer_modal, row=2,
+                    disabled=not self.fracture_simulation_passed,
+                    style=discord.ButtonStyle.primary,
+                )
         elif self.record_key == "cipher":
             self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
             if not self.phone_mode:
@@ -455,26 +458,14 @@ class ArcadeSessionView(discord.ui.View):
                     self._add_button("Scout", self._raid_scout, row=0)
                 if intent == "GUARD":
                     self._add_button("Target", self._raid_target, row=0)
-                # Keep the same candidate action set visible for every doctrine.
-                # Hiding Interrupt based on the generated solution leaks the key.
-                self._add_button(
-                    "Attack", self._raid_action_callback("attack"), row=1,
-                    disabled=intent != "GUARD",
-                )
+                self._add_button("Attack", self._raid_action_callback("attack"), row=1, disabled=intent != "GUARD")
                 self._add_button("Defend", self._raid_action_callback("defend"), row=1)
                 self._add_button("Skill", self._raid_action_callback("skill"), row=1)
                 self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
-                self._add_button(
-                    "Coordinate",
-                    self._raid_coordinate,
-                    row=2,
-                    disabled=self.raid_coordinate_bonus,
-                )
+                self._add_button("Coordinate", self._raid_coordinate, row=2, disabled=self.raid_coordinate_bonus)
                 self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
                                  disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
             else:
-                # Phone mode uses a compact but fair action set. Never reveal the
-                # generated doctrine mapping by hiding every incorrect response.
                 for label, action in (
                     ("Attack", "attack"), ("Defend", "defend"),
                     ("Skill", "skill"), ("Interrupt", "interrupt"),
@@ -485,19 +476,9 @@ class ArcadeSessionView(discord.ui.View):
                     )
                 if intent == "GUARD":
                     self._add_button("Target", self._raid_target, row=1)
-                self._add_button(
-                    "Coordinate",
-                    self._raid_coordinate,
-                    row=1,
-                    disabled=self.raid_coordinate_bonus,
-                )
-                self._add_button(
-                    "Confirm Turn",
-                    self._raid_confirm_turn,
-                    row=1,
-                    disabled=self.raid_action is None,
-                    style=discord.ButtonStyle.primary,
-                )
+                self._add_button("Coordinate", self._raid_coordinate, row=1, disabled=self.raid_coordinate_bonus)
+                self._add_button("Confirm Turn", self._raid_confirm_turn, row=1,
+                                 disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
         utility_row = (
             3 if self.record_key in {"memory", "expedition"}
             or (self.record_key == "raid" and not self.phone_mode)
@@ -725,7 +706,7 @@ class ArcadeSessionView(discord.ui.View):
         if not await self._authorized(interaction):
             return
         index = self.selected_option_index
-        if self.record_key == "memory" and not self.paradox_compared:
+        if self.record_key == "memory" and self.session.current.metadata.get("reasoning_archetype") != "causal_intervention" and not self.paradox_compared:
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
@@ -778,12 +759,16 @@ class ArcadeSessionView(discord.ui.View):
             f"**{ui_text(self.language, 'Recovered phrase')}:** {plaintext}",
         ]
         if include_checksum:
-            matched = plaintext == metadata.get("plaintext")
+            checksum = sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
+            expected_checksum = metadata.get("integrity_checksum")
+            matched = plaintext == metadata.get("plaintext") and (
+                expected_checksum is None or checksum == int(expected_checksum)
+            )
             status = ui_text(self.language, "MATCH" if matched else "MISMATCH")
             lines.extend((
                 f"**{ui_text(self.language, 'Word pattern')}:** "
                 f"{len(plaintext.split())} · {sum(map(len, plaintext.split()))}",
-                f"**{ui_text(self.language, 'Checksum')}:** {status}",
+                f"**{ui_text(self.language, 'Checksum')}:** {checksum:03d} · {status}",
             ))
         lines.append(ui_text(self.language, "Use Validate to check the recovered phrase."))
         return "\n".join(lines)
@@ -799,7 +784,8 @@ class ArcadeSessionView(discord.ui.View):
                 ephemeral=True,
             )
         self.cipher_transformed_text = decrypt_cipher_signal(
-            metadata["ciphertext"], candidate, metadata["caesar_shift"], metadata.get("key_offset", 0),
+            metadata["ciphertext"], candidate, metadata["caesar_shift"],
+            metadata.get("key_offset", 0), metadata.get("rail_fence_rails", 0),
         )
         self.cipher_transform_ready = True
         await defer_interaction(interaction, update_source=True)
@@ -831,7 +817,12 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Transform the signal before validation."),
                 ephemeral=True,
             )
-        self.cipher_validated = self.cipher_transformed_text == self.session.current.metadata["plaintext"]
+        expected_checksum = self.session.current.metadata.get("integrity_checksum")
+        actual_checksum = sum((position + 1) * ord(char) for position, char in enumerate(self.cipher_transformed_text)) % 997
+        self.cipher_validated = (
+            self.cipher_transformed_text == self.session.current.metadata["plaintext"]
+            and (expected_checksum is None or actual_checksum == int(expected_checksum))
+        )
         if not self.cipher_validated:
             return await interaction.response.send_message(
                 ui_text(self.language, "Checksum mismatch. Revisit the key and layer order."),
@@ -910,6 +901,7 @@ class ArcadeSessionView(discord.ui.View):
                     "boss_hp": self.raid_boss_hp,
                     "player_hp": self.raid_player_hp,
                     "energy": self.raid_energy,
+                    "pending_damage": self.raid_pending_damage,
                     "turn": self.raid_turn,
                     "coordinate_bonus": self.raid_coordinate_bonus,
                     "log": self.raid_log,
@@ -924,6 +916,7 @@ class ArcadeSessionView(discord.ui.View):
         self.raid_boss_hp = state["boss_hp"]
         self.raid_player_hp = state["player_hp"]
         self.raid_energy = state["energy"]
+        self.raid_pending_damage = state.get("pending_damage", 0)
         self.raid_turn = state["turn"]
         self.raid_coordinate_bonus = state["coordinate_bonus"]
         self.raid_log = state["log"]
@@ -1084,7 +1077,7 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "This challenge has already ended."),
                 ephemeral=True,
             )
-        if self.record_key == "memory" and not self.paradox_compared:
+        if self.record_key == "memory" and self.session.current.metadata.get("reasoning_archetype") != "causal_intervention" and not self.paradox_compared:
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
@@ -1094,7 +1087,7 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Validate the decoded phrase before submitting it."),
                 ephemeral=True,
             )
-        if self.record_key == "expedition" and not self.fracture_simulation_passed:
+        if self.record_key == "expedition" and self.session.current.metadata.get("reasoning_archetype") != "minimum_cut" and not self.fracture_simulation_passed:
             return await interaction.response.send_message(
                 ui_text(self.language, "Run a successful crystal simulation before submitting the written diagnosis."),
                 ephemeral=True,
@@ -1121,16 +1114,23 @@ class ArcadeSessionView(discord.ui.View):
                 f"{tr('Mode')}: {tr('Written investigation')}"
             )
         elif self.record_key == "expedition":
-            selected = (
-                f"{tr('Link')} {self.fracture_selected_index + 1}"
-                if self.fracture_selected_index is not None else tr("None")
-            )
-            game_state = (
-                f"{tr('Selected node')}: {selected} · "
-                f"{tr('Connected')}: {len(self.fracture_connected)}/{max(0, len(encounter.metadata['loads']) - 1)} · "
-                f"{tr('Isolated')}: {tr('Yes') if self.fracture_isolated_index is not None else tr('No')} · "
-                f"{tr('Simulation')}: {tr('Passed') if self.fracture_simulation_passed else tr('Pending')}"
-            )
+            if encounter.metadata.get("reasoning_archetype") == "minimum_cut":
+                game_state = (
+                    f"{tr('Network')}: S → T · "
+                    f"{tr('Links')}: {len(encounter.metadata.get('minimum_cut_network', ())) } · "
+                    f"{tr('Minimum cut')}: {tr('Pending')}"
+                )
+            else:
+                selected = (
+                    f"{tr('Link')} {self.fracture_selected_index + 1}"
+                    if self.fracture_selected_index is not None else tr("None")
+                )
+                game_state = (
+                    f"{tr('Selected node')}: {selected} · "
+                    f"{tr('Connected')}: {len(self.fracture_connected)}/{max(0, len(encounter.metadata['loads']) - 1)} · "
+                    f"{tr('Isolated')}: {tr('Yes') if self.fracture_isolated_index is not None else tr('No')} · "
+                    f"{tr('Simulation')}: {tr('Passed') if self.fracture_simulation_passed else tr('Pending')}"
+                )
         elif self.record_key == "cipher":
             game_state = (
                 f"{tr('Key Lab')}: {tr('Accepted') if self.cipher_candidate_key == encounter.metadata['key'] else tr('Pending')} · "
@@ -1144,7 +1144,8 @@ class ArcadeSessionView(discord.ui.View):
                 f"{tr('Warden')}: {max(0, self.raid_boss_hp)} · {tr('Party')}: {max(0, self.raid_player_hp)} · "
                 f"{tr('Energy')}: {self.raid_energy} · {tr('Phase')}: {min(self.raid_turn + 1, 3)}/3 · "
                 f"{tr('Intent')}: {intent} · {tr('Order')}: {order} · "
-                f"{tr('Coordinate')}: {tr('Ready') if self.raid_coordinate_bonus else tr('Off')}"
+                f"{tr('Coordinate')}: {tr('Ready') if self.raid_coordinate_bonus else tr('Off')} · "
+                f"{tr('Carry-over')}: {self.raid_pending_damage}"
             )
         type_detail = question_type_summary(self.language, encounter.metadata)
         return f"{type_detail}\n{game_state}".strip()
@@ -1262,7 +1263,7 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
             )
-        if self.record_key == "expedition" and not self.fracture_simulation_passed:
+        if self.record_key == "expedition" and self.session.current.metadata.get("reasoning_archetype") != "minimum_cut" and not self.fracture_simulation_passed:
             return await interaction.response.send_message(
                 ui_text(self.language, "Run a successful crystal simulation before submitting the written diagnosis."),
                 ephemeral=True,

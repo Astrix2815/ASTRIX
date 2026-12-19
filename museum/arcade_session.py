@@ -7,7 +7,7 @@ its scoring or progression rules.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import hashlib
 import heapq
 import math
@@ -19,7 +19,7 @@ from typing import Callable, Iterable
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 7
+ARCADE_GENERATOR_VERSION = 8
 ARCADE_ANSWER_CONTRACT_VERSION = 6
 ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
@@ -1336,6 +1336,18 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
         raise ValueError("Not enough skill energy")
 
     intent = encounter.metadata["intents"][turn]
+    pending_damage = int(current.get("pending_damage", 0) or 0)
+    if pending_damage:
+        current["boss_hp"] -= pending_damage
+        current["log"].append(f"Carry-over damage resolved before turn {turn + 1}: Warden integrity -{pending_damage}.")
+        current["pending_damage"] = 0
+        if current["boss_hp"] <= 0 and current["player_hp"] > 0:
+            current["turn"] = turn + 1
+            current["victory"] = True
+            current["defeat"] = False
+            current["finished"] = True
+            current["coordinate_bonus"] = False
+            return current
     solution = encounter.metadata.get("solution", {
         "CHARGE": "defend", "GUARD": "attack", "CHANNEL": "skill",
     })
@@ -1359,6 +1371,10 @@ def resolve_raid_turn(encounter: Encounter, state: dict, action: str, *, targete
         current["log"].append(
             line + f" Doctrine matched. Warden integrity -{strike_damage}."
         )
+        if action == "interrupt" and encounter.metadata.get("carryover_rule") == "interrupt_stagger":
+            delayed = int(encounter.metadata.get("carryover_damage", 12))
+            current["pending_damage"] = delayed
+            current["log"].append(f"Interrupt stagger queued {delayed} carry-over damage for the next turn.")
         if action == "interrupt" and encounter.metadata.get("energy_rule") == "interrupt_refund":
             energy_cap = int(encounter.metadata.get("energy", current.get("energy", 0)))
             previous_energy = int(current.get("energy", 0))
@@ -1769,6 +1785,267 @@ class ArcadeSession:
         }
 
 
+
+
+def _archetype_reachable(graph: dict, start: str, blocked_edge: tuple[str, str] | None = None) -> set[str]:
+    """Return nodes reachable from start after optionally removing one directed edge."""
+    seen = {start}
+    pending = [start]
+    while pending:
+        node = pending.pop()
+        for target in graph.get(node, ()):
+            if blocked_edge == (node, target) or target in seen:
+                continue
+            seen.add(target)
+            pending.append(target)
+    seen.discard(start)
+    return seen
+
+
+def _minimum_cut(edges: list[tuple[str, str, int]], source: str, sink: str):
+    """Brute-force the small generated network and require one unique minimum cut."""
+    best_cost = None
+    best_cuts = []
+    for mask in range(1 << len(edges)):
+        removed = {index for index in range(len(edges)) if mask & (1 << index)}
+        seen = {source}
+        pending = [source]
+        while pending:
+            node = pending.pop()
+            for index, (left, right, _capacity) in enumerate(edges):
+                if index not in removed and left == node and right not in seen:
+                    seen.add(right)
+                    pending.append(right)
+        if sink in seen:
+            continue
+        cost = sum(edges[index][2] for index in removed)
+        if best_cost is None or cost < best_cost:
+            best_cost, best_cuts = cost, [removed]
+        elif cost == best_cost:
+            best_cuts.append(removed)
+    if best_cost is None or len(best_cuts) != 1:
+        return None
+    return best_cost, sorted(best_cuts[0])
+
+
+def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int, difficulty: str) -> Encounter:
+    """Overlay a seeded, solver-checked task archetype on an existing encounter."""
+    rank = tuple(DIFFICULTY_ENCOUNTERS).index(normalize_difficulty(difficulty))
+    if rank < 2:
+        return encounter
+    rng = _stable_rng(f"{seed}:reasoning-archetype", encounter.game, index)
+    if not rng.choice((True, False)):
+        return encounter
+
+    if encounter.game == "paradox":
+        graph = {str(key): list(values) for key, values in encounter.metadata.get("graph", {}).items()}
+        delays = encounter.metadata.get("relay_delays", {})
+        window = encounter.metadata.get("relay_window")
+        candidates = []
+        for source in sorted(graph):
+            before = {
+                target for target in graph
+                if target != source and _weighted_causal_path(
+                    graph, delays, source, target, max_cost=window,
+                )
+            }
+            for target in sorted(graph[source]):
+                reduced = {
+                    key: [value for value in values if (key, value) != (source, target)]
+                    for key, values in graph.items()
+                }
+                after = {
+                    node for node in graph
+                    if node != source and _weighted_causal_path(
+                        reduced, delays, source, node, max_cost=window,
+                    )
+                }
+                lost = sorted(before - after)
+                if lost and len(lost) <= 4:
+                    candidates.append((source, target, lost))
+        if not candidates:
+            return encounter
+        source, target, lost = rng.choice(candidates)
+        graph_lines = []
+        for left in sorted(graph):
+            rendered = []
+            for right in sorted(graph[left]):
+                delay = delays.get(left, {}).get(right)
+                rendered.append(f"{right}(+{delay})" if window is not None else right)
+            if rendered:
+                graph_lines.append(f"{left} → {', '.join(rendered)}")
+        answer = " ".join(lost)
+        relay_rule = (
+            f"\nRELAY WINDOW: ≤ {window} cycles; only paths within the window count."
+            if window is not None else ""
+        )
+        unverified_lines = encounter.metadata.get("unverified_reports", ())
+        unverified_copy = (
+            "\nUNVERIFIED REPORTS (not admissible evidence):\n"
+            + "\n".join(f"{left} ⇢ {right}" for left, right in unverified_lines)
+            + "\nIgnore these reports; only verified records define causality."
+            if unverified_lines else ""
+        )
+        prompt = (
+            "ASTRAL PARADOX / CAUSAL INTERVENTION\n"
+            + "\n".join(graph_lines)
+            + relay_rule
+            + unverified_copy
+            + f"\nINTERVENTION: the verified edge {source} → {target} fails and is removed."
+            + f"\nWhich events can no longer be reached from {source} through verified records?"
+            + "\nEnter every affected event ID in ascending order, separated by spaces."
+        )
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "reasoning_archetype": "causal_intervention",
+            "intervention_source": source,
+            "intervention_edge": [source, target],
+            "intervention_affected": lost,
+            "accepted_answers": [", ".join(lost), " and ".join(lost)],
+            "requires_explanation": False,
+            "required_first_line": None,
+            "required_intermediate_events": [],
+            "required_evidence": [],
+            "minimum_explanation_words": 0,
+            "max_explanation_words": None,
+            "rule_mix": [*metadata.get("rule_mix", []), "causal_intervention"],
+        })
+        return replace(
+            encounter, prompt=prompt, answer=answer, options=(answer,),
+            explanation=(
+                f"Removing {source} → {target} disconnects exactly {', '.join(lost)} "
+                "from the source; all other listed events retain a verified path."
+            ),
+            observation_hint="Trace every route from the source; do not assume a node depends on only one incoming edge.",
+            reasoning_hint="Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.",
+            guidance_hint=f"Compare reachability before and after removing {source} → {target}.",
+            metadata=metadata,
+        )
+
+    if encounter.game == "fracture":
+        topology = [
+            ("S", "A"), ("S", "B"), ("A", "C"), ("A", "D"),
+            ("B", "C"), ("B", "D"), ("C", "T"), ("D", "T"),
+        ]
+        # A seeded superincreasing capacity set gives every edge subset a
+        # distinct total cost, so the exact minimum cut is always unique.
+        capacities = []
+        for _ in topology:
+            capacities.append(sum(capacities) + rng.randint(1, 3))
+        rng.shuffle(capacities)
+        edges = [
+            (left, right, capacity)
+            for (left, right), capacity in zip(topology, capacities)
+        ]
+        selected = _minimum_cut(edges, "S", "T")
+        if selected is None:
+            return encounter
+        cut_cost, cut_indices = selected
+        cut_labels = [f"L{index + 1}" for index in cut_indices]
+        answer = " ".join(cut_labels) + f" {cut_cost}"
+        edge_lines = [
+            f"L{index + 1}: {left} → {right} · ISOLATION COST {capacity}"
+            for index, (left, right, capacity) in enumerate(edges)
+        ]
+        prompt = (
+            "FRACTURE / MINIMUM-CUT ISOLATION\n"
+            "Directed links · Source S · Critical node T\n"
+            + "\n".join(edge_lines)
+            + "\nDisconnect S from T with the minimum total isolation cost."
+            + "\nReport the selected link IDs in ascending order, followed by the numeric total cost."
+        )
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "reasoning_archetype": "minimum_cut",
+            "minimum_cut_edges": cut_labels,
+            "minimum_cut_cost": cut_cost,
+            "minimum_cut_network": [
+                {"id": f"L{index + 1}", "source": left, "target": right, "cost": capacity}
+                for index, (left, right, capacity) in enumerate(edges)
+            ],
+            "accepted_answers": [
+                ", ".join(cut_labels) + f" {cut_cost}",
+                " ".join(cut_labels) + f" COST {cut_cost}",
+            ],
+            "requires_explanation": False,
+            "required_first_line": None,
+            "required_evidence": [],
+            "required_intermediate_events": [],
+            "rule_mix": [*metadata.get("rule_mix", []), "minimum_cut"],
+        })
+        return replace(
+            encounter, prompt=prompt, answer=answer, options=(answer,),
+            explanation=(
+                f"Isolating {', '.join(cut_labels)} costs {cut_cost}; this is the unique "
+                "minimum-capacity cut separating S from T."
+            ),
+            observation_hint="A cut must block every directed route from S to T, not just one visible path.",
+            reasoning_hint="Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.",
+            guidance_hint="Check the two branches and the cross-links before choosing a cut.",
+            metadata=metadata,
+        )
+
+    if encounter.game == "cipher":
+        plaintext = str(encounter.metadata.get("plaintext", ""))
+        key = str(encounter.metadata.get("key", ""))
+        shift = int(encounter.metadata.get("caesar_shift", 0))
+        offset = int(encounter.metadata.get("key_offset", 0))
+        intermediate = _caesar_encrypt(plaintext, shift)
+        pre_transposition = _vigenere_encrypt(intermediate, key, offset)
+        crib_plain = _letters_only(plaintext)[:4]
+        crib_cipher = _letters_only(pre_transposition)[:4]
+        checksum = sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
+        prompt = encounter.prompt + (
+            f"\nKNOWN-PLAINTEXT CRIB: {crib_plain} → {crib_cipher} (before transposition)."
+            f"\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
+            "\nFormula: sum(1-based position × Unicode code point); include spaces and punctuation."
+            "\nRecover the phrase, then verify its checksum before submission."
+        )
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "reasoning_archetype": "known_plaintext_checksum",
+            "known_plaintext_crib": crib_plain,
+            "known_ciphertext_crib": crib_cipher,
+            "integrity_checksum": checksum,
+            "rule_mix": [*metadata.get("rule_mix", []), "known_plaintext_crib", "integrity_checksum"],
+        })
+        return replace(
+            encounter, prompt=prompt,
+            explanation=(
+                encounter.explanation
+                + f" The known-plaintext crib exposes the first key-stream segment; "
+                f"the weighted checksum is {checksum:03d}."
+            ),
+            observation_hint=encounter.observation_hint + " Use the known-plaintext crib to verify the repeating-key alignment.",
+            reasoning_hint=encounter.reasoning_hint + " After reversing every layer, recompute the weighted checksum modulo 997.",
+            guidance_hint=encounter.guidance_hint + f" The expected integrity checksum is {checksum:03d}.",
+            metadata=metadata,
+        )
+
+    if encounter.game == "raid":
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "carryover_rule": "interrupt_stagger",
+            "carryover_damage": 12,
+            "reasoning_archetype": "turn_order_carryover",
+            "rule_mix": [*metadata.get("rule_mix", []), "turn_order_dependency", "carry_over_damage"],
+        })
+        return replace(
+            encounter,
+            prompt=encounter.prompt + (
+                "\nTURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage."
+                "\nThat damage resolves at the start of the next turn before its action."
+                "\nPlan the sequence; a delayed strike can finish the Warden before another action."
+            ),
+            explanation=encounter.explanation + " A successful Interrupt schedules 12 damage at the start of the following turn.",
+            observation_hint=encounter.observation_hint + " Consider whether a successful Interrupt now will resolve as damage before the next action.",
+            reasoning_hint=encounter.reasoning_hint + " The delayed strike resolves before the next turn's response, so order matters.",
+            guidance_hint=encounter.guidance_hint + " Preserve a valid response for the following intent after scheduling the delayed strike.",
+            metadata=metadata,
+        )
+    return encounter
+
+
 def build_session(game: str, difficulty: str, seed: int | str,
                   legacy_generators: dict[str, Callable] | None = None,
                   language: str = "en",
@@ -1794,15 +2071,20 @@ def build_session(game: str, difficulty: str, seed: int | str,
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     profile_requirements = {
         "paradox": (tier_rank >= 1, lambda item: (
-            "source_reliability_filter" if "source_reliability_filter" in item.metadata.get("rule_mix", [])
-            else "verified_records_only"
+            item.metadata.get("reasoning_archetype")
+            or ("source_reliability_filter" if "source_reliability_filter" in item.metadata.get("rule_mix", [])
+                else "verified_records_only")
         )),
-        "fracture": (tier_rank >= 2, lambda item: str(item.metadata.get("variant") or "")),
+        "fracture": (tier_rank >= 2, lambda item: (
+            item.metadata.get("reasoning_archetype") or str(item.metadata.get("variant") or "")
+        )),
         "cipher": (tier_rank >= 1, lambda item: (
-            "rail_fence" if int(item.metadata.get("rail_fence_rails", 0)) > 0
-            else "classic_layers"
+            item.metadata.get("reasoning_archetype")
+            or ("rail_fence" if int(item.metadata.get("rail_fence_rails", 0)) > 0 else "classic_layers")
         )),
-        "raid": (tier_rank >= 2, lambda item: str(item.metadata.get("energy_rule") or "standard")),
+        "raid": (tier_rank >= 2, lambda item: (
+            item.metadata.get("reasoning_archetype") or str(item.metadata.get("energy_rule") or "standard")
+        )),
     }
     require_profile_mix, profile_for = profile_requirements[game]
     profiles_seen: set[str] = set()
@@ -1811,7 +2093,20 @@ def build_session(game: str, difficulty: str, seed: int | str,
         for attempt in range(256):
             candidate_seed = seed if attempt == 0 else f"{seed}:reroll:{attempt}"
             candidate = generator(candidate_seed, index, tier)
+            if index > 0:
+                candidate = _apply_reasoning_archetype(candidate, candidate_seed, index, tier)
             candidate_profile = profile_for(candidate) if require_profile_mix else ""
+            has_new_archetype = any(
+                bool(item.metadata.get("reasoning_archetype")) for item in encounters
+            )
+            remaining_slots = count - len(encounters)
+            if (
+                tier_rank >= 2 and count >= 2
+                and not has_new_archetype
+                and remaining_slots <= 1
+                and not candidate.metadata.get("reasoning_archetype")
+            ):
+                continue
             if (
                 require_profile_mix
                 and count >= 2

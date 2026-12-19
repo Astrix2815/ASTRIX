@@ -1570,6 +1570,18 @@ class ArcadeCheckpointContractVersionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "answer_contract_version mismatch"):
             ArcadeSessionView.from_checkpoint(SimpleNamespace(), mismatched)
 
+    def test_raid_carryover_damage_survives_view_checkpoint_roundtrip(self):
+        view = ArcadeSessionView(
+            SimpleNamespace(), 123, "en", "raid",
+            build_session("raid", "expert", "raid-carryover-checkpoint"),
+            reward=30, reward_eligible=True,
+        )
+        view.raid_pending_damage = 12
+        checkpoint = view.to_checkpoint()
+        restored = ArcadeSessionView.from_checkpoint(SimpleNamespace(), checkpoint)
+        self.assertEqual(restored.raid_pending_damage, 12)
+        self.assertIn("12", restored._state_detail(restored.session.current))
+
     def test_legacy_view_checkpoint_without_version_fields_remains_resumable(self):
         view = ArcadeSessionView(
             SimpleNamespace(), 123, "en", "raid",
@@ -2083,7 +2095,7 @@ class ParadoxSubmitGuardTests(unittest.IsolatedAsyncioTestCase):
             self.sent.append((content, kwargs))
 
     async def test_direct_pc_submit_is_rejected_without_comparison(self):
-        session = build_session("paradox", "expert", "paradox-submit-guard")
+        session = build_session("paradox", "adept", "paradox-submit-guard")
         view = ArcadeSessionView(
             self.FakeCog(), 123, "en", "memory", session, reward=30,
             reward_eligible=True, phone_mode=False,
