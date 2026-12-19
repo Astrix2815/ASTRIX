@@ -1969,11 +1969,15 @@ class CommunityCog(commands.Cog):
                 embed=localize_embed(role_embed, language),
                 view=GameRoleView(language),
             )
-        await self._send_ui(ctx, 
+        await self._send_ui(
+            ctx,
             "Game Museum setup complete.\n"
-            f"Channels created: {', '.join(created) if created else 'none (already existed)'}\n"
-            f"Roles created: {', '.join(roles) if roles else 'none (already existed)'}\n"
-            "The role menu is posted in #game-roles."
+            "Channels created: {channels}\n"
+            "Roles created: {roles}\n"
+            "The role menu is posted in #game-roles.".format(
+                channels=", ".join(created) if created else "none (already existed)",
+                roles=", ".join(roles) if roles else "none (already existed)",
+            ),
         )
 
     @community.command(name="roles")
