@@ -188,8 +188,10 @@ def estimate_cognitive_load(encounter) -> dict:
         extra_strike_steps = max(0, required_strikes - 2)
         boss_hp = int(metadata.get("boss_hp", 0) or 0)
         player_hp = int(metadata.get("player_hp", 100) or 100)
-        boss_pressure = max(0, boss_hp - 96) * 0.25
-        survival_pressure = max(0, 100 - player_hp) * 0.25
+        # Boss and party integrity are live combat constraints: higher
+        # durability and lower party safety require tighter action sequencing.
+        boss_pressure = max(0, boss_hp - 96) * 0.75
+        survival_pressure = max(0, 100 - player_hp) * 0.75
         components = {
             "tactical_turns": steps,
             "distinct_responses": distinct_responses,
