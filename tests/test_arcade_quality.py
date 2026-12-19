@@ -636,6 +636,23 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 f"{game} score must come from mechanics, not a tier-label bonus",
             )
 
+        starter = generate_cipher_encounter(
+            "tier-label-neutrality:disclosed", 0, "initiate"
+        )
+        disclosed_low = dict(starter.metadata)
+        disclosed_high = dict(starter.metadata)
+        disclosed_low["tier_rank"] = 0
+        disclosed_high["tier_rank"] = 5
+        self.assertEqual(
+            estimate_cognitive_load(SimpleNamespace(
+                game="cipher", metadata=disclosed_low, mechanic=starter.mechanic,
+            ))["score"],
+            estimate_cognitive_load(SimpleNamespace(
+                game="cipher", metadata=disclosed_high, mechanic=starter.mechanic,
+            ))["score"],
+            "fully disclosed Cipher methods must not gain difficulty from tier_rank alone",
+        )
+
     def test_raid_doctrines_are_distinct_cognitive_profiles(self):
         doctrines = ("Fortress Counter", "Disruption Breach", "Overload Reversal", "Precision Guard")
         profiles = {
