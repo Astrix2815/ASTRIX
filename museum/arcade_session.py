@@ -813,8 +813,10 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         answer = str(safe_link_count)
         options = tuple(str(value) for value in range(1, link_count + 1))
     elif task_form == "governing_limit":
-        answer = f"LINK {chr(65 + answer_index)} IS OVERLOADED"
-        options = (answer, "1", "2")
+        # The select menu remains the crystal/link board. The binding-limit
+        # choice is submitted through the written answer modal.
+        answer = overloaded_answer
+        options = telemetry_rows
     elif task_form == "boundary_link_scan":
         answer = telemetry_rows[boundary_index]
         options = telemetry_rows
@@ -849,20 +851,24 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         required_first_line = None
         required_first_line_aliases = []
     elif task_form == "governing_limit":
-        accepted_answers = [
-            answer,
-            f"THE OVERLOADED LINK IS {chr(65 + answer_index)}",
-            f"LINK {chr(65 + answer_index)}",
-        ]
-        governing_name = "local BUS CAP" if overload_source == "local_bus" else "global REACTOR LIMIT"
         governing_option = "1" if overload_source == "local_bus" else "2"
-        semantic_answer_aliases = (
-            ["THE LOCAL BUS CAP IS BINDING", "LOCAL BUS CAP", "BUS CAP"]
+        limit_aliases = (
+            ["LOCAL BUS CAP", "BUS CAP", "LOCAL CAP"]
             if overload_source == "local_bus"
-            else ["THE GLOBAL REACTOR LIMIT IS BINDING", "GLOBAL REACTOR LIMIT", "REACTOR LIMIT"]
+            else ["GLOBAL REACTOR LIMIT", "REACTOR LIMIT", "REACTOR"]
         )
-        required_first_line = answer
-        required_first_line_aliases = [f"THE OVERLOADED LINK IS {chr(65 + answer_index)}"]
+        accepted_answers = [answer, governing_option, *limit_aliases]
+        semantic_answer_aliases = (
+            ["THE LOCAL BUS CAP IS BINDING", *limit_aliases]
+            if overload_source == "local_bus"
+            else ["THE GLOBAL REACTOR LIMIT IS BINDING", *limit_aliases]
+        )
+        required_first_line = f"LINK {chr(65 + answer_index)} IS OVERLOADED"
+        required_first_line_aliases = [
+            f"THE OVERLOADED LINK IS {chr(65 + answer_index)}",
+            f"{chr(65 + answer_index)} IS THE OVERLOADED LINK",
+            f"ISOLATE LINK {chr(65 + answer_index)}",
+        ]
         # Keep the diagnosis answer-first: identify the overloaded link, then
         # state which of its two limits is the binding cause.
     elif task_form == "boundary_link_scan":
