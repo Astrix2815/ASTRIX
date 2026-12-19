@@ -633,6 +633,9 @@ _FRACTURE_INITIATE_COPY = {
         "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Tìm liên kết duy nhất có LOAD vượt giới hạn lò phản ứng. Chỉ trả lời mã liên kết.",
         "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "Đếm số liên kết có LOAD không vượt giới hạn lò phản ứng. Chỉ nhập số lượng.",
         "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "Đếm các liên kết có LOAD hiệu dụng không vượt cả BUS CAP cục bộ lẫn giới hạn lò phản ứng. Chỉ nhập số lượng.",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "Giới hạn nào gây quá tải? 1 = BUS CAP cục bộ; 2 = giới hạn lò phản ứng toàn cục. Trả lời 1 hoặc 2.",
+        "Start your diagnosis with the overloaded LINK ID, then explain why that limit is binding.": "Bắt đầu phần chẩn đoán bằng mã LINK quá tải, sau đó giải thích vì sao giới hạn đó là nguyên nhân.",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "Dùng các nút điều khiển để cô lập liên kết quá tải duy nhất, nối mọi liên kết an toàn và căn chỉnh nút.",
         "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "Tìm liên kết duy nhất có LOAD bằng đúng giới hạn lò phản ứng. Chỉ trả lời mã liên kết.",
     },
     "ja": {
@@ -641,6 +644,9 @@ _FRACTURE_INITIATE_COPY = {
         "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "LOADがリアクター上限を超える唯一のリンクを見つけ、リンクIDだけを答えてください。",
         "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "LOADがリアクター上限以下のリンク数を数え、数だけを入力してください。",
         "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "実効LOADが各リンクのBUS CAPとリアクター上限の両方以下であるリンク数を数え、数だけを入力してください。",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "過負荷の原因となる上限はどれですか？ 1 = ローカルBUS CAP、2 = グローバルリアクター上限。1または2で答えてください。",
+        "Start your diagnosis with the overloaded LINK ID, then explain why that limit is binding.": "診断の最初の行に過負荷のLINK IDを書き、その上限が原因である理由を説明してください。",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "操作ボタンで唯一の過負荷リンクを隔離し、安全なリンクをすべて接続してノードを調整してください。",
         "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "LOADがリアクター上限と等しい唯一のリンクを見つけ、リンクIDだけを答えてください。",
     },
     "zh-CN": {
@@ -649,6 +655,9 @@ _FRACTURE_INITIATE_COPY = {
         "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "找出LOAD高于反应堆上限的唯一链路，只填写链路编号。",
         "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "统计LOAD不超过反应堆上限的链路数量，只填写数字。",
         "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "统计有效LOAD同时不超过本地BUS CAP和反应堆上限的链路数量，只填写数字。",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "哪个限制导致过载？1 = 本地BUS CAP；2 = 全局反应堆上限。回答1或2。",
+        "Start your diagnosis with the overloaded LINK ID, then explain why that limit is binding.": "先在诊断第一行写出过载链路编号，再解释为什么该限制是导致过载的瓶颈。",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "使用控制按钮隔离唯一过载链路，连接所有安全链路并校准节点。",
         "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "找出LOAD恰好等于反应堆上限的唯一链路，只填写链路编号。",
     },
     "hi": {
@@ -657,6 +666,9 @@ _FRACTURE_INITIATE_COPY = {
         "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "वह एकमात्र लिंक खोजें जिसका LOAD रिएक्टर सीमा से अधिक है। केवल उसका ID लिखें।",
         "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "उन लिंक की संख्या गिनें जिनका LOAD रिएक्टर सीमा से अधिक नहीं है। केवल संख्या लिखें।",
         "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "उन लिंक की संख्या गिनें जिनका प्रभावी LOAD स्थानीय BUS CAP और रिएक्टर सीमा दोनों से अधिक नहीं है। केवल संख्या लिखें।",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "ओवरलोड किस सीमा के कारण है? 1 = स्थानीय BUS CAP; 2 = वैश्विक रिएक्टर सीमा। 1 या 2 लिखें।",
+        "Start your diagnosis with the overloaded LINK ID, then explain why that limit is binding.": "निदान की पहली पंक्ति में ओवरलोड LINK ID लिखें, फिर समझाएँ कि वही सीमा कारण क्यों है।",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "नियंत्रणों से एकमात्र ओवरलोड लिंक अलग करें, सभी सुरक्षित लिंक जोड़ें और नोड संरेखित करें।",
         "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "वह एकमात्र लिंक खोजें जिसका LOAD रिएक्टर सीमा के बिल्कुल बराबर है। केवल उसका ID लिखें।",
     },
     "ko": {
@@ -665,6 +677,9 @@ _FRACTURE_INITIATE_COPY = {
         "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "LOAD가 원자로 한도를 초과하는 링크 하나를 찾고 링크 ID만 입력하세요.",
         "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "LOAD가 원자로 한도 이하인 링크 수를 세고 숫자만 입력하세요.",
         "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "유효 LOAD가 각 링크의 BUS CAP과 원자로 한도 모두 이하인 링크 수를 세고 숫자만 입력하세요.",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "과부하를 일으키는 한도는 무엇인가요? 1 = 로컬 BUS CAP, 2 = 전역 원자로 한도. 1 또는 2로 답하세요.",
+        "Start your diagnosis with the overloaded LINK ID, then explain why that limit is binding.": "진단 첫 줄에 과부하 LINK ID를 적고 해당 한도가 원인인 이유를 설명하세요.",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "컨트롤로 유일한 과부하 링크를 격리하고 모든 안전 링크를 연결한 뒤 노드를 정렬하세요.",
         "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "LOAD가 원자로 한도와 정확히 같은 링크 하나를 찾고 링크 ID만 입력하세요.",
     },
     "es": {
@@ -673,6 +688,9 @@ _FRACTURE_INITIATE_COPY = {
         "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Encuentra el único enlace cuyo LOAD supera el límite del reactor. Responde solo con su ID.",
         "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "Cuenta los enlaces cuyo LOAD no supera el límite del reactor. Introduce solo la cantidad.",
         "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "Cuenta los enlaces cuyo LOAD efectivo no supera ni su BUS CAP local ni el límite global del reactor. Introduce solo la cantidad.",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "¿Qué límite causa la sobrecarga? 1 = BUS CAP local; 2 = límite global del reactor. Responde 1 o 2.",
+        "Start your diagnosis with the overloaded LINK ID, then explain why that limit is binding.": "Comienza el diagnóstico con el ID del LINK sobrecargado y luego explica por qué ese límite es la causa.",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "Usa los controles para aislar el único enlace sobrecargado, conectar todos los enlaces seguros y alinear el nodo.",
         "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "Encuentra el único enlace cuyo LOAD es exactamente igual al límite del reactor. Responde solo con su ID.",
     },
     "fr": {
@@ -681,6 +699,9 @@ _FRACTURE_INITIATE_COPY = {
         "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Trouvez la seule liaison dont LOAD dépasse la limite du réacteur. Répondez uniquement avec son identifiant.",
         "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "Comptez les liaisons dont LOAD ne dépasse pas la limite du réacteur. Saisissez uniquement le nombre.",
         "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "Comptez les liaisons dont LOAD effectif ne dépasse ni leur BUS CAP local ni la limite globale du réacteur. Saisissez uniquement le nombre.",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "Quelle limite provoque la surcharge ? 1 = BUS CAP local ; 2 = limite globale du réacteur. Répondez 1 ou 2.",
+        "Start your diagnosis with the overloaded LINK ID, then explain why that limit is binding.": "Commencez le diagnostic par l’identifiant du LINK en surcharge, puis expliquez pourquoi cette limite est en cause.",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "Utilisez les commandes pour isoler l’unique liaison en surcharge, connecter toutes les liaisons sûres et aligner le nœud.",
         "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "Trouvez la seule liaison dont LOAD est exactement égal à la limite du réacteur. Répondez uniquement avec son identifiant.",
     },
     "de": {
@@ -689,6 +710,9 @@ _FRACTURE_INITIATE_COPY = {
         "Find the one link whose LOAD is above the reactor limit. Answer with its ID only.": "Finde die einzige Verbindung, deren LOAD über der Reaktorgrenze liegt. Gib nur ihre ID an.",
         "Find how many links have LOAD at or below the reactor limit. Enter the count only.": "Zähle die Verbindungen, deren LOAD die Reaktorgrenze nicht überschreitet. Gib nur die Anzahl ein.",
         "Count the links whose effective LOAD is at or below both their local BUS CAP and the global reactor limit. Enter the count only.": "Zähle die Verbindungen, deren effektive LOAD weder ihre lokale BUS CAP noch die globale Reaktorgrenze überschreitet. Gib nur die Anzahl ein.",
+        "Which limit causes the overload? 1 = local BUS CAP; 2 = global REACTOR LIMIT. Answer 1 or 2.": "Welche Grenze verursacht die Überlastung? 1 = lokale BUS CAP; 2 = globale Reaktorgrenze. Antworte mit 1 oder 2.",
+        "Start your diagnosis with the overloaded LINK ID, then explain why that limit is binding.": "Beginne die Diagnose mit der ID der überlasteten LINK-Verbindung und erkläre danach, warum diese Grenze ausschlaggebend ist.",
+        "Use the controls to isolate the sole overload, connect every safe link and align the node.": "Nutze die Steuerelemente, um die einzige überlastete Verbindung zu isolieren, alle sicheren Verbindungen herzustellen und den Knoten auszurichten.",
         "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.": "Finde die einzige Verbindung, deren LOAD genau der Reaktorgrenze entspricht. Gib nur ihre ID an.",
     },
 }
