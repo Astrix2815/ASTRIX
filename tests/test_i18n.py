@@ -1832,3 +1832,65 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     "Owner action must receive the panel's saved locale.",
                 )
         self.assertEqual(seen, expected)
+
+    def test_remaining_gameplay_gates_timezone_digest_and_leaderboard_copy(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "The Museum systems are still loading. Please try again.",
+            "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
+            "Feedback digest sent to your DMs.",
+            "No new feedback to summarize, or the feedback store is unavailable.",
+            "Only members with Manage Server can set the server timezone.",
+            "Usage: a timezone server set Area/City",
+            "Only the curator who opened this panel can search it.",
+            "✦ Astral Activities — Weekly Constellation",
+            "No scores this week yet. Be the first explorer!",
+            "✦ Astral Activities — Hall of Explorers",
+            "No scores yet. Be the first explorer!",
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+
+    def test_owner_event_unlock_and_cooldown_results_keep_dynamic_values(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        templates = (
+            (
+                "🎉 **Global Event Started: `{name}`!**\n"
+                "• **Bonus:** **x{multiplier}** Museum Coin Income & Rare+ Drop Luck\n"
+                "• **Duration:** **{hours} hour(s)**",
+                {"name": "Nebula", "multiplier": "2.00", "hours": "6"},
+            ),
+            (
+                "👑 **Owner Full-Unlock Complete!**\n"
+                "• **Unlocked Items:** {unlocked} / {total} (100%)\n"
+                "• **Achievements:** {achievements} / {achievement_total} (100%)\n"
+                "• **Shop Passes & Items:** Unlocked + 10x consumables\n"
+                "• **Museum & Excavation:** Lv.{museum_level} / Lv.{excavation_level}\n"
+                "• **Balance:** {coins} Coins • {shards} {shard_name}",
+                {
+                    "unlocked": 386, "total": 386, "achievements": 50, "achievement_total": 50,
+                    "museum_level": 20, "excavation_level": 20, "coins": "999,999",
+                    "shards": "500", "shard_name": "Astral Shards",
+                },
+            ),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template[:65]):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
+            self.assertNotEqual(
+                ui_text(locale, "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown."),
+                "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown.",
+            )
