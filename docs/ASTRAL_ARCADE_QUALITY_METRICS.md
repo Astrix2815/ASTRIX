@@ -166,3 +166,19 @@ These are deterministic generator coverage and heuristic-load observations, not
 human difficulty measurements. The full unit-test and multilingual retrieval
 checks must pass before this PR is considered validated. The generator version
 is now 10; previously saved checkpoints keep their serialized encounter payloads.
+
+
+## Generator latency telemetry
+
+Every seed sweep times only the synchronous `build_session()` call with
+`time.perf_counter_ns()`. The report includes the sample count, mean, nearest-rank
+p50 and p95, minimum, and maximum in milliseconds, both per engine/tier cell and
+for the full matrix. It includes candidate generation, deterministic rerolls,
+solver checks, and session assembly; it excludes Discord interactions, network
+calls, optional AI hint providers, and the later metric calculations.
+
+Compare runs on the same CI runner class and seed range. These are generation
+latencies, not end-to-end player response times. Treat a latency change as a
+profiling signal: inspect generator candidate-window sizes and solver work before
+changing the question mix or weakening validation. Timing telemetry is aggregate
+and does not retain seed strings or player data in the report.

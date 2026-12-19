@@ -27,6 +27,29 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertLess(cognitive_diversity_score(repeated)["score"],
                         cognitive_diversity_score(mixed)["score"])
 
+    def test_seed_sweep_reports_in_process_generation_latency_percentiles(self):
+        report = run_seed_sweep(
+            "cipher", "impossible", ("latency-cipher-a", "latency-cipher-b")
+        )
+        timing = report["generation_latency_ms"]
+        self.assertEqual(timing["sample_count"], 2)
+        self.assertGreaterEqual(timing["min_ms"], 0)
+        self.assertLessEqual(timing["min_ms"], timing["p50_ms"])
+        self.assertLessEqual(timing["p50_ms"], timing["p95_ms"])
+        self.assertLessEqual(timing["p95_ms"], timing["max_ms"])
+
+    def test_calibration_matrix_aggregates_session_generation_latency(self):
+        report = run_calibration_matrix(
+            games=("fracture",),
+            difficulties=("initiate",),
+            seeds=("latency-matrix-a", "latency-matrix-b"),
+        )
+        self.assertEqual(report["generation_latency_ms"]["sample_count"], 2)
+        self.assertEqual(
+            report["cells"][0]["generation_latency_ms"]["sample_count"], 2
+        )
+        self.assertNotIn("_generation_latency_samples_ms", report["cells"][0])
+
     def test_composite_signature_keeps_secondary_reasoning_families(self):
         encounter = SimpleNamespace(
             metadata={

@@ -5,6 +5,7 @@ answers, scoring, rewards, or generation decisions.
 """
 from __future__ import annotations
 import math
+import time
 from collections import Counter
 from typing import Iterable, Mapping
 
@@ -229,11 +230,45 @@ def estimate_cognitive_load(encounter) -> dict:
                  else "challenging" if score < 70 else "advanced"),
     }
 
-def run_seed_sweep(game: str, difficulty: str, seeds: Iterable[str | int]) -> dict:
+def _latency_summary(samples_ms: Iterable[float]) -> dict:
+    """Summarize in-process session-build timings using nearest-rank percentiles."""
+    values = sorted(max(0.0, float(value)) for value in samples_ms)
+    if not values:
+        return {
+            "sample_count": 0, "mean_ms": 0.0, "p50_ms": 0.0,
+            "p95_ms": 0.0, "min_ms": 0.0, "max_ms": 0.0,
+        }
+
+    def percentile(fraction: float) -> float:
+        index = max(0, min(len(values) - 1, math.ceil(fraction * len(values)) - 1))
+        return values[index]
+
+    return {
+        "sample_count": len(values),
+        "mean_ms": round(sum(values) / len(values), 3),
+        "p50_ms": round(percentile(0.50), 3),
+        "p95_ms": round(percentile(0.95), 3),
+        "min_ms": round(values[0], 3),
+        "max_ms": round(values[-1], 3),
+    }
+
+
+def run_seed_sweep(
+    game: str,
+    difficulty: str,
+    seeds: Iterable[str | int],
+    _include_latency_samples: bool = False,
+) -> dict:
     """Generate reproducible sessions and report repeats, diversity, and load."""
     from museum.arcade_session import build_session, question_fingerprint
     seed_values = list(seeds)
-    sessions = [build_session(game, difficulty, seed) for seed in seed_values]
+    sessions = []
+    generation_latencies_ms = []
+    for seed in seed_values:
+        started_ns = time.perf_counter_ns()
+        session = build_session(game, difficulty, seed)
+        generation_latencies_ms.append((time.perf_counter_ns() - started_ns) / 1_000_000)
+        sessions.append(session)
     encounters = [item for session in sessions for item in session.encounters]
     signatures = Counter(cognitive_signature(item) for item in encounters)
     fingerprints = [question_fingerprint(item) for item in encounters]
@@ -264,7 +299,7 @@ def run_seed_sweep(game: str, difficulty: str, seeds: Iterable[str | int]) -> di
     )
     loads = [estimate_cognitive_load(item) for item in encounters]
     diversity = cognitive_diversity_score(encounters)
-    return {
+    report = {
         "game": str(game), "difficulty": str(difficulty),
         "seeds_checked": len(seed_values), "encounters_checked": len(encounters),
         "unique_question_fingerprints": len(set(fingerprints)),
@@ -293,7 +328,11 @@ def run_seed_sweep(game: str, difficulty: str, seeds: Iterable[str | int]) -> di
                               for band in ("introductory", "moderate", "challenging", "advanced")},
         "mean_load_score": round(sum(item["score"] for item in loads) / len(loads), 2) if loads else 0.0,
         "max_load_score": max((item["score"] for item in loads), default=0.0),
+        "generation_latency_ms": _latency_summary(generation_latencies_ms),
     }
+    if _include_latency_samples:
+        report["_generation_latency_samples_ms"] = generation_latencies_ms
+    return report
 
 def aggregate_player_analytics(session_summaries: Iterable[Mapping]) -> dict:
     """Aggregate summaries without retaining player-level identity."""
@@ -329,10 +368,13 @@ def run_calibration_matrix(
     tier_values = tuple(str(value) for value in difficulties)
     seed_values = tuple(seeds)
     reports = [
-        run_seed_sweep(game, tier, seed_values)
+        run_seed_sweep(game, tier, seed_values, _include_latency_samples=True)
         for game in game_values
         for tier in tier_values
     ]
+    generation_latency_samples = []
+    for report in reports:
+        generation_latency_samples.extend(report.pop("_generation_latency_samples_ms", ()))
     encounters = sum(item["encounters_checked"] for item in reports)
     duplicates = sum(item["duplicate_question_count"] for item in reports)
     total_families = Counter()
@@ -359,6 +401,7 @@ def run_calibration_matrix(
         "seeds_per_cell": len(seed_values),
         "matrix_cells": len(reports),
         "encounters_checked": encounters,
+        "generation_latency_ms": _latency_summary(generation_latency_samples),
         "unique_question_fingerprints": encounters - duplicates,
         "duplicate_question_count": duplicates,
         "duplicate_rate": round(duplicates / encounters, 6) if encounters else 0.0,
