@@ -1157,7 +1157,13 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     # Initiate teaches the same underlying cryptography through three genuinely
     # different workloads: one Caesar layer, one repeating-key layer, or both.
     # Higher tiers retain the established layered progression.
-    cipher_mode = rng.choice(("caesar_only", "vigenere_only", "rail_fence_only")) if tier_rank == 0 else None
+    cipher_mode = (
+        rng.choice(("caesar_only", "vigenere_only", "rail_fence_only"))
+        if tier_rank == 0
+        else rng.choice(("vigenere_only", "classic_layers"))
+        if tier_rank == 1
+        else None
+    )
     key = "A" if cipher_mode in {"caesar_only", "rail_fence_only"} else rng.choice(key_pool or list(_CIPHER_KEYS))
     shift_magnitude = rng.randint(2 + tier_rank, 5 + tier_rank)
     shift = (
@@ -1175,7 +1181,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     intermediate = _caesar_encrypt(plaintext, shift)
     rail_fence_rails = (
         2 if cipher_mode == "rail_fence_only"
-        else 3 if tier_rank >= 1 and rng.choice((True, False))
+        else 3 if tier_rank >= 2 and rng.choice((True, False))
         else 0
     )
     ciphertext = _vigenere_encrypt(intermediate, key, key_offset)
@@ -1209,15 +1215,25 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         guidance_hint = "This is a Caesar-only signal. Reverse the listed shift."
         key_length_line = ""
     elif cipher_mode == "vigenere_only":
-        method_lines = (
-            "Method: repeating-key Vigenere.\n"
+        key_copy = (
             f"Key: {key}.\n"
+            if tier_rank == 0
+            else f"Key clue: {key_clue}.\n"
         )
+        method_lines = "Method: repeating-key Vigenere.\n" + key_copy
         decode_instruction = "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only."
-        explanation_text = f"Use the provided repeating key {key} to reverse the Vigenere layer and recover the phrase."
-        observation_hint = "Repeat the provided key over letters only; spaces do not advance the key."
-        reasoning_hint = "Repeat the given key over letters only, then reverse the Vigenere shifts."
-        guidance_hint = f"The repeating key is shown: {key}."
+        explanation_text = f"Use the repeating key {key} to reverse the Vigenere layer and recover the phrase."
+        observation_hint = (
+            "Repeat the provided key over letters only; spaces do not advance the key."
+            if tier_rank == 0
+            else "Use the clue to identify the repeating key; spaces do not advance its position."
+        )
+        reasoning_hint = "Repeat the key over letters only, then reverse the Vigenere shifts."
+        guidance_hint = (
+            f"The repeating key is shown: {key}."
+            if tier_rank == 0
+            else "Use the key clue to identify the repeating key."
+        )
         key_length_line = f"Key length: {key_length} letters.\n"
     elif cipher_mode == "rail_fence_only":
         method_lines = "Method: 2-rail fence transposition.\n"
