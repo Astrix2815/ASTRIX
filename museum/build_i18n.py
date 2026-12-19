@@ -1866,3 +1866,12 @@ for _locale, _entries in {
     }
 }.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Ensure the Hindi archive navigation uses a fully localized Build Guide label.
+for _locale, _entries in {
+    "hi": {
+        "Build Guide": "बिल्ड गाइड"
+    }
+}.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
