@@ -5,7 +5,7 @@ from museum.arcade_quality import (
     aggregate_player_analytics, cognitive_diversity_score, cognitive_signature,
     estimate_cognitive_load, run_calibration_matrix, run_seed_sweep,
 )
-from museum.arcade_session import build_session, decrypt_cipher_signal
+from museum.arcade_session import build_session, decrypt_cipher_signal, generate_cipher_encounter
 
 class ArcadeQualityMetricsTests(unittest.TestCase):
     def test_cognitive_diversity_reports_multiple_families(self):
@@ -126,6 +126,32 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             for seed in range(64)
         }
         self.assertEqual(modes, {"caesar_only", "vigenere_only", "classic_layers"})
+
+    def test_cipher_initiate_prompts_only_describe_the_active_cipher_layers(self):
+        encounters = [
+            generate_cipher_encounter(f"cipher-prompt-{seed}", 0, "initiate")
+            for seed in range(64)
+        ]
+        by_mode = {item.metadata["cipher_mode"]: item for item in encounters}
+        self.assertEqual(set(by_mode), {"caesar_only", "vigenere_only", "classic_layers"})
+
+        caesar = by_mode["caesar_only"]
+        self.assertIn("Method: Caesar shift", caesar.prompt)
+        self.assertNotIn("Vigenere", caesar.prompt)
+        self.assertNotIn("Key clue", caesar.prompt)
+        self.assertNotIn("Key length", caesar.prompt)
+        self.assertNotIn("Vigenere", caesar.explanation + caesar.reasoning_hint)
+
+        vigenere = by_mode["vigenere_only"]
+        self.assertIn("Method: repeating-key Vigenere", vigenere.prompt)
+        self.assertIn("Key clue", vigenere.prompt)
+        self.assertNotIn("Caesar", vigenere.prompt)
+        self.assertNotIn("Caesar", vigenere.explanation + vigenere.reasoning_hint)
+
+        layered = by_mode["classic_layers"]
+        self.assertIn("Key clue", layered.prompt)
+        self.assertIn("Second layer: Caesar shift", layered.prompt)
+        self.assertIn("Reverse Vigenere first, then Caesar", layered.prompt)
 
     def test_raid_load_estimate_scales_with_tier_for_same_seed(self):
         tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
