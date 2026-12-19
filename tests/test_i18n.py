@@ -1976,3 +1976,52 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     rendered = localized.format(**values)
                     for value in values.values():
                         self.assertIn(str(value), rendered)
+
+    def test_arcade_telemetry_dynamic_metric_templates_are_localized(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        fixed = (
+            "Difficulty calibration (completed/started · win rate · avg time): {tier_line}",
+            "Score distribution: no scored samples",
+            "Bounded event history · no answers, message content, channel or guild identifiers stored.",
+        )
+        templates = (
+            ("Score p50 {median} · range {minimum}–{maximum}", {"median": 45, "minimum": 10, "maximum": 90}),
+            ("{tier} {completed}/{started} · win {win_rate}% · {seconds}s", {
+                "tier": "Adept", "completed": 4, "started": 5, "win_rate": "80", "seconds": "42.5",
+            }),
+            (
+                "{game} — {completed}/{starts} completed ({completion_rate}%) · {scored} scored / {practice} practice · "
+                "{abandoned} abandoned ({abandon_rate}%) / {timeouts} timeouts · {replays} replays ({replay_rate}%)",
+                {
+                    "game": "Cipher", "completed": 8, "starts": 10, "completion_rate": "80.0",
+                    "scored": 7, "practice": 1, "abandoned": 1, "abandon_rate": "10.0",
+                    "timeouts": 1, "replays": 2, "replay_rate": "25.0",
+                },
+            ),
+            (
+                "Avg {average_seconds}s · Avg score {average_score} · Avg AP {average_reward} · Errors {errors} ({error_rate}%) · Phone {phone_share}%",
+                {
+                    "average_seconds": "42.1", "average_score": "70.0", "average_reward": "80.0",
+                    "errors": 1, "error_rate": "10.0", "phone_share": "60.0",
+                },
+            ),
+            (
+                "Aggregate player-save metrics · {starts} starts · {completed} completed · {rate}% completion · {seconds}s average session",
+                {"starts": "100", "completed": "80", "rate": "80.0", "seconds": "42.1"},
+            ),
+            ("Difficulty calibration (completed/started · win rate · avg time): {tier_line}", {"tier_line": "Adept 4/5 · win 80% · 42s"}),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template[:65]):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
