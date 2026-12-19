@@ -235,6 +235,11 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertGreaterEqual(first["duplicate_rate"], 0.0)
         self.assertLessEqual(first["duplicate_rate"], 1.0)
         self.assertEqual(sum(first["load_distribution"].values()), first["encounters_checked"])
+        self.assertGreaterEqual(first["unique_structural_fingerprints"], 1)
+        self.assertEqual(
+            first["structural_repeat_count"],
+            first["encounters_checked"] - first["unique_structural_fingerprints"],
+        )
 
     def test_aggregate_analytics_and_empty_input(self):
         result = aggregate_player_analytics([
