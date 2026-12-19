@@ -1,0 +1,136 @@
+import unittest
+
+from museum.arcade_session import (
+    _apply_reasoning_archetype,
+    _archetype_reachable,
+    _minimum_cut,
+    _stable_rng,
+    build_session,
+    decrypt_cipher_signal,
+    generate_cipher_encounter,
+    generate_fracture_encounter,
+    generate_paradox_encounter,
+    generate_raid_encounter,
+    resolve_raid_turn,
+)
+
+
+class ArcadeReasoningArchetypeTests(unittest.TestCase):
+    def test_causal_intervention_removes_only_events_without_alternate_support(self):
+        found = None
+        for seed in range(300):
+            encounter = _apply_reasoning_archetype(
+                generate_paradox_encounter(seed, 0, "expert"),
+                seed, 0, "expert",
+            )
+            if encounter.metadata.get("reasoning_archetype") == "causal_intervention":
+                found = encounter
+                break
+        self.assertIsNotNone(found)
+        metadata = found.metadata
+        graph = metadata["graph"]
+        source, target = metadata["intervention_edge"]
+        before = _archetype_reachable(graph, source)
+        after = _archetype_reachable(graph, source, (source, target))
+        self.assertEqual(sorted(before - after), metadata["intervention_affected"])
+        self.assertEqual(found.answer, " ".join(metadata["intervention_affected"]))
+        self.assertFalse(metadata["requires_explanation"])
+
+    def test_minimum_cut_is_unique_and_disconnects_every_directed_route(self):
+        found = None
+        for seed in range(300):
+            encounter = _apply_reasoning_archetype(
+                generate_fracture_encounter(seed, 0, "expert"),
+                seed, 0, "expert",
+            )
+            if encounter.metadata.get("reasoning_archetype") == "minimum_cut":
+                found = encounter
+                break
+        self.assertIsNotNone(found)
+        metadata = found.metadata
+        edges = [
+            (item["source"], item["target"], item["cost"])
+            for item in metadata["minimum_cut_network"]
+        ]
+        result = _minimum_cut(edges, "S", "T")
+        self.assertIsNotNone(result)
+        self.assertEqual(result[0], metadata["minimum_cut_cost"])
+        self.assertEqual([f"L{index + 1}" for index in result[1]], metadata["minimum_cut_edges"])
+        removed = set(result[1])
+        reachable = {"S"}
+        pending = ["S"]
+        while pending:
+            node = pending.pop()
+            for index, (left, right, _cost) in enumerate(edges):
+                if f"L{index + 1}" not in removed and left == node and right not in reachable:
+                    reachable.add(right)
+                    pending.append(right)
+        self.assertNotIn("T", reachable)
+        self.assertFalse(metadata["requires_explanation"])
+
+    def test_known_plaintext_crib_and_checksum_match_the_generated_cipher(self):
+        found = None
+        for seed in range(300):
+            encounter = _apply_reasoning_archetype(
+                generate_cipher_encounter(seed, 0, "expert"),
+                seed, 0, "expert",
+            )
+            if encounter.metadata.get("reasoning_archetype") == "known_plaintext_checksum":
+                found = encounter
+                break
+        self.assertIsNotNone(found)
+        metadata = found.metadata
+        checksum = sum(
+            (position + 1) * ord(char)
+            for position, char in enumerate(metadata["plaintext"])
+        ) % 997
+        self.assertEqual(checksum, metadata["integrity_checksum"])
+        self.assertEqual(
+            decrypt_cipher_signal(
+                metadata["ciphertext"], metadata["key"], metadata["caesar_shift"],
+                metadata["key_offset"], metadata["rail_fence_rails"],
+            ),
+            metadata["plaintext"],
+        )
+        self.assertEqual(len(metadata["known_plaintext_crib"]), 4)
+        self.assertEqual(len(metadata["known_ciphertext_crib"]), 4)
+
+    def test_raid_interrupt_damage_carries_into_the_next_turn(self):
+        encounter = generate_raid_encounter("carryover-test", 0, "expert")
+        encounter.metadata["carryover_rule"] = "interrupt_stagger"
+        encounter.metadata["carryover_damage"] = 12
+        encounter.metadata["intents"] = ["CHARGE", "GUARD", "CHANNEL"]
+        encounter.metadata["solution"] = {
+            "CHARGE": "interrupt", "GUARD": "attack", "CHANNEL": "skill",
+        }
+        state = {
+            "boss_hp": 120, "player_hp": 100, "energy": 3, "turn": 0,
+            "coordinate_bonus": False, "pending_damage": 0, "log": [],
+        }
+        first = resolve_raid_turn(encounter, state, "interrupt")
+        self.assertEqual(first["pending_damage"], 12)
+        before = first["boss_hp"]
+        second = resolve_raid_turn(encounter, first, "attack", targeted=True)
+        self.assertEqual(second["pending_damage"], 0)
+        self.assertLessEqual(second["boss_hp"], before - 12 - 40)
+
+    def test_expert_sessions_include_new_and_existing_reasoning_profiles(self):
+        for game in ("paradox", "fracture", "cipher", "raid"):
+            session = build_session(game, "expert", f"archetype-mix-{game}")
+            profiles = {
+                item.metadata.get("reasoning_archetype")
+                or item.metadata.get("variant")
+                or item.metadata.get("energy_rule")
+                or ("rail_fence" if item.metadata.get("rail_fence_rails") else "classic")
+                for item in session.encounters
+            }
+            self.assertGreaterEqual(len(profiles), 2, game)
+            replay = build_session(game, "expert", f"archetype-mix-{game}")
+            self.assertEqual(
+                [item.answer for item in session.encounters],
+                [item.answer for item in replay.encounters],
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
