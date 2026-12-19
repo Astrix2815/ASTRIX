@@ -226,6 +226,15 @@ def run_seed_sweep(game: str, difficulty: str, seeds: Iterable[str | int]) -> di
         [structural_fingerprint(item) for item in session.encounters]
         for session in sessions
     ]
+    session_cognitive_profiles = [
+        [cognitive_signature(item) for item in session.encounters]
+        for session in sessions
+    ]
+    session_cognitive_unique = [len(set(profiles)) for profiles in session_cognitive_profiles]
+    within_session_cognitive_repeats = sum(
+        len(profiles) - len(set(profiles))
+        for profiles in session_cognitive_profiles
+    )
     within_session_repeats = sum(
         len(profiles) - len(set(profiles))
         for profiles in session_structural_profiles
@@ -252,6 +261,12 @@ def run_seed_sweep(game: str, difficulty: str, seeds: Iterable[str | int]) -> di
         "mean_unique_structures_per_session": round(
             within_session_unique_total / len(sessions), 3
         ) if sessions else 0.0,
+        "within_session_cognitive_repeat_count": within_session_cognitive_repeats,
+        "mean_unique_cognitive_profiles_per_session": round(
+            sum(session_cognitive_unique) / len(session_cognitive_unique), 3
+        ) if session_cognitive_unique else 0.0,
+        "min_unique_cognitive_profiles_per_session": min(session_cognitive_unique, default=0),
+        "max_unique_cognitive_profiles_per_session": max(session_cognitive_unique, default=0),
         "cognitive_diversity": diversity,
         "archetype_distribution": dict(sorted(signatures.items())),
         "load_distribution": {band: sum(item["band"] == band for item in loads)
