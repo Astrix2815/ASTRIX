@@ -2194,17 +2194,17 @@ class MuseumGame(commands.Cog):
       description="View active global events, cooldowns & consumables",
   )
   async def cooldowns_cmd(self, ctx: commands.Context):
+    """Cooldown dashboard lives in the core Museum cog, not the optional cog."""
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    """Cooldown dashboard lives in the core Museum cog, not the optional cog."""
     try:
       data = await asyncio.to_thread(self._load_saves)
       uid = str(ctx.author.id)
       player = self._get_player(uid, data)
+      language = normalize_language(player.get("language"))
       lines = self.get_cooldowns_lines(uid, player, data, language)
       if not isinstance(lines, list):
         lines = list(lines or [])
-      language = normalize_language(player.get("language"))
       command_lines = self._command_cooldown_lines(ctx, language)
       if command_lines:
         lines.extend(["", "⚙️ **Command Rate Limits**", *command_lines])
@@ -2216,6 +2216,7 @@ class MuseumGame(commands.Cog):
             entries=[line for line in lines if str(line).strip()],
             per_page=5,
             empty_message=ui_text(language, "No cooldown data found."),
+            language=language,
         )
         return await self._send_localized(
             ctx, embed=text_view.build_embed(), view=text_view
@@ -4592,6 +4593,7 @@ class MuseumGame(commands.Cog):
             f"{milestone['coins']:,} Coins{shard_reward}"
         )
       if is_phone_mode(player):
+        language = normalize_language(player.get("language"))
         phone_entries = list(lines)
         if rewards:
           phone_entries.insert(0, "Rewards claimed: " + ", ".join(
@@ -4606,6 +4608,7 @@ class MuseumGame(commands.Cog):
             entries=phone_entries,
             per_page=5,
             empty_message="No collection milestones available.",
+            language=language,
         )
         return await self._send_localized(
             ctx, embed=text_view.build_embed(), view=text_view
@@ -4717,6 +4720,7 @@ class MuseumGame(commands.Cog):
     ]
     player = self._get_player(str(ctx.author.id), data)
     if is_phone_mode(player):
+      language = normalize_language(player.get("language"))
       phone_lines = [
           f"#{index} — <@{uid}> — {relics} relics — {coins:,} Coins"
           for index, (uid, coins, relics) in enumerate(rows[:10], start=1)
@@ -4728,6 +4732,7 @@ class MuseumGame(commands.Cog):
           entries=phone_lines,
           per_page=5,
           empty_message="No leaderboard entries yet.",
+          language=language,
       )
       return await self._send_localized(
           ctx, embed=text_view.build_embed(), view=text_view
