@@ -13,12 +13,14 @@ const assert = require("node:assert/strict");
       await new Promise(resolve=>setTimeout(resolve,150));
     }
     assert.equal(ready,true,"server should become healthy");
-    for (const route of ["/","/guide","/terms","/privacy","/contact"]) {
+    for (const route of ["/","/guide","/terms","/privacy","/legal/terms-of-service","/legal/privacy-policy","/contact"]) {
       const response=await fetch(base+route);
       assert.equal(response.status,200,`${route} should be served`);
       assert.match(response.headers.get("content-type")||"",/text\/html/);
       const body=await response.text();
       assert.ok(body.length>500,`${route} should contain page content`);
+      if (route.includes("terms")) assert.match(body,/Terms of Service/);
+      if (route.includes("privacy")) assert.match(body,/Privacy Policy/);
     }
     const me=await fetch(base+"/api/me");
     assert.equal(me.status,200);
