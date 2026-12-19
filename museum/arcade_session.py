@@ -1344,6 +1344,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     rng = _stable_rng(seed, "cipher", index)
     tier = normalize_difficulty(difficulty)
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
+    minimum_letters = 7 + tier_rank * 2
+    maximum_letters = 12 + tier_rank * 4
     phrase_pool = _cipher_phrase_pool(tier_rank)
     key_pool = _cipher_key_pool(tier_rank)
     phrase = rng.choice(phrase_pool or _CIPHER_WORDS)
