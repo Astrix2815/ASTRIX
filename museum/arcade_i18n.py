@@ -845,7 +845,8 @@ _ARCHETYPE_PROMPT_COPY = {
         "Check the two branches and the cross-links before choosing a cut.": "Kiểm tra hai nhánh và các liên kết chéo trước khi chọn lát cắt.",
         "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Hãy cân nhắc liệu Interrupt thành công ở lượt này có gây sát thương trước hành động kế tiếp hay không.",
         "The delayed strike resolves before the next turn's response, so order matters.": "Đòn đánh trì hoãn được áp dụng trước phản ứng ở lượt kế tiếp, vì vậy thứ tự rất quan trọng.",
-        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Sau khi đặt trước đòn đánh trì hoãn, hãy giữ lại phản ứng phù hợp cho ý đồ kế tiếp."
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Sau khi đặt trước đòn đánh trì hoãn, hãy giữ lại phản ứng phù hợp cho ý đồ kế tiếp.",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "Công thức: tổng (vị trí bắt đầu từ 1 × mã Unicode); tính cả dấu cách và dấu câu."
     },
     "ja": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 因果介入",
@@ -877,7 +878,8 @@ _ARCHETYPE_PROMPT_COPY = {
         "Check the two branches and the cross-links before choosing a cut.": "カットを選ぶ前に、2つの分岐と交差リンクを確認してください。",
         "Consider whether a successful Interrupt now will resolve as damage before the next action.": "今Interruptに成功すると、次の行動前にダメージが発生するか考えてください。",
         "The delayed strike resolves before the next turn's response, so order matters.": "遅延攻撃は次のターンの行動前に適用されるため、順序が重要です。",
-        "Preserve a valid response for the following intent after scheduling the delayed strike.": "遅延攻撃を設定した後も、次の意図に対する有効な対応を残してください。"
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "遅延攻撃を設定した後も、次の意図に対する有効な対応を残してください。",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "式：1から始まる位置 × Unicodeコードポイントの合計。スペースと句読点も含めます。"
     },
     "zh-CN": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 因果干预",
@@ -909,7 +911,8 @@ _ARCHETYPE_PROMPT_COPY = {
         "Check the two branches and the cross-links before choosing a cut.": "选择割集前，检查两条分支和交叉链路。",
         "Consider whether a successful Interrupt now will resolve as damage before the next action.": "考虑现在成功使用 Interrupt 是否会在下一次行动前结算伤害。",
         "The delayed strike resolves before the next turn's response, so order matters.": "延迟攻击会在下一回合响应前结算，因此顺序很重要。",
-        "Preserve a valid response for the following intent after scheduling the delayed strike.": "安排延迟攻击后，仍要为下一个意图保留有效应对方式。"
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "安排延迟攻击后，仍要为下一个意图保留有效应对方式。",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "公式：从 1 开始的位置 × Unicode 码点之和；空格和标点也要计入。"
     },
     "hi": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / कारणात्मक हस्तक्षेप",
@@ -941,7 +944,8 @@ _ARCHETYPE_PROMPT_COPY = {
         "Check the two branches and the cross-links before choosing a cut.": "कट चुनने से पहले दोनों शाखाओं और क्रॉस-लिंक की जाँच करें।",
         "Consider whether a successful Interrupt now will resolve as damage before the next action.": "सोचें कि अभी सफल Interrupt अगली कार्रवाई से पहले नुकसान लागू करेगा या नहीं।",
         "The delayed strike resolves before the next turn's response, so order matters.": "विलंबित प्रहार अगले टर्न की प्रतिक्रिया से पहले लागू होता है, इसलिए क्रम महत्वपूर्ण है।",
-        "Preserve a valid response for the following intent after scheduling the delayed strike.": "विलंबित प्रहार तय करने के बाद अगले इरादे के लिए सही प्रतिक्रिया बचाकर रखें।"
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "विलंबित प्रहार तय करने के बाद अगले इरादे के लिए सही प्रतिक्रिया बचाकर रखें।",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "सूत्र: (1 से शुरू होने वाली स्थिति × Unicode कोड पॉइंट) का योग; स्पेस और विराम-चिह्न भी शामिल करें।"
     },
     "ko": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / 인과 개입",
@@ -973,7 +977,8 @@ _ARCHETYPE_PROMPT_COPY = {
         "Check the two branches and the cross-links before choosing a cut.": "컷을 선택하기 전에 두 분기와 교차 링크를 확인하세요.",
         "Consider whether a successful Interrupt now will resolve as damage before the next action.": "지금 Interrupt에 성공하면 다음 행동 전에 피해가 적용되는지 고려하세요.",
         "The delayed strike resolves before the next turn's response, so order matters.": "지연 공격은 다음 턴의 대응 전에 적용되므로 순서가 중요합니다.",
-        "Preserve a valid response for the following intent after scheduling the delayed strike.": "지연 공격을 예약한 뒤에도 다음 의도에 대한 유효한 대응을 남겨 두세요."
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "지연 공격을 예약한 뒤에도 다음 의도에 대한 유효한 대응을 남겨 두세요.",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "공식: 1부터 시작하는 위치 × 유니코드 코드 포인트의 합입니다. 공백과 문장 부호도 포함하세요."
     },
     "es": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / INTERVENCIÓN CAUSAL",
@@ -1005,7 +1010,8 @@ _ARCHETYPE_PROMPT_COPY = {
         "Check the two branches and the cross-links before choosing a cut.": "Revisa las dos ramas y las conexiones cruzadas antes de elegir un corte.",
         "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Considera si un Interrupt exitoso ahora aplicará daño antes de la siguiente acción.",
         "The delayed strike resolves before the next turn's response, so order matters.": "El golpe retardado se aplica antes de la respuesta del siguiente turno, así que el orden importa.",
-        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Después de programar el golpe retardado, conserva una respuesta válida para la siguiente intención."
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Después de programar el golpe retardado, conserva una respuesta válida para la siguiente intención.",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "Fórmula: suma de (posición desde 1 × punto de código Unicode); incluye espacios y puntuación."
     },
     "fr": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / INTERVENTION CAUSALE",
@@ -1037,7 +1043,8 @@ _ARCHETYPE_PROMPT_COPY = {
         "Check the two branches and the cross-links before choosing a cut.": "Vérifiez les deux branches et les liaisons croisées avant de choisir une coupe.",
         "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Demandez-vous si un Interrupt réussi maintenant infligera des dégâts avant l’action suivante.",
         "The delayed strike resolves before the next turn's response, so order matters.": "La frappe différée s’applique avant la réponse du tour suivant : l’ordre est donc important.",
-        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Après avoir programmé la frappe différée, conservez une réponse valide pour l’intention suivante."
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Après avoir programmé la frappe différée, conservez une réponse valide pour l’intention suivante.",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "Formule : somme de (position à partir de 1 × point de code Unicode) ; espaces et ponctuation inclus."
     },
     "de": {
         "ASTRAL PARADOX / CAUSAL INTERVENTION": "ASTRAL PARADOX / KAUSALE INTERVENTION",
@@ -1069,7 +1076,8 @@ _ARCHETYPE_PROMPT_COPY = {
         "Check the two branches and the cross-links before choosing a cut.": "Prüfe beide Zweige und die Querverbindungen, bevor du einen Schnitt auswählst.",
         "Consider whether a successful Interrupt now will resolve as damage before the next action.": "Überlege, ob ein erfolgreicher Interrupt jetzt vor der nächsten Aktion Schaden auslöst.",
         "The delayed strike resolves before the next turn's response, so order matters.": "Der verzögerte Treffer wird vor der Reaktion im nächsten Zug angewendet; die Reihenfolge ist daher wichtig.",
-        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Bewahre nach dem Planen des verzögerten Treffers eine gültige Reaktion für die nächste Absicht auf."
+        "Preserve a valid response for the following intent after scheduling the delayed strike.": "Bewahre nach dem Planen des verzögerten Treffers eine gültige Reaktion für die nächste Absicht auf.",
+        "Formula: sum(1-based position × Unicode code point); include spaces and punctuation.": "Formel: Summe aus (Position ab 1 × Unicode-Codepoint); Leerzeichen und Satzzeichen mitzählen."
     }
 }
 
