@@ -1731,10 +1731,7 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
     if game == "cipher":
         minimum_letters = 4 if rank == 0 else max(7 + rank * 2, 10 + rank)
         maximum_letters = 7 if rank == 0 else 12 + rank * 4
-        phrases = [
-            item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
-            if minimum_letters <= len(_letters_only(item)) <= maximum_letters
-        ]
+        phrases = _cipher_phrase_pool(rank)
         keys = [item for item in _CIPHER_KEYS if len(item) >= 3 + rank]
         suffix_variants = 100000 if rank >= 3 else 1
         shift_variants = (9 + rank) - (2 + rank) + 1
