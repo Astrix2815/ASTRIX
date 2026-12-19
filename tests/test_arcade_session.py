@@ -473,7 +473,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             *session.encounters[1:],
         )
         view = ArcadeSessionView(
-            self.FakeCog(), 123, "vi", "cipher", session,
+            ArcadeDiscordViewTests.FakeCog(), 123, "vi", "cipher", session,
             reward=30, reward_eligible=True, phone_mode=True,
         )
         embed = view._embed()
