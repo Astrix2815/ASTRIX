@@ -22,7 +22,7 @@ from museum.arcade_structural import structural_fingerprint
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 13
+ARCADE_GENERATOR_VERSION = 14
 ARCADE_ANSWER_CONTRACT_VERSION = 7
 ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
@@ -2264,9 +2264,6 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         and rng.randrange(3) == 0
     ):
         ciphertext = str(encounter.metadata.get("ciphertext", ""))
-        key = str(encounter.metadata.get("key", ""))
-        shift = int(encounter.metadata.get("caesar_shift", 0))
-        offset = int(encounter.metadata.get("key_offset", 0))
         pre_transposition = _rail_fence_decrypt(ciphertext, 3)
         pre_transposition_letters = _letters_only(pre_transposition)
         route_crib = None
