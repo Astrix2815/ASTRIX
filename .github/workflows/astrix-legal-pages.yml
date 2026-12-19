@@ -1,0 +1,45 @@
+name: ASTRIX Legal Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/public/terms.html"
+      - "website/public/privacy.html"
+      - "website/public/styles.css"
+      - ".github/workflows/astrix-legal-pages.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: "astrix-legal-pages"
+  cancel-in-progress: true
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Prepare static legal site
+        run: |
+          mkdir -p _site/legal/terms-of-service _site/legal/privacy-policy
+          cp website/public/styles.css _site/styles.css
+          cp website/public/terms.html _site/legal/terms-of-service/index.html
+          cp website/public/privacy.html _site/legal/privacy-policy/index.html
+          cat > _site/index.html <<'HTML'
+          <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASTRIX Legal</title><link rel="stylesheet" href="./styles.css"></head><body><main style="max-width:760px;margin:12vh auto;padding:32px;color:#f3f1ff"><p>ASTRIX · LEGAL</p><h1>Legal documents</h1><p><a href="./legal/terms-of-service/">Terms of Service</a></p><p><a href="./legal/privacy-policy/">Privacy Policy</a></p><p><a href="https://astrix-website-production.up.railway.app/">Return to ASTRIX</a></p></main></body></html>
+          HTML
+          sed -i 's|href="/styles.css"|href="../../styles.css"|g; s|href="/"|href="https://astrix-website-production.up.railway.app/"|g; s|href="/contact"|href="https://astrix-website-production.up.railway.app/contact"|g; s|href="/legal/terms-of-service"|href="https://astrix2815.github.io/ASTRIX/legal/terms-of-service/"|g; s|href="/legal/privacy-policy"|href="https://astrix2815.github.io/ASTRIX/legal/privacy-policy/"|g' _site/legal/terms-of-service/index.html _site/legal/privacy-policy/index.html
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
