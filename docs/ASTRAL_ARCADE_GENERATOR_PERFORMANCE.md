@@ -46,13 +46,44 @@ that local or production hardware will report identical wall-clock values.
   records generator, archetype, fingerprint, validation, and selection timings
   without modifying production generation behavior.
 
+
+## Measured results
+
+The latest calibrated PR run profiled 4 engines × 6 tiers × 64 seeds (8,448
+encounters) and reported zero exact duplicate questions. Against the PR #423
+baseline on the same workflow:
+
+- Overall generation mean fell from 185.775 ms to 49.995 ms; p95 fell from
+  1,004.477 ms to 183.844 ms.
+- Cipher Nightmare mean fell from 928.100 ms to 5.276 ms; p95 fell from
+  1,175.795 ms to 7.034 ms.
+- Cipher Impossible mean fell from 1,240.201 ms to 9.818 ms; p95 fell from
+  1,483.572 ms to 11.664 ms.
+- Nightmare unique structures/session improved from 6.781 to 6.906 and
+  within-session structural repeats fell from 14 to 6 across 64 sessions.
+- Impossible unique structures/session improved from 7.188 to 7.219 and
+  within-session structural repeats fell from 52 to 50.
+- Across all cells, within-session structural repeats fell from 110 to 101
+  and mean unique structures/session rose from 5.428 to 5.434.
+
+Component profiling found 52.961 Cipher candidate-generation calls and
+51.961 archetype-overlay calls per profiled session, down from 85.188 and
+84.188 before profile planning. The profile report includes nested stage
+timings; they must not be summed because generator, validation, archetype,
+and fingerprint calls overlap.
+
+Cipher Master had one small diversity regression (10 within-session structural
+repeats versus 9 in baseline, and 5.844 versus 5.859 unique structures/session).
+This remains visible in the calibration report and is not hidden by the
+Nightmare/Impossible improvements.
+
 ## Invariants
 
 - No candidate can bypass answer, proof, solver, or exact-duplicate checks.
 - The profile-mix and anti-pattern constraints are unchanged.
 - No parallel scheduling or nondeterministic completion-order selection is used.
 - The first encounter and all previously serialized session encounters remain
-  unchanged. New sessions use generator version 16.
+  unchanged. New sessions use generator version 17.
 - Search optimization never treats a repeated structure as an invalid answer;
   it remains a soft preference.
 
