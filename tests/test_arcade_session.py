@@ -40,7 +40,8 @@ from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView
 from museum.build_i18n import build_text
 from museum.i18n import ui_text
 from museum.arcade_i18n import (
-    normalize_localized_arcade_answer, localize_arcade_prompt,
+    arcade_action_guide, arcade_button_label, arcade_hint_label,
+    localize_arcade_text, normalize_localized_arcade_answer, localize_arcade_prompt,
     question_type_guide, question_type_summary,
 )
 
@@ -408,6 +409,107 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 summary = question_type_summary(locale, sessions["fracture"].metadata)
                 self.assertTrue(summary.strip())
                 self.assertIn("mathematics", summary.lower()) if locale == "en" else None
+
+    def test_live_arcade_prompt_language_and_action_guides_cover_all_player_locales(self):
+        locales = ("en", "vi", "ja", "zh-CN", "hi", "ko")
+        headings = {
+            "en": "HOW TO PLAY",
+            "vi": "CÁCH CHƠI",
+            "ja": "遊び方",
+            "zh-CN": "玩法说明",
+            "hi": "कैसे खेलें",
+            "ko": "플레이 방법",
+        }
+        rules_buttons = {
+            "en": "Rules",
+            "vi": "Luật chơi",
+            "ja": "ルール",
+            "zh-CN": "玩法",
+            "hi": "नियम",
+            "ko": "규칙",
+        }
+        observation_labels = {
+            "en": "Observation",
+            "vi": "Quan sát",
+            "ja": "観察",
+            "zh-CN": "观察",
+            "hi": "अवलोकन",
+            "ko": "관찰",
+        }
+        for locale in locales:
+            with self.subTest(locale=locale):
+                localized_prompt = localize_arcade_text(locale, "ACTIVE LINK TELEMETRY")
+                if locale == "en":
+                    self.assertEqual(localized_prompt, "ACTIVE LINK TELEMETRY")
+                else:
+                    self.assertNotEqual(localized_prompt, "ACTIVE LINK TELEMETRY")
+                self.assertEqual(arcade_button_label(locale, "Rules"), rules_buttons[locale])
+                self.assertEqual(arcade_hint_label(locale, "observation"), observation_labels[locale])
+
+                guides = (
+                    arcade_action_guide(locale, "memory", {"reasoning_archetype": "origin_node_identification"}),
+                    arcade_action_guide(locale, "memory", {"reasoning_archetype": "claim_audit"}),
+                    arcade_action_guide(locale, "fracture", {"tier_rank": 0, "task_form": "overload_scan"}),
+                    arcade_action_guide(locale, "fracture", {"tier_rank": 0, "task_form": "single_link_check"}),
+                    arcade_action_guide(locale, "fracture", {"tier_rank": 3, "reasoning_archetype": "minimum_cut"}),
+                    arcade_action_guide(locale, "fracture", {"tier_rank": 3, "reasoning_archetype": "capacity_audit"}, phone_mode=False),
+                    arcade_action_guide(locale, "fracture", {"tier_rank": 3, "reasoning_archetype": "capacity_audit"}, phone_mode=True),
+                    arcade_action_guide(locale, "cipher", {"tier_rank": 0}),
+                    arcade_action_guide(locale, "cipher", {"tier_rank": 3}, phone_mode=False),
+                    arcade_action_guide(locale, "cipher", {"tier_rank": 3}, phone_mode=True),
+                    arcade_action_guide(locale, "raid", {"tier_rank": 0}),
+                    arcade_action_guide(locale, "raid", {"tier_rank": 3}),
+                )
+                for guide in guides:
+                    self.assertIn(headings[locale], guide)
+                    self.assertIn("1.", guide)
+                if locale != "en":
+                    self.assertNotIn("HOW TO PLAY", "\n".join(guides))
+
+    def test_live_arcade_embed_keeps_action_guide_and_budgets_long_prompt(self):
+        session = build_session("cipher", "impossible", "live-guide-long-embed")
+        session.encounters = (
+            replace(session.current, prompt="LONG-PROMPT " * 1000),
+            *session.encounters[1:],
+        )
+        view = ArcadeSessionView(
+            ArcadeDiscordViewTests.FakeCog(), 123, "vi", "cipher", session,
+            reward=30, reward_eligible=True, phone_mode=True,
+        )
+        embed = view._embed()
+        self.assertLessEqual(len(embed.description), 4096)
+        self.assertLess(len(embed.description), 3000)
+        self.assertIn("CÁCH CHƠI — ASTRAL CIPHER", embed.description)
+        self.assertIn("LONG-PROMPT", embed.description)
+        self.assertTrue(embed.description.endswith("…"))
+
+    def test_raid_guides_use_the_localized_beginner_response_key(self):
+        expected = {
+            "vi": ("bảng phản ứng", "Tấn công"),
+            "ja": ("初心者向け対応表", "攻撃"),
+            "zh-CN": ("入门应对表", "攻击"),
+            "hi": ("शुरुआती प्रतिक्रिया कुंजी", "आक्रमण"),
+            "ko": ("초보자 대응표", "공격"),
+        }
+        for locale, phrases in expected.items():
+            guide = arcade_action_guide(locale, "raid", {"tier_rank": 0})
+            with self.subTest(locale=locale):
+                self.assertIn(phrases[0], guide)
+                self.assertIn(phrases[1], guide)
+                self.assertNotIn("BEGINNER KEY", guide)
+
+    def test_live_arcade_prompt_wrapper_keeps_generated_prompt_copy_localized(self):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                session = build_session("fracture", "initiate", f"live-localization-{locale}")
+                translated = localize_arcade_text(locale, session.current.prompt)
+                self.assertNotIn("ACTIVE LINK TELEMETRY", translated)
+                self.assertIn("→", translated)
+
+    def test_paradox_direct_answer_button_and_submit_gate_use_the_same_archetype_set(self):
+        source = inspect.getsource(ArcadeSessionView._open_answer_modal)
+        self.assertIn("not in _PARADOX_DIRECT_ANSWER_ARCHETYPES", source)
+        self.assertNotIn('get("reasoning_archetype") != "causal_intervention"', source)
 
     def test_legacy_checkpoint_migrates_fracture_evidence_and_question_taxonomy_without_regeneration(self):
         session = build_session("fracture", "adept", "legacy-question-taxonomy")

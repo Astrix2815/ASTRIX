@@ -11,11 +11,13 @@ from collections import deque
 
 import discord
 
-from museum.build_i18n import build_text
 from museum.arcade_session import ArcadeSession, decrypt_cipher_signal, resolve_raid_turn
 from museum.arcade_adaptation import adaptive_guidance_line
-from museum.arcade_i18n import (normalize_localized_arcade_answer, question_type_guide, question_type_summary)
-from museum.i18n import localize_view, ui_text
+from museum.arcade_i18n import (
+    arcade_action_guide, arcade_button_label, arcade_hint_label,
+    localize_arcade_text, normalize_localized_arcade_answer, question_type_summary,
+)
+from museum.i18n import localize_view, normalize_language, ui_text
 from museum.ui_policy import (
     disable_view, defer_interaction, interaction_is_done, single_flight_callback,
 )
@@ -44,13 +46,6 @@ _PARADOX_DIRECT_ANSWER_ARCHETYPES = frozenset({
 })
 
 
-GAME_RULES = {
-    "memory": "Inspect the verified timeline constraints and identify the one contradictory archive record.",
-    "expedition": "Compare each crystal link's load with the reactor limit. Isolate only a connection that violates the stated constraint.",
-    "cipher": "Analyze the encrypted signal, identify its transformation and submit the validated plaintext.",
-    "raid": "Read the tactical situation carefully and choose the action that best satisfies the encounter objective.",
-}
-
 
 class ArcadeAnswerModal(discord.ui.Modal):
     def __init__(self, view: "ArcadeSessionView"):
@@ -63,7 +58,7 @@ class ArcadeAnswerModal(discord.ui.Modal):
         self.run_id = view.run_id
         self.encounter_index = view.session.current_index
         self.answer = discord.ui.TextInput(
-            placeholder=build_text(view.language, "Enter the answer only.")[:100],
+            placeholder=localize_arcade_text(view.language, "Enter the answer only.")[:100],
             required=True,
             min_length=1,
             max_length=200,
@@ -194,7 +189,7 @@ class ArcadeSessionView(discord.ui.View):
         super().__init__(timeout=3600)
         self.cog = cog
         self.owner_id = int(owner_id)
-        self.language = language
+        self.language = normalize_language(language)
         self.record_key = str(record_key)
         self.session = session
         self.reward = int(reward)
@@ -563,7 +558,7 @@ class ArcadeSessionView(discord.ui.View):
 
     def _add_button(self, label, callback, *, row, disabled=False, style=discord.ButtonStyle.secondary):
         button = discord.ui.Button(
-            label=ui_text(self.language, label),
+            label=arcade_button_label(self.language, label),
             style=style,
             row=row,
             disabled=disabled,
@@ -636,7 +631,7 @@ class ArcadeSessionView(discord.ui.View):
             )
         body = encounter.prompt.split("\n\n", 1)[0]
         await interaction.response.send_message(
-            build_text(self.language, body),
+            localize_arcade_text(self.language, body),
             ephemeral=True,
         )
 
@@ -705,7 +700,7 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Inspect is not available here."),
                 ephemeral=True,
             )
-        await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
+        await interaction.response.send_message(localize_arcade_text(self.language, message), ephemeral=True)
 
     async def _pin_fact(self, interaction):
         if not await self._authorized(interaction):
@@ -744,8 +739,8 @@ class ArcadeSessionView(discord.ui.View):
         first, second = (options[index] for index in self.pinned_indices)
         if self.phone_mode:
             if self.session.current.answer not in {first, second}:
-                message = "Neither pinned claim resolves the contradiction. Unpin one and inspect another claim."
-                await interaction.response.send_message(build_text(self.language, message), ephemeral=True)
+                message = "Neither pinned record resolves the contradiction. Unpin one and inspect another record."
+                await interaction.response.send_message(localize_arcade_text(self.language, message), ephemeral=True)
                 return
             self.paradox_compared = True
             if not await self._persist_checkpoint():
@@ -756,7 +751,7 @@ class ArcadeSessionView(discord.ui.View):
         self.paradox_compared = self.session.current.answer in {first, second}
         if not self.paradox_compared:
             await interaction.response.send_message(
-                build_text(
+                localize_arcade_text(
                     self.language,
                     "Neither pinned record resolves the contradiction. Unpin one and inspect another record.",
                 ),
@@ -767,7 +762,7 @@ class ArcadeSessionView(discord.ui.View):
         self._build_controls()
         await self._refresh_message(interaction, "CAUSAL COMPARISON VERIFIED")
         await interaction.followup.send(
-            f"**CAUSAL COMPARISON**\nA. {first}\nB. {second}",
+            localize_arcade_text(self.language, f"**CAUSAL COMPARISON**\nA. {first}\nB. {second}"),
             ephemeral=True,
         )
 
@@ -821,7 +816,7 @@ class ArcadeSessionView(discord.ui.View):
         ciphertext = self.session.current.metadata["ciphertext"].replace(" ", "")
         counts = Counter(char for char in ciphertext if char.isalpha())
         report = " · ".join(f"{letter}: {count}" for letter, count in counts.most_common(8))
-        await interaction.response.send_message(f"**SIGNAL FREQUENCY**\n{report}", ephemeral=True)
+        await interaction.response.send_message(localize_arcade_text(self.language, f"**SIGNAL FREQUENCY**\n{report}"), ephemeral=True)
 
     async def _cipher_pattern(self, interaction):
         if not await self._authorized(interaction):
@@ -834,7 +829,7 @@ class ArcadeSessionView(discord.ui.View):
                 seen[char] = len(seen) + 1
             pattern.append(str(seen[char]))
         grouped = " ".join(" ".join(pattern[pos:pos + 5]) for pos in range(0, len(pattern), 5))
-        await interaction.response.send_message(f"**REPEATING-LETTER MAP**\n{grouped}", ephemeral=True)
+        await interaction.response.send_message(localize_arcade_text(self.language, f"**REPEATING-LETTER MAP**\n{grouped}"), ephemeral=True)
 
     def _cipher_output_message(self, *, include_checksum: bool = False) -> str:
         metadata = self.session.current.metadata
@@ -956,10 +951,13 @@ class ArcadeSessionView(discord.ui.View):
         metadata = self.session.current.metadata
         intent = metadata["intents"][min(self.raid_turn, 2)]
         await interaction.response.send_message(
-            f"**WARDEN TELEGRAPH · TURN {self.raid_turn + 1}**\n"
-            f"Next intent: **{intent}**\n"
-            f"Doctrine: **{metadata['doctrine']}**\n"
-            "Apply the doctrine directive from the briefing. The response mapping is doctrine-specific.",
+            localize_arcade_text(
+                self.language,
+                f"**WARDEN TELEGRAPH · TURN {self.raid_turn + 1}**\n"
+                f"Next intent: **{intent}**\n"
+                f"Doctrine: **{metadata['doctrine']}**\n"
+                "Apply the doctrine directive from the briefing. The response mapping is doctrine-specific.",
+            ),
             ephemeral=True,
         )
 
@@ -1195,7 +1193,11 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "This challenge has already ended."),
                 ephemeral=True,
             )
-        if self.record_key == "memory" and self.session.current.metadata.get("reasoning_archetype") != "causal_intervention" and not self.paradox_compared:
+        if (
+            self.record_key == "memory"
+            and self.session.current.metadata.get("reasoning_archetype") not in _PARADOX_DIRECT_ANSWER_ARCHETYPES
+            and not self.paradox_compared
+        ):
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
@@ -1264,7 +1266,7 @@ class ArcadeSessionView(discord.ui.View):
             )
         elif self.record_key == "raid":
             intent = encounter.metadata["intents"][min(self.raid_turn, 2)]
-            order = tr(self.raid_action.title()) if self.raid_action else tr("Unselected")
+            order = arcade_button_label(self.language, self.raid_action.title()) if self.raid_action else tr("Unselected")
             game_state = (
                 f"{tr('Warden')}: {max(0, self.raid_boss_hp)} · {tr('Party')}: {max(0, self.raid_player_hp)} · "
                 f"{tr('Energy')}: {self.raid_energy} · {tr('Phase')}: {min(self.raid_turn + 1, 3)}/3 · "
@@ -1272,11 +1274,12 @@ class ArcadeSessionView(discord.ui.View):
                 f"{tr('Coordinate')}: {tr('Ready') if self.raid_coordinate_bonus else tr('Off')} · "
                 f"{tr('Carry-over')}: {self.raid_pending_damage}"
             )
+            game_state = localize_arcade_text(self.language, game_state)
         type_detail = question_type_summary(self.language, encounter.metadata)
         adaptive_detail = adaptive_guidance_line(
             self.language,
             self.session.adaptive_mode,
-            build_text(self.language, encounter.observation_hint),
+            localize_arcade_text(self.language, encounter.observation_hint),
         )
         return "\n".join(
             value for value in (type_detail, adaptive_detail, game_state) if value
@@ -1289,38 +1292,43 @@ class ArcadeSessionView(discord.ui.View):
             prompt = ui_text(self.language, "All encounters completed.")
             title = ui_text(self.language, "MISSION COMPLETE")
         else:
-            prompt = build_text(self.language, encounter.prompt)
+            prompt = localize_arcade_text(self.language, encounter.prompt)
             title = f"✦ {self._game_title().upper()} ✦"
         summary = self.session.summary()
         state_detail = self._state_detail(encounter)
+        action_guide = arcade_action_guide(
+            self.language, self.record_key,
+            encounter.metadata if encounter is not None else None,
+            phone_mode=self.phone_mode, compact=True,
+        )
         status = state_label or ("PRACTICE" if not self.reward_eligible else "SCORE RUN")
-        # Keep a complete text fallback in the embed in case local Stitch
-        # artwork is unavailable (missing asset, font, or renderer dependency).
-        # Successful image renders remove this duplicate description before send.
-        fallback_prompt = prompt.strip()
-        prompt_limit = 2600
-        if len(fallback_prompt) > prompt_limit:
-            fallback_prompt = fallback_prompt[:prompt_limit].rstrip() + "…"
-        description_parts = [
-            (
-                f"**{self._difficulty_title().upper()}** · "
-                f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**"
-            ),
-            fallback_prompt,
-        ]
-        if state_detail:
-            description_parts.append(state_detail)
-        description_parts.append(
+        # Keep the controls and progress visible while budgeting the question
+        # against the complete embed, not against the prompt in isolation.
+        header = (
+            f"**{self._difficulty_title().upper()}** · "
+            f"**{min(current + 1, total)}/{total} {ui_text(self.language, 'Encounters').upper()}**"
+        )
+        stats = (
             f"**{ui_text(self.language, 'Attempts')}:** {summary['attempts']} · "
             f"**{ui_text(self.language, 'Hints used')}:** {summary['hints_used']} · "
             f"**{ui_text(self.language, 'Correct answers')}:** {summary['correct_answers']}"
         )
+        fixed_parts = [header, action_guide, state_detail, stats]
+        fixed_parts = [part for part in fixed_parts if part]
+        fixed_length = sum(len(part) for part in fixed_parts) + max(0, len(fixed_parts) - 1) * 2
+        # Keep the full embed under 2,900 characters so the visible prompt can
+        # end with an ellipsis even when guidance and state details are present.
+        prompt_limit = max(160, 2900 - fixed_length - (2 if fixed_parts else 0))
+        fallback_prompt = prompt.strip()
+        if len(fallback_prompt) > prompt_limit:
+            fallback_prompt = fallback_prompt[:max(1, prompt_limit - 1)].rstrip() + "…"
+        description_parts = [*fixed_parts, fallback_prompt]
         embed = discord.Embed(
             title=title,
             description="\n\n".join(part for part in description_parts if part),
             color=discord.Color.from_rgb(155, 123, 255),
         )
-        embed.set_footer(text=ui_text(self.language, status))
+        embed.set_footer(text=localize_arcade_text(self.language, status))
         return embed
 
     @staticmethod
@@ -1334,13 +1342,20 @@ class ArcadeSessionView(discord.ui.View):
     async def _visual(self, state_label: str | None = None):
         encounter = self.session.current
         current, total = self.session.progress
-        prompt = build_text(self.language, encounter.prompt) if encounter is not None else ui_text(self.language, "Mission complete")
+        prompt = localize_arcade_text(self.language, encounter.prompt) if encounter is not None else ui_text(self.language, "Mission complete")
         detail = (
             f"{ui_text(self.language, 'Encounter')} {min(current + 1, total)}/{total} · "
             f"{ui_text(self.language, 'Attempts')} {self.session.attempts} · "
             f"{ui_text(self.language, 'Correct answers')} {self.session.correct_answers} · "
             f"{ui_text(self.language, 'Hints used')} {sum(len(items) for items in self.session.hint_usage.values())}"
         )
+        action_guide = arcade_action_guide(
+            self.language, self.record_key,
+            encounter.metadata if encounter is not None else None,
+            phone_mode=self.phone_mode, compact=True,
+        )
+        if action_guide:
+            detail += f"\n{action_guide}"
         state_detail = self._state_detail(encounter)
         if state_detail:
             detail += f"\n{state_detail}"
@@ -1564,7 +1579,9 @@ class ArcadeSessionView(discord.ui.View):
     def _arcade_ai_hint_engine(self):
         """Return only an already-configured free-tier assistant when explicitly enabled."""
         enabled = str(os.getenv("ASTRIX_ARCADE_AI_HINT_POLISH", "false")).strip().casefold()
-        if enabled not in {"1", "true", "yes", "on"}:
+        if enabled not in {"1", "true", "yes", "on"} or self.language != "en":
+            # Keep non-English hint sessions fully offline and deterministic;
+            # an external model can otherwise answer in a different language.
             return None
         bot = getattr(self.cog, "bot", None)
         community = bot.get_cog("CommunityCog") if bot and hasattr(bot, "get_cog") else None
@@ -1657,7 +1674,7 @@ class ArcadeSessionView(discord.ui.View):
             )
         # AI phrasing is strictly optional, free-provider-only and player-triggered
         # through the Hint button. The existing deterministic hint remains fallback.
-        display_hint = build_text(self.language, result["text"])
+        display_hint = localize_arcade_text(self.language, result["text"])
         engine = self._arcade_ai_hint_engine() if tier == "observation" else None
         if engine is not None and self.session.ai_assist_count < 2:
             await defer_interaction(interaction, ephemeral=True, thinking=True)
@@ -1665,13 +1682,13 @@ class ArcadeSessionView(discord.ui.View):
             if polished:
                 display_hint = polished
             await interaction.followup.send(
-                f"**{tier.title()}**\n{display_hint}",
+                f"**{arcade_hint_label(self.language, tier)}**\n{display_hint}",
                 ephemeral=True,
             )
         else:
             # Acknowledge before player-save writes to protect the interaction.
             await interaction.response.send_message(
-                f"**{tier.title()}**\n{display_hint}",
+                f"**{arcade_hint_label(self.language, tier)}**\n{display_hint}",
                 ephemeral=True,
             )
         if not await self._persist_checkpoint():
@@ -1689,17 +1706,12 @@ class ArcadeSessionView(discord.ui.View):
     async def _show_rules(self, interaction: discord.Interaction):
         if not await self._authorized(interaction):
             return
-        rules = build_text(
-            self.language, GAME_RULES.get(self.record_key, "Solve the current encounter.")
-        )
-        guide = question_type_guide(
-            self.language,
+        guide = arcade_action_guide(
+            self.language, self.record_key,
             self.session.current.metadata if self.session.current is not None else None,
+            phone_mode=self.phone_mode,
         )
-        await interaction.response.send_message(
-            f"{rules}\n\n{guide}",
-            ephemeral=True,
-        )
+        await interaction.response.send_message(guide, ephemeral=True)
 
     async def _back_to_hub(self, interaction: discord.Interaction):
         if not await self._authorized(interaction):

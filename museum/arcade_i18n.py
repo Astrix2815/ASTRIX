@@ -1841,6 +1841,240 @@ def localize_arcade_prompt(language: str, value: object) -> str:
     return source
 
 
+_ARCADE_ACTION_GUIDES = {
+    "en": {
+        "memory_direct": "HOW TO PLAY — ASTRAL PARADOX\nGoal: identify the one claim that contradicts the verified cause-and-effect records.\n1. Read the records and the task wording. Follow the exact answer format requested in the prompt.\n2. Press Written Answer, then enter the false claim. Add a proof path only when the prompt asks for one.",
+        "memory_select": "HOW TO PLAY — ASTRAL PARADOX\nGoal: find the claim contradicted by the verified records.\n1. Choose a claim from the dropdown. Use Timeline or Inspect Claim to check its evidence.\n2. Pin Claim on two claims, then press Compare Pinned. If the pair is wrong, unpin one and inspect another.\n3. When comparison is accepted, press Written Answer and follow the exact format in the prompt.",
+        "fracture_minimum_cut": "HOW TO PLAY — GEODE: FRACTURE\nGoal: disconnect every directed route from source S to critical node T with the lowest possible total isolation cost.\n1. Read the directed links and their individual isolation costs. Choose a set of links that blocks every S-to-T route.\n2. Press Written Diagnosis and enter the selected link IDs in ascending order, followed by the total cost (for example: L2 L4 17). Do not add extra proof unless the prompt asks for it.",
+        "fracture_simple": "HOW TO PLAY — GEODE: FRACTURE\nGoal: answer the small scan task shown in the prompt. At Initiate, compare LOAD with the single reactor limit; a value above it is overloaded, while equality is safe.\n1. For an overload scan, enter the link ID only (for example, LINK C).\n2. For a marked-link check, inspect PROBE LINK and answer SAFE or OVERLOADED.\n3. Press Written Diagnosis and enter only what that task asks for.",
+        "fracture_probe": "HOW TO PLAY — GEODE: FRACTURE\n1. Read the PROBE LINK named in the prompt.\n2. Compare its LOAD with the displayed limit. Above the limit = OVERLOADED; at or below = SAFE.\n3. Press Written Diagnosis and enter SAFE or OVERLOADED only.",
+        "fracture_advanced_pc": "HOW TO PLAY — GEODE: FRACTURE\nGoal: isolate the only overloaded link, connect every safe link, align the misdirected node, then submit the diagnosis.\n1. Select a link from the dropdown and press Inspect Crystal to read its load and limits.\n2. Select the overloaded link and press Isolate. Select each safe link and press Connect.\n3. Select the misaligned node and press Rotate until its angle matches the target.\n4. Press Stabilize, then Simulate. When the simulation passes, press Written Diagnosis and follow the prompt's answer format.",
+        "fracture_advanced_phone": "HOW TO PLAY — GEODE: FRACTURE\nGoal: isolate the overloaded link, connect all safe links, align the misdirected node, then submit the diagnosis.\n1. Choose a link in the dropdown and press Inspect Crystal to read its values.\n2. Select the overloaded link and press Isolate. Select each safe link and press Connect.\n3. Select the misaligned node and press Rotate until its angle matches the target.\n4. Press Simulate. Phone Mode performs the stabilization check during simulation. After it passes, press Written Diagnosis and follow the prompt.",
+        "cipher_easy": "HOW TO PLAY — ASTRAL CIPHER\nGoal: recover the exact original phrase from the ciphertext.\n1. The prompt tells you the cipher method and shows the shift or key. Reverse that one transformation; do not guess another method.\n2. Press Transform, then Validate. If the checksum passes, press Submit and enter the recovered phrase exactly.",
+        "cipher_advanced_pc": "HOW TO PLAY — ASTRAL CIPHER\nGoal: recover the exact original phrase and pass the checksum.\n1. Press Key Lab and enter the recovered key (and route count if requested).\n2. Press Transform. Frequency, Pattern and Compare are optional analysis tools.\n3. Press Validate. After the checksum passes, press Submit and enter the exact decoded phrase.",
+        "cipher_advanced_phone": "HOW TO PLAY — ASTRAL CIPHER\nGoal: recover the exact original phrase and pass the checksum.\n1. Press Key Lab and enter the recovered key (and route count if requested). On Phone Mode, this also runs the transform.\n2. If the prompt supplies the key directly, press Transform instead.\n3. Press Validate. After it passes, press Submit and enter the exact decoded phrase.",
+        "raid_easy": "HOW TO PLAY — ASTRAL RAID\nGoal: defeat the Warden while keeping your party alive.\n1. Read the current intent and the BEGINNER KEY in the prompt. Use the action shown beside that intent.\n2. Choose Defend, Skill or Interrupt as indicated. If the key says ATTACK, press Target first, then Attack.\n3. Press Confirm Turn. Repeat for the next intent. Coordinate is optional; two correct strikes can win at Initiate.",
+        "raid_advanced": "HOW TO PLAY — ASTRAL RAID\nGoal: defeat the Warden before your party runs out of integrity.\n1. Read the current intent, doctrine directive and any response override in the prompt. Use the matching action.\n2. If you choose Attack during GUARD, press Target first. Skill spends energy; keep enough for turns that require it.\n3. Press Confirm Turn after selecting an action. Repeat for all three turns. Scout and Coordinate are optional support actions.",
+    },
+    "vi": {
+        "memory_direct": "CÁCH CHƠI — NGHỊCH LÝ NHÂN QUẢ\nMục tiêu: tìm mệnh đề duy nhất mâu thuẫn với các bản ghi nhân quả đã xác minh.\n1. Đọc dữ kiện và yêu cầu của đề. Làm đúng định dạng câu trả lời mà đề chỉ định.\n2. Bấm Trả lời bằng văn bản rồi nhập mệnh đề sai. Chỉ thêm đường chứng minh khi đề yêu cầu.",
+        "memory_select": "CÁCH CHƠI — NGHỊCH LÝ NHÂN QUẢ\nMục tiêu: tìm mệnh đề bị các bản ghi đã xác minh bác bỏ.\n1. Chọn một mệnh đề trong menu. Dùng Dòng thời gian hoặc Xem mệnh đề để kiểm tra bằng chứng.\n2. Ghim mệnh đề thứ nhất và thứ hai bằng Ghim mệnh đề, sau đó bấm So sánh mục đã ghim. Nếu cặp này sai, bỏ ghim một mục và kiểm tra mục khác.\n3. Khi so sánh được chấp nhận, bấm Trả lời bằng văn bản và làm đúng định dạng trong đề.",
+        "fracture_minimum_cut": "CÁCH CHƠI — GEODE: FRACTURE\nMục tiêu: chặn mọi đường đi có hướng từ nguồn S đến nút đích T với tổng chi phí cô lập thấp nhất.\n1. Đọc các liên kết có hướng và chi phí cô lập của từng liên kết. Chọn một nhóm liên kết sao cho mọi đường S đến T đều bị chặn.\n2. Bấm Chẩn đoán bằng văn bản, nhập mã các liên kết theo thứ tự tăng dần rồi đến tổng chi phí (ví dụ: L2 L4 17). Không thêm giải thích nếu đề không yêu cầu.",
+        "fracture_simple": "CÁCH CHƠI — GEODE: FRACTURE\nMục tiêu: trả lời phép kiểm tra ngắn trong đề. Ở Initiate, so sánh LOAD với một giới hạn lò phản ứng; lớn hơn giới hạn là quá tải, bằng giới hạn vẫn an toàn.\n1. Nếu đề yêu cầu tìm liên kết quá tải, chỉ nhập mã liên kết (ví dụ LINK C).\n2. Nếu đề đánh dấu một liên kết, xem PROBE LINK rồi trả lời SAFE hoặc OVERLOADED.\n3. Bấm Chẩn đoán bằng văn bản và chỉ nhập đúng điều đề hỏi.",
+        "fracture_probe": "CÁCH CHƠI — GEODE: FRACTURE\n1. Đọc mã PROBE LINK trong đề.\n2. So sánh LOAD của liên kết đó với giới hạn hiển thị. Vượt giới hạn = OVERLOADED; bằng hoặc thấp hơn = SAFE.\n3. Bấm Chẩn đoán bằng văn bản và chỉ nhập SAFE hoặc OVERLOADED.",
+        "fracture_advanced_pc": "CÁCH CHƠI — GEODE: FRACTURE\nMục tiêu: cô lập liên kết quá tải duy nhất, nối mọi liên kết an toàn, căn chỉnh nút bị lệch rồi nộp chẩn đoán.\n1. Chọn một liên kết trong menu và bấm Kiểm tra tinh thể để xem tải cùng các giới hạn.\n2. Chọn liên kết quá tải rồi bấm Cô lập. Chọn từng liên kết an toàn rồi bấm Kết nối.\n3. Chọn nút lệch và bấm Xoay đến khi góc hiện tại khớp góc mục tiêu.\n4. Bấm Ổn định, sau đó Mô phỏng. Khi mô phỏng thành công, bấm Chẩn đoán bằng văn bản và làm theo định dạng đề yêu cầu.",
+        "fracture_advanced_phone": "CÁCH CHƠI — GEODE: FRACTURE\nMục tiêu: cô lập liên kết quá tải, nối mọi liên kết an toàn, căn chỉnh nút bị lệch rồi nộp chẩn đoán.\n1. Chọn liên kết trong menu và bấm Kiểm tra tinh thể để xem số liệu.\n2. Chọn liên kết quá tải rồi bấm Cô lập. Chọn từng liên kết an toàn rồi bấm Kết nối.\n3. Chọn nút lệch và bấm Xoay đến khi góc khớp mục tiêu.\n4. Bấm Mô phỏng. Chế độ Điện thoại tự kiểm tra ổn định trong bước này. Khi mô phỏng thành công, bấm Chẩn đoán bằng văn bản và làm theo đề.",
+        "cipher_easy": "CÁCH CHƠI — ASTRAL CIPHER\nMục tiêu: khôi phục chính xác cụm từ gốc từ bản mã.\n1. Đề cho biết phương pháp và hiển thị độ dịch hoặc khóa. Đảo ngược đúng một phép biến đổi đó, không tự đoán thêm phương pháp khác.\n2. Bấm Giải biến đổi, rồi Xác thực. Nếu mã kiểm tra đạt, bấm Nộp và nhập chính xác cụm từ đã giải mã.",
+        "cipher_advanced_pc": "CÁCH CHƠI — ASTRAL CIPHER\nMục tiêu: khôi phục cụm từ gốc và vượt qua mã kiểm tra.\n1. Bấm Phòng khóa và nhập khóa đã tìm được (kèm số đường nếu được hỏi).\n2. Bấm Giải biến đổi. Tần suất, Mẫu ký tự và So sánh là công cụ phân tích tùy chọn.\n3. Bấm Xác thực. Khi mã kiểm tra đạt, bấm Nộp và nhập chính xác cụm từ đã giải mã.",
+        "cipher_advanced_phone": "CÁCH CHƠI — ASTRAL CIPHER\nMục tiêu: khôi phục cụm từ gốc và vượt qua mã kiểm tra.\n1. Bấm Phòng khóa và nhập khóa đã tìm được (kèm số đường nếu được hỏi). Trên điện thoại, bước này đồng thời giải biến đổi.\n2. Nếu đề cung cấp sẵn khóa, bấm Giải biến đổi.\n3. Bấm Xác thực. Khi đạt, bấm Nộp và nhập chính xác cụm từ đã giải mã.",
+        "raid_easy": "CÁCH CHƠI — ASTRAL RAID\nMục tiêu: đánh bại Warden và giữ cho đội của bạn sống sót.\n1. Đọc ý định hiện tại và bảng phản ứng trong đề. Chọn đúng hành động được ghi bên cạnh từng ý định.\n2. Chọn Phòng thủ, Kỹ năng hoặc Ngắt quãng theo bảng phản ứng. Nếu bảng yêu cầu Tấn công, bấm Mục tiêu trước rồi mới bấm Tấn công.\n3. Bấm Xác nhận lượt. Lặp lại với ý định tiếp theo. Phối hợp là tùy chọn; Initiate có thể thắng sau hai đòn đúng.",
+        "raid_advanced": "CÁCH CHƠI — ASTRAL RAID\nMục tiêu: hạ Warden trước khi đội bạn hết HP.\n1. Đọc ý định hiện tại, chỉ thị chiến thuật và mọi quy tắc đổi phản ứng trong đề. Chọn hành động tương ứng.\n2. Nếu chọn Tấn công ở lượt GUARD, bấm Mục tiêu trước. Kỹ năng tiêu hao năng lượng; hãy giữ đủ năng lượng cho lượt cần dùng.\n3. Chọn hành động rồi bấm Xác nhận lượt. Lặp lại đủ ba lượt. Trinh sát và Phối hợp là thao tác hỗ trợ tùy chọn.",
+    },
+    "ja": {
+        "memory_direct": "遊び方 — ASTRAL PARADOX\n目標：検証済みの因果記録と矛盾する唯一の主張を見つけます。\n1. 記録と問題文を読み、指定された回答形式に従います。\n2. 記述式回答を押して誤った主張を入力します。証明経路は問題で求められた場合のみ追加します。",
+        "memory_select": "遊び方 — ASTRAL PARADOX\n目標：検証済み記録によって否定される主張を見つけます。\n1. メニューから主張を選び、タイムラインまたは主張を確認で証拠を調べます。\n2. 2つの主張をピン留めして比較を押します。組み合わせが違う場合は片方を外し、別の主張を調べます。\n3. 比較が通ったら記述式回答を押し、問題の形式どおりに入力します。",
+        "fracture_minimum_cut": "遊び方 — GEODE: FRACTURE\n目標：始点Sから重要ノードTへのすべての有向経路を、合計隔離コストが最小になるように遮断します。\n1. 有向リンクと各リンクの隔離コストを読みます。SからTへのすべての経路を遮断できるリンク集合を選びます。\n2. 記述式診断を押し、リンクIDを昇順で入力し、その後に合計コストを入力します（例：L2 L4 17）。問題で求められない限り追加説明は不要です。",
+        "fracture_simple": "遊び方 — GEODE: FRACTURE\n目標：問題に表示された簡単なスキャンに答えます。InitiateではLOADを1つのリアクター上限と比較します。上限を超えると過負荷、上限と同じ値は安全です。\n1. 過負荷リンクを探す問題では、リンクIDだけを入力します（例：LINK C）。\n2. 指定リンクの確認ではPROBE LINKを見てSAFEまたはOVERLOADEDと答えます。\n3. 記述式診断を押し、問題で求められた答えだけを入力します。",
+        "fracture_probe": "遊び方 — GEODE: FRACTURE\n1. 問題に書かれたPROBE LINKを確認します。\n2. そのリンクのLOADを表示上限と比較します。上限超過はOVERLOADED、上限以下はSAFEです。\n3. 記述式診断を押し、SAFEまたはOVERLOADEDだけを入力します。",
+        "fracture_advanced_pc": "遊び方 — GEODE: FRACTURE\n目標：唯一の過負荷リンクを隔離し、安全なリンクをすべて接続し、ずれたノードを調整して診断を提出します。\n1. メニューからリンクを選び、クリスタルを調査で負荷と上限を確認します。\n2. 過負荷リンクを選んで隔離し、安全なリンクを1つずつ選んで接続します。\n3. ずれたノードを選び、現在角度が目標角度と一致するまで回転します。\n4. 安定化を押してからシミュレーションを押します。成功したら記述式診断を押し、問題の形式に従います。",
+        "fracture_advanced_phone": "遊び方 — GEODE: FRACTURE\n目標：過負荷リンクを隔離し、安全なリンクをすべて接続し、ずれたノードを調整して診断を提出します。\n1. メニューからリンクを選び、クリスタルを調査で数値を確認します。\n2. 過負荷リンクを選んで隔離し、安全なリンクを1つずつ選んで接続します。\n3. ずれたノードを選び、目標角度に合うまで回転します。\n4. シミュレーションを押します。スマホモードではこの操作中に安定性も確認されます。成功したら記述式診断を押します。",
+        "cipher_easy": "遊び方 — ASTRAL CIPHER\n目標：暗号文から元のフレーズを正確に復元します。\n1. 問題に暗号方式とシフト量または鍵が表示されています。その1つの変換だけを逆にします。\n2. 変換を押してから検証を押します。チェックサムに合格したら提出を押し、復元したフレーズを正確に入力します。",
+        "cipher_advanced_pc": "遊び方 — ASTRAL CIPHER\n目標：元のフレーズを復元し、チェックサムに合格します。\n1. キーラボを押し、見つけた鍵（必要な場合はレール数も）を入力します。\n2. 変換を押します。頻度、パターン、比較は任意の分析ツールです。\n3. 検証を押し、合格したら提出を押して復元したフレーズを正確に入力します。",
+        "cipher_advanced_phone": "遊び方 — ASTRAL CIPHER\n目標：元のフレーズを復元し、チェックサムに合格します。\n1. キーラボを押し、見つけた鍵（必要な場合はレール数も）を入力します。スマホモードでは変換も実行されます。\n2. 問題に鍵が示されている場合は変換を押します。\n3. 検証を押します。合格したら提出を押して復元したフレーズを正確に入力します。",
+        "raid_easy": "遊び方 — ASTRAL RAID\n目標：パーティーを生存させたままウォーデンを倒します。\n1. 現在の意図と問題文の初心者向け対応表を読み、その意図に対応する行動を選びます。\n2. 対応表が攻撃を示す場合は、先にターゲットを押してから攻撃します。それ以外は対応する防御、スキル、中断を選びます。\n3. ターン確定を押し、次の意図でも繰り返します。連携は任意です。Initiateでは正しい攻撃2回で勝てます。",
+        "raid_advanced": "遊び方 — ASTRAL RAID\n目標：パーティーのHPが尽きる前にウォーデンを倒します。\n1. 現在の意図、ドクトリン指示、応答変更ルールを読み、対応する行動を選びます。\n2. GUARD中に攻撃する場合は先にターゲットを押します。スキルはエネルギーを消費するため、必要なターンに備えます。\n3. 行動を選んでターン確定を押します。3ターン繰り返します。偵察と連携は任意です。",
+    },
+    "zh-CN": {
+        "memory_direct": "玩法说明 — ASTRAL PARADOX\n目标：找出唯一一条与已验证因果记录矛盾的说法。\n1. 阅读记录和题目要求，严格按题目指定的格式回答。\n2. 点击书面作答，输入错误的说法。只有题目要求时才附上证明路径。",
+        "memory_select": "玩法说明 — ASTRAL PARADOX\n目标：找出被已验证记录推翻的说法。\n1. 从下拉菜单选择一条说法，使用时间线或查看说法检查证据。\n2. 用固定说法固定两条，再点击比较已固定项。如果这组不正确，取消其中一条并检查其他说法。\n3. 比较通过后，点击书面作答并按题目要求的格式填写。",
+        "fracture_minimum_cut": "玩法说明 — GEODE: FRACTURE\n目标：以最低的总隔离成本，切断从源点 S 到关键节点 T 的所有有向路径。\n1. 阅读所有有向链路及其单独隔离成本。选择一组能够阻断所有 S 到 T 路径的链路。\n2. 点击书面诊断，按升序输入所选链路编号，最后输入总成本（例如：L2 L4 17）。除非题目要求，否则不要额外写证明。",
+        "fracture_simple": "玩法说明 — GEODE: FRACTURE\n目标：回答题目中的简单扫描任务。Initiate 难度只需将 LOAD 与唯一反应堆上限比较；超过上限才算过载，等于上限仍然安全。\n1. 若题目要求找过载链路，只输入链路编号（例如 LINK C）。\n2. 若题目指定了链路，查看 PROBE LINK 并回答 SAFE 或 OVERLOADED。\n3. 点击书面诊断，只填写题目要求的内容。",
+        "fracture_probe": "玩法说明 — GEODE: FRACTURE\n1. 查看题目标出的 PROBE LINK。\n2. 将该链路的 LOAD 与显示的上限比较。超过上限 = OVERLOADED；等于或低于 = SAFE。\n3. 点击书面诊断，只输入 SAFE 或 OVERLOADED。",
+        "fracture_advanced_pc": "玩法说明 — GEODE: FRACTURE\n目标：隔离唯一过载链路，连接所有安全链路，校准偏移节点，然后提交诊断。\n1. 从下拉菜单选择链路，点击检查晶体查看负载和限制。\n2. 选择过载链路并点击隔离。逐个选择安全链路并点击连接。\n3. 选择角度错误的节点，点击旋转，直到当前角度与目标角度一致。\n4. 点击稳定，再点击模拟。模拟通过后，点击书面诊断并按题目格式填写。",
+        "fracture_advanced_phone": "玩法说明 — GEODE: FRACTURE\n目标：隔离过载链路，连接所有安全链路，校准偏移节点，然后提交诊断。\n1. 从下拉菜单选择链路，点击检查晶体查看数据。\n2. 选择过载链路并点击隔离。逐个选择安全链路并点击连接。\n3. 选择角度错误的节点，点击旋转，直到角度与目标一致。\n4. 点击模拟。手机模式会在模拟时自动检查稳定性。通过后点击书面诊断并按题目要求填写。",
+        "cipher_easy": "玩法说明 — ASTRAL CIPHER\n目标：从密文中准确还原原始短语。\n1. 题目会告诉你加密方法并显示位移量或密钥。只逆转这一层变换，不要猜测其他方法。\n2. 点击变换，再点击验证。校验通过后点击提交，并准确输入还原出的短语。",
+        "cipher_advanced_pc": "玩法说明 — ASTRAL CIPHER\n目标：还原原始短语并通过校验。\n1. 点击密钥实验室，输入找到的密钥（若询问，也要填写轨道数量）。\n2. 点击变换。频率、模式和对比都是可选分析工具。\n3. 点击验证。通过后点击提交，并准确输入解密短语。",
+        "cipher_advanced_phone": "玩法说明 — ASTRAL CIPHER\n目标：还原原始短语并通过校验。\n1. 点击密钥实验室，输入找到的密钥（若询问，也要填写轨道数量）。手机模式会同时执行变换。\n2. 如果题目直接给出密钥，则点击变换。\n3. 点击验证。通过后点击提交，并准确输入解密短语。",
+        "raid_easy": "玩法说明 — ASTRAL RAID\n目标：击败 Warden，同时保证队伍存活。\n1. 阅读当前意图和题目中的入门应对表，选择该意图对应的行动。\n2. 如果应对表要求攻击，先点击目标，再点击攻击；其他情况按应对表选择防御、技能或打断。\n3. 点击确认回合，然后处理下一个意图。协同是可选操作；Initiate 难度两次正确攻击即可获胜。",
+        "raid_advanced": "玩法说明 — ASTRAL RAID\n目标：在队伍生命值耗尽前击败 Warden。\n1. 阅读当前意图、战术指令和任何响应交换规则，选择匹配的行动。\n2. GUARD 回合若要攻击，先点击目标。技能会消耗能量，请为需要技能的回合留出能量。\n3. 选择行动后点击确认回合，完成三个回合。侦察和协同是可选辅助操作。",
+    },
+    "hi": {
+        "memory_direct": "कैसे खेलें — ASTRAL PARADOX\nलक्ष्य: सत्यापित कारणात्मक रिकॉर्ड से टकराने वाले एकमात्र दावे को पहचानें।\n1. रिकॉर्ड और प्रश्न पढ़ें। प्रश्न में दिया गया उत्तर प्रारूप ठीक-ठीक अपनाएँ।\n2. लिखित उत्तर दबाएँ और गलत दावा दर्ज करें। प्रमाण-पथ केवल तभी जोड़ें जब प्रश्न माँगे।",
+        "memory_select": "कैसे खेलें — ASTRAL PARADOX\nलक्ष्य: सत्यापित रिकॉर्ड से गलत सिद्ध होने वाले दावे को ढूँढ़ें।\n1. ड्रॉपडाउन से दावा चुनें। सबूत देखने के लिए समयरेखा या दावे की जाँच करें दबाएँ।\n2. दो दावों को पिन करें, फिर पिन किए गए दावों की तुलना करें दबाएँ। जोड़ी गलत हो तो एक दावा हटाकर दूसरा जाँचें।\n3. तुलना स्वीकार होने पर लिखित उत्तर दबाएँ और प्रश्न के प्रारूप में जवाब दें।",
+        "fracture_minimum_cut": "कैसे खेलें — GEODE: FRACTURE\nलक्ष्य: स्रोत S से महत्वपूर्ण नोड T तक जाने वाले हर निर्देशित मार्ग को न्यूनतम कुल isolation cost में रोकें।\n1. निर्देशित लिंक और हर लिंक की अलगाव लागत पढ़ें। ऐसे लिंक चुनें जो S से T तक के सभी मार्ग रोक दें।\n2. लिखित निदान दबाएँ। चुने गए लिंक IDs को बढ़ते क्रम में लिखें और अंत में कुल लागत दें (उदाहरण: L2 L4 17)। प्रश्न न माँगे तो अतिरिक्त प्रमाण न लिखें।",
+        "fracture_simple": "कैसे खेलें — GEODE: FRACTURE\nलक्ष्य: प्रश्न में दिया गया छोटा स्कैन हल करें। Initiate में LOAD की तुलना केवल एक reactor सीमा से करें; सीमा से अधिक लोड ही ओवरलोड है, बराबर होना सुरक्षित है।\n1. ओवरलोड लिंक ढूँढ़ने को कहा गया हो तो केवल उसका ID लिखें (जैसे LINK C)।\n2. चिह्नित लिंक की जाँच हो तो PROBE LINK देखें और SAFE या OVERLOADED लिखें।\n3. लिखित निदान दबाएँ और केवल वही उत्तर दें जो प्रश्न माँगता है।",
+        "fracture_probe": "कैसे खेलें — GEODE: FRACTURE\n1. प्रश्न में दिया गया PROBE LINK पढ़ें।\n2. उस लिंक के LOAD को दिखाई गई सीमा से तुलना करें। सीमा से अधिक = OVERLOADED; बराबर या कम = SAFE।\n3. लिखित निदान दबाएँ और केवल SAFE या OVERLOADED लिखें।",
+        "fracture_advanced_pc": "कैसे खेलें — GEODE: FRACTURE\nलक्ष्य: अकेले ओवरलोड लिंक को अलग करें, सभी सुरक्षित लिंक जोड़ें, गलत कोण वाले नोड को सीधा करें और निदान जमा करें।\n1. ड्रॉपडाउन से लिंक चुनें और उसका लोड व सीमाएँ देखने के लिए क्रिस्टल की जाँच करें दबाएँ।\n2. ओवरलोड लिंक चुनकर अलग करें दबाएँ। हर सुरक्षित लिंक चुनकर जोड़ें दबाएँ।\n3. गलत दिशा वाले नोड को चुनें और घुमाएँ दबाएँ, जब तक कोण लक्ष्य से मेल न खाए।\n4. स्थिर करें दबाएँ, फिर सिमुलेट करें दबाएँ। सफल होने पर लिखित निदान दबाएँ और प्रश्न का प्रारूप अपनाएँ।",
+        "fracture_advanced_phone": "कैसे खेलें — GEODE: FRACTURE\nलक्ष्य: ओवरलोड लिंक अलग करें, सभी सुरक्षित लिंक जोड़ें, गलत कोण वाले नोड को ठीक करें और निदान जमा करें।\n1. ड्रॉपडाउन से लिंक चुनें और क्रिस्टल की जाँच करें दबाकर रीडिंग देखें।\n2. ओवरलोड लिंक चुनकर अलग करें दबाएँ। हर सुरक्षित लिंक चुनकर जोड़ें दबाएँ।\n3. गलत दिशा वाला नोड चुनें और लक्ष्य कोण मिलने तक घुमाएँ दबाएँ।\n4. सिमुलेट करें दबाएँ। Phone Mode में स्थिरीकरण जाँच इसी चरण में होती है। सफल होने पर लिखित निदान दबाएँ।",
+        "cipher_easy": "कैसे खेलें — ASTRAL CIPHER\nलक्ष्य: सिफरटेक्स्ट से मूल वाक्यांश बिल्कुल सही वापस पाएँ।\n1. प्रश्न सिफर विधि और शिफ्ट या कुंजी दिखाता है। केवल उसी एक बदलाव को उलटें; दूसरी विधि का अनुमान न लगाएँ।\n2. रूपांतरण दबाएँ, फिर सत्यापित करें दबाएँ। चेकसम सफल हो तो जमा करें दबाएँ और सही डिकोड किया हुआ वाक्यांश लिखें।",
+        "cipher_advanced_pc": "कैसे खेलें — ASTRAL CIPHER\nलक्ष्य: मूल वाक्यांश वापस पाएँ और चेकसम पास करें।\n1. की लैब दबाएँ और मिली हुई कुंजी (पूछे जाने पर rail count भी) दर्ज करें।\n2. रूपांतरण दबाएँ। आवृत्ति, पैटर्न और तुलना वैकल्पिक विश्लेषण साधन हैं।\n3. सत्यापित करें दबाएँ। पास होने पर जमा करें दबाएँ और पूरा डिकोड किया हुआ वाक्यांश लिखें।",
+        "cipher_advanced_phone": "कैसे खेलें — ASTRAL CIPHER\nलक्ष्य: मूल वाक्यांश वापस पाएँ और चेकसम पास करें।\n1. की लैब दबाएँ और मिली हुई कुंजी (पूछे जाने पर rail count भी) दर्ज करें। Phone Mode में यह रूपांतरण भी करता है।\n2. यदि प्रश्न में कुंजी पहले से दी गई है, तो रूपांतरण दबाएँ।\n3. सत्यापित करें दबाएँ। पास होने पर जमा करें दबाएँ और सही वाक्यांश लिखें।",
+        "raid_easy": "कैसे खेलें — ASTRAL RAID\nलक्ष्य: अपनी टीम को जीवित रखते हुए Warden को हराएँ।\n1. मौजूदा इरादा और प्रश्न में दी गई शुरुआती प्रतिक्रिया कुंजी पढ़ें। उस इरादे के सामने लिखा बटन चुनें।\n2. यदि कुंजी में आक्रमण लिखा है, तो पहले लक्ष्य दबाएँ और फिर आक्रमण। अन्यथा कुंजी में दिए बचाव, कौशल या बाधा बटन चुनें।\n3. चाल की पुष्टि दबाएँ और अगले इरादे के लिए दोहराएँ। समन्वय वैकल्पिक है; Initiate में दो सही वार जीत दिला सकते हैं।",
+        "raid_advanced": "कैसे खेलें — ASTRAL RAID\nलक्ष्य: टीम का HP खत्म होने से पहले Warden को हराएँ।\n1. मौजूदा इरादा, रणनीति निर्देश और प्रतिक्रिया-बदलाव नियम पढ़ें। उसी के अनुसार बटन चुनें।\n2. GUARD के दौरान आक्रमण चुनें तो पहले लक्ष्य चुनें। कौशल ऊर्जा खर्च करता है; आवश्यक चरण के लिए ऊर्जा बचाएँ।\n3. बटन चुनने के बाद चाल की पुष्टि दबाएँ। तीनों चरण पूरे करें। Scout और Coordinate वैकल्पिक सहायता कार्रवाइयाँ हैं।",
+    },
+    "ko": {
+        "memory_direct": "플레이 방법 — ASTRAL PARADOX\n목표: 검증된 인과 기록과 모순되는 유일한 주장을 찾으세요.\n1. 기록과 문제 지시를 읽고 문제에서 지정한 답안 형식을 그대로 따르세요.\n2. 서술형 답변을 누르고 틀린 주장을 입력하세요. 증명 경로는 문제에서 요구할 때만 추가하세요.",
+        "memory_select": "플레이 방법 — ASTRAL PARADOX\n목표: 검증된 기록에 의해 반박되는 주장을 찾으세요.\n1. 드롭다운에서 주장을 선택하고 타임라인 또는 주장 확인으로 증거를 살펴보세요.\n2. 두 주장을 고정한 뒤 고정 항목 비교를 누르세요. 틀린 조합이면 하나를 고정 해제하고 다른 주장을 조사하세요.\n3. 비교가 승인되면 서술형 답변을 누르고 문제의 형식대로 입력하세요.",
+        "fracture_minimum_cut": "플레이 방법 — GEODE: FRACTURE\n목표: 시작점 S에서 핵심 노드 T로 가는 모든 방향 경로를 최소 총 격리 비용으로 차단하세요.\n1. 방향 링크와 각 링크의 격리 비용을 읽으세요. S에서 T로 가는 모든 경로를 막는 링크 집합을 고르세요.\n2. 서술형 진단을 누르고 선택한 링크 ID를 오름차순으로 입력한 뒤 총비용을 입력하세요(예: L2 L4 17). 문제에서 요구하지 않으면 추가 증명은 쓰지 마세요.",
+        "fracture_simple": "플레이 방법 — GEODE: FRACTURE\n목표: 문제에 나온 간단한 스캔에 답하세요. Initiate에서는 LOAD를 하나의 원자로 한도와 비교합니다. 한도를 초과해야 과부하이며, 한도와 같으면 안전합니다.\n1. 과부하 링크를 찾으라는 문제면 링크 ID만 입력하세요(예: LINK C).\n2. 지정 링크 확인 문제면 PROBE LINK를 읽고 SAFE 또는 OVERLOADED로 답하세요.\n3. 서술형 진단을 누르고 문제에서 요청한 내용만 입력하세요.",
+        "fracture_probe": "플레이 방법 — GEODE: FRACTURE\n1. 문제에 표시된 PROBE LINK를 읽으세요.\n2. 해당 링크의 LOAD를 표시된 한도와 비교하세요. 한도 초과 = OVERLOADED, 같거나 낮음 = SAFE입니다.\n3. 서술형 진단을 누르고 SAFE 또는 OVERLOADED만 입력하세요.",
+        "fracture_advanced_pc": "플레이 방법 — GEODE: FRACTURE\n목표: 유일한 과부하 링크를 격리하고 안전한 링크를 모두 연결한 뒤, 어긋난 노드를 정렬하고 진단을 제출하세요.\n1. 드롭다운에서 링크를 고르고 크리스털 조사로 부하와 한도를 확인하세요.\n2. 과부하 링크를 선택해 격리하세요. 안전한 링크를 하나씩 선택해 연결하세요.\n3. 어긋난 노드를 고르고 목표 각도와 일치할 때까지 회전하세요.\n4. 안정화를 누른 다음 시뮬레이션을 누르세요. 통과하면 서술형 진단을 누르고 문제 형식대로 답하세요.",
+        "fracture_advanced_phone": "플레이 방법 — GEODE: FRACTURE\n목표: 과부하 링크를 격리하고 안전한 링크를 모두 연결한 뒤, 어긋난 노드를 정렬하고 진단을 제출하세요.\n1. 드롭다운에서 링크를 고르고 크리스털 조사로 수치를 확인하세요.\n2. 과부하 링크를 선택해 격리하고, 안전한 링크를 각각 선택해 연결하세요.\n3. 어긋난 노드를 선택하고 목표 각도에 맞을 때까지 회전하세요.\n4. 시뮬레이션을 누르세요. Phone Mode에서는 이 단계에서 안정성도 자동 확인합니다. 통과하면 서술형 진단을 누르세요.",
+        "cipher_easy": "플레이 방법 — ASTRAL CIPHER\n목표: 암호문에서 원래 문구를 정확히 복원하세요.\n1. 문제에 암호 방식과 이동량 또는 키가 표시됩니다. 그 한 가지 변환만 역으로 적용하세요.\n2. 변환을 누른 다음 검증을 누르세요. 체크섬이 통과하면 제출을 누르고 복원한 문구를 정확히 입력하세요.",
+        "cipher_advanced_pc": "플레이 방법 — ASTRAL CIPHER\n목표: 원래 문구를 복원하고 체크섬을 통과하세요.\n1. 키 랩을 누르고 찾은 키(요청되면 레일 수도)를 입력하세요.\n2. 변환을 누르세요. 빈도, 패턴, 비교는 선택 사항인 분석 도구입니다.\n3. 검증을 누르세요. 통과하면 제출을 누르고 복원된 문구를 정확히 입력하세요.",
+        "cipher_advanced_phone": "플레이 방법 — ASTRAL CIPHER\n목표: 원래 문구를 복원하고 체크섬을 통과하세요.\n1. 키 랩을 누르고 찾은 키(요청되면 레일 수도)를 입력하세요. Phone Mode에서는 변환도 함께 실행됩니다.\n2. 문제에 키가 이미 표시되어 있다면 변환을 누르세요.\n3. 검증을 누르세요. 통과하면 제출을 누르고 복원된 문구를 정확히 입력하세요.",
+        "raid_easy": "플레이 방법 — ASTRAL RAID\n목표: 파티를 생존시키면서 Warden을 처치하세요.\n1. 현재 의도와 문제의 초보자 대응표를 읽고 해당 의도에 지정된 행동을 고르세요.\n2. 대응표에 공격이 표시되면 먼저 대상 지정을 누른 다음 공격을 누르세요. 그 외에는 대응표에 따라 방어, 스킬 또는 방해를 선택하세요.\n3. 턴 확정을 누르고 다음 의도에도 반복하세요. 협동은 선택 사항이며 Initiate에서는 두 번의 정확한 타격으로 승리할 수 있습니다.",
+        "raid_advanced": "플레이 방법 — ASTRAL RAID\n목표: 파티의 HP가 바닥나기 전에 Warden을 처치하세요.\n1. 현재 의도, 교리 지시 및 응답 교체 규칙을 읽고 일치하는 행동을 선택하세요.\n2. GUARD에서 공격하려면 먼저 대상 지정을 누르세요. 스킬은 에너지를 소모하므로 필요한 턴에 대비하세요.\n3. 행동을 고른 뒤 턴 확정을 누르세요. 세 턴을 모두 진행하세요. 정찰과 협동은 선택 사항입니다.",
+    },
+}
+
+_ARCADE_HINT_LABELS = {
+    "en": {"observation": "Observation", "reasoning": "Reasoning", "guidance": "Guidance"},
+    "vi": {"observation": "Quan sát", "reasoning": "Lập luận", "guidance": "Gợi ý"},
+    "ja": {"observation": "観察", "reasoning": "推理", "guidance": "ヒント"},
+    "zh-CN": {"observation": "观察", "reasoning": "推理", "guidance": "提示"},
+    "hi": {"observation": "अवलोकन", "reasoning": "तर्क", "guidance": "संकेत"},
+    "ko": {"observation": "관찰", "reasoning": "추론", "guidance": "힌트"},
+}
+
+_ARCADE_BUTTON_LABELS = {
+    "vi": {
+        "Rules": "Luật chơi", "Connect": "Kết nối", "Attack": "Tấn công",
+        "Skill": "Kỹ năng", "Interrupt": "Ngắt quãng", "Target": "Mục tiêu",
+        "Signal Frequency": "Tần suất tín hiệu",
+        "Repeating-Letter Map": "Bản đồ chữ cái lặp",
+        "Warden Telegraph": "Thông báo hành động của Warden",
+        "Next intent": "Ý định tiếp theo",
+        "Causal Comparison": "So sánh nhân quả",
+        "Link Diagnostic": "Chẩn đoán liên kết",
+    },
+    "ja": {
+        "Rules": "ルール", "Connect": "接続", "Attack": "攻撃",
+        "Skill": "スキル", "Interrupt": "中断", "Target": "ターゲット",
+        "Signal Frequency": "信号頻度",
+        "Repeating-Letter Map": "反復文字マップ",
+        "Warden Telegraph": "ウォーデンの行動予告",
+        "Next intent": "次の意図",
+        "Causal Comparison": "因果関係の比較",
+        "Link Diagnostic": "リンク診断",
+    },
+    "zh-CN": {
+        "Rules": "玩法", "Connect": "连接", "Attack": "攻击",
+        "Skill": "技能", "Interrupt": "打断", "Target": "目标",
+        "Signal Frequency": "信号频率",
+        "Repeating-Letter Map": "重复字母分布",
+        "Warden Telegraph": "Warden 行动预告",
+        "Next intent": "下一意图",
+        "Causal Comparison": "因果比较",
+        "Link Diagnostic": "链路诊断",
+    },
+    "hi": {
+        "Rules": "नियम", "Connect": "जोड़ें", "Attack": "आक्रमण",
+        "Skill": "कौशल", "Interrupt": "रोकें", "Target": "लक्ष्य",
+        "Signal Frequency": "सिग्नल आवृत्ति",
+        "Repeating-Letter Map": "दोहराए गए अक्षरों का नक्शा",
+        "Warden Telegraph": "वार्डन की कार्रवाई का संकेत",
+        "Next intent": "अगला इरादा",
+        "Causal Comparison": "कारणात्मक तुलना",
+        "Link Diagnostic": "लिंक निदान",
+    },
+    "ko": {
+        "Rules": "규칙", "Connect": "연결", "Attack": "공격",
+        "Skill": "스킬", "Interrupt": "방해", "Target": "대상 지정",
+        "Signal Frequency": "신호 빈도",
+        "Repeating-Letter Map": "반복 문자 패턴",
+        "Warden Telegraph": "워든 행동 예고",
+        "Next intent": "다음 의도",
+        "Causal Comparison": "인과 비교",
+        "Link Diagnostic": "링크 진단",
+    },
+}
+
+
+def localize_arcade_text(language: str, value: object) -> str:
+    """Apply Arcade's prompt dictionary and the shared UI phrase fallback."""
+    from museum.i18n import normalize_language
+    from museum.build_i18n import build_text
+
+    locale = normalize_language(language)
+    # build_text already applies Arcade prompt translations, protocol fragments,
+    # and the shared phrase catalog. Do not apply the prompt dictionary twice.
+    source = build_text(locale, value)
+    if locale in _ARCADE_BUTTON_LABELS:
+        for original, translated in _ARCADE_BUTTON_LABELS[locale].items():
+            source = re.sub(
+                rf"\b{re.escape(original)}\b",
+                lambda _match, replacement=translated: replacement,
+                source,
+                flags=re.IGNORECASE,
+            )
+    return source
+
+
+def arcade_button_label(language: str, value: str) -> str:
+    """Return a localized label for controls whose names overlap game data."""
+    from museum.i18n import normalize_language
+    from museum.i18n import ui_text
+
+    locale = normalize_language(language)
+    return _ARCADE_BUTTON_LABELS.get(locale, {}).get(value, ui_text(locale, value))
+
+
+def arcade_hint_label(language: str, tier: str) -> str:
+    """Return a localized label for an observation/reasoning/guidance hint."""
+    from museum.i18n import normalize_language
+
+    locale = normalize_language(language)
+    return _ARCADE_HINT_LABELS.get(locale, _ARCADE_HINT_LABELS["en"]).get(str(tier), str(tier).title())
+
+
+def arcade_action_guide(
+    language: str,
+    game: str,
+    metadata: dict | None = None,
+    *,
+    phone_mode: bool = False,
+    compact: bool = False,
+) -> str:
+    """Explain the actual buttons and action order for the current Arcade game."""
+    from museum.i18n import normalize_language
+
+    locale = normalize_language(language)
+    copy = _ARCADE_ACTION_GUIDES.get(locale, _ARCADE_ACTION_GUIDES["en"])
+    details = metadata if isinstance(metadata, dict) else {}
+    rank = int(details.get("tier_rank", 0) or 0)
+    direct_paradox = details.get("reasoning_archetype") in {
+        "causal_intervention", "origin_node_identification",
+    }
+    if game in {"memory", "paradox"}:
+        key = "memory_direct" if direct_paradox else "memory_select"
+    elif game in {"expedition", "fracture"}:
+        if rank == 0:
+            key = "fracture_probe" if details.get("task_form") == "single_link_check" else "fracture_simple"
+        elif details.get("reasoning_archetype") == "minimum_cut":
+            key = "fracture_minimum_cut"
+        else:
+            key = "fracture_advanced_phone" if phone_mode else "fracture_advanced_pc"
+    elif game == "cipher":
+        if rank == 0:
+            key = "cipher_easy"
+        else:
+            key = "cipher_advanced_phone" if phone_mode else "cipher_advanced_pc"
+    elif game == "raid":
+        key = "raid_easy" if rank == 0 else "raid_advanced"
+    else:
+        key = "memory_select"
+    guide = copy[key]
+    if compact:
+        # Keep only the objective and first actionable cue in the persistent
+        # banner; the Rules button exposes the complete ordered walkthrough.
+        lines = guide.splitlines()
+        if len(lines) > 3:
+            guide = "\n".join(lines[:3])
+        return guide
+    return guide
+
+
 def normalize_localized_arcade_answer(language: str, value: object) -> str:
     """Convert localized first-line conclusions to the canonical validator form."""
     locale = str(language or "en")
