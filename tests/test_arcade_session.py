@@ -1354,7 +1354,12 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertEqual(paradox.metadata["witness_depth"], 2 + rank)
             self.assertEqual(paradox.metadata["variant"], "branching_dag")
             self.assertEqual(len(fracture.metadata["loads"]), 4 + rank)
-            self.assertEqual(len(fracture.options), 4 + rank)
+            expected_options = (
+                2
+                if rank == 0 and fracture.metadata.get("task_form") == "single_link_check"
+                else 4 + rank
+            )
+            self.assertEqual(len(fracture.options), expected_options)
             self.assertEqual(len(fracture.metadata["bus_caps"]), 4 + rank)
             self.assertEqual(
                 sum(
