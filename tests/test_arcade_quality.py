@@ -322,6 +322,26 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 self.assertIn(phrase, localized)
                 self.assertNotIn("Choose the doctrine response", localized)
 
+    def test_fracture_adept_always_introduces_the_second_capacity_limit(self):
+        encounters = [
+            generate_fracture_encounter(f"fracture-adept-dual-{seed}", seed, "adept")
+            for seed in range(64)
+        ]
+        self.assertTrue(all(item.metadata["variant"] == "dual_capacity_bus" for item in encounters))
+        for item in encounters:
+            load = estimate_cognitive_load(item)
+            self.assertEqual(load["components"]["active_capacity_limits"], 2)
+
+    def test_fracture_load_estimate_scales_with_tier_for_same_seed(self):
+        tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
+        scores = [
+            estimate_cognitive_load(build_session("fracture", tier, "fracture-load-progression").current)["score"]
+            for tier in tiers
+        ]
+        self.assertEqual(scores, sorted(scores))
+        self.assertGreater(scores[1], scores[0])
+        self.assertGreater(scores[-1], scores[0])
+
     def test_raid_load_estimate_scales_with_tier_for_same_seed(self):
         tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
         scores = [
