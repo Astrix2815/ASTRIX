@@ -84,7 +84,9 @@ def _valid_submission(encounter):
             )
         elif metadata.get("task_form") == "boundary_link_scan":
             boundary = metadata["boundary_letter"]
+            overloaded = chr(65 + metadata["overloaded_index"])
             body = (
+                f"LINK {overloaded} IS OVERLOADED. "
                 f"LINK {boundary} IS AT THE LIMIT. Equality with the reactor limit is safe. "
                 + body
             )
@@ -733,18 +735,22 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
     def test_fracture_adept_governing_limit_task_accepts_answer_first_proof(self):
         for source in ("local_bus", "reactor"):
-            base = build_session("fracture", "adept", f"governing-proof-{source}")
             encounter = next(
-                item for item in base.encounters
-                if item.metadata["task_form"] == "governing_limit"
-                and item.metadata["overload_source"] == source
-            )
-            ordered_encounters = (
-                encounter,
-                *(item for item in base.encounters if item is not encounter),
+                generate_fracture_encounter(
+                    f"governing-proof-{source}", index, "adept"
+                )
+                for index in range(256)
+                if (
+                    generate_fracture_encounter(
+                        f"governing-proof-{source}", index, "adept"
+                    ).metadata["task_form"] == "governing_limit"
+                    and generate_fracture_encounter(
+                        f"governing-proof-{source}", index, "adept"
+                    ).metadata["overload_source"] == source
+                )
             )
             session = ArcadeSession(
-                "fracture", "adept", base.seed, ordered_encounters,
+                "fracture", "adept", f"governing-proof-{source}", (encounter,),
             )
             result = session.submit(
                 _valid_submission(encounter), require_explanation=True,
