@@ -1175,11 +1175,9 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         relay_edge_bound = 3 * events + 2 * rank if rank >= 2 else 0
         relay_variants = 3 ** relay_edge_bound if rank >= 2 else 1
         source_reliability_variants = 2 if rank >= 1 else 1
-        reasoning_archetype_variants = 2 if rank >= 2 else 1
         return (
             math.perm(99, events) * math.perm(pair_count, 3)
             * math.factorial(4) * relay_variants * source_reliability_variants
-            * reasoning_archetype_variants
         )
     if game == "fracture":
         links = 4 + rank * 2
@@ -1191,7 +1189,7 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
         return (
             29 * 2 * (safe_link_pairs ** (links - 1))
             * overload_pair_bound * math.factorial(links)
-            * reasoning_archetype_variants
+           
         )
     if game == "cipher":
         minimum_letters = 10 + rank
@@ -1215,7 +1213,7 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
             * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
             * math.factorial(3) * boss_health_variants * protocol_variants
-            * energy_rule_variants * reasoning_archetype_variants
+            * energy_rule_variants
         )
     raise ValueError(f"Unknown Arcade game: {game}")
 
