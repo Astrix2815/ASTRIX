@@ -20,13 +20,14 @@ from padding prompts, unexplained exceptions or excessive proof length.
 - Paradox Initiate no longer requires a written explanation. Higher tiers retain
   increasing graph size, proof depth, relay constraints and evidence reliability.
 - Fracture grows by one link per tier rather than two. Initiate uses one global
-  capacity rule, clearly states that local bus readings are equivalent, and accepts
-  a direct diagnosis without forcing the interactive simulation. Adept introduces
+  capacity rule, clearly states that local bus readings are equivalent, and offers
+  a direct-answer control without forcing the engineering simulation. Adept introduces
   the dual-capacity model; Expert+ retains phase interference.
-- Cipher uses a gradual plaintext-length and shift progression. Initiate stays
-  single-method or classic two-layer decoding; Adept may add one clearly stated
-  rail-fence transposition; Expert adds key alignment. Numeric suffixes,
-  crib/checksum and Impossible certificates remain progressively layered.
+- Cipher uses explicit minimum and maximum plaintext-length bands per tier, plus
+  gradually increasing key and shift constraints. Initiate stays single-method or
+  classic two-layer decoding; Adept may add one clearly stated rail-fence
+  transposition; Expert adds key alignment. Numeric suffixes, crib/checksum and
+  Impossible certificates remain progressively layered.
 - Raid Initiate omits the atmospheric anomaly from the reasoning prompt. The
   explicit three-turn doctrine remains, while response exchange, energy rules,
   carry-over and encoded doctrine stay in higher tiers.
