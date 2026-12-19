@@ -433,6 +433,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             for tier in tiers
         ]
         self.assertEqual(scores, sorted(scores))
+        self.assertGreaterEqual(scores[1], 30)
         self.assertGreater(scores[-1], scores[0])
 
     def test_raid_doctrines_are_distinct_cognitive_profiles(self):
