@@ -2340,14 +2340,16 @@ class MuseumGame(commands.Cog):
       hours: float,
       name: str = "Multiverse Fever",
       auto_triggered: bool = False,
+      language: str = "en",
   ) -> str:
+    language = normalize_language(language)
     data = await asyncio.to_thread(self._load_saves)
     if multiplier <= 1.0 or hours <= 0:
       data.pop("_global_event", None)
       await self._save_data(data)
-      return (
-          "🛑 **Global Event Ended.** Drop rates and Coin income returned to"
-          " normal."
+      return ui_text(
+          language,
+          "🛑 **Global Event Ended.** Drop rates and Coin income returned to normal.",
       )
 
     ends_at = datetime.now() + timedelta(hours=hours)
@@ -2357,11 +2359,15 @@ class MuseumGame(commands.Cog):
         "ends_at": ends_at.isoformat(),
     }
     await self._save_data(data)
-    return (
-        f"🎉 **Global Event Started: `{name}`!**\n"
-        f"• **Bonus:** **x{multiplier:.2f}** Museum Coin Income & Rare+ Drop"
-        " Luck\n"
-        f"• **Duration:** **{hours:g} hour(s)**"
+    return ui_text(
+        language,
+        "🎉 **Global Event Started: `{name}`!**\n"
+        "• **Bonus:** **x{multiplier}** Museum Coin Income & Rare+ Drop Luck\n"
+        "• **Duration:** **{hours} hour(s)**",
+    ).format(
+        name=name,
+        multiplier=f"{multiplier:.2f}",
+        hours=f"{hours:g}",
     )
 
   async def process_shop_buy(
@@ -2437,7 +2443,8 @@ class MuseumGame(commands.Cog):
         f" **{total_cost:,} {currency_label}**! Use with `a shop use {key}`.{extra}"
     )
 
-  async def grant_full_unlock(self, uid: str) -> str:
+  async def grant_full_unlock(self, uid: str, language: str = "en") -> str:
+    language = normalize_language(language)
     self._sync_character_registry(force=True)
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(uid, data)
@@ -2475,17 +2482,24 @@ class MuseumGame(commands.Cog):
     player["displayed"] = sorted_best[:max_slots]
 
     await self._save_data(data)
-    return (
+    return ui_text(
+        language,
         "👑 **Owner Full-Unlock Complete!**\n"
-        f"• **Unlocked Items:** {len(player['completed'])} /"
-        f" {len(pool)} (100%)\n"
-        f"• **Achievements:** {len(player['achievements'])} /"
-        f" {len(ACHIEVEMENTS)} (100%)\n"
-        f"• **Shop Passes & Items:** Unlocked + 10x consumables\n"
-        f"• **Museum & Excavation:** Lv.{player['museum_lv']} /"
-        f" Lv.{player['dig_lv']}\n"
-        f"• **Balance:** {player['coins']:,} Coins •"
-        f" {player[shard_k]:,} {SHARD_CURRENCY.get('name', 'Astral Shards')}"
+        "• **Unlocked Items:** {unlocked} / {total} (100%)\n"
+        "• **Achievements:** {achievements} / {achievement_total} (100%)\n"
+        "• **Shop Passes & Items:** Unlocked + 10x consumables\n"
+        "• **Museum & Excavation:** Lv.{museum_level} / Lv.{excavation_level}\n"
+        "• **Balance:** {coins} Coins • {shards} {shard_name}",
+    ).format(
+        unlocked=len(player["completed"]),
+        total=len(pool),
+        achievements=len(player["achievements"]),
+        achievement_total=len(ACHIEVEMENTS),
+        museum_level=player["museum_lv"],
+        excavation_level=player["dig_lv"],
+        coins=f"{player['coins']:,}",
+        shards=f"{player[shard_k]:,}",
+        shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
     )
 
   @commands.hybrid_command(
@@ -2905,16 +2919,17 @@ class MuseumGame(commands.Cog):
         del eq[k]
     return f"**{display}** (revoked)" if had else f"*did not own {display}*"
 
-  async def admin_reset_cooldowns(self, uid: str) -> str:
+  async def admin_reset_cooldowns(self, uid: str, language: str = "en") -> str:
+    language = normalize_language(language)
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(uid, data)
     player["last_daily"] = None
     player["last_vote"] = None
     data.pop("_fissure_cooldown_until", None)
     await self._save_data(data)
-    return (
-        "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon"
-        " cooldown."
+    return ui_text(
+        language,
+        "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown.",
     )
 
   def admin_make_backup_file(self) -> "discord.File | None":
