@@ -262,11 +262,10 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             self.assertGreater(encounter.metadata["minimum_explanation_words"], 0)
             if encounter.metadata["task_form"] == "governing_limit":
                 self.assertIn("1 = local BUS CAP; 2 = global REACTOR LIMIT", encounter.prompt)
-                self.assertEqual(encounter.options, ("1", "2"))
-                self.assertEqual(
-                    encounter.answer,
-                    "1" if encounter.metadata["overload_source"] == "local_bus" else "2",
-                )
+                self.assertEqual(encounter.options, tuple(encounter.metadata["telemetry_rows"]))
+                expected_code = "1" if encounter.metadata["overload_source"] == "local_bus" else "2"
+                self.assertIn(expected_code, encounter.metadata["accepted_answers"])
+                self.assertEqual(encounter.answer, encounter.metadata["telemetry_rows"][encounter.metadata["overloaded_index"]])
                 self.assertTrue(encounter.metadata["required_first_line"])
 
     def test_fracture_adept_governing_limit_task_is_localized(self):
