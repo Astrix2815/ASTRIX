@@ -14,7 +14,7 @@ const APP_ID = process.env.DISCORD_APPLICATION_ID || CLIENT_ID;
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || "";
 const SETUP_TOKEN = process.env.DISCORD_SETUP_TOKEN || "";
 
-const mime = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".ico":"image/x-icon", ".xml":"application/xml; charset=utf-8", ".txt":"text/plain; charset=utf-8" };
+const mime = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".ico":"image/x-icon", ".xml":"application/xml; charset=utf-8", ".txt":"text/plain; charset=utf-8", ".webmanifest":"application/manifest+json; charset=utf-8" };
 const b64 = value => Buffer.from(value).toString("base64url");
 const fromB64 = value => Buffer.from(value, "base64url");
 function encrypt(value) {
@@ -200,26 +200,30 @@ async function handle(req, res) {
   }
   const isReadRequest = req.method === "GET" || req.method === "HEAD";
   const headOnly = req.method === "HEAD";
-  if (isReadRequest && (pathname === "/terms" || pathname === "/legal/terms-of-service")) return serveFile(res, "terms.html", 200, headOnly);
-  if (isReadRequest && (pathname === "/privacy" || pathname === "/legal/privacy-policy")) return serveFile(res, "privacy.html", 200, headOnly);
-  if (isReadRequest && pathname === "/guide") return serveFile(res, "guide.html", 200, headOnly);
-  if (isReadRequest && pathname === "/contact") return serveFile(res, "contact.html", 200, headOnly);
-  if (isReadRequest && pathname === "/") return serveFile(res, "index.html", 200, headOnly);
+  if (isReadRequest && (pathname === "/terms" || pathname === "/legal/terms-of-service")) return serveFile(res, "terms.html", 200, headOnly, req);
+  if (isReadRequest && (pathname === "/privacy" || pathname === "/legal/privacy-policy")) return serveFile(res, "privacy.html", 200, headOnly, req);
+  if (isReadRequest && pathname === "/guide") return serveFile(res, "guide.html", 200, headOnly, req);
+  if (isReadRequest && pathname === "/contact") return serveFile(res, "contact.html", 200, headOnly, req);
+  if (isReadRequest && pathname === "/") return serveFile(res, "index.html", 200, headOnly, req);
   if (isReadRequest) {
     const candidate = path.resolve(ROOT, "." + pathname);
     if (!candidate.startsWith(ROOT + path.sep)) return json(res, 403, { error:"Forbidden" });
-    return servePath(res, candidate, 200, headOnly);
+    return servePath(res, candidate, 200, headOnly, req);
   }
   return json(res, 404, { error:"Not found" }, req.method === "HEAD");
 }
-function serveFile(res, name, status = 200, head = false) { return servePath(res, path.join(ROOT, name), status, head); }
-function servePath(res, file, status = 200, head = false) {
+function serveFile(res, name, status = 200, head = false, req = null) { return servePath(res, path.join(ROOT, name), status, head, req); }
+function servePath(res, file, status = 200, head = false, req = null) {
   fs.readFile(file, (error, content) => {
     if (error) {
-      if (!path.extname(file) && path.basename(file) !== "404.html") return serveFile(res, "404.html", 404, head);
+      if (!path.extname(file) && path.basename(file) !== "404.html") return serveFile(res, "404.html", 404, head, req);
       return json(res, 404, { error:"Not found" }, head);
     }
-    res.writeHead(status, { "Content-Type":mime[path.extname(file)] || "application/octet-stream", "Cache-Control":path.extname(file)===".html" ? "no-cache" : "public, max-age=3600" });
+    const etag = '"' + crypto.createHash("sha256").update(content).digest("base64url") + '"';
+    const headers = { "Content-Type":mime[path.extname(file)] || "application/octet-stream", "Cache-Control":path.extname(file)===".html" ? "no-cache" : "public, max-age=3600, stale-while-revalidate=86400", "ETag":etag, "Content-Length":content.length };
+    const clientEtags = String(req?.headers?.["if-none-match"] || "").split(",").map(value => value.trim());
+    if (clientEtags.includes(etag)) { res.writeHead(304, headers); return res.end(); }
+    res.writeHead(status, headers);
     res.end(head ? undefined : content);
   });
 }
