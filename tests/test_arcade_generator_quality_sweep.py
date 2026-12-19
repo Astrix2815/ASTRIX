@@ -220,13 +220,20 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             self.assertEqual(overloaded, [expected_label])
             self.assertEqual(len(loads), 3 + rank)
             if rank == 0:
-                self.assertEqual(metadata["boundary_loads"], list(loads.values())[:2])
+                safe_labels = [label for label in sorted(loads) if label != expected_label][:2]
+                self.assertEqual(
+                    metadata["boundary_loads"],
+                    [loads[label] for label in safe_labels],
+                )
                 self.assertEqual(
                     metadata["boundary_effective_loads"],
-                    list(effective_loads.values())[:2],
+                    [effective_loads[label] for label in safe_labels],
                 )
                 self.assertIsNone(metadata["boundary_index"])
-                self.assertTrue(all(int(value) <= capacity - 10 for value in metadata["boundary_loads"]))
+                self.assertTrue(all(
+                    int(value) <= capacity - 10
+                    for value in metadata["boundary_loads"]
+                ))
             else:
                 self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
                 self.assertEqual(
