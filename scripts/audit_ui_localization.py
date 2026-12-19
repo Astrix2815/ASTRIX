@@ -193,7 +193,9 @@ def _static_template_anchor(value: str) -> str:
 def _is_probably_nonprose(value: str) -> bool:
     text = value.strip()
     anchor = _static_template_anchor(text)
-    if len(anchor) < 3 or not any(char.isalpha() for char in anchor):
+    if len(anchor) < 3 or sum(char.isalpha() for char in anchor) < 3:
+        return True
+    if re.fullmatch(r"(?:<t:\{[A-Za-z_][A-Za-z0-9_]*\}:[tTdDfFR]>\s*)+", text):
         return True
     if text.startswith(("http://", "https://", "discord://")):
         return True

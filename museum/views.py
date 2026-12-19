@@ -3132,7 +3132,8 @@ class SectionedMuseumView(AstrixLayoutView):
   async def _update(self, interaction):
     await defer_interaction(interaction)
     payload = await asyncio.to_thread(self.logic.build_payload, self.player)
-    self._render(payload)
+    self._pending_payload = payload
+    self._render()
     await interaction.edit_original_response(view=self, attachments=self.banner_files)
 
   async def _search(self, interaction):

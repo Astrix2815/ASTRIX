@@ -5378,10 +5378,16 @@ class MuseumGame(commands.Cog):
         zone_name = get_iana_timezone(player.get("timezone") or guild_zone or "UTC").key
       zone = get_iana_timezone(zone_name)
       local_now = datetime.now(zone)
-      return await ctx.send(
-          f"🕒 **{zone_name}**\n"
-          f"{local_now.strftime('%A, %d %B %Y · %H:%M:%S %Z')} "
-          f"(UTC{local_now.strftime('%z')})"
+      data = await asyncio.to_thread(self._load_saves)
+      player = self._get_player(str(ctx.author.id), data)
+      language = normalize_language(player.get("language", "en"))
+      return await self._send_localized(
+          ctx,
+          ui_text(language, "🕒 **{zone_name}**\\n{local_time} (UTC{utc_offset})").format(
+              zone_name=zone_name,
+              local_time=local_now.strftime("%A, %d %B %Y · %H:%M:%S %Z"),
+              utc_offset=local_now.strftime("%z"),
+          ),
       )
     if not parts:
       async with self._global_lock():
