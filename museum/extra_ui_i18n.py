@@ -4500,3 +4500,18 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Corrections for Hindi/Korean Phone Overview resource labels and the established Vietnamese Shop description.
+for _locale, _entries in {
+    "hi": {
+        "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stones: {rough}\nAstral Geode Stones: {astral}\nPrimordial Relic Cores: {primordial}": "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stone: {rough}\nAstral Geode Stone: {astral}\nPrimordial Relic Core: {primordial}"
+    },
+    "ko": {
+        "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stones: {rough}\nAstral Geode Stones: {astral}\nPrimordial Relic Cores: {primordial}": "Coins: {coins}\n{shard_name}: {shards}\nRough Geode Stone: {rough}\nAstral Geode Stone: {astral}\nPrimordial Relic Core: {primordial}"
+    },
+    "vi": {
+        "A curated marketplace for collection upgrades, expedition tools and permanent museum utilities.\nSelect an item above to inspect its cost, ownership and effect.": "Chợ tuyển chọn dành cho nâng cấp bộ sưu tập, công cụ Expedition và tiện ích Museum vĩnh viễn.\nChọn một vật phẩm phía trên để xem giá, quyền sở hữu và hiệu ứng."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
