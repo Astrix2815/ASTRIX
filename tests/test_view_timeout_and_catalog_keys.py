@@ -42,15 +42,18 @@ class ActivitiesSessionReliabilityTests(unittest.TestCase):
   def test_activity_views_have_human_friendly_session_windows(self):
     source = (ROOT / "museum" / "activities.py").read_text(encoding="utf-8")
     expected = {
-      "ActivitiesHub": 7200,
+      # Every user-facing Arcade screen stays interactive for one hour.
+      # Modals keep their own shorter submission window.
+      "ActivitiesHub": 3600,
       "ActivityIntroView": 3600,
       "ActivityDifficultyView": 3600,
       "ActivityAnswerModal": 900,
-      "ActivityGameView": 1800,
+      "ActivityGameView": 3600,
       "ActivityResultView": 3600,
       "RaidAnswerModal": 900,
       "RaidBattleView": 3600,
-      "MemoryReadyView": 900,
+      "MemoryReadyView": 3600,
+      "CosmeticShopView": 3600,
     }
     for class_name, seconds in expected.items():
       with self.subTest(view=class_name):
