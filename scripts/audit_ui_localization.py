@@ -150,9 +150,6 @@ def _is_probably_nonprose(value: str) -> bool:
         return True
     if text.startswith(("/", "a ", "a!", "!", "<@")) and (" " not in text or text.startswith("a ")):
         return True
-    letters = [char for char in text if char.isalpha()]
-    if letters and all(char.isupper() for char in letters) and len(text) < 60:
-        return True
     return False
 
 
