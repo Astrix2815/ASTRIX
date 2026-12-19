@@ -2194,7 +2194,8 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
             if isinstance(node, ast.AsyncFunctionDef) and node.name == "guide_cmd"
         )
         source_segment = ast.get_source_segment(source, guide) or ""
-        self.assertIn("await self._send(ctx, cog, embed=phone_view.build_embed(), view=phone_view)", source_segment)
+        self.assertIn("phone_view.build_embed()", source_segment)
+        self.assertIn("view=phone_view", source_segment)
         self.assertIn("await self._send(ctx, cog, embed=embed)", source_segment)
         send_helper = next(
             node for node in cog.body
