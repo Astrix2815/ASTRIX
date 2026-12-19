@@ -2680,8 +2680,10 @@ def _select_structurally_novel_candidate(candidate_pool, structural_counts):
 def _cipher_structural_candidate_window(tier_rank: int) -> int:
     """Bound candidate sampling while preserving more search for complex Cipher tiers."""
     rank = max(0, min(5, int(tier_rank)))
+    if rank >= 5:
+        return 12
     if rank >= 4:
-        return 8
+        return 10
     if rank >= 2:
         return 6
     return 4
