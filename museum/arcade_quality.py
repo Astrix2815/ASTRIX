@@ -246,9 +246,11 @@ def run_calibration_matrix(
     duplicates = sum(item["duplicate_question_count"] for item in reports)
     total_families = Counter()
     total_loads = Counter()
+    total_structural_profiles = Counter()
     for report in reports:
         total_families.update(report["archetype_distribution"])
         total_loads.update(report["load_distribution"])
+        total_structural_profiles.update(report["structural_profile_distribution"])
     return {
         "engines": list(game_values),
         "difficulties": list(tier_values),
@@ -258,6 +260,10 @@ def run_calibration_matrix(
         "unique_question_fingerprints": encounters - duplicates,
         "duplicate_question_count": duplicates,
         "duplicate_rate": round(duplicates / encounters, 6) if encounters else 0.0,
+        "unique_structural_fingerprints": len(total_structural_profiles),
+        "structural_repeat_count": encounters - len(total_structural_profiles),
+        "structural_repeat_rate": round((encounters - len(total_structural_profiles)) / encounters, 6) if encounters else 0.0,
+        "structural_profile_distribution": dict(sorted(total_structural_profiles.items())),
         "family_distribution": dict(sorted(total_families.items())),
         "load_distribution": {
             band: total_loads[band]
