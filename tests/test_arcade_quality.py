@@ -1,7 +1,8 @@
 """Regression tests for offline Arcade quality metrics and seed sweeps."""
 import unittest
+from types import SimpleNamespace
 from museum.arcade_quality import (
-    aggregate_player_analytics, cognitive_diversity_score,
+    aggregate_player_analytics, cognitive_diversity_score, cognitive_signature,
     estimate_cognitive_load, run_calibration_matrix, run_seed_sweep,
 )
 from museum.arcade_session import build_session
@@ -20,6 +21,44 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         mixed = list(session.encounters)
         self.assertLess(cognitive_diversity_score(repeated)["score"],
                         cognitive_diversity_score(mixed)["score"])
+
+    def test_composite_signature_keeps_secondary_reasoning_families(self):
+        encounter = SimpleNamespace(
+            metadata={
+                "reasoning_archetype": "causal_intervention",
+                "rule_mix": ["causal_intervention", "source_reliability_filter"],
+            },
+            mechanic="graph_reasoning",
+        )
+        self.assertEqual(
+            cognitive_signature(encounter),
+            "causal_intervention+evidence_provenance",
+        )
+
+    def test_raid_signature_does_not_discard_doctrine_when_exchange_is_first(self):
+        encounter = SimpleNamespace(
+            metadata={"rule_mix": ["response_exchange", "direct_doctrine", "interrupt_energy_refund"]},
+            mechanic="three_turn_boss_phase",
+        )
+        signature = cognitive_signature(encounter)
+        self.assertIn("response_adaptation", signature)
+        self.assertIn("tactical_mapping", signature)
+        self.assertIn("resource_management", signature)
+
+    def test_diversity_coverage_does_not_shrink_when_seed_sample_grows(self):
+        session = build_session("paradox", "expert", "quality-coverage")
+        small = cognitive_diversity_score(session.encounters[:3])
+        large = cognitive_diversity_score(session.encounters * 20)
+        self.assertEqual(small["unique_families"], large["unique_families"])
+        self.assertGreaterEqual(large["score"], small["score"] - 0.01)
+        self.assertEqual(large["encounter_count"], len(session.encounters) * 20)
+
+    def test_initiate_raid_load_is_not_automatically_advanced(self):
+        encounter = build_session("raid", "initiate", "quality-raid-load").current
+        result = estimate_cognitive_load(encounter)
+        self.assertNotEqual(result["band"], "advanced")
+        self.assertIn("distinct_responses", result["components"])
+        self.assertIn("tactical_turns", result["components"])
 
     def test_load_estimate_is_bounded_for_every_engine(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
