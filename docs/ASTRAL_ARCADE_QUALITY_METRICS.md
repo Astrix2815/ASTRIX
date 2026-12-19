@@ -126,8 +126,27 @@ crib, checksum, and proof requirements. The quality metric distinguishes these
 as different reasoning profiles and counts their actual layer count in the
 structural load estimate. This is generator diversity, not randomized answer
 logic; every ciphertext is still generated and decoded by the deterministic
-offline implementation. The generator version is now 11; existing saved checkpoints
+offline implementation. The generator version was 11 for this change; existing saved checkpoints
 retain their serialized encounters.
+
+## Paradox and Fracture Initiate variety
+
+Initiate sessions now deliberately mix two different entry-level reasoning
+profiles in each engine. Paradox alternates the existing causal-claim audit with
+a causal-origin scan: identify every event with zero incoming dependencies from
+the verified directed graph. The origin answer is derived from graph indegrees,
+not inferred from event labels or display order.
+
+Fracture Initiate now samples both the global-reactor threshold model and the
+dual-capacity model. The latter introduces a single local bus cap below the
+global limit while keeping the four-link board and one-overload proof contract.
+Session selection requires both models to appear, so a player is not locked into
+one rule interpretation for the whole session.
+
+These changes introduce real task/rule differences rather than only changing
+profile labels. They are versioned as generator v12. The new 64-seed matrix and
+all proof/answer tests must pass before the new mix is considered validated.
+Existing saved checkpoints retain their serialized encounter payloads.
 
 ## Generator v10 re-calibration
 
