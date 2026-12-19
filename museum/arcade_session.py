@@ -905,8 +905,18 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             f"{boundary_letter} IS EXACTLY AT THE REACTOR LIMIT",
             f"LINK {boundary_letter} IS EXACTLY AT THE LIMIT",
         ]
-        required_first_line = None
-        required_first_line_aliases = []
+        required_first_line = (
+            None if rank == 0 else f"LINK {chr(65 + answer_index)} IS OVERLOADED"
+        )
+        required_first_line_aliases = (
+            []
+            if rank == 0
+            else [
+                f"THE OVERLOADED LINK IS {chr(65 + answer_index)}",
+                f"{chr(65 + answer_index)} IS THE OVERLOADED LINK",
+                f"ISOLATE LINK {chr(65 + answer_index)}",
+            ]
+        )
     rotate_index = next(pos for pos in range(link_count) if pos != answer_index)
     initial_angles = [120] * link_count
     initial_angles[rotate_index] = 90
@@ -1019,8 +1029,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                         "Use the controls to isolate the sole overload, connect every safe link and align the node."
                         if task_form == "governing_limit"
                         else (
-                            "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.\n"
-                            "Give a brief reason.\n"
+                            "Identify the boundary link whose LOAD equals the reactor limit. "
+                            "Start with the overloaded LINK ID, then name the boundary LINK ID and explain why equality is safe.\n"
                             "Use the controls to isolate the sole overload, connect every safe link and align the node."
                             if task_form == "boundary_link_scan"
                             else
@@ -1065,14 +1075,10 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "overload_phase_surcharge": overload_surcharge,
             "overloaded_effective_load": overloaded_effective_load,
             "overloaded_index": answer_index,
-            "required_first_line": (
-                None if task_form == "boundary_link_scan" else required_first_line
-            ),
+            "required_first_line": required_first_line,
             "accepted_answers": accepted_answers,
             "semantic_answer_aliases": semantic_answer_aliases,
-            "required_first_line_aliases": (
-                [] if task_form == "boundary_link_scan" else required_first_line_aliases
-            ),
+            "required_first_line_aliases": required_first_line_aliases,
             "requires_explanation": rank >= 1,
             "minimum_explanation_words": 58 if rank == 5 else (0 if rank == 0 else 10 + rank * 8),
             "max_explanation_words": 70,
