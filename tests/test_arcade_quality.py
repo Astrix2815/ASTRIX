@@ -65,6 +65,44 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         variants = {item.metadata["variant"] for item in session.encounters}
         self.assertEqual(variants, {"global_reactor_limit", "dual_capacity_bus"})
 
+    def test_paradox_initiate_mixes_causal_origins_and_claim_audits(self):
+        session = build_session("paradox", "initiate", "paradox-initiate-profile-mix")
+        profiles = {
+            item.metadata.get("reasoning_archetype") or "verified_records_only"
+            for item in session.encounters
+        }
+        self.assertGreaterEqual(len(profiles), 2)
+        origin_items = [
+            item for item in session.encounters
+            if item.metadata.get("reasoning_archetype") == "origin_node_identification"
+        ]
+        self.assertTrue(origin_items)
+        for item in origin_items:
+            graph = item.metadata["graph"]
+            incoming = {node: 0 for node in graph}
+            for targets in graph.values():
+                for target in targets:
+                    incoming[target] += 1
+            expected = sorted(node for node, degree in incoming.items() if degree == 0)
+            self.assertEqual(item.metadata["origin_events"], expected)
+            self.assertEqual(item.answer, " ".join(expected))
+            self.assertFalse(item.metadata["requires_explanation"])
+
+    def test_fracture_initiate_mixes_global_and_local_capacity_models(self):
+        session = build_session("fracture", "initiate", "fracture-initiate-profile-mix")
+        variants = {item.metadata["variant"] for item in session.encounters}
+        self.assertEqual(variants, {"global_reactor_limit", "dual_capacity_bus"})
+        for item in session.encounters:
+            metadata = item.metadata
+            loads = metadata["effective_loads"]
+            limits = [
+                min(metadata["capacity"], cap)
+                for cap in metadata["bus_caps"]
+            ]
+            overloads = [index for index, (load, limit) in enumerate(zip(loads, limits)) if load > limit]
+            self.assertEqual(overloads, [metadata["overloaded_index"]])
+            self.assertIn(metadata["capacity"], metadata["boundary_loads"])
+
     def test_cipher_initiate_uses_distinct_reversible_decoding_modes(self):
         session = build_session("cipher", "initiate", "cipher-initiate-mode-mix")
         modes = [item.metadata["cipher_mode"] for item in session.encounters]
