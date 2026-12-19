@@ -3,7 +3,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
+
+# Direct script execution places scripts/ first on sys.path, not the repo root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from museum.arcade_quality import run_calibration_matrix
 
