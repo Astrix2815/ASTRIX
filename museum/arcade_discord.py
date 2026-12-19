@@ -438,7 +438,10 @@ class ArcadeSessionView(discord.ui.View):
                     self._add_button("Simulate", self._simulate_fracture, row=2)
                 self._add_button(
                     "Written Diagnosis", self._open_answer_modal, row=2,
-                    disabled=not self.fracture_simulation_passed,
+                    disabled=(
+                        not self.fracture_simulation_passed
+                        and int(encounter.metadata.get("tier_rank", 0)) > 0
+                    ),
                     style=discord.ButtonStyle.primary,
                 )
         elif self.record_key == "cipher":
@@ -1088,7 +1091,12 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Validate the decoded phrase before submitting it."),
                 ephemeral=True,
             )
-        if self.record_key == "expedition" and self.session.current.metadata.get("reasoning_archetype") != "minimum_cut" and not self.fracture_simulation_passed:
+        if (
+            self.record_key == "expedition"
+            and self.session.current.metadata.get("reasoning_archetype") != "minimum_cut"
+            and int(self.session.current.metadata.get("tier_rank", 0)) > 0
+            and not self.fracture_simulation_passed
+        ):
             return await interaction.response.send_message(
                 ui_text(self.language, "Run a successful crystal simulation before submitting the written diagnosis."),
                 ephemeral=True,
