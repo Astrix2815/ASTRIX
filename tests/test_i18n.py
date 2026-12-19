@@ -2275,3 +2275,89 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         source, dynamic = _source_text(expression)
         self.assertTrue(dynamic)
         self.assertEqual(source, "Balance for {display_name}: {coins:,} AP")
+
+    def test_geode_components_v2_and_crack_result_copy_is_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        templates = (
+            (
+                "# 💎 ASTRIX / GEODE ARCHIVE\n**Wallet:** {coins} Coins\nChoose a stone below. Each Buy button stays beside its item description.",
+                {"coins": "12,500"},
+            ),
+            (
+                "## {emoji} {name}  ·  ×{owned}\nMinimum rarity: **{rarity}+** · **{cost} Coins**\n"
+                "Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\n{status}\n\n"
+                "Select another stone below to inspect it. Buy and Crack actions stay together here.",
+                {"emoji": "💎", "name": "Astral Geode", "owned": 3, "rarity": "Epic",
+                 "cost": "1,200", "chance": "25%", "fragments": 5, "status": "Available"},
+            ),
+            (
+                "**{emoji} {name}** · Owned: **×{owned}**\n{description}\n"
+                "Minimum rarity: **{rarity}+** · Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\n"
+                "Price: **{cost} Coins** · {status}",
+                {"emoji": "🪨", "name": "Rough Geode", "owned": 4, "description": "Starter stone",
+                 "rarity": "Common", "chance": "5%", "fragments": 1, "cost": "500", "status": "Available"},
+            ),
+            (
+                "**Crack stones**\nSelected: **{name}** · Owned: **×{owned}**",
+                {"name": "Astral Geode", "owned": 3},
+            ),
+            (
+                "Purchases and cracks are saved to your Curator profile. Only the person who opened this panel can use its controls.",
+                {},
+            ),
+            ("Crack Result {page}/{total} · {stone_name}", {"page": 2, "total": 5, "stone_name": "Astral Geode"}),
+            ("{stone_emoji} Crack Results", {"stone_emoji": "💎"}),
+            ("ASTRIX • {page} of {total} results", {"page": 2, "total": 5}),
+            ("Not enough Coins. Need {cost}; balance: {balance}.", {"cost": "1,200", "balance": "500"}),
+            ("Purchased 1x {name}.", {"name": "Astral Geode"}),
+        )
+        fixed = (
+            "Unknown Relic",
+            "Unknown game",
+            "Relic discovered.",
+            "Discovery",
+            "Batch Summary",
+            "Event exclusive — currently unavailable",
+            "Geode Event active",
+            "Choose which stone to crack...",
+            "Crack 1",
+            "Crack 5",
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template[:70]):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
+
+    def test_geode_and_crack_views_render_dynamic_copy_through_localizer(self):
+        source = Path("museum/views.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        expected = {
+            "GeodeSectionView": "_render",
+            "GeodeCrackResultsView": "build_payload",
+            "GeodeView": "build_embed",
+        }
+        classes = {
+            node.name: node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name in expected
+        }
+        self.assertEqual(set(classes), set(expected))
+        for class_name, method_name in expected.items():
+            method = next(
+                node for node in classes[class_name].body
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                and node.name == method_name
+            )
+            method_source = ast.get_source_segment(source, method) or ""
+            with self.subTest(class_name=class_name):
+                self.assertIn("ui_text(", method_source)
+
