@@ -2140,3 +2140,65 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
             ),
             "The interactive Geode Fissure action must pass its view locale.",
         )
+
+    def test_field_guide_full_and_phone_copy_is_translated_in_active_locales(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        phrases = (
+            "✦ ASTRIX Field Guide",
+            "Use prefix **`a `** (for example, `a index`) or the matching slash command. Start with `a start`, then choose a module.",
+            "📚 Index & Collection",
+            "`a index` — browse Characters, Armaments, Curios and Geodes\n"
+            "`a unlock` — view your restored entries and fragments\n"
+            "`a profile` — open your curator dashboard\n"
+            "`a inventory` / `a progress` — inspect items and progress",
+            "🏛️ Museum & Team",
+            "`a museum` — view your Curios and Armaments exhibition\n"
+            "`a team` — manage your character lineup\n"
+            "`a team equip <character> | <armament>` — equip a restored Armament\n"
+            "`a team unequip <character>` — remove its Armament",
+            "🎲 Gameplay & Rewards",
+            "`a pull [count] [coins|shards]` — open Supply Crates\n"
+            "`a dig` → `a claim` — start and claim an expedition\n"
+            "`a geode` / `a crack` — buy, select and crack Rough, Astral or event-only Primordial stones\n"
+            "`a daily`, `a quest`, `a shop`, `a ach`, `a title`",
+            "⚙️ Help & Status",
+            "`a cooldown` — view cooldowns, events and command rate limits\n"
+            "`a help` — browse the command list\n"
+            "The Museum is for Curios and Armaments; Characters belong in Index and Team.",
+            "ASTRIX • Explore the Multiverse Archive",
+            "ASTRIX — Field Guide",
+            "Quick command reference. Use prefix a or the matching slash command.",
+            "Index & Collection — a index, a unlock, a profile, a inventory, a progress",
+            "Museum & Team — a museum, a team, a team equip, a team unequip",
+            "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title",
+            "Help & Status — a cooldown, a help, a phone, a language",
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase[:70]):
+                    translated = ui_text(locale, phrase)
+                    self.assertNotEqual(translated, phrase)
+
+    def test_auxiliary_field_guide_routes_full_and_phone_embeds_through_localized_sender(self):
+        source = Path("museum/extra_cog.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        cog = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "ExtraMuseumCog"
+        )
+        guide = next(
+            node for node in cog.body
+            if isinstance(node, ast.AsyncFunctionDef) and node.name == "guide_cmd"
+        )
+        source_segment = ast.get_source_segment(source, guide) or ""
+        self.assertIn("await self._send(ctx, cog, embed=phone_view.build_embed(), view=phone_view)", source_segment)
+        self.assertIn("await self._send(ctx, cog, embed=embed)", source_segment)
+        send_helper = next(
+            node for node in cog.body
+            if isinstance(node, ast.AsyncFunctionDef) and node.name == "_send"
+        )
+        helper_segment = ast.get_source_segment(source, send_helper) or ""
+        self.assertIn("cog._send_localized(ctx, content, **kwargs)", helper_segment)
