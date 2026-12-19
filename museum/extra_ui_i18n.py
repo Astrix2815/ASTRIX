@@ -6336,7 +6336,7 @@ for _locale, _entries in {
         "{game} • {section} • Restored": "{game} • {section} • Đã khôi phục",
         "Minimum rarity: {rarity} • Use a crack command": "Độ hiếm tối thiểu: {rarity} • Dùng lệnh crack để mở",
         "{game} • {quantity}/{required} fragments": "{game} • {quantity}/{required} mảnh vỡ",
-        "{category} • {state}": "{category} • {state}",
+        "{category} • {state}": "{category} • Trạng thái: {state}",
         "{category} • Consumable": "{category} • Vật phẩm tiêu hao",
         "Consumable": "Vật phẩm tiêu hao",
         "ON": "BẬT",
