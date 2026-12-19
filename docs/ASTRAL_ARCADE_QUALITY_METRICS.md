@@ -219,3 +219,14 @@ only when the local banner renderer returns no attachment; when the image is
 available, its duplicate text description is removed and the Stitch banner
 remains the primary screen. PC and Phone Mode regression tests cover all four
 engines, long prompts, and the no-duplication image path.
+
+
+## Paradox Initiate origin-scan interaction fix
+
+The origin-node identification task has one synthesized answer (all event IDs with
+zero incoming dependencies), not a pair of disputed claims. It now uses the same
+direct written-answer entry as the causal-intervention task. Both the visible UI
+and server-side submission guard recognize this archetype, while normal Paradox
+claim audits still require pinning and comparing evidence. PC and Phone Mode
+regressions verify the direct control and a real answer submission without
+bypassing the normal claim-comparison requirement for other archetypes.

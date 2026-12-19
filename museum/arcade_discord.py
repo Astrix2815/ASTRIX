@@ -36,6 +36,12 @@ def _claim_arcade_ai_hint_global_budget(now: float | None = None) -> bool:
         return True
 
 
+_PARADOX_DIRECT_ANSWER_ARCHETYPES = frozenset({
+    "causal_intervention",
+    "origin_node_identification",
+})
+
+
 GAME_RULES = {
     "memory": "Inspect the verified timeline constraints and identify the one contradictory archive record.",
     "expedition": "Compare each crystal link's load with the reactor limit. Isolate only a connection that violates the stated constraint.",
@@ -414,7 +420,7 @@ class ArcadeSessionView(discord.ui.View):
 
         archetype = encounter.metadata.get("reasoning_archetype")
         if self.record_key == "memory":
-            if archetype == "causal_intervention":
+            if archetype in _PARADOX_DIRECT_ANSWER_ARCHETYPES:
                 self._add_button("Written Answer", self._open_answer_modal, row=0, style=discord.ButtonStyle.primary)
             else:
                 selector = discord.ui.Select(
@@ -748,7 +754,12 @@ class ArcadeSessionView(discord.ui.View):
         if not await self._authorized(interaction):
             return
         index = self.selected_option_index
-        if self.record_key == "memory" and self.session.current.metadata.get("reasoning_archetype") != "causal_intervention" and not self.paradox_compared:
+        if (
+            self.record_key == "memory"
+            and self.session.current.metadata.get("reasoning_archetype")
+            not in _PARADOX_DIRECT_ANSWER_ARCHETYPES
+            and not self.paradox_compared
+        ):
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
@@ -1362,7 +1373,12 @@ class ArcadeSessionView(discord.ui.View):
             return
         if not await self._authorized(interaction):
             return
-        if self.record_key == "memory" and not self.paradox_compared:
+        if (
+            self.record_key == "memory"
+            and self.session.current.metadata.get("reasoning_archetype")
+            not in _PARADOX_DIRECT_ANSWER_ARCHETYPES
+            and not self.paradox_compared
+        ):
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,

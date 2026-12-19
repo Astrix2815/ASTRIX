@@ -1859,6 +1859,9 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         async def _interaction_allowed(self, interaction):
             return True
 
+        async def _activity_file_async(self, *args, **kwargs):
+            return None
+
     class FakeResponse:
         def __init__(self):
             self.sent = []
@@ -1871,8 +1874,18 @@ class ArcadeDiscordViewTests(unittest.TestCase):
             self.sent.append((content, kwargs))
             self.done = True
 
+        async def defer(self, **kwargs):
+            self.done = True
+
     def _interaction(self, user_id):
-        return SimpleNamespace(user=SimpleNamespace(id=user_id), response=self.FakeResponse())
+        async def edit_original_response(**kwargs):
+            return None
+
+        return SimpleNamespace(
+            user=SimpleNamespace(id=user_id),
+            response=self.FakeResponse(),
+            edit_original_response=edit_original_response,
+        )
 
     def test_arcade_embed_keeps_a_readable_question_fallback_on_pc_and_phone(self):
         cases = (
@@ -1929,6 +1942,77 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertFalse(asyncio.run(view._authorized(interaction)))
         self.assertEqual(len(interaction.response.sent), 1)
         self.assertTrue(interaction.response.sent[0][1]["ephemeral"])
+
+    def test_paradox_origin_scan_uses_direct_written_answer_on_pc_and_phone(self):
+        session = None
+        for seed_index in range(128):
+            candidate = build_session(
+                "paradox", "initiate", f"paradox-origin-ui-{seed_index}"
+            )
+            origin_index = next((
+                index for index, item in enumerate(candidate.encounters)
+                if item.metadata.get("reasoning_archetype") == "origin_node_identification"
+            ), None)
+            if origin_index is not None:
+                encounters = list(candidate.encounters)
+                encounters[0], encounters[origin_index] = encounters[origin_index], encounters[0]
+                candidate.encounters = tuple(encounters)
+                candidate.current_index = 0
+                candidate.correct_answers = 0
+                candidate.results = []
+                session = candidate
+                break
+        self.assertIsNotNone(session, "seed sweep should expose an origin-node task")
+        self.assertFalse(session.current.metadata["requires_explanation"])
+
+        for phone_mode in (False, True):
+            with self.subTest(phone_mode=phone_mode):
+                view = ArcadeSessionView(
+                    self.FakeCog(), 123, "en", "memory", session,
+                    reward=30, reward_eligible=True, phone_mode=phone_mode,
+                )
+                buttons = {
+                    item.label: item for item in view.children
+                    if isinstance(item, discord.ui.Button)
+                }
+                self.assertIn("Written Answer", buttons)
+                self.assertFalse(buttons["Written Answer"].disabled)
+                self.assertFalse(any(
+                    isinstance(item, discord.ui.Select) for item in view.children
+                ))
+                self.assertNotIn("Compare Pinned", buttons)
+                self.assertNotIn("Pin Claim", buttons)
+
+    def test_paradox_origin_scan_can_submit_without_claim_comparison(self):
+        session = None
+        for seed_index in range(128):
+            candidate = build_session(
+                "paradox", "initiate", f"paradox-origin-submit-{seed_index}"
+            )
+            origin_index = next((
+                index for index, item in enumerate(candidate.encounters)
+                if item.metadata.get("reasoning_archetype") == "origin_node_identification"
+            ), None)
+            if origin_index is not None:
+                encounters = list(candidate.encounters)
+                encounters[0], encounters[origin_index] = encounters[origin_index], encounters[0]
+                candidate.encounters = tuple(encounters)
+                candidate.current_index = 0
+                candidate.correct_answers = 0
+                candidate.results = []
+                session = candidate
+                break
+        self.assertIsNotNone(session, "seed sweep should expose an origin-node task")
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "memory", session,
+            reward=30, reward_eligible=True, phone_mode=True,
+        )
+        interaction = self._interaction(123)
+        asyncio.run(view.submit_answer(interaction, session.current.answer))
+        self.assertEqual(session.attempts, 1)
+        self.assertEqual(session.correct_answers, 1)
+        self.assertFalse(view.paradox_compared)
+        self.assertEqual(session.current_index, 1)
 
     def test_paradox_server_rejects_stale_or_uncompared_written_submissions(self):
         view = ArcadeSessionView(
@@ -2086,7 +2170,11 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertTrue(labels["Written Answer"].disabled)
         self.assertIn("Inspect Claim", labels)
         self.assertIn("Compare Pinned", labels)
-        self.assertNotIn(session.current.answer, view._embed().description)
+        description = view._embed().description
+        self.assertIn("DISPUTED CLAIMS:", description)
+        for claim in session.current.options:
+            self.assertIn(claim, description)
+        self.assertNotIn("CORRECT ANSWER", description.upper())
 
     def test_cipher_view_exposes_a_workbench_not_a_multiple_choice_answer(self):
         session = build_session("cipher", "master", "cipher-ui")
