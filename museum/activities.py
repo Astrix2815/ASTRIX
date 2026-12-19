@@ -4710,11 +4710,12 @@ class AstralActivities(commands.Cog):
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
     async def activities_admin(self, ctx):
         """Owner-only mini-game diagnostics and recovery."""
+        language = await self._language(ctx.author.id)
         if not await _is_progression_owner(ctx):
-            return await ctx.send("Owner only.")
+            return await ctx.send(ui_text(language, "Owner only."))
         game = self._game()
         if game is None:
-            return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
+            return await ctx.send(ui_text(language, "Mini-game diagnostics unavailable: MuseumGame is not loaded."))
         data = await asyncio.to_thread(game._load_saves)
         players = [p for uid, p in data.items() if not str(uid).startswith("_") and isinstance(p, dict)]
         guild_id = getattr(ctx.guild, "id", None)
@@ -4776,14 +4777,14 @@ class AstralActivities(commands.Cog):
     @activities_admin.command(name="telemetry")
     async def activities_admin_telemetry(self, ctx, game_key: str = "all"):
         """Inspect aggregate completion, abandonment, replay, duration and device metrics."""
-        if not await _is_progression_owner(ctx):
-            return await ctx.send("Owner only.")
         language = await self._language(ctx.author.id)
+        if not await _is_progression_owner(ctx):
+            return await ctx.send(ui_text(language, "Owner only."))
         if self._game() is None:
-            return await ctx.send("Mini-game telemetry unavailable: MuseumGame is not loaded.")
+            return await ctx.send(ui_text(language, "Mini-game telemetry unavailable: MuseumGame is not loaded."))
         key = str(game_key or "all").strip().lower()
         if key not in {"all", *LABELS.keys()}:
-            return await ctx.send("Invalid game. Use memory, cipher, expedition, raid or all.")
+            return await ctx.send(ui_text(language, "Invalid game. Use memory, cipher, expedition, raid or all."))
         data = await asyncio.to_thread(self._game()._load_saves)
         players = [
             player for uid, player in data.items()
@@ -4857,10 +4858,11 @@ class AstralActivities(commands.Cog):
     @activities_admin.command(name="player")
     async def activities_admin_player(self, ctx, member: discord.User):
         """Inspect one player's Arcade score, attempts, wallet and achievements."""
+        language = await self._language(ctx.author.id)
         if not await _is_progression_owner(ctx):
-            return await ctx.send("Owner only.")
+            return await ctx.send(ui_text(language, "Owner only."))
         if self._game() is None:
-            return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
+            return await ctx.send(ui_text(language, "Mini-game diagnostics unavailable: MuseumGame is not loaded."))
         data, player = await self._load_player(member.id)
         today = _today(player, data, getattr(ctx.guild, "id", None))
         daily = player.get("astral_activities")
@@ -4907,14 +4909,15 @@ class AstralActivities(commands.Cog):
     @activities_admin.command(name="reset")
     async def activities_admin_reset(self, ctx, member: discord.User, game_key: str = "all"):
         """Reset daily eligibility; lifetime and weekly leaderboard scores remain intact."""
+        language = await self._language(ctx.author.id)
         if not await _is_progression_owner(ctx):
-            return await ctx.send("Owner only.")
+            return await ctx.send(ui_text(language, "Owner only."))
         key = str(game_key or "all").strip().lower()
         if key not in {"all", *LABELS.keys()}:
-            return await ctx.send("Invalid game. Use memory, cipher, expedition, raid, or all.")
+            return await ctx.send(ui_text(language, "Invalid game. Use memory, cipher, expedition, raid, or all."))
         game = self._game()
         if game is None:
-            return await ctx.send("Mini-game reset unavailable: MuseumGame is not loaded.")
+            return await ctx.send(ui_text(language, "Mini-game reset unavailable: MuseumGame is not loaded."))
         async with game._user_lock(member.id):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(member.id), data)
@@ -4937,16 +4940,17 @@ class AstralActivities(commands.Cog):
     @activities_admin.command(name="preview")
     async def activities_admin_preview(self, ctx, game_key: str, difficulty: str = "medium"):
         """Preview the same generated encounter and answer rubric used by live Arcade."""
+        language = await self._language(ctx.author.id)
         if not await _is_progression_owner(ctx):
-            return await ctx.send("Owner only.")
+            return await ctx.send(ui_text(language, "Owner only."))
         key = str(game_key or "").strip().lower()
         tier = str(difficulty or "medium").strip().lower()
         if key not in LABELS:
-            return await ctx.send("Invalid game. Use memory, cipher, expedition, or raid.")
+            return await ctx.send(ui_text(language, "Invalid game. Use memory, cipher, expedition, or raid."))
         aliases = {"easy": "initiate", "medium": "adept", "hard": "expert"}
         tier = aliases.get(tier, tier)
         if tier not in {"initiate", "adept", "expert", "master", "nightmare", "impossible"}:
-            return await ctx.send("Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible.")
+            return await ctx.send(ui_text(language, "Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible."))
 
         # Always call the live Arcade generator. Historical one-shot helpers
         # are not allowed to create a second, contradictory preview question bank.
@@ -4959,7 +4963,7 @@ class AstralActivities(commands.Cog):
         )
         encounter = session.current
         if encounter is None:
-            return await ctx.send("The generated Arcade preview is empty.")
+            return await ctx.send(ui_text(language, "The generated Arcade preview is empty."))
 
         def compact(value, limit=1000):
             text = str(value or "")
