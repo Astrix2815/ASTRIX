@@ -6261,3 +6261,39 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Corrections for balance labels, fragment rewards, Auto-Pass and empty milestone state.
+for _locale, _entries in {
+    "vi": {
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**": "💰 Số dư: **{coins} Coins** • {shard_emoji} {shard_name}: **{shards}**",
+        "{emoji} **+{fragments}x [{name}]** (`{current}/{required}`)": "{emoji} **+{fragments} mảnh [{name}]** (`{current}/{required}`)",
+        "Auto-Pass: {items}": "Tự động dùng Pass: {items}",
+        "No collection milestones available.": "Hiện chưa có mốc bộ sưu tập nào."
+    },
+    "ja": {
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**": "💰 所持Coins：**{coins}** • {shard_emoji} {shard_name}：**{shards}**",
+        "{emoji} **+{fragments}x [{name}]** (`{current}/{required}`)": "{emoji} **欠片 +{fragments}個 [{name}]** (`{current}/{required}`)",
+        "Auto-Pass: {items}": "自動パス：{items}",
+        "No collection milestones available.": "コレクションマイルストーンはありません。"
+    },
+    "zh-CN": {
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**": "💰 Coins 余额：**{coins}** • {shard_emoji} {shard_name}：**{shards}**",
+        "{emoji} **+{fragments}x [{name}]** (`{current}/{required}`)": "{emoji} **+{fragments} 个碎片 [{name}]** (`{current}/{required}`)",
+        "Auto-Pass: {items}": "自动通行证操作：{items}",
+        "No collection milestones available.": "目前没有可用的收藏里程碑。"
+    },
+    "hi": {
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**": "💰 Coins बैलेंस: **{coins}** • {shard_emoji} {shard_name}: **{shards}**",
+        "{emoji} **+{fragments}x [{name}]** (`{current}/{required}`)": "{emoji} **+{fragments} टुकड़े [{name}]** (`{current}/{required}`)",
+        "Auto-Pass: {items}": "स्वचालित पास: {items}",
+        "No collection milestones available.": "अभी कोई संग्रह माइलस्टोन उपलब्ध नहीं है।"
+    },
+    "ko": {
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**": "💰 보유 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**",
+        "{emoji} **+{fragments}x [{name}]** (`{current}/{required}`)": "{emoji} **조각 +{fragments}개 [{name}]** (`{current}/{required}`)",
+        "Auto-Pass: {items}": "자동 패스 작업: {items}",
+        "No collection milestones available.": "현재 이용 가능한 컬렉션 마일스톤이 없습니다."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
