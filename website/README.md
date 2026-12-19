@@ -9,7 +9,7 @@ cd website
 npm start
 ``
 
-Health check: `GET /health`
+Health check: `GET /health`\n\nThe website sets a restrictive Content Security Policy, HTTPS-only HSTS when the host forwards HTTPS, anti-framing and MIME-sniffing protections, a strict referrer policy, and a restrictive browser Permissions Policy. OAuth/session cookies use the `__Host-` prefix with `Secure`, `HttpOnly`, and `SameSite=Lax`. Public crawlable pages are listed in `/sitemap.xml`; `/robots.txt` excludes API and authentication routes.
 
 ## Hosting
 
