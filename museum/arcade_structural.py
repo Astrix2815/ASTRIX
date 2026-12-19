@@ -75,6 +75,7 @@ def _fracture_shape(metadata: dict) -> dict:
     return {
         "links": count,
         "variant": str(metadata.get("variant") or "unknown"),
+        "task_form": str(metadata.get("task_form") or "dual_limit_audit"),
         "phase_rule": bool(metadata.get("phase_surcharge")),
         "phase_matches": sum(
             1 for phase in metadata.get("phases", ())
