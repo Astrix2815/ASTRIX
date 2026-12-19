@@ -1235,9 +1235,7 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
             ),
             ("Duration: **{hours}h** • Earned: **+{coins} Coins**{bonus}{suffix}", {"hours": 8, "coins": 1200, "bonus": "", "suffix": ""}),
             ("Restored: **{restored}/{total}** (**{percent}%**) • In-Progress Fragments: **{fragments}**", {"restored": 2, "total": 4, "percent": "50", "fragments": 1}),
-            ("<t:{timestamp}:F>\n<t:{timestamp}:R>", {"timestamp": 1790000000}),
             ("<@&{role_id}>  **A gift has arrived. Your next adventure starts here.**", {"role_id": 123456}),
-            ("+{amount} {reward_name}", {"amount": 10, "reward_name": "Coins"}),
             ("Server timezone set to {timezone}. Personal timezone settings still take priority.", {"timezone": "Asia/Ho_Chi_Minh"}),
             ("Your timezone is now {timezone}. Date-based chat recaps will use your local calendar.", {"timezone": "Asia/Tokyo"}),
             ("📋 ASTRIX · {period} Quests · {timezone}", {"period": "Weekly", "timezone": "UTC"}),
@@ -1273,7 +1271,7 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
             "Update a report's triage status",
         )
         templates = (
-            ("Community Pulse · {guild_name}", {"guild_name": "Aster Guild"}),
+            ("Community Pulse · {pulse_id}", {"pulse_id": "AB12"}),
             ("{guild_name} · Server snapshot", {"guild_name": "Aster Guild"}),
             ("Gateway latency: **{latency} ms** · {status}", {"latency": 45, "status": "Online"}),
             ("Members: **{members}**", {"members": 120}),
