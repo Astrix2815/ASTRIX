@@ -140,3 +140,47 @@ def aggregate_player_analytics(session_summaries: Iterable[Mapping]) -> dict:
             "hint_rate": round(hints / encounters, 4) if encounters else 0.0,
             "first_try_solve_rate": round(first_try / encounters, 4) if encounters else 0.0,
             "encounters": encounters, "attempts": attempts, "hints_used": hints}
+
+
+def run_calibration_matrix(
+    games: Iterable[str] = ("paradox", "fracture", "cipher", "raid"),
+    difficulties: Iterable[str] = ("initiate", "adept", "expert", "master", "nightmare", "impossible"),
+    seeds: Iterable[str | int] = range(64),
+) -> dict:
+    """Run a deterministic engine × tier × seed matrix for offline QA.
+
+    The result is aggregate-only. It deliberately reports duplicate rates and
+    family/load distributions instead of failing on a threshold that has not
+    yet been validated against human playtests.
+    """
+    game_values = tuple(str(value) for value in games)
+    tier_values = tuple(str(value) for value in difficulties)
+    seed_values = tuple(seeds)
+    reports = [
+        run_seed_sweep(game, tier, seed_values)
+        for game in game_values
+        for tier in tier_values
+    ]
+    encounters = sum(item["encounters_checked"] for item in reports)
+    duplicates = sum(item["duplicate_question_count"] for item in reports)
+    total_families = Counter()
+    total_loads = Counter()
+    for report in reports:
+        total_families.update(report["archetype_distribution"])
+        total_loads.update(report["load_distribution"])
+    return {
+        "engines": list(game_values),
+        "difficulties": list(tier_values),
+        "seeds_per_cell": len(seed_values),
+        "matrix_cells": len(reports),
+        "encounters_checked": encounters,
+        "unique_question_fingerprints": encounters - duplicates,
+        "duplicate_question_count": duplicates,
+        "duplicate_rate": round(duplicates / encounters, 6) if encounters else 0.0,
+        "family_distribution": dict(sorted(total_families.items())),
+        "load_distribution": {
+            band: total_loads[band]
+            for band in ("introductory", "moderate", "challenging", "advanced")
+        },
+        "cells": reports,
+    }
