@@ -787,6 +787,15 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
             "I cannot manage that role. Move the bot role above it and check Manage Roles.",
             "This role management command is restricted to the ASTRIX bot/application owner.",
             "Usage: `a progression_role @member <add|remove> <special role>`.",
+            "Owner only.",
+            "Mini-game diagnostics unavailable: MuseumGame is not loaded.",
+            "Mini-game telemetry unavailable: MuseumGame is not loaded.",
+            "Invalid game. Use memory, cipher, expedition, raid or all.",
+            "Invalid game. Use memory, cipher, expedition, raid, or all.",
+            "Mini-game reset unavailable: MuseumGame is not loaded.",
+            "Invalid game. Use memory, cipher, expedition, or raid.",
+            "Invalid difficulty. Use initiate, adept, expert, master, nightmare or impossible.",
+            "The generated Arcade preview is empty.",
         )
         dynamic_cases = (
             ("Could not prepare roles: {reason}", {"reason": "permission denied"}, ("permission denied",)),
