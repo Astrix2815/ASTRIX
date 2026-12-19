@@ -8,6 +8,8 @@ import math
 from collections import Counter
 from typing import Iterable, Mapping
 
+from museum.arcade_structural import structural_fingerprint
+
 _ARCHETYPE_FAMILIES = {
     "causal_intervention": "causal_intervention",
     "origin_node_identification": "causal_topology",
@@ -181,6 +183,8 @@ def run_seed_sweep(game: str, difficulty: str, seeds: Iterable[str | int]) -> di
     encounters = [item for session in sessions for item in session.encounters]
     signatures = Counter(cognitive_signature(item) for item in encounters)
     fingerprints = [question_fingerprint(item) for item in encounters]
+    structural_fingerprints = [structural_fingerprint(item) for item in encounters]
+    structural_counts = Counter(structural_fingerprints)
     loads = [estimate_cognitive_load(item) for item in encounters]
     diversity = cognitive_diversity_score(encounters)
     return {
@@ -188,6 +192,10 @@ def run_seed_sweep(game: str, difficulty: str, seeds: Iterable[str | int]) -> di
         "seeds_checked": len(seed_values), "encounters_checked": len(encounters),
         "unique_question_fingerprints": len(set(fingerprints)),
         "duplicate_question_count": len(fingerprints) - len(set(fingerprints)),
+        "unique_structural_fingerprints": len(structural_counts),
+        "structural_repeat_count": len(structural_fingerprints) - len(structural_counts),
+        "structural_repeat_rate": round((len(structural_fingerprints) - len(structural_counts)) / len(structural_fingerprints), 6) if structural_fingerprints else 0.0,
+        "structural_profile_distribution": dict(sorted(structural_counts.items())),
         "cognitive_diversity": diversity,
         "archetype_distribution": dict(sorted(signatures.items())),
         "load_distribution": {band: sum(item["band"] == band for item in loads)
