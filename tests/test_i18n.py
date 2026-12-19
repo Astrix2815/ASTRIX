@@ -856,3 +856,33 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         self.assertEqual(findings[0]["line"], 2)
         self.assertEqual(findings[0]["field"], "content")
         self.assertIn("vi", findings[0]["missing_locales"])
+
+    def test_community_command_send_wrapper_uses_saved_player_language(self):
+        from types import SimpleNamespace
+        from museum.community import CommunityCog
+
+        sent = {}
+
+        class FakeContext:
+            author = SimpleNamespace(id=123)
+            guild = SimpleNamespace(id=456)
+
+            async def send(self, content=None, **kwargs):
+                sent["content"] = content
+                sent["kwargs"] = kwargs
+                return "sent"
+
+        class FakeCog:
+            bot = SimpleNamespace(get_cog=lambda _name: object())
+
+            async def _get_message_profile_context(self, museum, user_id, guild_id):
+                self.assert_context = (museum is not None, user_id, guild_id)
+                return "vi", "Asia/Ho_Chi_Minh"
+
+        fake = FakeCog()
+        fake._send_ui = CommunityCog._send_ui.__get__(fake, FakeCog)
+        result = await fake._send_ui(FakeContext(), "Owner only.")
+
+        self.assertEqual(result, "sent")
+        self.assertEqual(sent["content"], "Chỉ chủ sở hữu mới có quyền sử dụng lệnh này.")
+        self.assertEqual(fake.assert_context, (True, 123, 456))
