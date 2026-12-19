@@ -413,6 +413,31 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             self.assertNotIn("Method: 2-rail fence transposition", rail_prompt, locale)
             self.assertNotIn("Reverse the 2-rail fence transposition", rail_prompt, locale)
             self.assertNotIn("Key: ", vigenere_prompt, locale)
+    def test_cipher_route_recovery_prompt_is_localized_in_all_eight_languages(self):
+        session = build_session("cipher", "nightmare", "cipher-route-localization")
+        encounter = next(
+            item for item in session.encounters
+            if item.metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
+        )
+        expected = {
+            "vi": "KHÔI PHỤC TUYẾN",
+            "ja": "ルート復元",
+            "zh-CN": "路线恢复",
+            "hi": "रूट पुनर्प्राप्ति",
+            "ko": "경로 복원",
+            "es": "RECUPERACIÓN DE RUTA",
+            "fr": "RÉCUPÉRATION DE PARCOURS",
+            "de": "ROUTENWIEDERHERSTELLUNG",
+        }
+        for locale, phrase in expected.items():
+            with self.subTest(locale=locale):
+                localized = localize_arcade_prompt(locale, encounter.prompt)
+                self.assertIn(phrase, localized)
+                self.assertNotIn("ROUTE RECOVERY:", localized)
+                self.assertNotIn("ROUTE CRIB:", localized)
+                self.assertNotIn("Test 2-, 3-, and 4-rail routes", localized)
+                self.assertNotIn("Reverse the route before the other cipher layers.", localized)
+
     def test_raid_initiate_two_strike_rule_is_localized_in_all_eight_languages(self):
         encounter = generate_raid_encounter("raid-initiate-locales", 0, "initiate")
         expected = {
