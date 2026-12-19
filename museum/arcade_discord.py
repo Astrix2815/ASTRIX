@@ -408,7 +408,7 @@ class ArcadeSessionView(discord.ui.View):
                     style=discord.ButtonStyle.primary,
                 )
         elif self.record_key == "expedition":
-            if archetype == "minimum_cut":
+            if archetype == "minimum_cut" or int(encounter.metadata.get("tier_rank", 0)) == 0:
                 self._add_button("Written Diagnosis", self._open_answer_modal, row=0, style=discord.ButtonStyle.primary)
             else:
                 selector = discord.ui.Select(
@@ -1123,7 +1123,9 @@ class ArcadeSessionView(discord.ui.View):
                 f"{tr('Mode')}: {tr('Written investigation')}"
             )
         elif self.record_key == "expedition":
-            if encounter.metadata.get("reasoning_archetype") == "minimum_cut":
+            if int(encounter.metadata.get("tier_rank", 0)) == 0:
+                game_state = ""
+            elif encounter.metadata.get("reasoning_archetype") == "minimum_cut":
                 game_state = (
                     f"{tr('Network')}: S → T · "
                     f"{tr('Links')}: {len(encounter.metadata.get('minimum_cut_network', ())) } · "
