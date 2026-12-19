@@ -44,12 +44,23 @@ class ArcadeSemanticAnswerTests(unittest.TestCase):
     def test_answer_equivalence_groups_are_bounded_and_deduplicated(self):
         session = build_session("cipher", "initiate", "semantic-bounded")
         session.current.metadata["semantic_answer_aliases"] = ["Alias A"] * 200
+        session.current.metadata["answer_equivalence_groups"] = [
+            ["canonical concept", "another wording"]
+        ]
         # Explicitly authored aliases are normalized and deduplicated; a large
         # metadata payload cannot create unbounded matching work.
         from museum.arcade_session import _semantic_answer_candidates
         candidates = _semantic_answer_candidates(session.current)
         self.assertEqual(candidates.count("alias a"), 1)
+        self.assertIn("another wording", candidates)
         self.assertLessEqual(len(candidates), 96)
+
+    def test_player_can_submit_an_explicit_equivalence_group_member(self):
+        session = build_session("cipher", "initiate", "semantic-group")
+        session.current.metadata["answer_equivalence_groups"] = [
+            [session.current.answer, "the same decoded signal"]
+        ]
+        self.assertTrue(session.submit("the same decoded signal")["correct"])
 
 
 if __name__ == "__main__":
