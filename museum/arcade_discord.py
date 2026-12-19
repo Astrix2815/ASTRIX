@@ -489,12 +489,17 @@ class ArcadeSessionView(discord.ui.View):
                     style=discord.ButtonStyle.primary,
                 )
         elif self.record_key == "cipher":
-            self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
+            cipher_mode = str(encounter.metadata.get("cipher_mode") or "")
+            needs_key_lab = cipher_mode not in {"caesar_only", "rail_fence_only"}
+            if needs_key_lab:
+                self._add_button("Key Lab", self._open_cipher_key_lab, row=0, style=discord.ButtonStyle.primary)
             if not self.phone_mode:
                 self._add_button("Frequency", self._cipher_frequency, row=0)
                 self._add_button("Pattern", self._cipher_pattern, row=0)
                 self._add_button("Transform", self._cipher_transform, row=0)
                 self._add_button("Compare", self._cipher_compare, row=0)
+            elif not needs_key_lab:
+                self._add_button("Transform", self._cipher_transform, row=0, style=discord.ButtonStyle.primary)
             self._add_button("Validate", self._cipher_validate, row=1 if not self.phone_mode else 0,
                              disabled=not self.cipher_transform_ready)
             self._add_button("Submit", self._open_answer_modal, row=1 if not self.phone_mode else 0,
@@ -801,11 +806,10 @@ class ArcadeSessionView(discord.ui.View):
         metadata = self.session.current.metadata
         intermediate = metadata.get("intermediate", "")
         plaintext = self.cipher_transformed_text
-        lines = [
-            f"**{ui_text(self.language, 'CIPHER TRANSFORM OUTPUT')}**",
-            f"**{ui_text(self.language, 'Vigenere intermediate')}:** {intermediate}",
-            f"**{ui_text(self.language, 'Recovered phrase')}:** {plaintext}",
-        ]
+        lines = [f"**{ui_text(self.language, 'CIPHER TRANSFORM OUTPUT')}**"]
+        if metadata.get("cipher_mode") not in {"caesar_only", "rail_fence_only"}:
+            lines.append(f"**{ui_text(self.language, 'Vigenere intermediate')}:** {intermediate}")
+        lines.append(f"**{ui_text(self.language, 'Recovered phrase')}:** {plaintext}")
         if include_checksum:
             checksum = sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
             expected_checksum = metadata.get("integrity_checksum")
@@ -825,7 +829,13 @@ class ArcadeSessionView(discord.ui.View):
         if not await self._authorized(interaction):
             return
         metadata = self.session.current.metadata
-        candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())
+        cipher_mode = str(metadata.get("cipher_mode") or "")
+        if cipher_mode in {"caesar_only", "rail_fence_only"}:
+            # These one-layer modes have no secret repeating key; "A" is only
+            # an internal no-key sentinel and must never be requested from players.
+            candidate = str(metadata.get("key") or "A")
+        else:
+            candidate = "".join(char for char in self.cipher_candidate_key.upper() if char.isalpha())
         if candidate != metadata["key"]:
             return await interaction.response.send_message(
                 ui_text(self.language, "Recover and enter the correct key in Key Lab first."),

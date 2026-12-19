@@ -2057,32 +2057,59 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertEqual(sum(isinstance(item, discord.ui.Label) for item in modal.children), 1)
         self.assertIsNone(modal.route_count)
 
-    def test_cipher_key_lab_accepts_one_character_keys_for_initiate_modes(self):
-        from museum.arcade_discord import CipherKeyModal
+    def test_cipher_single_layer_initiate_uses_direct_transform_on_pc_and_phone(self):
+        from unittest.mock import AsyncMock, patch
+
         for mode in ("caesar_only", "rail_fence_only"):
-            with self.subTest(mode=mode):
-                encounter = next(
-                    generate_cipher_encounter(
-                        f"cipher-single-letter-{mode}-{seed}", 0, "initiate"
+            encounter = next(
+                generated
+                for seed in range(256)
+                for generated in (generate_cipher_encounter(
+                    f"cipher-single-layer-{mode}-{seed}", 0, "initiate"
+                ),)
+                if generated.metadata["cipher_mode"] == mode
+            )
+            self.assertEqual(encounter.metadata["key"], "A")
+            for phone_mode in (False, True):
+                with self.subTest(mode=mode, phone_mode=phone_mode):
+                    session = build_session("cipher", "initiate", f"single-layer-view-{mode}-{phone_mode}")
+                    encounters = list(session.encounters)
+                    encounters[0] = encounter
+                    session.encounters = tuple(encounters)
+                    view = ArcadeSessionView(
+                        self.FakeCog(), 123, "en", "cipher", session,
+                        reward=20, reward_eligible=True, phone_mode=phone_mode,
                     )
-                    for seed in range(128)
-                    if generate_cipher_encounter(
-                        f"cipher-single-letter-{mode}-{seed}", 0, "initiate"
-                    ).metadata["cipher_mode"] == mode
-                )
-                session = build_session("cipher", "initiate", f"single-key-view-{mode}")
-                encounters = list(session.encounters)
-                encounters[0] = encounter
-                session.encounters = tuple(encounters)
-                view = ArcadeSessionView(
-                    self.FakeCog(), 123, "en", "cipher", session,
-                    reward=20, reward_eligible=True, phone_mode=True,
-                )
-                modal = CipherKeyModal(view)
-                self.assertEqual(encounter.metadata["key"], "A")
-                self.assertEqual(modal.key.min_length, 1)
-                modal.key._value = "A"
-                self.assertEqual(str(modal.key.value), "A")
+                    labels = {
+                        item.label for item in view.children
+                        if isinstance(item, discord.ui.Button)
+                    }
+                    self.assertNotIn("Key Lab", labels)
+                    self.assertIn("Transform", labels)
+                    self.assertIn("Validate", labels)
+                    self.assertIn("Submit", labels)
+                    if phone_mode:
+                        self.assertNotIn("Frequency", labels)
+                        self.assertNotIn("Pattern", labels)
+                    else:
+                        self.assertIn("Frequency", labels)
+                        self.assertIn("Pattern", labels)
+
+                    view.cipher_candidate_key = ""
+                    view.cipher_transformed_text = ""
+                    view.cipher_transform_ready = False
+                    interaction = self._interaction(123)
+                    interaction.followup = SimpleNamespace(send=AsyncMock())
+                    interaction.edit_original_response = AsyncMock()
+                    with patch("museum.arcade_discord.defer_interaction", new=AsyncMock()):
+                        with patch.object(view, "_refresh_message", new=AsyncMock()):
+                            asyncio.run(view._cipher_transform(interaction))
+                    self.assertTrue(view.cipher_transform_ready)
+                    self.assertEqual(view.cipher_transformed_text, encounter.metadata["plaintext"])
+                    self.assertEqual(interaction.followup.send.await_count, 1)
+                    output = interaction.followup.send.await_args.args[0]
+                    self.assertIn(encounter.metadata["plaintext"], output)
+                    self.assertNotIn("Vigenere intermediate", output)
 
     def test_cipher_route_recovery_key_lab_requires_route_input_on_both_layouts(self):
         session = build_session("cipher", "nightmare", "cipher-route-key-lab-ui")
