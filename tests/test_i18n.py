@@ -857,7 +857,7 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         self.assertEqual(findings[0]["field"], "content")
         self.assertIn("vi", findings[0]["missing_locales"])
 
-    def test_community_command_send_wrapper_uses_saved_player_language(self):
+    async def test_community_command_send_wrapper_uses_saved_player_language(self):
         from types import SimpleNamespace
         from museum.community import CommunityCog
 
