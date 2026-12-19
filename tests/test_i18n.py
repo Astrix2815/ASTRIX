@@ -822,3 +822,23 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         from museum.language_policy import FUTURE_LANGUAGE_CODES, SELECTABLE_LANGUAGE_CODES
         self.assertEqual(FUTURE_LANGUAGE_CODES, ("es", "fr", "de"))
         self.assertTrue(set(FUTURE_LANGUAGE_CODES).isdisjoint(SELECTABLE_LANGUAGE_CODES))
+
+    def test_static_scanner_reports_unlocalized_discord_message_literals(self):
+        import tempfile
+        from scripts.audit_ui_localization import scan_python_file
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = (
+                "async def handler(ctx):\n"
+                "    await ctx.send('Brand new scanner-only UI phrase')\n"
+                "    await ctx.send(ui_text('vi', 'Already wrapped copy'))\n"
+            )
+            path = root / "sample.py"
+            path.write_text(source, encoding="utf-8")
+            findings = scan_python_file(path, root)
+
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["line"], 2)
+        self.assertEqual(findings[0]["field"], "content")
+        self.assertIn("vi", findings[0]["missing_locales"])
