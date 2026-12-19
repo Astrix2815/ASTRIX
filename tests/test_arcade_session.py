@@ -348,7 +348,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                     2
                     if rank == 0 and encounter.metadata.get("task_form") == "single_link_check"
                     else 3 if rank == 0
-                    else 4 + rank
+                    else 3 + rank
                 )
                 self.assertEqual(len(encounter.options), expected_option_count)
                 self.assertIn("ACTIVE LINK TELEMETRY", encounter.prompt)
@@ -1317,9 +1317,9 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 sum(load > limit for load, limit in zip(effective_loads, effective_limits)),
                 1,
             )
-            self.assertEqual(len(encounter.options), 6)
-            self.assertEqual(len(loads), 6)
-            self.assertEqual(len(bus_caps), 6)
+            self.assertEqual(len(encounter.options), 5)
+            self.assertEqual(len(loads), 5)
+            self.assertEqual(len(bus_caps), 5)
             self.assertIn(capacity, loads, "global-limit equality must be a safe boundary trap")
             self.assertIn(capacity - 1, loads, "one-below-global must remain safe")
             self.assertIn(metadata["variant"], {"dual_capacity_bus", "global_reactor_limit"})
@@ -1350,7 +1350,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertEqual(len(paradox.metadata["events"]), 4 + rank)
             self.assertEqual(paradox.metadata["witness_depth"], 2 + rank)
             self.assertEqual(paradox.metadata["variant"], "branching_dag")
-            expected_fracture_links = 3 if rank == 0 else 4 + rank
+            expected_fracture_links = 3 + rank
             self.assertEqual(len(fracture.metadata["loads"]), expected_fracture_links)
             expected_options = (
                 2
