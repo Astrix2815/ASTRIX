@@ -168,17 +168,13 @@ checks must pass before this PR is considered validated. The generator version
 is now 10; previously saved checkpoints keep their serialized encounter payloads.
 
 
-## Generator latency telemetry
+## Cipher generator candidate-window budget
 
-Every seed sweep times only the synchronous `build_session()` call with
-`time.perf_counter_ns()`. The report includes the sample count, mean, nearest-rank
-p50 and p95, minimum, and maximum in milliseconds, both per engine/tier cell and
-for the full matrix. It includes candidate generation, deterministic rerolls,
-solver checks, and session assembly; it excludes Discord interactions, network
-calls, optional AI hint providers, and the later metric calculations.
-
-Compare runs on the same CI runner class and seed range. These are generation
-latencies, not end-to-end player response times. Treat a latency change as a
-profiling signal: inspect generator candidate-window sizes and solver work before
-changing the question mix or weakening validation. Timing telemetry is aggregate
-and does not retain seed strings or player data in the report.
+The session builder uses a tier-scaled structural candidate window for Cipher:
+4 candidates for Initiate/Adept, 6 for Expert/Master, and 8 for Nightmare/Impossible.
+The first encounter remains unchanged. Candidate acceptance rules, answer/solver
+validation, profile-mix requirements, anti-repeat checks, and deterministic
+attempt ordering are unchanged; the window only bounds the number of already-valid
+candidates considered for the soft structural-diversity preference. The all-tier
+seed sweep must be used to verify that within-session structural repeats do not
+regress materially while p50/p95 generation time improves.

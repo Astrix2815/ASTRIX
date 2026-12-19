@@ -6,7 +6,7 @@ from museum.arcade_quality import (
     estimate_cognitive_load, run_calibration_matrix, run_seed_sweep,
 )
 from museum.arcade_session import (
-    build_session, decrypt_cipher_signal, _rail_fence_decrypt, generate_paradox_encounter,
+    build_session, decrypt_cipher_signal, _rail_fence_decrypt, _cipher_structural_candidate_window, generate_paradox_encounter,
     generate_fracture_encounter, generate_cipher_encounter, generate_raid_encounter,
 )
 from museum.arcade_i18n import localize_arcade_prompt
@@ -25,6 +25,12 @@ def _without_generation_latency(report):
 
 
 class ArcadeQualityMetricsTests(unittest.TestCase):
+    def test_cipher_candidate_window_scales_with_tier_complexity(self):
+        self.assertEqual(
+            [_cipher_structural_candidate_window(rank) for rank in range(6)],
+            [4, 4, 6, 6, 8, 8],
+        )
+
     def test_cognitive_diversity_reports_multiple_families(self):
         session = build_session("paradox", "expert", "quality-diversity")
         result = cognitive_diversity_score(session.encounters)

@@ -2677,6 +2677,16 @@ def _select_structurally_novel_candidate(candidate_pool, structural_counts):
     )
 
 
+def _cipher_structural_candidate_window(tier_rank: int) -> int:
+    """Bound candidate sampling while preserving more search for complex Cipher tiers."""
+    rank = max(0, min(5, int(tier_rank)))
+    if rank >= 4:
+        return 8
+    if rank >= 2:
+        return 6
+    return 4
+
+
 def build_session(game: str, difficulty: str, seed: int | str,
                   legacy_generators: dict[str, Callable] | None = None,
                   language: str = "en",
@@ -2758,7 +2768,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
     # small deterministic candidate window and choose the least-used structure.
     structural_counts: dict[str, int] = {}
     structural_candidate_window = (
-        32 if game == "cipher" and tier_rank >= 4
+        _cipher_structural_candidate_window(tier_rank)
+        if game == "cipher"
         else 24 if game == "fracture" and tier_rank == 1
         else 16
     )
