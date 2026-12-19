@@ -5,7 +5,7 @@ from museum.arcade_quality import (
     aggregate_player_analytics, cognitive_diversity_score, cognitive_signature,
     estimate_cognitive_load, run_calibration_matrix, run_seed_sweep,
 )
-from museum.arcade_session import build_session
+from museum.arcade_session import build_session, decrypt_cipher_signal
 
 class ArcadeQualityMetricsTests(unittest.TestCase):
     def test_cognitive_diversity_reports_multiple_families(self):
@@ -64,6 +64,30 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         session = build_session("fracture", "adept", "fracture-capacity-mix")
         variants = {item.metadata["variant"] for item in session.encounters}
         self.assertEqual(variants, {"global_reactor_limit", "dual_capacity_bus"})
+
+    def test_cipher_initiate_uses_distinct_reversible_decoding_modes(self):
+        session = build_session("cipher", "initiate", "cipher-initiate-mode-mix")
+        modes = [item.metadata["cipher_mode"] for item in session.encounters]
+        self.assertGreaterEqual(len(set(modes)), 2)
+        self.assertTrue(all(left != right for left, right in zip(modes, modes[1:])))
+        for encounter in session.encounters:
+            metadata = encounter.metadata
+            self.assertEqual(
+                decrypt_cipher_signal(
+                    metadata["ciphertext"], metadata["key"],
+                    metadata["caesar_shift"], metadata.get("key_offset", 0),
+                    metadata.get("rail_fence_rails", 0),
+                ),
+                metadata["plaintext"],
+            )
+
+    def test_cipher_initiate_seed_sweep_exposes_all_three_methods(self):
+        from museum.arcade_session import generate_cipher_encounter
+        modes = {
+            generate_cipher_encounter(f"cipher-initiate-{seed}", 0, "initiate").metadata["cipher_mode"]
+            for seed in range(64)
+        }
+        self.assertEqual(modes, {"caesar_only", "vigenere_only", "classic_layers"})
 
     def test_raid_load_estimate_scales_with_tier_for_same_seed(self):
         tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
