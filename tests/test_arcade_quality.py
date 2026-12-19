@@ -181,6 +181,28 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 self.assertNotIn("INITIATE RULE:", localized)
                 self.assertNotIn("FRACTURE / SINGLE-LIMIT SCAN", localized)
 
+    def test_fracture_initiate_safe_link_count_copy_is_localized(self):
+        encounter = next(
+            generate_fracture_encounter("fracture-count-locales", index, "initiate")
+            for index in range(64)
+            if generate_fracture_encounter("fracture-count-locales", index, "initiate").metadata["task_form"] == "safe_link_count"
+        )
+        expected = {
+            "vi": "Đếm số liên kết",
+            "ja": "リンク数を数え",
+            "zh-CN": "统计LOAD不超过",
+            "hi": "उन लिंक की संख्या",
+            "ko": "링크 수를 세고",
+            "es": "Cuenta los enlaces",
+            "fr": "Comptez les liaisons",
+            "de": "Zähle die Verbindungen",
+        }
+        for locale, phrase in expected.items():
+            with self.subTest(locale=locale):
+                localized = localize_arcade_prompt(locale, encounter.prompt)
+                self.assertIn(phrase, localized)
+                self.assertNotIn("Count the links whose LOAD", localized)
+
     def test_cipher_initiate_mode_copy_is_localized_in_all_nine_languages(self):
         encounters = [
             generate_cipher_encounter(f"cipher-localization-{seed}", 0, "initiate")
