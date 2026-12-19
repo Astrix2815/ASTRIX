@@ -513,8 +513,14 @@ class MuseumGame(commands.Cog):
     if is_allowed_gameplay_channel(interaction.channel):
       return True
     if not interaction_is_done(interaction):
+      try:
+        data = await asyncio.to_thread(self._load_saves)
+        player = self._get_player(str(interaction.user.id), data)
+        language = normalize_language(player.get("language"))
+      except Exception:
+        language = "en"
       await interaction.response.send_message(
-          "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
+          ui_text(language, "🎮 Gameplay commands are only available in the designated ASTRIX game categories."),
           ephemeral=True,
       )
     return False
@@ -528,7 +534,10 @@ class MuseumGame(commands.Cog):
       return True
     if is_allowed_gameplay_channel(ctx.channel):
       return True
-    await ctx.send("🎮 Gameplay commands are only available in the designated ASTRIX game categories.")
+    await self._send_localized(
+        ctx,
+        "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
+    )
     return False
 
   def __init__(self, bot: commands.Bot):
@@ -5259,7 +5268,7 @@ class MuseumGame(commands.Cog):
         try:
           zone_name = validate_timezone(parts[1])
         except ValueError as exc:
-          return await ctx.send(str(exc))
+          return await self._send_localized(ctx, str(exc))
       else:
         data = await asyncio.to_thread(self._load_saves)
         player = self._get_player(str(ctx.author.id), data)
@@ -5326,9 +5335,9 @@ class MuseumGame(commands.Cog):
 
         if parts[0].casefold() == "server":
           if not ctx.guild or not getattr(ctx.author.guild_permissions, "manage_guild", False):
-            return await ctx.send("Only members with Manage Server can set the server timezone.")
+            return await self._send_localized(ctx, "Only members with Manage Server can set the server timezone.")
           if len(parts) != 3 or parts[1].casefold() != "set":
-            return await ctx.send("Usage: a timezone server set Area/City")
+            return await self._send_localized(ctx, "Usage: a timezone server set Area/City")
           try:
             zone_name = validate_timezone(parts[2])
           except ValueError as exc:
@@ -5336,22 +5345,25 @@ class MuseumGame(commands.Cog):
           guild_zones = data.setdefault("_guild_timezones", {})
           guild_zones[str(ctx.guild.id)] = zone_name
           await self._save_data(data)
-          return await ctx.send(
-              f"Server timezone set to {zone_name}. Personal timezone settings still take priority."
+          return await self._send_localized(
+              ctx,
+              "Server timezone set to {timezone}. Personal timezone settings still take priority.".format(timezone=zone_name),
           )
 
         if parts[0].casefold() == "clear":
           player["timezone"] = None
           await self._save_data(data)
-          return await ctx.send(
-              "Your personal timezone override was cleared. ASTRIX will use the server timezone, or UTC."
+          return await self._send_localized(
+              ctx,
+              "Your personal timezone override was cleared. ASTRIX will use the server timezone, or UTC.",
           )
         if parts[0].casefold() != "set" or len(parts) != 2:
-          return await ctx.send(
+          return await self._send_localized(
+              ctx,
               "Usage: a timezone [open picker]\n"
               "Or: a timezone set Area/City\n"
               "Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.\n"
-              "Use a timezone clear to return to the server default."
+              "Use a timezone clear to return to the server default.",
           )
         try:
           zone_name = validate_timezone(parts[1])
