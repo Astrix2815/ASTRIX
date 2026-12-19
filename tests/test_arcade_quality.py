@@ -147,6 +147,17 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertIn("known_plaintext_checksum", profiles)
         self.assertGreaterEqual(len(profiles), 4)
 
+        for item in session.encounters:
+            archetype = item.metadata.get("reasoning_archetype")
+            if archetype in {
+                "key_alignment_inference",
+                "integrity_checksum_audit",
+                "known_plaintext_checksum",
+            }:
+                checksum = f"{item.metadata['integrity_checksum']:03d}"
+                self.assertIn(checksum, item.metadata["required_evidence"])
+                self.assertIn(checksum, item.prompt)
+
         audit = next(
             item for item in session.encounters
             if item.metadata.get("reasoning_archetype") == "integrity_checksum_audit"
