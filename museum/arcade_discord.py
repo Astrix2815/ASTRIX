@@ -1347,24 +1347,30 @@ class ArcadeSessionView(discord.ui.View):
         )
 
     async def start(self, interaction: discord.Interaction):
-        if not await self._persist_checkpoint():
-            await self._pause_after_checkpoint_failure(interaction)
-            return
-        register = getattr(self.cog, "register_arcade_view", None)
-        if callable(register):
-            register(self)
-        embed = self._embed()
-        visual = await self._visual()
-        self._attach_visual(embed, visual)
-        await interaction.edit_original_response(
-            embed=embed,
-            view=self,
-            attachments=[visual] if visual is not None else [],
-        )
+        # The in-memory registry exposes this View to Resume while it is being
+        # rendered, so mark the transition busy until its controls are live.
+        self._astrix_interaction_processing = True
         try:
-            self.message = await interaction.original_response()
-        except (discord.NotFound, discord.HTTPException, AttributeError):
-            pass
+            if not await self._persist_checkpoint():
+                await self._pause_after_checkpoint_failure(interaction)
+                return
+            register = getattr(self.cog, "register_arcade_view", None)
+            if callable(register):
+                register(self)
+            embed = self._embed()
+            visual = await self._visual()
+            self._attach_visual(embed, visual)
+            await interaction.edit_original_response(
+                embed=embed,
+                view=self,
+                attachments=[visual] if visual is not None else [],
+            )
+            try:
+                self.message = await interaction.original_response()
+            except (discord.NotFound, discord.HTTPException, AttributeError):
+                pass
+        finally:
+            self._astrix_interaction_processing = False
 
     async def submit_answer(
         self,
