@@ -247,10 +247,17 @@ def run_calibration_matrix(
     total_families = Counter()
     total_loads = Counter()
     total_structural_profiles = Counter()
+    within_cell_structural_repeats = 0
+    within_cell_structural_unique = 0
     for report in reports:
         total_families.update(report["archetype_distribution"])
         total_loads.update(report["load_distribution"])
         total_structural_profiles.update(report["structural_profile_distribution"])
+        within_cell_structural_repeats += report["structural_repeat_count"]
+        within_cell_structural_unique += report["unique_structural_fingerprints"]
+    cross_cell_structural_overlap = max(
+        0, within_cell_structural_unique - len(total_structural_profiles)
+    )
     return {
         "engines": list(game_values),
         "difficulties": list(tier_values),
@@ -260,9 +267,14 @@ def run_calibration_matrix(
         "unique_question_fingerprints": encounters - duplicates,
         "duplicate_question_count": duplicates,
         "duplicate_rate": round(duplicates / encounters, 6) if encounters else 0.0,
-        "unique_structural_fingerprints": len(total_structural_profiles),
-        "structural_repeat_count": encounters - len(total_structural_profiles),
-        "structural_repeat_rate": round((encounters - len(total_structural_profiles)) / encounters, 6) if encounters else 0.0,
+        # Repeats are counted within each engine × difficulty cell. A profile
+        # shared across different tiers is reported separately, not mislabeled
+        # as a repeated encounter within one calibration cohort.
+        "unique_structural_fingerprints": within_cell_structural_unique,
+        "structural_repeat_count": within_cell_structural_repeats,
+        "structural_repeat_rate": round(within_cell_structural_repeats / encounters, 6) if encounters else 0.0,
+        "unique_structural_profiles_across_matrix": len(total_structural_profiles),
+        "cross_cell_structural_overlap_count": cross_cell_structural_overlap,
         "structural_profile_distribution": dict(sorted(total_structural_profiles.items())),
         "family_distribution": dict(sorted(total_families.items())),
         "load_distribution": {
