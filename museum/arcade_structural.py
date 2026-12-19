@@ -85,12 +85,6 @@ def _fracture_shape(metadata: dict) -> dict:
         "overload_count": sum(1 for relation, _ in rows if relation == "over"),
         "overload_source": str(metadata.get("overload_source") or "unspecified"),
         "local_limit_count": sum(1 for cap in caps if reactor and cap < reactor),
-        "headroom_bands": sorted(
-            "critical" if max(0, min(caps[index] if index < len(caps) else reactor, reactor) - (effective[index] if index < len(effective) else 0)) <= 3
-            else "narrow" if max(0, min(caps[index] if index < len(caps) else reactor, reactor) - (effective[index] if index < len(effective) else 0)) <= 10
-            else "wide"
-            for index in range(count)
-        ),
         "reasoning_archetype": str(metadata.get("reasoning_archetype") or "dual_limit_audit"),
         "minimum_cut": bool(metadata.get("minimum_cut_network")),
         "minimum_cut_network": _minimum_cut_topology(metadata),
