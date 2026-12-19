@@ -87,3 +87,16 @@ Do not activate every family on every encounter. A seeded compatibility matrix s
 ## Current blocker
 
 PR #377 is still open and its latest CI has failed: the community benchmark passes, but the unit-test job fails on stale proof-required assertions and localization expectations. Fix that baseline before merging or deploying. This branch is based on the PR head so the new work can proceed without touching `main` or production.
+
+## Follow-up implementation — new reasoning archetypes
+
+Branch `feat/arcade-new-reasoning-archetypes-20261219` layers four task families on top of the mixed-rule stack:
+
+- **Paradox / causal intervention:** remove one verified edge and recompute reachability. The generated answer is the exact set of events that lose every admissible path from the source; weighted relay limits are applied when present.
+- **Fracture / minimum cut:** generate a compact directed network from S to T. Exhaustive subset evaluation finds the minimum isolation cost; ambiguous equal-cost cuts are rejected and regenerated. The player must return the cut links and total cost.
+- **Cipher / known-plaintext integrity:** provide a short known-plaintext crib and a weighted character checksum modulo 997. The Discord transform reverses the configured Rail Fence layer before Vigenère/Caesar and checks both plaintext and checksum.
+- **Raid / turn-order carry-over:** a successful Interrupt schedules delayed damage that resolves before the following turn's action. Pending damage is included in the resumable Discord view checkpoint.
+
+The new families are optional and seeded from Expert upward. Session construction balances the new archetype against an existing profile instead of forcing every encounter into the same reasoning style. The generated task prompts and hint copy are localized for VI, JA, ZH-CN, HI, KO, ES, FR and DE.
+
+The follow-up branch bumps the generator version to 8. It does not rewrite serialized active encounters or change reward/scoring rules. Validation is tracked by stacked PR #380; temporary main-targeted CI PR #381 is validation-only and must never be merged.
