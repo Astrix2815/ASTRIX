@@ -100,3 +100,11 @@ Branch `feat/arcade-new-reasoning-archetypes-20261219` layers four task families
 The new families are seeded from Expert upward. Every Expert+ session with at least two encounters is required to include at least one new archetype and one legacy profile. The first encounter remains on the familiar engine path; the new task appears later in the run, and the remaining encounters still vary by seed. This prevents a full session from accidentally missing the new reasoning style while avoiding a forced identical archetype on every encounter. The generated task prompts and hint copy are localized for VI, JA, ZH-CN, HI, KO, ES, FR and DE.
 
 The follow-up branch bumps the generator version to 8. It does not rewrite serialized active encounters or change reward/scoring rules. Validation is tracked by stacked PR #380; temporary main-targeted CI PR #381 is validation-only and must never be merged.
+
+
+## Stack synchronization — 2026-12-19
+
+- The reasoning-archetype branch now carries the latest answer-first and mixed-rule localization fixes from PRs #377 and #378.
+- Answer modal labels are complete across all nine supported locales; Spanish, French and German Paradox claim relations are localized without changing canonical answer IDs.
+- The four solver-backed reasoning archetypes and their Phone/PC controls remain included.
+- No production configuration or Railway deployment was changed.
