@@ -36,7 +36,11 @@ async function startServer(extraEnv = {}) {
     assert.match(health.headers.get("permissions-policy") || "", /camera=\(\)/);
     assert.match(health.headers.get("strict-transport-security") || "", /max-age=31536000/);
 
-    for (const route of ["/", "/guide", "/terms", "/privacy", "/legal/terms-of-service", "/legal/privacy-policy", "/contact"]) {
+    const landing = await (await fetch(first.base + "/")).text();
+    assert.match(landing, /rel="manifest" href="\/site\.webmanifest"/);
+    assert.match(landing, /property="og:title"/);
+    assert.match(landing, /class="skip-link"/);
+        for (const route of ["/", "/guide", "/terms", "/privacy", "/legal/terms-of-service", "/legal/privacy-policy", "/contact"]) {
       const response = await fetch(first.base + route);
       assert.equal(response.status, 200, `${route} should be served`);
       assert.match(response.headers.get("content-type") || "", /text\/html/);
