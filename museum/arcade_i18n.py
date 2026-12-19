@@ -1955,7 +1955,12 @@ def localize_arcade_text(language: str, value: object) -> str:
     source = localize_arcade_prompt(locale, value)
     if locale in _ARCADE_BUTTON_LABELS:
         for original, translated in _ARCADE_BUTTON_LABELS[locale].items():
-            source = source.replace(original, translated)
+            source = re.sub(
+                rf"\b{re.escape(original)}\b",
+                lambda _match, replacement=translated: replacement,
+                source,
+                flags=re.IGNORECASE,
+            )
     return build_text(locale, source)
 
 
@@ -2017,8 +2022,8 @@ def arcade_action_guide(
         # Keep only the objective and first actionable cue in the persistent
         # banner; the Rules button exposes the complete ordered walkthrough.
         lines = guide.splitlines()
-        if len(lines) > 2:
-            guide = "\n".join(lines[:2])
+        if len(lines) > 3:
+            guide = "\n".join(lines[:3])
         return guide
     return guide
 
