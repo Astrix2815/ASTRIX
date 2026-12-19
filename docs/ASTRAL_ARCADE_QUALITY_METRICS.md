@@ -115,6 +115,19 @@ Cipher load estimates now include a small explicit tier-pressure component.
 These are generator/session-selection changes, not merely relabeling the report.
 A fresh matrix run is required before treating the changes as validated.
 
+## Cipher Initiate workload variety
+
+Cipher Initiate now rotates among three reversible, solver-compatible workloads:
+a single Caesar shift, a repeating-key Vigenere layer, or the existing two-layer
+combination. Sessions require at least two methods and avoid adjacent repeats.
+The simpler single-layer modes also use shorter minimum plaintexts. Adept and
+higher retain the existing layered progression, rail-fence option, alignment,
+crib, checksum, and proof requirements. The quality metric distinguishes these
+as different reasoning profiles and counts their actual layer count in the
+structural load estimate. This is generator diversity, not randomized answer
+logic; every ciphertext is still generated and decoded by the deterministic
+offline implementation.
+
 ## Generator v10 re-calibration
 
 After the low-tier balancing changes, the 64-seed matrix was rerun on all 24
