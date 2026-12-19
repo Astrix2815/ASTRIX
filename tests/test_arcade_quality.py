@@ -136,6 +136,17 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         }
         self.assertEqual(modes, {"caesar_only", "vigenere_only", "rail_fence_only"})
 
+    def test_cipher_initiate_methods_are_measured_as_one_step(self):
+        encounters = [
+            generate_cipher_encounter(f"cipher-one-step-{seed}", 0, "initiate")
+            for seed in range(64)
+        ]
+        for encounter in encounters:
+            with self.subTest(mode=encounter.metadata["cipher_mode"]):
+                load = estimate_cognitive_load(encounter)
+                self.assertEqual(load["components"]["cipher_layers"], 1)
+                self.assertEqual(load["components"]["alignment_step"], 0)
+
     def test_cipher_initiate_prompts_only_describe_the_active_cipher_layers(self):
         encounters = [
             generate_cipher_encounter(f"cipher-prompt-{seed}", 0, "initiate")
