@@ -14,6 +14,7 @@ import math
 import random
 import re
 import unicodedata
+from functools import lru_cache
 from typing import Callable, Iterable
 
 from museum.arcade_adaptation import reasoning_profile_signature
@@ -22,7 +23,7 @@ from museum.arcade_structural import structural_fingerprint
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 15
+ARCADE_GENERATOR_VERSION = 16
 ARCADE_ANSWER_CONTRACT_VERSION = 7
 ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
@@ -1170,6 +1171,74 @@ _CIPHER_KEYS = (
 )
 
 
+@lru_cache(maxsize=6)
+def _cipher_phrase_pool(tier_rank: int) -> tuple[str, ...]:
+    """Reuse the tier-specific immutable phrase pool across reroll attempts."""
+    rank = max(0, min(5, int(tier_rank)))
+    minimum_letters = 7 + rank * 2
+    maximum_letters = 12 + rank * 4
+    return tuple(
+        item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
+        if minimum_letters <= len(_letters_only(item)) <= maximum_letters
+    )
+
+
+@lru_cache(maxsize=6)
+def _cipher_key_pool(tier_rank: int) -> tuple[str, ...]:
+    """Reuse the tier-specific immutable key pool across reroll attempts."""
+    rank = max(0, min(5, int(tier_rank)))
+    return tuple(item for item in _CIPHER_KEYS if len(item) >= 3 + rank)
+
+
+_CIPHER_KEY_CLUES = {
+    "ORION": "the hunter constellation",
+    "LYRA": "the constellation that contains Vega",
+    "VEGA": "the bright star in Lyra",
+    "SIRIUS": "the brightest star in the night sky",
+    "ANDROMEDA": "the chained princess constellation",
+    "PULSAR": "a rapidly rotating neutron star",
+    "ZENITH": "the point directly overhead",
+    "CASSIOPEIA": "the W-shaped northern constellation",
+    "SAGITTARIUS": "the zodiac constellation pointing toward the Milky Way's center",
+    "TRIANGULUM": "the small northern constellation named for a three-sided shape",
+    "OBSERVATORY": "a facility for observing celestial objects",
+    "HYPERION": "Saturn's irregularly shaped moon",
+    "PERSEIDS": "the annual meteor shower that peaks in August",
+    "EQUATORIAL": "relating to Earth's equator",
+    "CONSTELLATION": "a named pattern of stars in the sky",
+}
+
+
+@lru_cache(maxsize=2048)
+def _cipher_route_recovery_crib(ciphertext: str) -> str | None:
+    """Find the same unique 3-rail crib while decrypting each candidate route once."""
+    pre_transposition_letters = _letters_only(_rail_fence_decrypt(ciphertext, 3))
+    route_outputs = {
+        rails: _letters_only(_rail_fence_decrypt(ciphertext, rails))
+        for rails in (2, 3, 4)
+    }
+    for prefix_length in range(4, min(9, len(pre_transposition_letters) + 1)):
+        candidate_crib = pre_transposition_letters[:prefix_length]
+        matching_routes = [
+            rails for rails, decoded in route_outputs.items()
+            if decoded.startswith(candidate_crib)
+        ]
+        if matching_routes == [3]:
+            return candidate_crib
+    return None
+
+
+@lru_cache(maxsize=4096)
+def _cipher_pre_transposition(plaintext: str, key: str, shift: int, key_offset: int) -> str:
+    """Cache the deterministic Caesar/Vigenere intermediate used by advanced tasks."""
+    return _vigenere_encrypt(_caesar_encrypt(plaintext, int(shift)), key, int(key_offset))
+
+
+@lru_cache(maxsize=4096)
+def _cipher_integrity_checksum(plaintext: str) -> int:
+    """Cache the exact weighted checksum shared by advanced Cipher archetypes."""
+    return sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
+
 def _letters_only(value: str) -> str:
     return "".join(char for char in value.upper() if "A" <= char <= "Z")
 
@@ -1275,14 +1344,9 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     rng = _stable_rng(seed, "cipher", index)
     tier = normalize_difficulty(difficulty)
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    minimum_letters = 7 + tier_rank * 2
-    maximum_letters = 12 + tier_rank * 4
-    phrase_pool = [
-        item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
-        if minimum_letters <= len(_letters_only(item)) <= maximum_letters
-    ]
-    key_pool = [item for item in _CIPHER_KEYS if len(item) >= 3 + tier_rank]
-    phrase = rng.choice(phrase_pool or list(_CIPHER_WORDS))
+    phrase_pool = _cipher_phrase_pool(tier_rank)
+    key_pool = _cipher_key_pool(tier_rank)
+    phrase = rng.choice(phrase_pool or _CIPHER_WORDS)
     # Initiate teaches the same underlying cryptography through three genuinely
     # different workloads: one Caesar layer, one repeating-key layer, or both.
     # Higher tiers retain the established layered progression.
@@ -1316,25 +1380,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     ciphertext = _vigenere_encrypt(intermediate, key, key_offset)
     if rail_fence_rails:
         ciphertext = _rail_fence_encrypt(ciphertext, rail_fence_rails)
-    key_clues = {
-        "ORION": "the hunter constellation",
-        "LYRA": "the constellation that contains Vega",
-        "VEGA": "the bright star in Lyra",
-        "SIRIUS": "the brightest star in the night sky",
-        "ANDROMEDA": "the chained princess constellation",
-        "PULSAR": "a rapidly rotating neutron star",
-        "ZENITH": "the point directly overhead",
-        "CASSIOPEIA": "the W-shaped northern constellation",
-        "SAGITTARIUS": "the zodiac constellation pointing toward the Milky Way's center",
-        "TRIANGULUM": "the small northern constellation named for a three-sided shape",
-        "OBSERVATORY": "a facility for observing celestial objects",
-        "HYPERION": "Saturn's irregularly shaped moon",
-        "PERSEIDS": "the annual meteor shower that peaks in August",
-        "EQUATORIAL": "relating to Earth's equator",
-        "CONSTELLATION": "a named pattern of stars in the sky",
-    }
     key_length = len(key)
-    key_clue = key_clues.get(key, "")
+    key_clue = _CIPHER_KEY_CLUES.get(key, "")
     if cipher_mode == "caesar_only":
         method_lines = f"Method: Caesar shift by {shift}.\n"
         decode_instruction = "Undo the Caesar shift; enter the exact decoded phrase only."
@@ -2317,18 +2364,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         and rng.randrange(2) == 0
     ):
         ciphertext = str(encounter.metadata.get("ciphertext", ""))
-        pre_transposition = _rail_fence_decrypt(ciphertext, 3)
-        pre_transposition_letters = _letters_only(pre_transposition)
-        route_crib = None
-        for prefix_length in range(4, min(9, len(pre_transposition_letters) + 1)):
-            candidate_crib = pre_transposition_letters[:prefix_length]
-            matching_routes = [
-                rails for rails in (2, 3, 4)
-                if _letters_only(_rail_fence_decrypt(ciphertext, rails)).startswith(candidate_crib)
-            ]
-            if matching_routes == [3]:
-                route_crib = candidate_crib
-                break
+        route_crib = _cipher_route_recovery_crib(ciphertext)
         if route_crib is None:
             return encounter
         prompt = encounter.prompt.replace(
@@ -2377,11 +2413,10 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         shift = int(encounter.metadata.get("caesar_shift", 0))
         offset = int(encounter.metadata.get("key_offset", 0))
         rail_fence_rails = int(encounter.metadata.get("rail_fence_rails", 0) or 0)
-        intermediate = _caesar_encrypt(plaintext, shift)
-        pre_transposition = _vigenere_encrypt(intermediate, key, offset)
+        pre_transposition = _cipher_pre_transposition(plaintext, key, shift, offset)
         crib_plain = _letters_only(plaintext)[:4]
         crib_cipher = _letters_only(pre_transposition)[:4]
-        checksum = sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
+        checksum = _cipher_integrity_checksum(plaintext)
         alignment_line = f"Key alignment: begin at position {offset + 1}, then wrap through the key.\n"
         prompt = encounter.prompt.replace(alignment_line, "")
         prompt += (
@@ -2420,10 +2455,7 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
 
     if encounter.game == "cipher" and rank >= 4 and rng.randrange(3) == 0:
         plaintext = str(encounter.metadata.get("plaintext", ""))
-        checksum = sum(
-            (position + 1) * ord(char)
-            for position, char in enumerate(plaintext)
-        ) % 997
+        checksum = _cipher_integrity_checksum(plaintext)
         prompt = encounter.prompt + (
             f"\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
             "\nFormula: sum(1-based position × Unicode code point); include spaces and punctuation."
@@ -2610,11 +2642,10 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         key = str(encounter.metadata.get("key", ""))
         shift = int(encounter.metadata.get("caesar_shift", 0))
         offset = int(encounter.metadata.get("key_offset", 0))
-        intermediate = _caesar_encrypt(plaintext, shift)
-        pre_transposition = _vigenere_encrypt(intermediate, key, offset)
+        pre_transposition = _cipher_pre_transposition(plaintext, key, shift, offset)
         crib_plain = _letters_only(plaintext)[:4]
         crib_cipher = _letters_only(pre_transposition)[:4]
-        checksum = sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
+        checksum = _cipher_integrity_checksum(plaintext)
         prompt = encounter.prompt + (
             f"\nKNOWN-PLAINTEXT CRIB: {crib_plain} → {crib_cipher} (before transposition)."
             f"\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
