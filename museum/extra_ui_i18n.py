@@ -3216,3 +3216,34 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Complete roster and Build Data title/footer translations for all active non-English locales.
+for _locale, _entries in {
+    "vi": {
+        "📊 {game_title} — Character Roster": "📊 {game_title} — Danh sách nhân vật",
+        "ASTRIX Database • {game_title}": "Cơ sở dữ liệu ASTRIX • {game_title}",
+        "✦ {character} — {game_title} Build Data": "✦ Build Data — {character} · {game_title}"
+    },
+    "ja": {
+        "📊 {game_title} — Character Roster": "📊 {game_title} — キャラクター一覧",
+        "ASTRIX Database • {game_title}": "ASTRIXデータベース • {game_title}",
+        "✦ {character} — {game_title} Build Data": "✦ {character} — {game_title} ビルドデータ"
+    },
+    "zh-CN": {
+        "📊 {game_title} — Character Roster": "📊 {game_title} — 角色列表",
+        "ASTRIX Database • {game_title}": "ASTRIX 数据库 • {game_title}",
+        "✦ {character} — {game_title} Build Data": "✦ {character} — {game_title} 配装数据"
+    },
+    "hi": {
+        "📊 {game_title} — Character Roster": "📊 {game_title} — कैरेक्टर सूची",
+        "ASTRIX Database • {game_title}": "ASTRIX डेटाबेस • {game_title}",
+        "✦ {character} — {game_title} Build Data": "✦ {character} — {game_title} बिल्ड डेटा"
+    },
+    "ko": {
+        "📊 {game_title} — Character Roster": "📊 {game_title} — 캐릭터 목록",
+        "ASTRIX Database • {game_title}": "ASTRIX 데이터베이스 • {game_title}",
+        "✦ {character} — {game_title} Build Data": "✦ {character} — {game_title} 빌드 데이터"
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
