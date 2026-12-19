@@ -142,6 +142,6 @@ Regression tests cover semantic aliases, punctuation/dash normalization, require
 
 The follow-up semantic-answer branch extends explicit matching to Cipher and Raid:
 - Cipher accepts a small set of authored decoded-message phrasings. The recovered ciphertext payload remains unchanged and exact; localized labels such as “Decoded message” are stripped before validation in all nine supported locales.
-- Raid accepts deterministic natural-language equivalents for the same tactical-victory result. Localized victory conclusions in EN, VI, JA, ZH-CN, HI, KO, ES, FR and DE normalize to the canonical result.
+- Raid accepts deterministic natural-language equivalents only when they preserve both victory conditions: the Warden falls and the party survives. A partial claim that the Warden was defeated is not sufficient. Localized full-outcome conclusions in EN, VI, JA, ZH-CN, HI, KO, ES, FR and DE normalize to the canonical result.
 - No fuzzy matching, translation model, embedding lookup or AI grading is used. Localized normalization changes only known labels/outcome phrases; it does not translate arbitrary answer content.
 - Regression tests cover Cipher/Raid aliases and localized input handling across all nine locales.
