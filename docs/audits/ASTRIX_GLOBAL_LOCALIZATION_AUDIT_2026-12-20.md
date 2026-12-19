@@ -64,3 +64,16 @@ Active player-facing locales for this release: `en`, `vi`, `ja`, `zh-CN`, `hi`, 
 - `tests/test_i18n.py`: active cross-command localization matrix now checks only the six active locales and asserts future locales remain excluded.
 
 No production runtime behavior, gameplay, player data, artwork, website, Neon/Railway configuration or deployment was changed.
+## Historical localization work and outstanding branch hygiene
+
+- #239 (Help Center and six active locales) is already merged; do not duplicate its changes.
+- #360 (Summon, pity and Stitch/banner localization for VI/JA/zh-CN/HI/KO) is already merged; use it as existing baseline.
+- `fix/full-ui-localization-audit` still compares as 1 commit ahead / 30 behind `main`, while its related PR #360 is merged. Treat the remaining branch-only commit as untriaged; do not merge the stale branch wholesale.
+- `fix/full-localization-audit` is 1 commit ahead / 30 behind `main`; inspect its single remaining commit before any selective reuse.
+- `feature/astrix-full-upgrade-2026-12` is 29 commits ahead / 1,896 behind and touches core gameplay/UI plus `museum_saves.json`. It is not safe to merge wholesale; preserve it and cherry-pick only independently verified work if still needed.
+- `feat/neon-postgres-player-storage` is 7 ahead / 567 behind. The storage migration remains a separate release gate; do not merge without reconciling schema, save compatibility, backup/restore and concurrency work against current `main`.
+- `chore/artwork-webp-optimization-pipeline` is 7 ahead / 296 behind. Keep it separate; verify artwork paths, output size, tests and current asset pipeline before integration.
+- `chore/release-process-main-2026-12-16` is 297 commits behind with no unique commits ahead; treat as stale and do not merge.
+- `website/hardening-accessibility` is 41 ahead / 5 behind. It is a separate website workstream; retain it for dedicated rebase, CI and deployment review rather than mixing it into bot localization.
+
+These are compare results against `main` at the audit baseline, not proof that every feature is production-ready. No branch was deleted, force-pushed, merged or deployed during this audit.
