@@ -3413,7 +3413,7 @@ class GeodeCrackResultsView(AstrixView):
     total = len(self.results)
     if not total:
       embed = discord.Embed(
-          title=f"{self.stone_emoji} Crack Results",
+          title=ui_text(self.language, "{stone_emoji} Crack Results").format(stone_emoji=self.stone_emoji),
           description=ui_text(self.language, "No result details are available."),
           color=discord.Color.gold(),
       )
@@ -3426,11 +3426,14 @@ class GeodeCrackResultsView(AstrixView):
     rarity = str(result.get("rarity") or "Common")
     embed = discord.Embed(
         title=f"{self.stone_emoji} {name}",
-        description=str(result.get("result") or "Relic discovered."),
+        description=ui_text(self.language, str(result.get("result") or "Relic discovered.")),
         color=discord.Color.gold(),
     )
     embed.set_author(
-        name=f"{ui_text(self.language, 'Crack Result')} {self.page + 1}/{total} • {self.stone_name}"
+        name=ui_text(
+            self.language,
+            "Crack Result {page}/{total} · {stone_name}",
+        ).format(page=self.page + 1, total=total, stone_name=ui_text(self.language, self.stone_name))
     )
     embed.add_field(
         name=ui_text(self.language, "Discovery"),
@@ -3443,7 +3446,11 @@ class GeodeCrackResultsView(AstrixView):
           value=self.summary[:1024],
           inline=False,
       )
-    embed.set_footer(text=f"ASTRIX • {self.page + 1} of {total} results")
+    embed.set_footer(
+        text=ui_text(
+            self.language, "ASTRIX • {page} of {total} results"
+        ).format(page=self.page + 1, total=total)
+    )
 
     files: list[discord.File] = []
     image_path = result.get("image")
