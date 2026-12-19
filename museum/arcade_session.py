@@ -487,25 +487,77 @@ def _weighted_causal_path(
     return None
 
 
+def _causal_topological_order(
+    graph: dict[str, set[str]] | dict[str, list[str]],
+) -> tuple[str, ...] | None:
+    """Return a deterministic topological order for a directed acyclic graph."""
+    nodes = set(graph)
+    for targets in graph.values():
+        nodes.update(map(str, targets))
+    indegree = {node: 0 for node in nodes}
+    for left, targets in graph.items():
+        for right in targets:
+            target = str(right)
+            indegree[target] = indegree.get(target, 0) + 1
+    ready = [node for node, degree in indegree.items() if degree == 0]
+    heapq.heapify(ready)
+    order = []
+    while ready:
+        node = heapq.heappop(ready)
+        order.append(node)
+        for target in sorted(map(str, graph.get(node, ()))):
+            indegree[target] -= 1
+            if indegree[target] == 0:
+                heapq.heappush(ready, target)
+    if len(order) != len(indegree):
+        return None
+    return tuple(order)
+
+
 def _weighted_causal_reachable(
     graph: dict[str, set[str]] | dict[str, list[str]],
     delays: dict[str, dict[str, int]],
     start: str,
     max_cost: int | None = None,
+    topological_order: Iterable[str] | None = None,
 ) -> set[str]:
     """Return every node with a shortest causal path within the optional relay window.
 
-    One Dijkstra traversal answers all destinations from a source. This is
-    equivalent to calling _weighted_causal_path independently for every target,
-    but avoids repeating the same graph traversal for each pair.
+    For a DAG, topological dynamic programming computes the same shortest
+    non-negative weighted paths in O(V + E), without a heap operation for each
+    relaxation. Callers without a known topological order retain Dijkstra.
     """
+    if topological_order is not None:
+        order = tuple(map(str, topological_order))
+        positions = {node: index for index, node in enumerate(order)}
+        graph_nodes = set(graph)
+        for targets in graph.values():
+            graph_nodes.update(map(str, targets))
+        if start in positions and graph_nodes.issubset(positions):
+            best = {start: 0}
+            for node in order[positions[start]:]:
+                cost = best.get(node)
+                if cost is None:
+                    continue
+                for target in sorted(map(str, graph.get(node, ()))):
+                    next_cost = cost + int(delays.get(node, {}).get(target, 1))
+                    if max_cost is not None and next_cost > max_cost:
+                        continue
+                    if next_cost < best.get(target, 10**9):
+                        best[target] = next_cost
+            return {
+                node for node, cost in best.items()
+                if node != start and (max_cost is None or cost <= max_cost)
+            }
+
+    # Generic fallback also handles cyclic graphs and callers without a DAG order.
     frontier = [(0, start)]
     best = {start: 0}
     while frontier:
         cost, node = heapq.heappop(frontier)
         if cost != best.get(node):
             continue
-        for target in sorted(graph.get(node, ())):
+        for target in sorted(map(str, graph.get(node, ()))):
             next_cost = cost + int(delays.get(node, {}).get(target, 1))
             if max_cost is not None and next_cost > max_cost:
                 continue
@@ -585,6 +637,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     reachable_by_source = {
         left: _weighted_causal_reachable(
             graph, relay_delays, left, max_cost=relay_window,
+            topological_order=hidden_order,
         )
         for left in events
     }
