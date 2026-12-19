@@ -1405,9 +1405,10 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     intents = list(_RAID_INTENTS)
     rng.shuffle(intents)
-    # Two correct actions can deal at most 86 damage; all three doctrine
-    # responses deal at least 110, so the full tactical sequence is required.
-    boss_hp = 96 + rank * 2 + rng.randint(0, 2)
+    # Initiate is deliberately forgiving: even the two weakest correct
+    # responses (28 + 36) defeat a 64-HP Warden. Higher tiers require all
+    # three doctrine responses and progressively add tactical modifiers.
+    boss_hp = 64 if rank == 0 else 96 + rank * 2 + rng.randint(0, 2)
     player_hp = 100 - rank * 3
     energy = 2 + (1 if rank >= 3 else 0)
     incident_code = rng.randint(100000, 999999)
@@ -1456,7 +1457,11 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
                 "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).\n"
                 if energy_rule == "interrupt_refund" else ""
             )
-            + "Match each intent to the adjusted response; plan all three turns and conserve energy."
+            + (
+                "Choose the doctrine response for each intent; two correct strikes can end this easy phase early."
+                if rank == 0 else
+                "Match each intent to the adjusted response; plan all three turns and conserve energy."
+            )
         ),
         answer="TACTICAL VICTORY",
         options=("TACTICAL VICTORY", "TACTICAL FAILURE"),
@@ -1493,6 +1498,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             "player_hp": player_hp,
             "energy": energy,
             "turns": 3,
+            "required_correct_strikes": 2 if rank == 0 else 3,
             "tier_rank": rank,
             "semantic_answer_aliases": [
                 "THE PARTY SURVIVES AND THE WARDEN FALLS",
