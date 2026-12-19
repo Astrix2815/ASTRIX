@@ -1118,7 +1118,11 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         0 if cipher_mode == "vigenere_only"
         else shift_magnitude if rng.choice((True, False)) else -shift_magnitude
     )
-    key_offset = rng.randrange(len(key)) if tier_rank >= 2 else 0
+    key_offset = (
+        rng.randrange(1, len(key)) if tier_rank >= 4
+        else rng.randrange(len(key)) if tier_rank >= 2
+        else 0
+    )
     plaintext = phrase.upper()
     if tier_rank >= 3:
         plaintext += f"-{rng.randint(0, 99999):05d}"
@@ -2094,6 +2098,51 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         )
     if rank < 2:
         return encounter
+
+    if encounter.game == "cipher" and rank >= 4 and rng.choice((True, False)):
+        plaintext = str(encounter.metadata.get("plaintext", ""))
+        key = str(encounter.metadata.get("key", ""))
+        shift = int(encounter.metadata.get("caesar_shift", 0))
+        offset = int(encounter.metadata.get("key_offset", 0))
+        rail_fence_rails = int(encounter.metadata.get("rail_fence_rails", 0) or 0)
+        intermediate = _caesar_encrypt(plaintext, shift)
+        pre_transposition = _vigenere_encrypt(intermediate, key, offset)
+        crib_plain = _letters_only(plaintext)[:4]
+        crib_cipher = _letters_only(pre_transposition)[:4]
+        checksum = sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
+        alignment_line = f"Key alignment: begin at position {offset + 1}, then wrap through the key.\\n"
+        prompt = encounter.prompt.replace(alignment_line, "")
+        prompt += (
+            "\\nALIGNMENT RECOVERY: the starting key position is hidden. "
+            "Use the stated Caesar shift and this known-plaintext crib to infer it; "
+            "the repeating key advances on letters only."
+            f"\\nKNOWN-PLAINTEXT CRIB: {crib_plain} → {crib_cipher} (before transposition)."
+            f"\\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
+            "\\nFormula: sum(1-based position × Unicode code point); include spaces and punctuation."
+            "\\nRecover the phrase, infer the key start, then verify the checksum."
+        )
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "reasoning_archetype": "key_alignment_inference",
+            "key_offset_inferred": True,
+            "known_plaintext_crib": crib_plain,
+            "known_ciphertext_crib": crib_cipher,
+            "integrity_checksum": checksum,
+            "rule_mix": [*metadata.get("rule_mix", []), "key_alignment_inference", "known_plaintext_crib", "integrity_checksum"],
+        })
+        return replace(
+            encounter, prompt=prompt,
+            explanation=(
+                encounter.explanation
+                + f" Infer the hidden key start from the crib and stated Caesar shift; "
+                f"the weighted checksum is {checksum:03d}."
+            ),
+            observation_hint=encounter.observation_hint + " The crib is shown before transposition; use it with the Caesar shift to recover the repeating-key start.",
+            reasoning_hint=encounter.reasoning_hint + " Infer the hidden key offset from the crib before decoding; then recompute the weighted checksum modulo 997.",
+            guidance_hint=encounter.guidance_hint + " The key starts at a hidden position; derive it from the known-plaintext mapping.",
+            metadata=metadata,
+        )
+
     if not rng.choice((True, False)):
         return encounter
 
