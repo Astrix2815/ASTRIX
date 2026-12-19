@@ -330,7 +330,8 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 encounter = generate_fracture_encounter(
                     f"visible-fracture-evidence-{tier}", 0, tier
                 )
-                self.assertEqual(len(encounter.options), 4 + rank)
+                expected_options = 2 if encounter.metadata.get("task_form") == "governing_limit" else 4 + rank
+                self.assertEqual(len(encounter.options), expected_options)
                 self.assertIn("ACTIVE LINK TELEMETRY", encounter.prompt)
                 telemetry_rows = encounter.metadata["telemetry_rows"]
                 for row in telemetry_rows:
