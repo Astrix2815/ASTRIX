@@ -344,7 +344,12 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 encounter = generate_fracture_encounter(
                     f"visible-fracture-evidence-{tier}", 0, tier
                 )
-                self.assertEqual(len(encounter.options), 4 + rank)
+                expected_option_count = (
+                    2
+                    if rank == 0 and encounter.metadata.get("task_form") == "single_link_check"
+                    else 4 + rank
+                )
+                self.assertEqual(len(encounter.options), expected_option_count)
                 self.assertIn("ACTIVE LINK TELEMETRY", encounter.prompt)
                 telemetry_rows = encounter.metadata["telemetry_rows"]
                 for row in telemetry_rows:
@@ -1456,7 +1461,10 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
 
         self.assertFalse(paradox.metadata["requires_explanation"])
         self.assertEqual(paradox.metadata["minimum_explanation_words"], 0)
-        self.assertEqual(len(fracture.options), 4)
+        if fracture.metadata.get("task_form") == "single_link_check":
+            self.assertEqual(fracture.options, ("SAFE", "OVERLOADED"))
+        else:
+            self.assertEqual(len(fracture.options), 4)
         self.assertEqual(fracture.metadata["variant"], "global_reactor_limit")
         self.assertFalse(fracture.metadata["requires_explanation"])
         self.assertEqual(fracture.metadata["minimum_explanation_words"], 0)
