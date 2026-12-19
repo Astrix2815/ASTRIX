@@ -1096,7 +1096,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     if tier_rank >= 3:
         plaintext += f"-{rng.randint(0, 99999):05d}"
     intermediate = _caesar_encrypt(plaintext, shift)
-    rail_fence_rails = 3 if tier_rank >= 2 and rng.choice((True, False)) else 0
+    rail_fence_rails = 3 if tier_rank >= 1 and rng.choice((True, False)) else 0
     ciphertext = _vigenere_encrypt(intermediate, key, key_offset)
     if rail_fence_rails:
         ciphertext = _rail_fence_encrypt(ciphertext, rail_fence_rails)
@@ -2322,9 +2322,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
         "raid": (True, lambda item: str(item.metadata.get("doctrine") or "")),
     }
     require_profile_mix, profile_for = profile_requirements[game]
-    if (game == "fracture" and tier_rank == 0) or (game == "cipher" and tier_rank == 1):
-        # The entry Fracture model and Adept Cipher layer are intentionally
-        # single-profile tiers; vary the generated evidence, not the core rule.
+    if game == "fracture" and tier_rank == 0:
+        # The entry Fracture model is intentionally single-profile; vary the
+        # evidence without introducing a second capacity rule at the easy tier.
         require_profile_mix = False
     profiles_seen: set[str] = set()
     profile_history: list[str] = []
