@@ -230,6 +230,36 @@ def estimate_cognitive_load(encounter) -> dict:
                  else "challenging" if score < 70 else "advanced"),
     }
 
+def _candidate_effort_summary(samples: Iterable[Mapping]) -> dict:
+    """Summarize deterministic candidate-generation work without retaining seed values."""
+    rows = [row for row in samples if isinstance(row, Mapping)]
+    totals = sorted(max(0, int(row.get("candidate_attempts", 0))) for row in rows)
+    attempts = [
+        max(0, int(value))
+        for row in rows
+        for value in row.get("attempts_per_encounter", ())
+    ]
+    if not totals:
+        return {
+            "session_count": 0, "mean_attempts_per_session": 0.0,
+            "p50_attempts_per_session": 0, "p95_attempts_per_session": 0,
+            "max_attempts_per_session": 0, "mean_attempts_per_encounter": 0.0,
+        }
+
+    def percentile(values: list[int], fraction: float) -> int:
+        index = max(0, min(len(values) - 1, math.ceil(fraction * len(values)) - 1))
+        return values[index]
+
+    return {
+        "session_count": len(totals),
+        "mean_attempts_per_session": round(sum(totals) / len(totals), 2),
+        "p50_attempts_per_session": percentile(totals, 0.50),
+        "p95_attempts_per_session": percentile(totals, 0.95),
+        "max_attempts_per_session": max(totals),
+        "mean_attempts_per_encounter": round(sum(attempts) / len(attempts), 2) if attempts else 0.0,
+    }
+
+
 def _latency_summary(samples_ms: Iterable[float]) -> dict:
     """Summarize in-process session-build timings using nearest-rank percentiles."""
     values = sorted(max(0.0, float(value)) for value in samples_ms)
@@ -264,10 +294,13 @@ def run_seed_sweep(
     seed_values = list(seeds)
     sessions = []
     generation_latencies_ms = []
+    generation_effort_samples = []
     for seed in seed_values:
+        effort = {}
         started_ns = time.perf_counter_ns()
-        session = build_session(game, difficulty, seed)
+        session = build_session(game, difficulty, seed, generation_metrics=effort)
         generation_latencies_ms.append((time.perf_counter_ns() - started_ns) / 1_000_000)
+        generation_effort_samples.append(effort)
         sessions.append(session)
     encounters = [item for session in sessions for item in session.encounters]
     signatures = Counter(cognitive_signature(item) for item in encounters)
@@ -329,9 +362,11 @@ def run_seed_sweep(
         "mean_load_score": round(sum(item["score"] for item in loads) / len(loads), 2) if loads else 0.0,
         "max_load_score": max((item["score"] for item in loads), default=0.0),
         "generation_latency_ms": _latency_summary(generation_latencies_ms),
+        "candidate_generation_effort": _candidate_effort_summary(generation_effort_samples),
     }
     if _include_latency_samples:
         report["_generation_latency_samples_ms"] = generation_latencies_ms
+        report["_candidate_generation_effort_samples"] = generation_effort_samples
     return report
 
 def aggregate_player_analytics(session_summaries: Iterable[Mapping]) -> dict:
@@ -373,8 +408,10 @@ def run_calibration_matrix(
         for tier in tier_values
     ]
     generation_latency_samples = []
+    generation_effort_samples = []
     for report in reports:
         generation_latency_samples.extend(report.pop("_generation_latency_samples_ms", ()))
+        generation_effort_samples.extend(report.pop("_candidate_generation_effort_samples", ()))
     encounters = sum(item["encounters_checked"] for item in reports)
     duplicates = sum(item["duplicate_question_count"] for item in reports)
     total_families = Counter()
@@ -402,6 +439,7 @@ def run_calibration_matrix(
         "matrix_cells": len(reports),
         "encounters_checked": encounters,
         "generation_latency_ms": _latency_summary(generation_latency_samples),
+        "candidate_generation_effort": _candidate_effort_summary(generation_effort_samples),
         "unique_question_fingerprints": encounters - duplicates,
         "duplicate_question_count": duplicates,
         "duplicate_rate": round(duplicates / encounters, 6) if encounters else 0.0,

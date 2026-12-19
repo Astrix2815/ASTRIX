@@ -182,3 +182,20 @@ latencies, not end-to-end player response times. Treat a latency change as a
 profiling signal: inspect generator candidate-window sizes and solver work before
 changing the question mix or weakening validation. Timing telemetry is aggregate
 and does not retain seed strings or player data in the report.
+
+
+## Cipher generation profiling and candidate sampling
+
+The latency run showed Cipher was the dominant synchronous generation cost:
+Nightmare and Impossible averaged about 2.18–2.47 seconds per session with a
+32-candidate structural-selection window. The window is now capped at 12 for
+those two tiers and 8 for lower Cipher tiers. This is a sampling budget only:
+structural fingerprints remain a soft preference, duplicate-question checks and
+all profile/solver/answer-contract validation remain active, and no candidate is
+rejected merely because its structure was already used.
+
+Calibration also reports deterministic candidate-attempt counts per session and
+per encounter. These counts distinguish work caused by profile/anti-pattern
+rejection from the fixed candidate-pool target. Review them alongside p50/p95
+generation latency and within-session structural repeats; do not trade away
+solver correctness to meet a timing target.

@@ -28,6 +28,7 @@ def main() -> None:
         "seeds_per_cell": report["seeds_per_cell"],
         "encounters_checked": report["encounters_checked"],
         "generation_latency_ms": report["generation_latency_ms"],
+        "candidate_generation_effort": report["candidate_generation_effort"],
         "duplicate_question_count": report["duplicate_question_count"],
         "duplicate_rate": report["duplicate_rate"],
         "family_distribution": report["family_distribution"],

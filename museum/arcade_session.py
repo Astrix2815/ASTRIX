@@ -2680,7 +2680,8 @@ def _select_structurally_novel_candidate(candidate_pool, structural_counts):
 def build_session(game: str, difficulty: str, seed: int | str,
                   legacy_generators: dict[str, Callable] | None = None,
                   language: str = "en",
-                  seen_fingerprints: Iterable[str] | None = None) -> ArcadeSession:
+                  seen_fingerprints: Iterable[str] | None = None,
+                  generation_metrics: dict | None = None) -> ArcadeSession:
     """Build a session while avoiding saved and within-session question repeats."""
     game = str(game or "").strip().lower()
     tier = normalize_difficulty(difficulty)
@@ -2758,10 +2759,13 @@ def build_session(game: str, difficulty: str, seed: int | str,
     # small deterministic candidate window and choose the least-used structure.
     structural_counts: dict[str, int] = {}
     structural_candidate_window = (
-        32 if game == "cipher" and tier_rank >= 4
+        12 if game == "cipher" and tier_rank >= 4
+        else 8 if game == "cipher"
         else 24 if game == "fracture" and tier_rank == 1
         else 16
     )
+    attempts_per_encounter = []
+    candidate_pool_sizes = []
     for index in range(count):
         encounter = None
         candidate_pool = []
@@ -2834,6 +2838,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
             candidate_pool_fingerprints.update(candidate_fingerprints)
             if len(candidate_pool) >= target_candidates:
                 break
+        attempts_per_encounter.append(attempt + 1)
+        candidate_pool_sizes.append(len(candidate_pool))
         if candidate_pool:
             # Prefer a structure that has appeared less often in this session.
             # Attempt order is the deterministic tie-breaker; no candidate is
@@ -2858,6 +2864,13 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 "refusing to repeat a saved question."
             )
         encounters.append(encounter)
+    if generation_metrics is not None:
+        generation_metrics.update({
+            "candidate_attempts": sum(attempts_per_encounter),
+            "attempts_per_encounter": list(attempts_per_encounter),
+            "candidate_pool_sizes": list(candidate_pool_sizes),
+            "encounter_count": len(encounters),
+        })
     return ArcadeSession(
         game=game, difficulty=tier, seed=str(seed),
         encounters=tuple(encounters),

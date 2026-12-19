@@ -62,6 +62,24 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         )
         self.assertNotIn("_generation_latency_samples_ms", report["cells"][0])
 
+    def test_cipher_high_tier_candidate_window_keeps_method_coverage_and_reduces_sampling(self):
+        for seed in range(8):
+            metrics = {}
+            session = build_session(
+                "cipher", "impossible", f"cipher-window-profile-{seed}",
+                generation_metrics=metrics,
+            )
+            profiles = {
+                item.metadata.get("reasoning_archetype") or "base_decode"
+                for item in session.encounters
+            }
+            self.assertGreaterEqual(len(profiles), 4)
+            self.assertEqual(
+                len(metrics["candidate_pool_sizes"]),
+                len(metrics["attempts_per_encounter"]),
+            )
+            self.assertTrue(all(size <= 12 for size in metrics["candidate_pool_sizes"][1:]))
+
     def test_composite_signature_keeps_secondary_reasoning_families(self):
         encounter = SimpleNamespace(
             metadata={
