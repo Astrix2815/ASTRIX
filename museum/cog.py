@@ -4807,17 +4807,30 @@ class MuseumGame(commands.Cog):
     st = player["stones"]
     streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
     shard_k = self._shard_key()
+    language = normalize_language(player.get("language"))
     shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
-    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
-    await self._send_localized(ctx, 
-        f"💰 **{ctx.author.display_name}'s Balance:** **{player['coins']:,}"
-        f" Coins** • {shard_emoji} **{shard_name}:**"
-        f" **{player.get(shard_k, 0):,}** | Streak: **{streak_val}d**\n🎖️"
-        f" Active Title: `{player.get('equipped_title') or 'None'}`\n🪨"
-        f" Stones: Rough **{st.get('rough', 0)}** • Astral"
-        f" **{st.get('astral', 0)}** • Primordial"
-        f" **{st.get('primordial', 0)}**"
+    shard_name = ui_text(
+        language, str(SHARD_CURRENCY.get("name", "Astral Shards"))
     )
+    balance_message = ui_text(
+        language,
+        "💰 **{username}'s Balance:** **{coins} Coins** • {shard_emoji} "
+        "**{shard_name}:** **{shards}** | Streak: **{streak}d**\n"
+        "🎖️ Active Title: `{title}`\n"
+        "🪨 Stones: Rough **{rough}** • Astral **{astral}** • Primordial **{primordial}**",
+    ).format(
+        username=discord.utils.escape_markdown(ctx.author.display_name),
+        coins=f"{int(player['coins']):,}",
+        shard_emoji=shard_emoji,
+        shard_name=shard_name,
+        shards=f"{int(player.get(shard_k, 0) or 0):,}",
+        streak=streak_val,
+        title=ui_text(language, str(player.get("equipped_title") or "None")),
+        rough=int(st.get("rough", 0) or 0),
+        astral=int(st.get("astral", 0) or 0),
+        primordial=int(st.get("primordial", 0) or 0),
+    )
+    await self._send_localized(ctx, balance_message, _language=language)
 
   @commands.hybrid_command(
       name="daily", aliases=["dy"], description="Claim daily Coins & streak bonus"
