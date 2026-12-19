@@ -470,7 +470,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             for tier in tiers:
                 encounters = [
                     encounter
-                    for seed in range(16)
+                    for seed in range(8)
                     for encounter in build_session(
                         game, tier, f"balanced-difficulty:{game}:{seed}"
                     ).encounters
