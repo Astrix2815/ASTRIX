@@ -96,6 +96,21 @@ class CipherKeyModal(discord.ui.Modal):
             text=ui_text(view.language, "Candidate key")[:45],
             component=self.key,
         ))
+        self.route_count = None
+        if (
+            view.session.current is not None
+            and view.session.current.metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
+        ):
+            self.route_count = discord.ui.TextInput(
+                placeholder=ui_text(view.language, "Enter 2, 3, or 4")[:100],
+                required=True,
+                min_length=1,
+                max_length=1,
+            )
+            self.add_item(discord.ui.Label(
+                text=ui_text(view.language, "Candidate rail count")[:45],
+                component=self.route_count,
+            ))
 
     async def on_submit(self, interaction: discord.Interaction):
         view = self.session_view
@@ -108,21 +123,39 @@ class CipherKeyModal(discord.ui.Modal):
             )
         candidate = "".join(char for char in str(self.key.value).upper() if char.isalpha())
         view.cipher_candidate_key = candidate
-        expected = view.session.current.metadata["key"]
-        if candidate == expected and view.phone_mode:
-            metadata = view.session.current.metadata
+        metadata = view.session.current.metadata
+        expected = metadata["key"]
+        route_recovery = metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
+        candidate_rails = None
+        if route_recovery and self.route_count is not None:
+            raw_rails = str(self.route_count.value).strip()
+            candidate_rails = int(raw_rails) if raw_rails in {"2", "3", "4"} else None
+        view.cipher_candidate_rails = candidate_rails
+        key_correct = candidate == expected
+        route_correct = (
+            not route_recovery
+            or candidate_rails == int(metadata.get("rail_fence_rails", 0) or 0)
+        )
+        if key_correct and route_correct and view.phone_mode:
+            rail_count = (
+                candidate_rails if route_recovery
+                else metadata.get("rail_fence_rails", 0)
+            )
             view.cipher_transformed_text = decrypt_cipher_signal(
                 metadata["ciphertext"], candidate, metadata["caesar_shift"],
-                metadata.get("key_offset", 0), metadata.get("rail_fence_rails", 0),
+                metadata.get("key_offset", 0), rail_count,
             )
             view.cipher_transform_ready = True
         await defer_interaction(interaction, update_source=True)
         view._build_controls()
-        await view._refresh_message(
-            interaction,
-            "KEY ACCEPTED" if candidate == expected else "KEY REJECTED",
+        status = (
+            "KEY REJECTED" if not key_correct
+            else "ROUTE REJECTED" if not route_correct
+            else "KEY AND ROUTE ACCEPTED" if route_recovery
+            else "KEY ACCEPTED"
         )
-        if candidate == expected and view.phone_mode:
+        await view._refresh_message(interaction, status)
+        if key_correct and route_correct and view.phone_mode:
             await interaction.followup.send(
                 view._cipher_output_message(),
                 ephemeral=True,
@@ -175,6 +208,7 @@ class ArcadeSessionView(discord.ui.View):
         self.fracture_simulation_passed = False
         self.fracture_stabilized = False
         self.cipher_candidate_key = ""
+        self.cipher_candidate_rails = None
         self.cipher_transform_ready = False
         self.cipher_validated = False
         self.cipher_transformed_text = ""
@@ -225,6 +259,7 @@ class ArcadeSessionView(discord.ui.View):
                 "fracture_simulation_passed": self.fracture_simulation_passed,
                 "fracture_stabilized": self.fracture_stabilized,
                 "cipher_candidate_key": self.cipher_candidate_key,
+                "cipher_candidate_rails": self.cipher_candidate_rails,
                 "cipher_transform_ready": self.cipher_transform_ready,
                 "cipher_validated": self.cipher_validated,
                 "cipher_transformed_text": self.cipher_transformed_text,
@@ -290,6 +325,10 @@ class ArcadeSessionView(discord.ui.View):
         view.fracture_simulation_passed = bool(state.get("fracture_simulation_passed", False))
         view.fracture_stabilized = bool(state.get("fracture_stabilized", False))
         view.cipher_candidate_key = str(state.get("cipher_candidate_key", ""))
+        raw_candidate_rails = state.get("cipher_candidate_rails")
+        view.cipher_candidate_rails = (
+            int(raw_candidate_rails) if str(raw_candidate_rails) in {"2", "3", "4"} else None
+        )
         view.cipher_transform_ready = bool(state.get("cipher_transform_ready", False))
         view.cipher_validated = bool(state.get("cipher_validated", False))
         view.cipher_transformed_text = str(state.get("cipher_transformed_text", ""))
@@ -787,9 +826,25 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Recover and enter the correct key in Key Lab first."),
                 ephemeral=True,
             )
+        route_recovery = metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
+        if route_recovery:
+            if self.cipher_candidate_rails not in metadata.get("route_candidates", ()):
+                return await interaction.response.send_message(
+                    ui_text(self.language, "Enter the correct route count in Key Lab first."),
+                    ephemeral=True,
+                )
+            if self.cipher_candidate_rails != int(metadata.get("rail_fence_rails", 0) or 0):
+                return await interaction.response.send_message(
+                    ui_text(self.language, "The selected route does not restore the crib. Try another route count."),
+                    ephemeral=True,
+                )
+        rail_count = (
+            self.cipher_candidate_rails if route_recovery
+            else metadata.get("rail_fence_rails", 0)
+        )
         self.cipher_transformed_text = decrypt_cipher_signal(
             metadata["ciphertext"], candidate, metadata["caesar_shift"],
-            metadata.get("key_offset", 0), metadata.get("rail_fence_rails", 0),
+            metadata.get("key_offset", 0), rail_count,
         )
         self.cipher_transform_ready = True
         await defer_interaction(interaction, update_source=True)
