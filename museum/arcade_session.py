@@ -7,7 +7,7 @@ its scoring or progression rules.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import hashlib
 import heapq
 import math
@@ -1856,12 +1856,14 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
                 )
             }
             for target in sorted(graph[source]):
+                reduced = {
+                    key: [value for value in values if (key, value) != (source, target)]
+                    for key, values in graph.items()
+                }
                 after = {
                     node for node in graph
                     if node != source and _weighted_causal_path(
-                        {key: [value for value in values if (key, value) != (source, target)]
-                         for key, values in graph.items()},
-                        delays, source, node, max_cost=window,
+                        reduced, delays, source, node, max_cost=window,
                     )
                 }
                 lost = sorted(before - after)
@@ -1899,18 +1901,8 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             + f"\nWhich events can no longer be reached from {source} through verified records?"
             + "\nEnter every affected event ID in ascending order, separated by spaces."
         )
-        encounter.prompt = prompt
-        encounter.answer = answer
-        encounter.options = (answer,)
-        encounter.explanation = (
-            f"Removing {source} → {target} disconnects exactly {', '.join(lost)} "
-            "from the source; all other listed events retain a verified path."
-        )
-        encounter.observation_hint = "Trace every route from the source; do not assume a node depends on only one incoming edge."
-        encounter.reasoning_hint = "Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported."
-        encounter.guidance_hint = f"Compare reachability before and after removing {source} → {target}."
-        encounter.mechanic = "causal_intervention"
-        encounter.metadata.update({
+        metadata = dict(encounter.metadata)
+        metadata.update({
             "reasoning_archetype": "causal_intervention",
             "intervention_source": source,
             "intervention_edge": [source, target],
@@ -1922,9 +1914,19 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             "required_evidence": [],
             "minimum_explanation_words": 0,
             "max_explanation_words": None,
-            "rule_mix": [*encounter.metadata.get("rule_mix", []), "causal_intervention"],
+            "rule_mix": [*metadata.get("rule_mix", []), "causal_intervention"],
         })
-        return encounter
+        return replace(
+            encounter, prompt=prompt, answer=answer, options=(answer,),
+            explanation=(
+                f"Removing {source} → {target} disconnects exactly {', '.join(lost)} "
+                "from the source; all other listed events retain a verified path."
+            ),
+            observation_hint="Trace every route from the source; do not assume a node depends on only one incoming edge.",
+            reasoning_hint="Temporarily remove the failed edge, then recompute reachability. Alternate routes keep an event supported.",
+            guidance_hint=f"Compare reachability before and after removing {source} → {target}.",
+            mechanic="causal_intervention", metadata=metadata,
+        )
 
     if encounter.game == "fracture":
         topology = [
@@ -1951,24 +1953,15 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             f"L{index + 1}: {left} → {right} · ISOLATION COST {capacity}"
             for index, (left, right, capacity) in enumerate(edges)
         ]
-        encounter.prompt = (
+        prompt = (
             "FRACTURE / MINIMUM-CUT ISOLATION\n"
             "Directed links · Source S · Critical node T\n"
             + "\n".join(edge_lines)
             + "\nDisconnect S from T with the minimum total isolation cost."
             + "\nReport the selected link IDs in ascending order, followed by the numeric total cost."
         )
-        encounter.answer = answer
-        encounter.options = (answer,)
-        encounter.explanation = (
-            f"Isolating {', '.join(cut_labels)} costs {cut_cost}; this is the unique "
-            "minimum-capacity cut separating S from T."
-        )
-        encounter.observation_hint = "A cut must block every directed route from S to T, not just one visible path."
-        encounter.reasoning_hint = "Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives."
-        encounter.guidance_hint = "Check the two branches and the cross-links before choosing a cut."
-        encounter.mechanic = "minimum_cut_isolation"
-        encounter.metadata.update({
+        metadata = dict(encounter.metadata)
+        metadata.update({
             "reasoning_archetype": "minimum_cut",
             "minimum_cut_edges": cut_labels,
             "minimum_cut_cost": cut_cost,
@@ -1986,9 +1979,19 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             "required_intermediate_events": [],
             "minimum_explanation_words": 0,
             "max_explanation_words": None,
-            "rule_mix": [*encounter.metadata.get("rule_mix", []), "minimum_cut"],
+            "rule_mix": [*metadata.get("rule_mix", []), "minimum_cut"],
         })
-        return encounter
+        return replace(
+            encounter, prompt=prompt, answer=answer, options=(answer,),
+            explanation=(
+                f"Isolating {', '.join(cut_labels)} costs {cut_cost}; this is the unique "
+                "minimum-capacity cut separating S from T."
+            ),
+            observation_hint="A cut must block every directed route from S to T, not just one visible path.",
+            reasoning_hint="Compare the total isolation cost of candidate edge sets and verify that no S-to-T route survives.",
+            guidance_hint="Check the two branches and the cross-links before choosing a cut.",
+            mechanic="minimum_cut_isolation", metadata=metadata,
+        )
 
     if encounter.game == "cipher":
         plaintext = str(encounter.metadata.get("plaintext", ""))
@@ -2000,46 +2003,54 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         crib_plain = _letters_only(plaintext)[:4]
         crib_cipher = _letters_only(pre_transposition)[:4]
         checksum = sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
-        encounter.prompt += (
+        prompt = encounter.prompt + (
             f"\nKNOWN-PLAINTEXT CRIB: {crib_plain} → {crib_cipher} (before transposition)."
             f"\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
             "\nFormula: sum(1-based position × Unicode code point); include spaces and punctuation."
             "\nRecover the phrase, then verify its checksum before submission."
         )
-        encounter.explanation += (
-            f" The known-plaintext crib exposes the first key-stream segment; "
-            f"the weighted checksum is {checksum:03d}."
-        )
-        encounter.observation_hint += " Use the known-plaintext crib to verify the repeating-key alignment."
-        encounter.reasoning_hint += " After reversing every layer, recompute the weighted checksum modulo 997."
-        encounter.guidance_hint += f" The expected integrity checksum is {checksum:03d}."
-        encounter.mechanic = "known_plaintext_checksum"
-        encounter.metadata.update({
+        metadata = dict(encounter.metadata)
+        metadata.update({
             "reasoning_archetype": "known_plaintext_checksum",
             "known_plaintext_crib": crib_plain,
             "known_ciphertext_crib": crib_cipher,
             "integrity_checksum": checksum,
-            "rule_mix": [*encounter.metadata.get("rule_mix", []), "known_plaintext_crib", "integrity_checksum"],
+            "rule_mix": [*metadata.get("rule_mix", []), "known_plaintext_crib", "integrity_checksum"],
         })
-        return encounter
+        return replace(
+            encounter, prompt=prompt,
+            explanation=(
+                encounter.explanation
+                + f" The known-plaintext crib exposes the first key-stream segment; "
+                f"the weighted checksum is {checksum:03d}."
+            ),
+            observation_hint=encounter.observation_hint + " Use the known-plaintext crib to verify the repeating-key alignment.",
+            reasoning_hint=encounter.reasoning_hint + " After reversing every layer, recompute the weighted checksum modulo 997.",
+            guidance_hint=encounter.guidance_hint + f" The expected integrity checksum is {checksum:03d}.",
+            mechanic="known_plaintext_checksum", metadata=metadata,
+        )
 
     if encounter.game == "raid":
-        encounter.metadata["carryover_rule"] = "interrupt_stagger"
-        encounter.metadata["carryover_damage"] = 12
-        encounter.prompt += (
-            "\nTURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage."
-            "\nThat damage resolves at the start of the next turn before its action."
-            "\nPlan the sequence; a delayed strike can finish the Warden before another action."
-        )
-        encounter.explanation += " A successful Interrupt schedules 12 damage at the start of the following turn."
-        encounter.observation_hint += " Consider whether a successful Interrupt now will resolve as damage before the next action."
-        encounter.reasoning_hint += " The delayed strike resolves before the next turn's response, so order matters."
-        encounter.guidance_hint += " Preserve a valid response for the following intent after scheduling the delayed strike."
-        encounter.metadata.update({
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "carryover_rule": "interrupt_stagger",
+            "carryover_damage": 12,
             "reasoning_archetype": "turn_order_carryover",
-            "rule_mix": [*encounter.metadata.get("rule_mix", []), "turn_order_dependency", "carry_over_damage"],
+            "rule_mix": [*metadata.get("rule_mix", []), "turn_order_dependency", "carry_over_damage"],
         })
-        return encounter
+        return replace(
+            encounter,
+            prompt=encounter.prompt + (
+                "\nTURN-ORDER LINK: a successful INTERRUPT plants 12 delayed damage."
+                "\nThat damage resolves at the start of the next turn before its action."
+                "\nPlan the sequence; a delayed strike can finish the Warden before another action."
+            ),
+            explanation=encounter.explanation + " A successful Interrupt schedules 12 damage at the start of the following turn.",
+            observation_hint=encounter.observation_hint + " Consider whether a successful Interrupt now will resolve as damage before the next action.",
+            reasoning_hint=encounter.reasoning_hint + " The delayed strike resolves before the next turn's response, so order matters.",
+            guidance_hint=encounter.guidance_hint + " Preserve a valid response for the following intent after scheduling the delayed strike.",
+            metadata=metadata,
+        )
     return encounter
 
 
