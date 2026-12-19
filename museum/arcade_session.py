@@ -778,15 +778,21 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         load + (phase_surcharge if phase == active_phase else 0)
         for load, phase in zip(loads, phases)
     ]
-    options = tuple(
+    telemetry_rows = tuple(
         f"LINK {chr(65 + pos)} → {chr(70 + pos)} · LOAD {load} / BUS CAP {bus_cap}"
         + (f" · PHASE {phase}" if phase_surcharge else "")
         for pos, (load, bus_cap, _is_overloaded, phase) in enumerate(records)
     )
     answer_index = next(pos for pos, record in enumerate(records) if record[2])
-    overloaded_answer = options[answer_index]
+    overloaded_letter = chr(65 + answer_index)
+    overloaded_answer = telemetry_rows[answer_index]
     safe_link_count = link_count - 1
     answer = str(safe_link_count) if task_form == "safe_link_count" else overloaded_answer
+    options = (
+        tuple(str(value) for value in range(1, link_count + 1))
+        if task_form == "safe_link_count"
+        else telemetry_rows
+    )
     accepted_answers = [
         chr(65 + answer_index),
         f"LINK {chr(65 + answer_index)}",
@@ -817,7 +823,6 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rotate_index = next(pos for pos in range(link_count) if pos != answer_index)
     initial_angles = [120] * link_count
     initial_angles[rotate_index] = 90
-    overloaded_letter = chr(65 + answer_index)
     proof_loads = {chr(65 + pos): load for pos, load in enumerate(loads)}
     proof_limits = {chr(65 + pos): cap for pos, cap in enumerate(bus_caps)}
     overloaded_governing_limit = min(reactor_limit, overloaded_bus_cap)
@@ -832,20 +837,24 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         f"{overload_surcharge}, producing effective load {overloaded_effective_load}."
         if phase_surcharge else ""
     )
-    reason = (
-        (
+    if task_form == "safe_link_count":
+        reason = (
             f"{answer} links are safe because their LOAD values are at or below the reactor limit; "
             f"the remaining link {overloaded_answer} exceeds it."
         )
-        if task_form == "safe_link_count"
-        else f"{overloaded_answer} has effective load {overloaded_effective_load} and exceeds its "
-        f"local bus cap of {overloaded_bus_cap} while remaining under the global "
-        f"reactor limit of {reactor_limit}; every other link is within both limits."
-        if variant == "dual_capacity_bus"
-        else f"{answer} has effective load {overloaded_effective_load} and exceeds "
-             f"the global reactor and bus limit of {reactor_limit}; every other link "
-             "remains within both limits."
-    ) + phase_explanation
+    elif variant == "dual_capacity_bus":
+        reason = (
+            f"{overloaded_answer} has effective load {overloaded_effective_load} and exceeds its "
+            f"local bus cap of {overloaded_bus_cap} while remaining under the global "
+            f"reactor limit of {reactor_limit}; every other link is within both limits."
+        )
+    else:
+        reason = (
+            f"{overloaded_answer} has effective load {overloaded_effective_load} and exceeds "
+            f"the global reactor and bus limit of {reactor_limit}; every other link "
+            "remains within both limits."
+        )
+    reason += phase_explanation
     encounter = Encounter(
         encounter_id=f"FRA-{index + 1:02d}",
         game="fracture",
@@ -853,7 +862,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             ("FRACTURE / SINGLE-LIMIT SCAN\n" if rank == 0 else "FRACTURE / DUAL-LIMIT ROUTING\n")
             + f"Active links: {link_count} · Reactor limit: {reactor_limit}\n"
             "ACTIVE LINK TELEMETRY\n"
-            + "\n".join(options) + "\n"
+            + "\n".join(telemetry_rows) + "\n"
             + (
                 f"PHASE: {active_phase}; matching links gain +{phase_surcharge}.\n"
                 "Effective = LOAD + phase bonus only when phases match.\n"
