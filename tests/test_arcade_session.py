@@ -330,7 +330,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 encounter = generate_fracture_encounter(
                     f"visible-fracture-evidence-{tier}", 0, tier
                 )
-                self.assertEqual(len(encounter.options), 4 + rank * 2)
+                self.assertEqual(len(encounter.options), 4 + rank)
                 self.assertIn("ACTIVE LINK TELEMETRY", encounter.prompt)
                 for row in encounter.options:
                     self.assertIn(f"\n{row}\n", encounter.prompt)
@@ -340,9 +340,9 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                     "Every generated link must appear exactly once in the player-facing prompt.",
                 )
                 if tier == "nightmare":
-                    self.assertEqual(len(encounter.options), 12)
+                    self.assertEqual(len(encounter.options), 8)
                 if tier == "impossible":
-                    self.assertEqual(len(encounter.options), 14)
+                    self.assertEqual(len(encounter.options), 9)
 
     def test_eight_question_types_are_assigned_and_localized_for_all_games(self):
         all_types = set()
@@ -1359,7 +1359,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                     self.assertGreaterEqual(len(encounter.metadata["key"]), 3 + rank)
                 self.assertGreaterEqual(
                     sum(char.isalpha() for char in encounter.answer),
-                    7 if rank == 0 else 10 + rank,
+                    7 + rank * 2,
                 )
                 self.assertEqual(
                     decrypt_cipher_signal(
@@ -1413,6 +1413,48 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             localized = localize_arcade_prompt(locale, impossible.prompt)
             self.assertNotIn("KEY_OFFSET=...", localized)
             self.assertNotIn("On a separate line", localized)
+
+    def test_entry_tier_is_genuinely_introductory_across_all_four_engines(self):
+        paradox = generate_paradox_encounter("tier-contract", 0, "initiate")
+        fracture = generate_fracture_encounter("tier-contract", 0, "initiate")
+        cipher = generate_cipher_encounter("tier-contract", 0, "initiate")
+        raid = generate_raid_encounter("tier-contract", 0, "initiate")
+
+        self.assertFalse(paradox.metadata["requires_explanation"])
+        self.assertEqual(paradox.metadata["minimum_explanation_words"], 0)
+        self.assertEqual(len(fracture.options), 4)
+        self.assertEqual(fracture.metadata["variant"], "global_reactor_limit")
+        self.assertFalse(fracture.metadata["requires_explanation"])
+        self.assertEqual(fracture.metadata["minimum_explanation_words"], 0)
+        self.assertEqual(cipher.metadata["rail_fence_rails"], 0)
+        self.assertEqual(cipher.metadata.get("key_offset", 0), 0)
+        self.assertNotIn("Environmental anomaly:", raid.prompt)
+        self.assertEqual(raid.metadata["turns"], 3)
+
+    def test_difficulty_growth_is_gradual_and_solver_safe_for_all_engines(self):
+        tiers = tuple(DIFFICULTY_ENCOUNTERS)
+        paradox = [generate_paradox_encounter("tier-growth", i, tier) for i, tier in enumerate(tiers)]
+        fracture = [generate_fracture_encounter("tier-growth", i, tier) for i, tier in enumerate(tiers)]
+        cipher = [generate_cipher_encounter("tier-growth", i, tier) for i, tier in enumerate(tiers)]
+        raid = [generate_raid_encounter("tier-growth", i, tier) for i, tier in enumerate(tiers)]
+
+        self.assertEqual([len(item.metadata["events"]) for item in paradox],
+                         sorted(len(item.metadata["events"]) for item in paradox))
+        self.assertEqual([len(item.options) for item in fracture], [4, 5, 6, 7, 8, 9])
+        self.assertEqual([len(item.answer) for item in cipher],
+                         sorted(len(item.answer) for item in cipher))
+        self.assertEqual([item.metadata["tier_rank"] for item in raid], list(range(6)))
+        for item in (*paradox, *fracture, *cipher, *raid):
+            item.validate()
+        for item in cipher:
+            self.assertEqual(
+                decrypt_cipher_signal(
+                    item.metadata["ciphertext"], item.metadata["key"],
+                    item.metadata["caesar_shift"], item.metadata.get("key_offset", 0),
+                    item.metadata.get("rail_fence_rails", 0),
+                ),
+                item.metadata["plaintext"],
+            )
 
     def test_raid_question_seeds_cover_multiple_doctrine_families(self):
         doctrines = {
