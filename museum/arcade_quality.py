@@ -143,11 +143,15 @@ def estimate_cognitive_load(encounter) -> dict:
     elif game == "cipher":
         rails = int(metadata.get("rail_fence_rails", 0) or 0)
         cipher_mode = str(metadata.get("cipher_mode") or "")
-        layers = (1 if cipher_mode in {"caesar_only", "vigenere_only"} else 2) + int(bool(rails))
+        layers = (
+            1 if cipher_mode in {"caesar_only", "vigenere_only", "rail_fence_only"}
+            else 2 + int(bool(rails))
+        )
         key_length = int(metadata.get("key_length", len(str(metadata.get("key", ""))) or 1))
-        steps = layers + int("key_offset" in metadata)
+        alignment_step = int(bool(metadata.get("key_offset_inferred")))
+        steps = layers + alignment_step
         components = {"cipher_layers": layers, "key_length": key_length,
-                      "alignment_step": int("key_offset" in metadata)}
+                      "alignment_step": alignment_step}
         tier_pressure = int(metadata.get("tier_rank", 0)) * 2
         raw = 10 + layers * 7 + min(key_length, 12) * 1.5 + steps * 2 + len(rules) * 1.5 + tier_pressure
     elif game == "raid":
