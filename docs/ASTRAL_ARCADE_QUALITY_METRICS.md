@@ -126,7 +126,8 @@ crib, checksum, and proof requirements. The quality metric distinguishes these
 as different reasoning profiles and counts their actual layer count in the
 structural load estimate. This is generator diversity, not randomized answer
 logic; every ciphertext is still generated and decoded by the deterministic
-offline implementation.
+offline implementation. The generator version is now 11; existing saved checkpoints
+retain their serialized encounters.
 
 ## Generator v10 re-calibration
 
