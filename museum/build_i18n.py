@@ -1875,3 +1875,8 @@ for _locale, _entries in {
     }
 }.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Canonical title used as an in-world achievement name; keep its official spelling.
+for _locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+    PHRASES.setdefault(_locale, {})["Mythic Chosen"] = "Mythic Chosen"
