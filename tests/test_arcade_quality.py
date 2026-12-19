@@ -210,6 +210,15 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertEqual(first["duplicate_question_count"], 0)
         self.assertEqual(first["encounters_checked"], first["unique_question_fingerprints"])
 
+    def test_seed_sweep_reports_structural_repeats_separately(self):
+        first = run_seed_sweep("cipher", "initiate", range(6))
+        second = run_seed_sweep("cipher", "initiate", range(6))
+        self.assertEqual(first["structural_repeat_count"], second["structural_repeat_count"])
+        self.assertEqual(first["structural_profile_distribution"], second["structural_profile_distribution"])
+        self.assertGreaterEqual(first["unique_structural_fingerprints"], 1)
+        self.assertGreaterEqual(first["structural_repeat_rate"], 0.0)
+        self.assertLessEqual(first["structural_repeat_rate"], 1.0)
+
     def test_full_engine_tier_matrix_covers_all_cells_and_is_reproducible(self):
         games = ("paradox", "fracture", "cipher", "raid")
         tiers = ("initiate", "adept", "expert", "master", "nightmare", "impossible")
