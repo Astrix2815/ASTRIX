@@ -2110,16 +2110,16 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
         crib_plain = _letters_only(plaintext)[:4]
         crib_cipher = _letters_only(pre_transposition)[:4]
         checksum = sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997
-        alignment_line = f"Key alignment: begin at position {offset + 1}, then wrap through the key.\\n"
+        alignment_line = f"Key alignment: begin at position {offset + 1}, then wrap through the key.\n"
         prompt = encounter.prompt.replace(alignment_line, "")
         prompt += (
-            "\\nALIGNMENT RECOVERY: the starting key position is hidden. "
+            "\nALIGNMENT RECOVERY: the starting key position is hidden. "
             "Use the stated Caesar shift and this known-plaintext crib to infer it; "
             "the repeating key advances on letters only."
-            f"\\nKNOWN-PLAINTEXT CRIB: {crib_plain} → {crib_cipher} (before transposition)."
-            f"\\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
-            "\\nFormula: sum(1-based position × Unicode code point); include spaces and punctuation."
-            "\\nRecover the phrase, infer the key start, then verify the checksum."
+            f"\nKNOWN-PLAINTEXT CRIB: {crib_plain} → {crib_cipher} (before transposition)."
+            f"\nINTEGRITY CHECK: weighted character checksum mod 997 = {checksum:03d}."
+            "\nFormula: sum(1-based position × Unicode code point); include spaces and punctuation."
+            "\nRecover the phrase, infer the key start, then verify the checksum."
         )
         metadata = dict(encounter.metadata)
         metadata.update({
