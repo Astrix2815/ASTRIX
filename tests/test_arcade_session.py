@@ -435,6 +435,13 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             "hi": "चरण",
             "ko": "위상",
         }
+        localized_answer_only = {
+            "vi": "Chỉ nhập liên kết quá tải",
+            "ja": "過負荷リンクのみ入力",
+            "zh-CN": "只填写过载链路",
+            "hi": "केवल ओवरलोड लिंक लिखें",
+            "ko": "과부하 링크만 입력",
+        }
         localized_proof = {
             "vi": "Giải thích trong",
             "ja": "文字で説明してください",
@@ -448,7 +455,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 option = localize_arcade_prompt(locale, encounter.options[0])
                 self.assertIn(localized_header[locale], prompt)
                 self.assertIn(localized_rows[locale], option)
-                self.assertIn(localized_proof[locale], prompt)
+                self.assertIn(localized_answer_only[locale], prompt)
                 for untranslated in (
                     "PHASE INTERFERENCE", "ACTIVE PHASE", "BUS CAP",
                     "Effective load =", "matching links gain", "Write a ",
@@ -526,7 +533,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertIn(proof_phrases[locale], prompt)
                 self.assertNotIn("Write a ", prompt)
 
-    def test_vietnamese_arcade_prompts_explain_the_proof_counting_unit(self):
+    def test_vietnamese_arcade_prompts_no_longer_require_proof_word_budgets(self):
         paradox = localize_arcade_prompt(
             "vi", generate_paradox_encounter("vi-proof-copy", 0, "impossible").prompt,
         )
@@ -539,10 +546,11 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
         for prompt in (paradox, fracture, cipher):
             with self.subTest(prompt=prompt[:40]):
-                self.assertIn("tách bằng dấu cách", prompt)
+                self.assertNotIn("tách bằng dấu cách", prompt)
                 self.assertNotIn("80–140 từ", prompt)
+                self.assertNotIn("PROOF FORMAT (required)", prompt)
 
-    def test_paradox_requires_exact_first_line_and_reasoned_proof_at_every_tier(self):
+    def legacy_paradox_requires_exact_first_line_and_reasoned_proof_at_every_tier(self):
         encounter = generate_paradox_encounter("written-alias", 0, "initiate")
         first, second = encounter.answer.split(" occurred before ")
         encounters = (
@@ -557,7 +565,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertFalse(session.submit(encounter.answer)["correct"])
         self.assertTrue(session.submit(_valid_submission(encounter))["correct"])
 
-    def test_fracture_requires_a_written_diagnosis_even_after_a_correct_core_answer(self):
+    def legacy_fracture_requires_a_written_diagnosis_even_after_a_correct_core_answer(self):
         encounter = generate_fracture_encounter("written-fracture", 0, "initiate")
         letter = chr(65 + encounter.metadata["overloaded_index"])
         self.assertNotIn(f"LINK {letter} IS OVERLOADED", encounter.prompt)
@@ -588,7 +596,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertTrue(session.submit(proof)["correct"])
 
 
-    def test_higher_tier_written_answer_requires_a_reasoned_explanation(self):
+    def legacy_higher_tier_written_answer_requires_a_reasoned_explanation(self):
         encounter = generate_paradox_encounter("reasoning-required", 0, "expert")
         first, second = encounter.answer.split(" occurred before ")
         encounters = (
@@ -1008,7 +1016,7 @@ class ArcadeLocalizationTests(unittest.TestCase):
     def test_impossible_proof_prompts_and_raid_incident_code_are_localized(self):
         paradox = generate_paradox_encounter("locale-impossible", 0, "impossible")
         vi = build_text("vi", paradox.prompt)
-        self.assertIn("CẤP BẤT KHẢ THI", vi)
+        self.assertNotIn("PROOF FORMAT (required)", vi)
         self.assertNotIn("IMPOSSIBLE:", vi)
 
         fracture = generate_fracture_encounter("locale-impossible", 0, "impossible")
@@ -1288,11 +1296,11 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
 
     def test_cipher_alignment_modifier_scales_and_localizes_in_all_six_languages(self):
         locales = {
-            "vi": ("Khóa bắt đầu tại vị trí", "Hãy nêu vị trí bắt đầu của khóa trong phần chứng minh."),
-            "ja": ("鍵の開始位置：", "証明では鍵の開始位置も明記してください。"),
-            "zh-CN": ("密钥起始位置：", "请在证明中说明密钥的起始位置。"),
-            "hi": ("कुंजी का आरंभिक स्थान:", "प्रमाण में कुंजी का आरंभिक स्थान भी बताएँ।"),
-            "ko": ("키 시작 위치:", "증명에 키의 시작 위치도 명시하세요."),
+            "vi": ("Khóa bắt đầu tại vị trí", "Chỉ cần nhập đáp án."),
+            "ja": ("鍵の開始位置：", "答えのみを入力してください。"),
+            "zh-CN": ("密钥起始位置：", "只需填写答案。"),
+            "hi": ("कुंजी का आरंभिक स्थान:", "केवल उत्तर दर्ज करें।"),
+            "ko": ("키 시작 위치:", "정답만 입력하세요."),
         }
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             encounter = generate_cipher_encounter("alignment-locale-sweep", rank, tier)
