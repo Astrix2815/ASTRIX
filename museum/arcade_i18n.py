@@ -736,6 +736,52 @@ for _locale, _translation in _CIPHER_ALIGNMENT_RECOVERY_COPY.items():
     ] = _translation
 
 
+_CIPHER_ROUTE_RECOVERY_COPY = {
+    "vi": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "KHÔI PHỤC TUYẾN: phép hoán vị hàng rào được áp dụng cuối cùng.",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "Thử các tuyến 2, 3 và 4 hàng; chỉ một tuyến khôi phục đúng đoạn mẫu.",
+        "Reverse the route before the other cipher layers.": "Đảo ngược tuyến trước các lớp mã hóa còn lại.",
+    },
+    "ja": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "ルート復元：レールフェンス転置が最後に適用されています。",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "2・3・4段のルートを試し、手掛かりを復元できるものを選んでください。",
+        "Reverse the route before the other cipher layers.": "他の暗号層を解く前にルート転置を戻してください。",
+    },
+    "zh-CN": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "路线恢复：栅栏式换位最后执行。",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "尝试2、3、4轨路线，只有一种能还原提示片段。",
+        "Reverse the route before the other cipher layers.": "先还原路线换位，再处理其他密码层。",
+    },
+    "hi": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "रूट पुनर्प्राप्ति: रेल-फेंस ट्रांसपोज़िशन सबसे अंत में लागू किया गया।",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "2, 3 और 4-रेल मार्ग आज़माएँ; केवल एक संकेतांश को सही लौटाता है।",
+        "Reverse the route before the other cipher layers.": "अन्य सिफर परतों से पहले मार्ग को उलटें।",
+    },
+    "ko": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "경로 복원: 레일 펜스 전치가 마지막에 적용되었습니다.",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "2·3·4레일 경로를 시험해 단서를 복원하는 하나를 찾으세요.",
+        "Reverse the route before the other cipher layers.": "다른 암호 계층을 풀기 전에 경로 전치를 되돌리세요.",
+    },
+    "es": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "RECUPERACIÓN DE RUTA: la transposición de valla se aplicó al final.",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "Prueba rutas de 2, 3 y 4 raíles; solo una restaura la pista.",
+        "Reverse the route before the other cipher layers.": "Invierte la ruta antes de resolver las demás capas del cifrado.",
+    },
+    "fr": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "RÉCUPÉRATION DE PARCOURS : la transposition en clôture a été appliquée en dernier.",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "Testez les parcours à 2, 3 et 4 rails ; un seul restaure l’indice.",
+        "Reverse the route before the other cipher layers.": "Inversez le parcours avant de résoudre les autres couches du chiffrement.",
+    },
+    "de": {
+        "ROUTE RECOVERY: a rail-fence transposition was applied last.": "ROUTENWIEDERHERSTELLUNG: Die Rail-Fence-Transposition wurde zuletzt angewendet.",
+        "Test 2-, 3-, and 4-rail routes; only one restores the crib.": "Prüfe Routen mit 2, 3 und 4 Schienen; nur eine stellt den Hinweis wieder her.",
+        "Reverse the route before the other cipher layers.": "Kehre die Route vor den anderen Chiffrierschichten um.",
+    },
+}
+for _locale, _copy in _CIPHER_ROUTE_RECOVERY_COPY.items():
+    _COMPACT_RULE_COPY.setdefault(_locale, {}).update(_copy)
+
+
 _RAID_INITIATE_COPY = {
     "vi": {
         "Choose the doctrine response for each intent; two correct strikes can end this easy phase early.": "Chọn phản ứng theo chiến thuật cho từng ý đồ; hai đòn đánh chính xác có thể kết thúc pha này sớm.",
