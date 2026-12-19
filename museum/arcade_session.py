@@ -821,7 +821,11 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                 "Effective = LOAD + phase bonus only when phases match.\n"
                 if phase_surcharge else "Effective load = LOAD.\n"
             )
-            + "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\n"
+            + (
+                "INITIATE RULE: every BUS CAP equals the reactor limit; compare LOAD with that one limit. Equality is safe.\n"
+                if rank == 0 else
+                "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\n"
+            )
             "Isolate the sole overload, connect every safe link, and align the node.\n"
             "Answer with the overloaded link only (for example: LINK C)."
             " Use the controls to isolate it, connect safe links and align the node."
