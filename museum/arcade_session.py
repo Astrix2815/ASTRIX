@@ -815,7 +815,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     probe_status = ("OVERLOADED" if probe_index == answer_index else "SAFE") if probe_index is not None else None
     if task_form == "single_link_check":
         answer = probe_status
-        options = telemetry_rows
+        options = ("SAFE", "OVERLOADED")
     elif task_form == "safe_link_count":
         answer = str(safe_link_count)
         options = tuple(str(value) for value in range(1, link_count + 1))
