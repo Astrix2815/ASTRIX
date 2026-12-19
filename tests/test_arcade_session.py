@@ -399,12 +399,12 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             encounter["metadata"].pop("question_type", None)
             encounter["metadata"].pop("question_type_tags", None)
             encounter["metadata"].pop("required_first_line", None)
-            telemetry = (
-                "ACTIVE LINK TELEMETRY\n"
-                + "\n".join(encounter["options"])
-                + "\n"
+            encounter["prompt"] = re.sub(
+                r"(?m)^ACTIVE LINK TELEMETRY\\n"
+                r"(?:^LINK [A-Z] → [A-Z] · LOAD \\d+ / BUS CAP \\d+(?: · PHASE [A-C])?\\n)+",
+                "",
+                encounter["prompt"],
             )
-            encounter["prompt"] = encounter["prompt"].replace(telemetry, "")
             legacy_prompts.append(encounter["prompt"])
             self.assertNotIn("ACTIVE LINK TELEMETRY", encounter["prompt"])
 
