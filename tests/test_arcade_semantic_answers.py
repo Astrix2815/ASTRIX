@@ -94,18 +94,23 @@ class ArcadeSemanticAnswerTests(unittest.TestCase):
                     answer,
                 )
 
+    def test_raid_rejects_partial_warden_only_outcome_alias(self):
+        session = build_session("raid", "adept", "semantic-raid-partial")
+        self.assertFalse(session.submit("WARDEN DEFEATED")["correct"])
+        self.assertEqual(session.current_index, 0)
+
     def test_raid_localized_outcomes_normalize_in_all_nine_locales(self):
         from museum.arcade_i18n import normalize_localized_arcade_answer
         answers = {
-            "en": "WARDEN DEFEATED",
-            "vi": "WARDEN BỊ ĐÁNH BẠI",
-            "ja": "ウォーデンを撃破",
-            "zh-CN": "击败守卫者",
-            "hi": "वार्डन को हराया",
-            "ko": "워든 격파",
-            "es": "GUARDIÁN DERROTADO",
-            "fr": "GARDIEN VAINCU",
-            "de": "WÄCHTER BESIEGT",
+            "en": "THE PARTY SURVIVES AND THE WARDEN FALLS",
+            "vi": "ĐỘI SỐNG SÓT VÀ WARDEN BỊ ĐÁNH BẠI",
+            "ja": "部隊は生存し、ウォーデンを撃破",
+            "zh-CN": "队伍存活并击败守卫者",
+            "hi": "दल सुरक्षित रहा और वार्डन हार गया",
+            "ko": "파티가 생존하고 워든을 격파했다",
+            "es": "EL GRUPO SOBREVIVE Y EL GUARDIÁN CAE",
+            "fr": "LE GROUPE SURVIT ET LE GARDIEN TOMBE",
+            "de": "DIE GRUPPE ÜBERLEBT UND DER WÄCHTER FÄLLT",
         }
         for locale, answer in answers.items():
             with self.subTest(locale=locale):
