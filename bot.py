@@ -1631,8 +1631,12 @@ def _build_owner_secret_embed() -> discord.Embed:
 async def owner_panel_cmd(ctx: commands.Context):
   """Open the private owner panel from either a server channel or DM."""
   if not await _is_bot_owner(ctx.author):
+    language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
     return await ctx.reply(
-        "❌ Owner access denied. Check that Railway's OWNER_ID matches your Discord user ID.",
+        ui_text(
+            language,
+            "❌ Owner access denied. Check that Railway's OWNER_ID matches your Discord user ID.",
+        ),
         mention_author=False,
         delete_after=15,
     )
@@ -1644,7 +1648,10 @@ async def owner_panel_cmd(ctx: commands.Context):
     owner_view.message = await ctx.author.send(embed=owner_embed, view=owner_view)
   except discord.Forbidden:
     return await ctx.reply(
-        "❌ I can't DM you. Enable direct messages from server members, then run `a owner` again.",
+        ui_text(
+            owner_locale,
+            "❌ I can't DM you. Enable direct messages from server members, then run `a owner` again.",
+        ),
         mention_author=False,
         delete_after=15,
     )
@@ -1654,7 +1661,7 @@ async def owner_panel_cmd(ctx: commands.Context):
     pass
   if ctx.guild is not None:
     try:
-      await ctx.send("📬 Owner panel sent to your DMs.", delete_after=8)
+      await ctx.send(ui_text(owner_locale, "📬 Owner panel sent to your DMs."), delete_after=8)
     except discord.HTTPException:
       pass
 
@@ -2493,7 +2500,11 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
   print(f"[ASTRIX] Application command {command_name!r} failed: {type(original).__name__}")
   traceback.print_exception(type(original), original, original.__traceback__)
   try:
-    message = "Something went wrong while running that command. The error was recorded for the server admins."
+    language = normalize_language(await _astrix_locale_for_async(interaction.user.id))
+    message = ui_text(
+        language,
+        "Something went wrong while running that command. The error was recorded for the server admins.",
+    )
     if interaction_is_done(interaction):
       await interaction.followup.send(message, ephemeral=True)
     else:
@@ -2506,21 +2517,27 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
 async def on_command_error(ctx: commands.Context, error):
   if isinstance(error, commands.CommandNotFound):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   if isinstance(error, commands.NotOwner):
     return await ctx.send(
-        "🔒 This command is restricted to the ASTRIX bot owner. "
-        "If you are the owner, ask the maintainer to verify `OWNER_ID` "
-        "or `BOT_OWNER_ID` in Railway.",
+        ui_text(
+            language,
+            "🔒 This command is restricted to the ASTRIX bot owner. If you are the owner, ask the maintainer to verify `OWNER_ID` or `BOT_OWNER_ID` in Railway."
+        ),
         delete_after=20,
     )
   if isinstance(error, commands.CommandOnCooldown):
     return await ctx.send(
-        f"⏳ Slow down! Try again in **{error.retry_after:.1f}s**.",
+        ui_text(language, "⏳ Slow down! Try again in **{seconds}s**.").format(
+            seconds=f"{error.retry_after:.1f}"
+        ),
         delete_after=5,
     )
   if isinstance(error, commands.MissingRequiredArgument):
     return await ctx.send(
-        f"❌ Missing `{error.param.name}`. See `a help` for the usage.",
+        ui_text(
+            language, "❌ Missing `{parameter}`. See `a help` for the usage."
+        ).format(parameter=error.param.name)",
         delete_after=12,
     )
   if isinstance(
@@ -2533,10 +2550,10 @@ async def on_command_error(ctx: commands.Context, error):
       ),
   ):
     return await ctx.send(
-        "❌ Invalid input. See `a help` for the usage.", delete_after=12
+        ui_text(language, "❌ Invalid input. See `a help` for the usage."), delete_after=12
     )
   if isinstance(error, commands.MissingPermissions):
-    return await ctx.send("❌ You don't have permission.", delete_after=10)
+    return await ctx.send(ui_text(language, "❌ You don't have permission."), delete_after=10)
   if isinstance(error, commands.CheckFailure):
     return
 
