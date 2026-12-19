@@ -1,1 +1,0 @@
-Static legal pages are deployed by .github/workflows/astrix-legal-pages.yml from website/public/terms.html and privacy.html.
