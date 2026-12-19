@@ -2701,13 +2701,22 @@ def build_session(game: str, difficulty: str, seed: int | str,
         # a local BUS CAP breach and a global reactor-limit breach.
         required_profile_count = 2
         profile_for = lambda item: str(item.metadata.get("overload_source") or "")
+    excluded_profile = None
     if game == "cipher" and tier_rank >= 4:
-        # Rotate across five real methods; each session must use four, leaving
-        # one method out so high-tier runs do not become a fixed checklist.
+        # Rotate across five real methods; each session uses four and omits
+        # one deterministically selected method, avoiding a fixed checklist.
         required_profile_count = 4
         profile_for = lambda item: str(
             item.metadata.get("reasoning_archetype") or "base_decode"
         )
+        rotation_rng = _stable_rng(f"{seed}:cipher-profile-rotation", game, tier_rank)
+        excluded_profile = rotation_rng.choice((
+            "base_decode",
+            "key_alignment_inference",
+            "integrity_checksum_audit",
+            "known_plaintext_checksum",
+            "rail_fence_route_recovery",
+        ))
     if game == "fracture" and tier_rank == 0:
         # Four entry tasks all use one simple limit and one-step operations.
         required_profile_count = 4
@@ -2742,6 +2751,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
             if index > 0:
                 candidate = _apply_reasoning_archetype(candidate, candidate_seed, index, tier)
             candidate_profile = profile_for(candidate)
+            if excluded_profile and candidate_profile == excluded_profile:
+                continue
             candidate_signature = reasoning_profile_signature(candidate)
             has_new_archetype = any(
                 bool(item.metadata.get("reasoning_archetype")) for item in encounters
