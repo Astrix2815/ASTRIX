@@ -720,9 +720,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     )
     reactor_limit = rng.randint(84, 112)
     variant = (
-        "dual_capacity_bus"
-        if rank >= 1 and rng.choice((True, False))
-        else "global_reactor_limit"
+        "global_reactor_limit" if rank == 0
+        else "dual_capacity_bus" if rank == 1
+        else rng.choice(("global_reactor_limit", "dual_capacity_bus"))
     )
 
     # Expert+ adds a compact phase-interference rule. The generator constructs
@@ -2518,6 +2518,10 @@ def build_session(game: str, difficulty: str, seed: int | str,
     }
     require_profile_mix, profile_for = profile_requirements[game]
     required_profile_count = 2
+    if game == "fracture" and tier_rank == 1:
+        # Adept consistently introduces the second, local BUS CAP constraint;
+        # structural diversity is handled by the candidate selector instead.
+        required_profile_count = 1
     if game == "cipher" and tier_rank >= 4:
         # Nightmare/Impossible sessions must expose the full cryptanalytic
         # family: base decode, alignment inference, crib/checksum, and audit.
@@ -2534,7 +2538,11 @@ def build_session(game: str, difficulty: str, seed: int | str,
     # Keep the first encounter's seed behavior stable; for later slots, inspect a
     # small deterministic candidate window and choose the least-used structure.
     structural_counts: dict[str, int] = {}
-    structural_candidate_window = 6
+    structural_candidate_window = (
+        32 if game == "cipher" and tier_rank >= 4
+        else 24 if game == "fracture" and tier_rank == 1
+        else 16
+    )
     for index in range(count):
         encounter = None
         candidate_pool = []
