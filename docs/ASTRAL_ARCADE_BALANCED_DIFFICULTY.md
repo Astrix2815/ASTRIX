@@ -1,0 +1,47 @@
+# ASTRAL ARCADE — Balanced Difficulty Contract
+
+This change makes the six tiers a consistent reasoning progression across Paradox,
+Fracture, Cipher and Raid. Difficulty must come from the reasoning operation, not
+from padding prompts, unexplained exceptions or excessive proof length.
+
+## Tier intent
+
+| Tier | Player workload |
+|---|---|
+| Initiate | One clear core rule; short prompt; answer-first; no mandatory long proof |
+| Adept | One additional inference or a simple exception |
+| Expert | Combine multiple clues and begin checking interacting rules |
+| Master | Coordinate multiple rules and verify intermediate results |
+| Nightmare | Longer dependency chains; every rule remains explicit |
+| Impossible | Full multi-layer reasoning with a complete, solver-checkable certificate |
+
+## Generator changes
+
+- Paradox Initiate no longer requires a written explanation. Higher tiers retain
+  increasing graph size, proof depth, relay constraints and evidence reliability.
+- Fracture grows by one link per tier rather than two. Initiate uses one global
+  capacity rule, clearly states that local bus readings are equivalent, and accepts
+  a direct diagnosis without forcing the interactive simulation. Adept introduces
+  the dual-capacity model; Expert+ retains phase interference.
+- Cipher uses a gradual plaintext-length and shift progression. Adept no longer
+  introduces rail-fence transposition; the extra layer begins at Expert. Key
+  alignment, numeric suffixes, crib/checksum and Impossible certificates remain
+  progressively layered.
+- Raid Initiate omits the atmospheric anomaly from the reasoning prompt. The
+  explicit three-turn doctrine remains, while response exchange, energy rules,
+  carry-over and encoded doctrine stay in higher tiers.
+
+## Compatibility and verification
+
+The generator and answer-contract versions are incremented. Existing checkpoints
+retain their serialized encounters and proof requirements; new sessions use the
+updated progression. Every generated cipher remains reversible and each engine's
+answer contract is checked by the existing solver/session tests.
+
+The cognitive-load estimator is adjusted for Raid's simpler entry-tier prompt.
+A deterministic test checks that the estimated load does not decrease as the same
+seed moves through the six tiers for any engine. This is a QA heuristic; real
+difficulty still requires human playtesting.
+
+No scoring, rewards, player records, production settings or deployment behavior
+are changed by this branch.
