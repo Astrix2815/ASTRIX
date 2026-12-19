@@ -72,7 +72,7 @@ def cognitive_diversity_score(encounters: Iterable) -> dict:
     items = list(encounters)
     if not items:
         return {"score": 0.0, "unique_families": 0, "family_count": 0,
-                "encounter_count": 0, "entropy_score": 0.0,
+                "encounter_count": 0, "coverage_score": 0.0, "entropy_score": 0.0,
                 "transition_score": 0.0, "distribution": {}}
     signatures = [cognitive_signature(item) for item in items]
     counts = Counter(signatures)
@@ -94,6 +94,7 @@ def cognitive_diversity_score(encounters: Iterable) -> dict:
         "unique_families": profile_count,
         "family_count": profile_count,
         "encounter_count": len(items),
+        "coverage_score": round(coverage * 100, 2),
         "entropy_score": round(entropy_score * 100, 2),
         "transition_score": round(transitions * 100, 2),
         "distribution": dict(sorted(counts.items())),
