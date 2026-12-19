@@ -2025,3 +2025,118 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     rendered = localized.format(**values)
                     for value in values.values():
                         self.assertIn(str(value), rendered)
+
+    def test_admin_helper_result_templates_cover_all_active_player_locales(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        cases = (
+            (
+                "👑 **Owner Full-Unlock Complete!**\n"
+                "• **Unlocked Items:** {unlocked} / {total} (100%)\n"
+                "• **Achievements:** {achievements} / {achievement_total} (100%)\n"
+                "• **Shop Passes & Items:** Unlocked + 10x consumables\n"
+                "• **Museum & Excavation:** Lv.{museum_level} / Lv.{excavation_level}\n"
+                "• **Balance:** {coins} Coins • {shards} {shard_name}",
+                {
+                    "unlocked": 300, "total": 500, "achievements": 20,
+                    "achievement_total": 20, "museum_level": 20,
+                    "excavation_level": 20, "coins": "1,000,000",
+                    "shards": "500", "shard_name": "Astral Shards",
+                },
+            ),
+            (
+                "🛑 **Global Event Ended.** Drop rates and Coin income returned to normal.",
+                {},
+            ),
+            (
+                "🎉 **Global Event Started: `{name}`!**\n"
+                "• **Bonus:** **x{multiplier}** Museum Coin Income & Rare+ Drop Luck\n"
+                "• **Duration:** **{hours} hour(s)**",
+                {"name": "Nebula Fever", "multiplier": "2.00", "hours": "6"},
+            ),
+            (
+                "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon cooldown.",
+                {},
+            ),
+            (
+                "Target: {mention}\n{summary}",
+                {"mention": "@Curator", "summary": "Unlocked: 300 / 500"},
+            ),
+            (
+                "{message} (Target: {mention})",
+                {"message": "Cooldowns reset.", "mention": "@Curator"},
+            ),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for template, values in cases:
+                with self.subTest(locale=locale, template=template[:70]):
+                    translated = ui_text(locale, template)
+                    self.assertNotEqual(translated, template)
+                    rendered = translated.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
+
+    def test_admin_wrappers_pass_the_invoking_locale_to_localized_helpers(self):
+        cog_source = Path("museum/cog.py").read_text(encoding="utf-8")
+        view_source = Path("museum/views.py").read_text(encoding="utf-8")
+        tree = ast.parse(cog_source)
+        museum_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "MuseumGame"
+        )
+
+        def method(name):
+            return next(
+                node for node in museum_class.body
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                and node.name == name
+            )
+
+        def calls_with_language(node, method_name):
+            return [
+                call for call in ast.walk(node)
+                if isinstance(call, ast.Call)
+                and isinstance(call.func, ast.Attribute)
+                and call.func.attr == method_name
+                and any(keyword.arg == "language" for keyword in call.keywords)
+            ]
+
+        for wrapper, target in (
+            ("admin_unlock_all_cmd", "grant_full_unlock"),
+            ("admin_event_cmd", "set_global_event"),
+            ("admin_resetcd_cmd", "admin_reset_cooldowns"),
+        ):
+            with self.subTest(wrapper=wrapper):
+                self.assertTrue(
+                    calls_with_language(method(wrapper), target),
+                    f"{wrapper} must pass the invoking player's saved language to {target}.",
+                )
+
+        self.assertTrue(
+            calls_with_language(method("shop_use_cmd"), "set_global_event"),
+            "Using a Fissure Beacon must pass the player's saved locale to the event helper.",
+        )
+
+        view_tree = ast.parse(view_source)
+        fissure_calls = [
+            node for node in ast.walk(view_tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "set_global_event"
+        ]
+        self.assertTrue(fissure_calls)
+        self.assertTrue(
+            any(
+                any(keyword.arg == "language" for keyword in call.keywords)
+                and any(
+                    isinstance(keyword.value, ast.Call)
+                    and isinstance(keyword.value.func, ast.Name)
+                    and keyword.value.func.id == "_view_locale"
+                    for keyword in call.keywords if keyword.arg == "language"
+                )
+                for call in fissure_calls
+            ),
+            "The interactive Geode Fissure action must pass its view locale.",
+        )
