@@ -72,9 +72,21 @@ async function startServer(extraEnv = {}) {
     assert.equal(sitemap.status, 200);
     assert.match(await sitemap.text(), /<urlset/);
     const favicon = await fetch(first.base + "/favicon.svg");
-    assert.equal((await favicon.headers?.get?.("content-type")) || "", "");
     assert.equal(favicon.status, 200);
     assert.match(favicon.headers.get("content-type") || "", /image\/svg\+xml/);
+    const manifest = await fetch(first.base + "/site.webmanifest");
+    assert.equal(manifest.status, 200);
+    assert.ok((manifest.headers.get("content-type") || "").includes("application/manifest+json"));
+    assert.match(await manifest.text(), /"name": "ASTRIX/);
+
+    const css = await fetch(first.base + "/styles.css");
+    assert.equal(css.status, 200);
+    const etag = css.headers.get("etag");
+    assert.ok(etag, "static assets should expose an ETag");
+    const cachedCss = await fetch(first.base + "/styles.css", { headers: { "if-none-match": etag } });
+    assert.equal(cachedCss.status, 304, "matching ETag should return Not Modified");
+    assert.equal(await cachedCss.text(), "", "304 responses must not include a body");
+    assert.doesNotMatch(await (await fetch(first.base + "/sitemap.xml")).text(), /security\.txt/);
 
     const notFound = await fetch(first.base + "/this-page-does-not-exist");
     assert.equal(notFound.status, 404);
