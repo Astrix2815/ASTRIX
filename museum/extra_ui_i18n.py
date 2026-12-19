@@ -4191,3 +4191,39 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Inventory/Shop inline ownership and affordability states.
+for _locale, _entries in {
+    "vi": {
+        "Owned": "Đã sở hữu",
+        "Not Owned": "Chưa sở hữu",
+        "You can afford this item.": "Bạn đủ Coins để mua vật phẩm này.",
+        "You need {missing} more {currency}.": "Bạn cần thêm {missing} {currency}."
+    },
+    "ja": {
+        "Owned": "所有済み",
+        "Not Owned": "未所有",
+        "You can afford this item.": "このアイテムを購入できる残高があります。",
+        "You need {missing} more {currency}.": "あと {missing} {currency} 必要です。"
+    },
+    "zh-CN": {
+        "Owned": "已拥有",
+        "Not Owned": "未拥有",
+        "You can afford this item.": "你的余额足以购买此物品。",
+        "You need {missing} more {currency}.": "还需要 {missing} {currency}。"
+    },
+    "hi": {
+        "Owned": "स्वामित्व में",
+        "Not Owned": "स्वामित्व में नहीं",
+        "You can afford this item.": "आपके पास यह आइटम खरीदने के लिए पर्याप्त राशि है।",
+        "You need {missing} more {currency}.": "आपको {missing} {currency} और चाहिए।"
+    },
+    "ko": {
+        "Owned": "보유 중",
+        "Not Owned": "미보유",
+        "You can afford this item.": "이 아이템을 구매할 수 있는 잔액이 있습니다.",
+        "You need {missing} more {currency}.": "{currency}이(가) {missing} 더 필요합니다."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
