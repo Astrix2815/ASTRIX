@@ -62,6 +62,63 @@ class ArcadeSemanticAnswerTests(unittest.TestCase):
         ]
         self.assertTrue(session.submit("the same decoded signal")["correct"])
 
+    def test_cipher_accepts_explicit_decoded_message_forms(self):
+        session = build_session("cipher", "adept", "semantic-cipher")
+        encounter = session.current
+        self.assertTrue(session.submit(encounter.metadata["semantic_answer_aliases"][0])["correct"])
+
+    def test_raid_accepts_explicit_natural_language_victory_alias(self):
+        session = build_session("raid", "adept", "semantic-raid")
+        alias = session.current.metadata["semantic_answer_aliases"][0]
+        self.assertTrue(session.submit(alias)["correct"])
+
+    def test_cipher_localized_answer_labels_normalize_in_all_nine_locales(self):
+        from museum.arcade_i18n import normalize_localized_arcade_answer
+        session = build_session("cipher", "adept", "semantic-cipher-locales")
+        answer = session.current.answer
+        prefixes = {
+            "en": "Decoded message:",
+            "vi": "Bản giải mã:",
+            "ja": "復号文：",
+            "zh-CN": "解码内容：",
+            "hi": "डिकोड किया गया संदेश:",
+            "ko": "해독된 메시지:",
+            "es": "Mensaje descifrado:",
+            "fr": "Message déchiffré :",
+            "de": "Entschlüsselte Nachricht:",
+        }
+        for locale, prefix in prefixes.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(
+                    normalize_localized_arcade_answer(locale, prefix + " " + answer),
+                    answer,
+                )
+
+    def test_raid_rejects_partial_warden_only_outcome_alias(self):
+        session = build_session("raid", "adept", "semantic-raid-partial")
+        self.assertFalse(session.submit("WARDEN DEFEATED")["correct"])
+        self.assertEqual(session.current_index, 0)
+
+    def test_raid_localized_outcomes_normalize_in_all_nine_locales(self):
+        from museum.arcade_i18n import normalize_localized_arcade_answer
+        answers = {
+            "en": "THE PARTY SURVIVES AND THE WARDEN FALLS",
+            "vi": "ĐỘI SỐNG SÓT VÀ WARDEN BỊ ĐÁNH BẠI",
+            "ja": "部隊は生存し、ウォーデンを撃破",
+            "zh-CN": "队伍存活并击败守卫者",
+            "hi": "दल सुरक्षित रहा और वार्डन हार गया",
+            "ko": "파티가 생존하고 워든을 격파했다",
+            "es": "EL GRUPO SOBREVIVE Y EL GUARDIÁN CAE",
+            "fr": "LE GROUPE SURVIT ET LE GARDIEN TOMBE",
+            "de": "DIE GRUPPE ÜBERLEBT UND DER WÄCHTER FÄLLT",
+        }
+        for locale, answer in answers.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(
+                    normalize_localized_arcade_answer(locale, answer),
+                    "TACTICAL VICTORY",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

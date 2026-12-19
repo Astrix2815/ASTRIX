@@ -1512,6 +1512,42 @@ def normalize_localized_arcade_answer(language: str, value: object) -> str:
     if match:
         lines[0] = f"LINK {match.group(1)} IS OVERLOADED"
         return "\n".join(lines)
+
+    # Cipher payloads are intentionally not translated: only the short,
+    # locale-specific label may be removed before exact payload validation.
+    cipher_prefixes = {
+        "en": ("decoded message:", "decoded phrase:"),
+        "vi": ("bản giải mã:", "cụm từ đã giải mã:"),
+        "ja": ("復号文：", "復号した語句："),
+        "zh-CN": ("解码内容：", "解码短语："),
+        "hi": ("डिकोड किया गया संदेश:", "डिकोड किया गया वाक्यांश:"),
+        "ko": ("해독된 메시지:", "복호화된 문구:"),
+        "es": ("mensaje descifrado:", "frase descifrada:"),
+        "fr": ("message déchiffré :", "expression déchiffrée :"),
+        "de": ("entschlüsselte nachricht:", "entschlüsselter ausdruck:"),
+    }
+    folded_first = first.casefold()
+    for prefix in cipher_prefixes.get(locale, ()):
+        if folded_first.startswith(prefix.casefold()):
+            lines[0] = first[len(prefix):].strip()
+            return "\n".join(lines)
+
+    # Raid's outcome is invariant across locales; accept natural localized
+    # conclusions while keeping one canonical, deterministic game result.
+    raid_answers = {
+        "en": ("TACTICAL VICTORY", "THE PARTY SURVIVES AND THE WARDEN FALLS", "THE WARDEN FALLS WHILE THE PARTY SURVIVES"),
+        "vi": ("CHIẾN THẮNG TOÀN ĐỘI", "ĐỘI SỐNG SÓT VÀ WARDEN BỊ ĐÁNH BẠI", "WARDEN GỤC NGÃ, CẢ ĐỘI VẪN SỐNG SÓT"),
+        "ja": ("部隊は生存し、ウォーデンを撃破", "全員が生き残り、ウォーデンを倒した"),
+        "zh-CN": ("队伍存活并击败守卫者", "全队幸存，守卫者被击败"),
+        "hi": ("दल सुरक्षित रहा और वार्डन हार गया", "पूरी टीम बची और वार्डन पराजित हुआ"),
+        "ko": ("파티가 생존하고 워든을 격파했다", "팀 전원이 살아남고 워든을 물리쳤다"),
+        "es": ("EL GRUPO SOBREVIVE Y EL GUARDIÁN CAE", "EL EQUIPO SOBREVIVE Y DERROTA AL GUARDIÁN"),
+        "fr": ("LE GROUPE SURVIT ET LE GARDIEN TOMBE", "L'ÉQUIPE SURVIT ET VAINC LE GARDIEN"),
+        "de": ("DIE GRUPPE ÜBERLEBT UND DER WÄCHTER FÄLLT", "DAS TEAM ÜBERLEBT UND BESIEGT DEN WÄCHTER"),
+    }
+    if first.casefold() in {item.casefold() for item in raid_answers.get(locale, ())}:
+        lines[0] = "TACTICAL VICTORY"
+        return "\n".join(lines)
     return str(value or "")
 
 
