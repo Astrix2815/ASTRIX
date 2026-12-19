@@ -94,7 +94,8 @@ def call_kind(call: ast.Call) -> str | None:
 def _literal_candidates(call: ast.Call, kind: str):
     if kind == "message":
         if call.args:
-            yield "content", call.args[0]
+            field = "text" if dotted_name(call.func).rsplit(".", 1)[-1] == "TextDisplay" else "content"
+            yield field, call.args[0]
         for keyword in call.keywords:
             if keyword.arg in {"content", "title", "description"}:
                 yield keyword.arg, keyword.value
@@ -184,9 +185,14 @@ def _source_text(node: ast.AST) -> tuple[str | None, bool]:
     return None, False
 
 
+def _static_template_anchor(value: str) -> str:
+    return re.sub(r"\{[^{}]+\}", "", value).strip()
+
+
 def _is_probably_nonprose(value: str) -> bool:
     text = value.strip()
-    if len(text) < 4:
+    anchor = _static_template_anchor(text)
+    if len(anchor) < 3 or not any(char.isalpha() for char in anchor):
         return True
     if text.startswith(("http://", "https://", "discord://")):
         return True
@@ -222,7 +228,7 @@ class UiLiteralVisitor(ast.NodeVisitor):
             if keyword.arg == "title":
                 value, dynamic = _source_text(keyword.value)
                 if value and not _is_probably_nonprose(value):
-                    missing = _untranslated_locales(value) if not dynamic else list(ACTIVE_LOCALES)
+                    missing = _untranslated_locales(value)
                     if missing:
                         self.findings.append({
                             "file": self.path,

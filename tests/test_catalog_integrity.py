@@ -36,5 +36,21 @@ class CatalogIntegrityTests(unittest.TestCase):
         self.assertTrue(any(item["code"] == "missing_game" for item in issues))
 
 
+    def test_sparse_checkout_skips_artwork_without_false_missing_entries(self):
+        from unittest.mock import patch
+        from scripts.audit_dig_museum_index import build_report
+
+        entries = [
+            {"name": "Astra Curio", "id": "CUR-001", "game": "ASTRIX", "section": "Curios"},
+            {"name": "Example Operator", "game": "AE", "section": "Characters"},
+        ]
+        with patch("scripts.audit_dig_museum_index.build_registry", return_value=({}, entries)), \
+             patch("scripts.audit_dig_museum_index.find_local_artwork", side_effect=AssertionError("unexpected artwork lookup")):
+            report = build_report(check_artwork=False)
+        self.assertIn("skipped", report["artwork_check"])
+        self.assertEqual(report["missing_artwork"], [])
+        self.assertFalse(report["integrity_issues"])
+
+
 if __name__ == "__main__":
     unittest.main()

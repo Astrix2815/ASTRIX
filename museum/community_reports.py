@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import uuid
 import os
 import sqlite3
@@ -579,13 +580,23 @@ class CommunityReportsCog(commands.Cog):
 
     async def _language(self, user_id: int) -> str:
         museum = self.bot.get_cog("MuseumGame")
-        if museum is None or not hasattr(museum, "_load_saves"):
+        if museum is None:
             return "en"
         try:
-            data = await asyncio.to_thread(museum._load_saves)
-            player = museum._get_player(str(user_id), data)
-            return normalize_language(player.get("language"))
-        except Exception:
+            snapshot_loader = getattr(museum, "_load_player_snapshot", None)
+            if callable(snapshot_loader):
+                player = await asyncio.to_thread(snapshot_loader, str(user_id))
+            elif hasattr(museum, "_load_saves") and hasattr(museum, "_get_player"):
+                data = await asyncio.to_thread(museum._load_saves)
+                player = museum._get_player(str(user_id), data)
+            else:
+                return "en"
+            return normalize_language((player or {}).get("language"))
+        except Exception as exc:
+            logging.getLogger(__name__).warning(
+                "Community report locale lookup failed for user %s: %s",
+                user_id, type(exc).__name__,
+            )
             return "en"
 
     async def _send_localized(self, ctx, content=None, **kwargs):
@@ -594,6 +605,8 @@ class CommunityReportsCog(commands.Cog):
             content = ui_text(language, content)
         if kwargs.get("embed") is not None:
             kwargs["embed"] = localize_embed(kwargs["embed"], language)
+        if kwargs.get("embeds") is not None:
+            kwargs["embeds"] = [localize_embed(embed, language) for embed in kwargs["embeds"]]
         view = kwargs.get("view")
         if view is not None:
             view.language = language

@@ -165,7 +165,7 @@ def _equipment_label(game: str) -> str:
     }.get(game, "ASTRIX Equipment Affinity")
 
 
-def build_recommendation_embed(discord, query: str, pool: dict | None = None):
+def build_recommendation_embed(discord, query: str, pool: dict | None = None, language: str = "en"):
     data = get_recommendations(query)
     if not data:
         return None
@@ -306,7 +306,8 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
     embed.set_footer(
         text="ASTRIX Resonance · Scores are ASTRIX design values, not source-game DPS simulations."
     )
-    return embed
+    from museum.i18n import localize_embed
+    return localize_embed(embed, language)
 
 
 def owned_recommendations(

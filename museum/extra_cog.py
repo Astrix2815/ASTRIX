@@ -9,7 +9,7 @@ from museum.views import SectionedTeamView
 from museum.phone_mode import PhoneTextPager
 from museum.config import is_allowed_gameplay_channel
 from museum.ui_policy import interaction_is_done
-from museum.i18n import localize_embed, normalize_language, ui_text
+from museum.i18n import localize_embed, localize_view, normalize_language, ui_text
 
 CHARACTER_ALIASES: dict[str, str] = {
     "sw999": "Silver Wolf Lv.999",
@@ -87,7 +87,33 @@ class ExtraMuseumCommands(commands.Cog):
             "Localized response failed for auxiliary command %s",
             getattr(ctx, "command", None),
         )
-    # A localization/embed-processing failure must never make a command silent.
+    # A localization/embed-processing failure must never make a command silent,
+    # but its fallback still respects the player's saved language.
+    language = "en"
+    if cog is not None:
+      try:
+        snapshot_loader = getattr(cog, "_load_player_snapshot", None)
+        if callable(snapshot_loader):
+          player = await asyncio.to_thread(snapshot_loader, str(ctx.author.id))
+        else:
+          data = await asyncio.to_thread(cog._load_saves)
+          player = cog._get_player(str(ctx.author.id), data)
+        language = normalize_language((player or {}).get("language"))
+      except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning(
+            "Auxiliary command locale fallback failed: %s", type(exc).__name__
+        )
+    if isinstance(content, str):
+      content = ui_text(language, content)
+    if kwargs.get("embed") is not None:
+      kwargs["embed"] = localize_embed(kwargs["embed"], language)
+    if kwargs.get("embeds") is not None:
+      kwargs["embeds"] = [localize_embed(embed, language) for embed in kwargs["embeds"]]
+    view = kwargs.get("view")
+    if view is not None:
+      view.language = language
+      localize_view(view, language)
     return await ctx.send(content, **kwargs)
 
   def _get_museum(self):
