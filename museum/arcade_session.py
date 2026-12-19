@@ -2718,8 +2718,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
             item.metadata.get("reasoning_archetype") or "base_decode"
         )
         rotation_rng = _stable_rng(f"{seed}:cipher-profile-rotation", game, tier_rank)
+        # The first encounter remains the disclosed base-decode anchor;
+        # rotate only among the four advanced methods that can be omitted.
         excluded_profile = rotation_rng.choice((
-            "base_decode",
             "key_alignment_inference",
             "integrity_checksum_audit",
             "known_plaintext_checksum",
@@ -2760,7 +2761,11 @@ def build_session(game: str, difficulty: str, seed: int | str,
             if index > 0:
                 candidate = _apply_reasoning_archetype(candidate, candidate_seed, index, tier)
             candidate_profile = profile_for(candidate)
-            if excluded_profile and candidate_profile == excluded_profile:
+            if (
+                excluded_profile
+                and candidate_profile == excluded_profile
+                and attempt < 240
+            ):
                 continue
             candidate_signature = reasoning_profile_signature(candidate)
             has_new_archetype = any(
