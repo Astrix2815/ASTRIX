@@ -151,7 +151,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             item for item in session.encounters
             if item.metadata.get("reasoning_archetype") == "integrity_checksum_audit"
         )
-        checksum = str(audit.metadata["integrity_checksum"])
+        checksum = f"{audit.metadata['integrity_checksum']:03d}"
         self.assertIn(checksum, audit.metadata["required_evidence"])
         self.assertIn("INTEGRITY CHECK", audit.prompt)
         self.assertNotIn("KNOWN-PLAINTEXT CRIB", audit.prompt)
