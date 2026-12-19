@@ -1065,16 +1065,23 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     rng = _stable_rng(seed, "cipher", index)
     tier = normalize_difficulty(difficulty)
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    minimum_letters = 10 + tier_rank
+    minimum_letters = (7 if tier_rank == 0 else 10 + tier_rank)
     phrase_pool = [
         item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
         if len(_letters_only(item)) >= minimum_letters
     ]
     key_pool = [item for item in _CIPHER_KEYS if len(item) >= 3 + tier_rank]
     phrase = rng.choice(phrase_pool or list(_CIPHER_WORDS))
-    key = rng.choice(key_pool or list(_CIPHER_KEYS))
+    # Initiate teaches the same underlying cryptography through three genuinely
+    # different workloads: one Caesar layer, one repeating-key layer, or both.
+    # Higher tiers retain the established layered progression.
+    cipher_mode = rng.choice(("caesar_only", "vigenere_only", "classic_layers")) if tier_rank == 0 else None
+    key = "A" if cipher_mode == "caesar_only" else rng.choice(key_pool or list(_CIPHER_KEYS))
     shift_magnitude = rng.randint(2 + tier_rank, 9 + tier_rank)
-    shift = shift_magnitude if rng.choice((True, False)) else -shift_magnitude
+    shift = (
+        0 if cipher_mode == "vigenere_only"
+        else shift_magnitude if rng.choice((True, False)) else -shift_magnitude
+    )
     key_offset = rng.randrange(len(key)) if tier_rank >= 2 else 0
     plaintext = phrase.upper()
     if tier_rank >= 3:
@@ -1102,6 +1109,11 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         "CONSTELLATION": "a named pattern of stars in the sky",
     }
     key_length = len(key)
+    key_clue = (
+        "neutral key A; it leaves every letter unchanged"
+        if cipher_mode == "caesar_only"
+        else key_clues[key]
+    )
     distractors = set()
     while len(distractors) < 3:
         candidate = rng.choice(phrase_pool)
@@ -1115,8 +1127,8 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         f"Ciphertext: {ciphertext}\n"
         f"Key length: {key_length} letters.\n"
         + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\n" if tier_rank >= 2 else "")
-        + f"Key clue: {key_clues[key]}.\n"
-        f"Second layer: Caesar shift by {shift}.\n"
+        + f"Key clue: {key_clue}.\n"
+        + (f"Second layer: Caesar shift by {shift}.\n" if shift else "Second layer: Caesar shift 0 (no change).\n")
         + ("Rail-fence layer: 3-rail zigzag, applied last; reverse it first.\n" if rail_fence_rails else "")
         + (
             "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only."
@@ -1139,7 +1151,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         reasoning_hint=(
             "Undo the rail-fence zigzag first, then reverse Vigenere and Caesar."
             if rail_fence_rails else
-            "Reverse the Vigenere layer first. The Caesar layer is applied after it."
+            "Reverse the Vigenere layer first, then undo the Caesar shift; a zero shift leaves the text unchanged."
         ),
         guidance_hint=f"The key has {key_length} letters and is {key_clues[key]}.",
         mechanic="layered_vigenere_caesar",
@@ -1162,10 +1174,15 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             ] if tier_rank >= 3 else [],
             "required_first_line": plaintext if tier_rank >= 3 else None,
             "rail_fence_rails": rail_fence_rails,
-            "variant": "rail_fence_vigenere_caesar" if rail_fence_rails else "signed_caesar_after_vigenere",
+            "variant": (
+                cipher_mode if cipher_mode else
+                "rail_fence_vigenere_caesar" if rail_fence_rails else "signed_caesar_after_vigenere"
+            ),
+            "cipher_mode": cipher_mode,
             "rule_mix_version": 2,
             "rule_mix": [
-                "vigenere", "caesar",
+                *([] if cipher_mode == "caesar_only" else ["vigenere"]),
+                *([] if cipher_mode == "vigenere_only" else ["caesar"]),
                 *(["key_alignment"] if tier_rank >= 2 else []),
                 *(["numeric_suffix"] if tier_rank >= 3 else []),
                 *(["rail_fence_transposition"] if rail_fence_rails else []),
@@ -2199,8 +2216,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 else "verified_records_only")
         )),
         "fracture": (tier_rank >= 1, lambda item: str(item.metadata.get("variant") or "")),
-        "cipher": (tier_rank >= 1, lambda item: (
+        "cipher": (True, lambda item: (
             item.metadata.get("reasoning_archetype")
+            or item.metadata.get("cipher_mode")
             or ("rail_fence" if int(item.metadata.get("rail_fence_rails", 0)) > 0 else "classic_layers")
         )),
         "raid": (True, lambda item: str(item.metadata.get("doctrine") or "")),
@@ -2240,6 +2258,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 and profile_history
                 and candidate_profile == profile_history[-1].rsplit("|", 1)[-1]
             ):
+                continue
+            if game == "cipher" and profile_history and candidate_profile == profile_history[-1].rsplit("|", 1)[-1]:
                 continue
             # Anti-pattern cooldown: avoid repeating the same cognitive template
             # back-to-back, and on Master+ avoid a third copy in one run. Keep a
