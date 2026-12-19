@@ -6750,3 +6750,14 @@ for _locale, _entries in {
     },
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Keep state labels natural in each active locale.
+for _locale, _value in {
+    "vi": "{category} • Trạng thái: {state}",
+    "ja": "{category} • 状態: {state}",
+    "zh-CN": "{category} • 状态：{state}",
+    "hi": "{category} • स्थिति: {state}",
+    "ko": "{category} • 상태: {state}",
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {})["{category} • {state}"] = _value
