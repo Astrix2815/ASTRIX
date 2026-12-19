@@ -76,6 +76,11 @@ def _valid_submission(encounter):
             f"the global reactor limit is {global_limit} and the local bus cap is {bus_cap}. "
             "Every other link remains at or below both limits, so this is the sole overload."
         )
+        if metadata.get("task_form") == "governing_limit":
+            body = (
+                f"OPTION {metadata['governing_option']} identifies the "
+                f"{metadata['governing_name']} as binding. " + body
+            )
         body += " " + " ".join(["therefore"] * max(0, minimum - len(body.split()) + 2))
         if tier_rank >= 5:
             audit = "AUDIT: " + "; ".join(
