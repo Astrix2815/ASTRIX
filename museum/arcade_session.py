@@ -21,7 +21,7 @@ from museum.arcade_adaptation import reasoning_profile_signature
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 9
+ARCADE_GENERATOR_VERSION = 10
 ARCADE_ANSWER_CONTRACT_VERSION = 6
 ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
