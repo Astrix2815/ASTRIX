@@ -2,6 +2,7 @@
 
 import unittest
 
+from museum.arcade_quality import estimate_cognitive_load
 from museum.arcade_session import (
     DIFFICULTY_ENCOUNTERS,
     QUESTION_TYPE_CATALOG,
@@ -171,7 +172,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             self.assertFalse(_reachable(graph, path[-1], path[0]))
             self.assertEqual(metadata["witness_depth"], len(path) - 1)
             self.assertEqual(metadata["tier_rank"], rank)
-            self.assertEqual(len(metadata["events"]), 5 + rank)
+            self.assertEqual(len(metadata["events"]), 4 + rank)
 
             if rank == 5:
                 proof = (
@@ -217,8 +218,27 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
             ]
             expected_label = chr(65 + metadata["overloaded_index"])
             self.assertEqual(overloaded, [expected_label])
-            self.assertEqual(len(loads), 4 + rank)
-            self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
+            self.assertEqual(len(loads), 3 + rank)
+            if rank == 0:
+                safe_labels = [label for label in sorted(loads) if label != expected_label][:2]
+                self.assertEqual(
+                    metadata["boundary_loads"],
+                    [loads[label] for label in safe_labels],
+                )
+                self.assertEqual(
+                    metadata["boundary_effective_loads"],
+                    [effective_loads[label] for label in safe_labels],
+                )
+                self.assertIsNone(metadata["boundary_index"])
+                self.assertTrue(all(
+                    int(value) <= capacity - 10
+                    for value in metadata["boundary_loads"]
+                ))
+            else:
+                self.assertEqual(metadata["boundary_loads"], [capacity, capacity - 1])
+                self.assertEqual(
+                    metadata["boundary_effective_loads"], [capacity, capacity - 1]
+                )
             self.assertEqual(metadata["boundary_limits"], [capacity, capacity])
             self.assertEqual(metadata["tier_rank"], rank)
             self.assertEqual(metadata["proof_contract_version"], 6)
@@ -281,7 +301,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 self.assertEqual(len(key), 1)
             else:
                 self.assertGreaterEqual(len(key), 3 + rank)
-            minimum_plaintext_letters = 7 if rank == 0 else 10 + rank
+            minimum_plaintext_letters = 4 if rank == 0 else 8 if rank == 1 else 10 + rank
             self.assertGreaterEqual(
                 sum(char.isalpha() for char in plaintext), minimum_plaintext_letters
             )
@@ -345,6 +365,19 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                 base[pair[0]], base[pair[1]] = base[pair[1]], base[pair[0]]
                 self.assertEqual(base, metadata["solution"])
 
+    def test_initiate_cognitive_load_stays_introductory_across_seed_matrix(self):
+        for seed_index in range(32):
+            seed = f"arcade-initiate-load-{seed_index:03d}"
+            for game in self.GAMES:
+                session = build_session(game, "initiate", seed)
+                for encounter in session.encounters:
+                    load = estimate_cognitive_load(encounter)
+                    self.assertLess(
+                        load["score"], 30,
+                        (game, seed, load),
+                    )
+                    self.assertEqual(load["band"], "introductory")
+
     def test_substantive_difficulty_signals_increase_with_each_tier(self):
         for seed_index in range(self.SEED_COUNT):
             seed = f"arcade-difficulty-profile-{seed_index:03d}"
@@ -387,7 +420,7 @@ class ArcadeGeneratorQualitySweepTests(unittest.TestCase):
                     self.assertTrue(metadata["requires_explanation"])
                 self.assertGreaterEqual(
                     sum(char.isalpha() for char in metadata["plaintext"]),
-                    7 if rank == 0 else 10 + rank,
+                    4 if rank == 0 else 8 if rank == 1 else 10 + rank,
                 )
 
             for previous, current in zip(raid, raid[1:]):

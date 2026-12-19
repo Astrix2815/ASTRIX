@@ -353,13 +353,13 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         variants = {item.metadata["variant"] for session in sessions for item in session.encounters}
         task_forms = {item.metadata["task_form"] for session in sessions for item in session.encounters}
         self.assertEqual(variants, {"global_reactor_limit"})
-        self.assertEqual(
-            task_forms,
-            {"overload_scan", "safe_link_count", "boundary_link_scan", "single_link_check"},
-        )
+        self.assertEqual(task_forms, {"overload_scan", "single_link_check"})
         for session in sessions:
             self.assertEqual(len(session.encounters), 3)
-            self.assertEqual(len({item.metadata["task_form"] for item in session.encounters}), 3)
+            self.assertEqual(
+                {item.metadata["task_form"] for item in session.encounters},
+                {"overload_scan", "single_link_check"},
+            )
         for item in (item for session in sessions for item in session.encounters):
             metadata = item.metadata
             loads = metadata["effective_loads"]
@@ -369,7 +369,12 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             ]
             overloads = [index for index, (load, limit) in enumerate(zip(loads, limits)) if load > limit]
             self.assertEqual(overloads, [metadata["overloaded_index"]])
-            self.assertIn(metadata["capacity"], metadata["boundary_loads"])
+            self.assertIsNone(metadata["boundary_index"])
+            self.assertTrue(all(
+                load <= metadata["capacity"] - 10
+                for index, load in enumerate(loads)
+                if index != metadata["overloaded_index"]
+            ))
 
     def test_cipher_initiate_uses_distinct_reversible_decoding_modes(self):
         session = build_session("cipher", "initiate", "cipher-initiate-mode-mix")
@@ -387,13 +392,13 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 metadata["plaintext"],
             )
 
-    def test_cipher_initiate_seed_sweep_exposes_all_three_methods(self):
+    def test_cipher_initiate_seed_sweep_exposes_only_beginner_methods(self):
         from museum.arcade_session import generate_cipher_encounter
         modes = {
             generate_cipher_encounter(f"cipher-initiate-{seed}", 0, "initiate").metadata["cipher_mode"]
             for seed in range(64)
         }
-        self.assertEqual(modes, {"caesar_only", "vigenere_only", "rail_fence_only"})
+        self.assertEqual(modes, {"caesar_only", "vigenere_only"})
 
     def test_cipher_nightmare_sessions_rotate_across_distinct_cryptanalytic_methods(self):
         sessions = [
@@ -521,7 +526,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             for seed in range(64)
         ]
         by_mode = {item.metadata["cipher_mode"]: item for item in encounters}
-        self.assertEqual(set(by_mode), {"caesar_only", "vigenere_only", "rail_fence_only"})
+        self.assertEqual(set(by_mode), {"caesar_only", "vigenere_only"})
 
         caesar = by_mode["caesar_only"]
         self.assertIn("Method: Caesar shift", caesar.prompt)
@@ -537,12 +542,9 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertNotIn("Caesar", vigenere.prompt)
         self.assertNotIn("Caesar", vigenere.explanation + vigenere.reasoning_hint)
 
-        rail_fence = by_mode["rail_fence_only"]
-        self.assertIn("Method: 2-rail fence transposition", rail_fence.prompt)
-        self.assertIn("Reverse the 2-rail fence transposition", rail_fence.prompt)
-        self.assertNotIn("Vigenere", rail_fence.prompt)
-        self.assertNotIn("Caesar", rail_fence.prompt)
-        self.assertEqual(rail_fence.metadata["rail_fence_rails"], 2)
+        for encounter in encounters:
+            self.assertEqual(encounter.metadata["rail_fence_rails"], 0)
+            self.assertNotIn("2-rail fence transposition", encounter.prompt)
 
     def test_fracture_single_link_check_is_one_step_and_localized_in_all_eight_languages(self):
         encounter = next(
@@ -738,49 +740,49 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 self.assertIn(phrase, localized)
                 self.assertNotIn("Safe iff effective load", localized)
 
-    def test_fracture_initiate_boundary_scan_copy_is_localized(self):
+    def test_fracture_adept_boundary_scan_copy_is_localized(self):
         encounter = next(
-            generate_fracture_encounter("fracture-boundary-locales", index, "initiate")
-            for index in range(64)
-            if generate_fracture_encounter("fracture-boundary-locales", index, "initiate").metadata["task_form"] == "boundary_link_scan"
+            generate_fracture_encounter("fracture-boundary-locales", index, "adept")
+            for index in range(128)
+            if generate_fracture_encounter("fracture-boundary-locales", index, "adept").metadata["task_form"] == "boundary_link_scan"
         )
         expected = {
-            "vi": "Tìm liên kết duy nhất có LOAD bằng đúng",
-            "ja": "LOADがリアクター上限と等しい",
-            "zh-CN": "找出LOAD恰好等于",
-            "hi": "जिसका LOAD रिएक्टर सीमा के बिल्कुल बराबर",
-            "ko": "LOAD가 원자로 한도와 정확히 같은",
-            "es": "cuyo LOAD es exactamente igual",
-            "fr": "dont LOAD est exactement égal",
-            "de": "deren LOAD genau der Reaktorgrenze entspricht",
+            "vi": "Xác định liên kết có LOAD bằng giới hạn lò phản ứng",
+            "ja": "LOADがリアクター上限と等しい境界リンクを特定",
+            "zh-CN": "找出LOAD恰好等于反应堆上限的边界链路",
+            "hi": "उस सीमा लिंक की पहचान करें जिसका LOAD रिएक्टर सीमा के बराबर",
+            "ko": "LOAD가 원자로 한도와 같은 경계 링크를 찾으세요",
+            "es": "Identifica el enlace cuyo LOAD es igual al límite del reactor",
+            "fr": "Identifiez la liaison dont LOAD est égal à la limite du réacteur",
+            "de": "Finde die Verbindung, deren LOAD der Reaktorgrenze entspricht",
         }
         for locale, phrase in expected.items():
             with self.subTest(locale=locale):
                 localized = localize_arcade_prompt(locale, encounter.prompt)
                 self.assertIn(phrase, localized)
-                self.assertNotIn("Find the one link whose LOAD equals", localized)
+                self.assertNotIn("Identify the boundary link whose LOAD equals", localized)
 
-    def test_fracture_initiate_safe_link_count_copy_is_localized(self):
+    def test_fracture_initiate_overload_scan_copy_is_localized(self):
         encounter = next(
-            generate_fracture_encounter("fracture-count-locales", index, "initiate")
-            for index in range(64)
-            if generate_fracture_encounter("fracture-count-locales", index, "initiate").metadata["task_form"] == "safe_link_count"
+            generate_fracture_encounter("fracture-overload-locales", index, "initiate")
+            for index in range(128)
+            if generate_fracture_encounter("fracture-overload-locales", index, "initiate").metadata["task_form"] == "overload_scan"
         )
         expected = {
-            "vi": "Đếm số liên kết",
-            "ja": "リンク数を数え",
-            "zh-CN": "统计LOAD不超过",
-            "hi": "उन लिंक की संख्या",
-            "ko": "링크 수를 세고",
-            "es": "Cuenta los enlaces",
-            "fr": "Comptez les liaisons",
-            "de": "Zähle die Verbindungen",
+            "vi": "Tìm liên kết duy nhất có LOAD vượt giới hạn lò phản ứng",
+            "ja": "LOADがリアクター上限を超える唯一のリンク",
+            "zh-CN": "找出LOAD高于反应堆上限的唯一链路",
+            "hi": "वह एकमात्र लिंक खोजें जिसका LOAD रिएक्टर सीमा से अधिक",
+            "ko": "LOAD가 원자로 한도를 초과하는 링크 하나",
+            "es": "Encuentra el único enlace cuyo LOAD supera",
+            "fr": "Trouvez la seule liaison dont LOAD dépasse",
+            "de": "Finde die einzige Verbindung, deren LOAD über",
         }
         for locale, phrase in expected.items():
             with self.subTest(locale=locale):
                 localized = localize_arcade_prompt(locale, encounter.prompt)
                 self.assertIn(phrase, localized)
-                self.assertNotIn("Count the links whose LOAD", localized)
+                self.assertNotIn("Find the one link whose LOAD is above", localized)
 
     def test_cipher_initiate_mode_copy_is_localized_in_all_nine_languages(self):
         encounters = [
@@ -792,14 +794,13 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         for locale in locales:
             caesar_prompt = localize_arcade_prompt(locale, by_mode["caesar_only"].prompt)
             vigenere_prompt = localize_arcade_prompt(locale, by_mode["vigenere_only"].prompt)
-            rail_prompt = localize_arcade_prompt(locale, by_mode["rail_fence_only"].prompt)
             self.assertNotIn("CIPHER WORKBENCH", caesar_prompt, locale)
             self.assertNotIn("Undo the Caesar shift", caesar_prompt, locale)
             self.assertNotIn("Repeating-key Vigenere", vigenere_prompt, locale)
             self.assertNotIn("Undo the repeating-key Vigenere", vigenere_prompt, locale)
             self.assertNotIn("Caesar shift by", caesar_prompt, locale)
-            self.assertNotIn("Method: 2-rail fence transposition", rail_prompt, locale)
-            self.assertNotIn("Reverse the 2-rail fence transposition", rail_prompt, locale)
+            self.assertNotIn("2-rail fence transposition", caesar_prompt, locale)
+            self.assertNotIn("2-rail fence transposition", vigenere_prompt, locale)
             self.assertNotIn("Key: ", vigenere_prompt, locale)
 
     def test_cipher_route_recovery_prompt_is_localized_in_all_eight_languages(self):

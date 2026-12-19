@@ -50,7 +50,7 @@ class StitchRendererTests(unittest.TestCase):
         from museum.arcade_session import generate_fracture_encounter
 
         encounter = generate_fracture_encounter("renderer-fracture-scaled-link-count", 0, "nightmare")
-        self.assertEqual(len(encounter.options), 8)
+        self.assertEqual(len(encounter.options), 7)
         self.assertTrue(all(row in encounter.prompt for row in encounter.options))
 
         original_log = R._TEXT_LOG
@@ -70,7 +70,7 @@ class StitchRendererTests(unittest.TestCase):
                     self.assertEqual(banner.width, 460 if phone else 1200)
                     self.assertGreaterEqual(banner.height, 960 if phone else 770)
                     rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
-                    for token in ("ACTIVE LINK TELEMETRY", "LINK A", "LINK H", "LOAD", "BUS CAP"):
+                    for token in ("ACTIVE LINK TELEMETRY", "LINK A", "LINK G", "LOAD", "BUS CAP"):
                         self.assertIn(token, rendered)
                     self.assertNotIn("…", rendered)
         finally:

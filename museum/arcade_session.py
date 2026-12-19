@@ -23,7 +23,7 @@ from museum.arcade_structural import structural_fingerprint
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 17
+ARCADE_GENERATOR_VERSION = 18
 ARCADE_ANSWER_CONTRACT_VERSION = 7
 ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
@@ -585,7 +585,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     rng = _stable_rng(seed, "paradox", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    event_count = 5 + rank
+    event_count = 4 + rank
     events = [f"E-{number:02d}" for number in rng.sample(range(1, 100), event_count)]
     hidden_order = list(events)
     rng.shuffle(hidden_order)
@@ -602,7 +602,7 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
     # Add branching and converging evidence without creating shortcuts through
     # the witness path. All edges respect the hidden causal order (a DAG).
     witness_nodes = set(witness_path)
-    extra_edge_target = event_count + rank * 2
+    extra_edge_target = 0 if rank == 0 else event_count + rank * 2
     candidates = [
         (hidden_order[a], hidden_order[b])
         for a in range(event_count)
@@ -808,9 +808,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     rng = _stable_rng(seed, "fracture", index)
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    link_count = 4 + rank
+    link_count = 3 + rank
     task_form = (
-        rng.choice(("overload_scan", "safe_link_count", "boundary_link_scan", "single_link_check"))
+        rng.choice(("overload_scan", "single_link_check"))
         if rank == 0
         else rng.choice(("overload_scan", "governing_limit", "boundary_link_scan"))
         if rank == 1
@@ -849,14 +849,17 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         governing_limit = min(reactor_limit, bus_cap)
         surcharge = phase_surcharge if phase == active_phase else 0
         max_raw_load = governing_limit - surcharge
-        load = rng.randint(max(20, max_raw_load - 42), max_raw_load - 2)
+        # Initiate has a visible safety margin; later tiers deliberately move
+        # safe readings closer to their governing threshold.
+        minimum_safe_gap = 10 if rank == 0 else 2
+        load = rng.randint(max(20, max_raw_load - 42), max_raw_load - minimum_safe_gap)
         safe_records.append((load, bus_cap, False, phase))
 
-    # Deliberate global-boundary traps: equality and one-below are safe.
-    # They are assigned a non-active phase so the displayed boundary values
-    # remain exact and exercise the strict-greater-than rule.
-    safe_records[0] = (reactor_limit, reactor_limit, False, neutral_phase)
-    safe_records[1] = (reactor_limit - 1, reactor_limit, False, neutral_phase)
+    # Keep boundary traps out of Initiate. Its safe records stay comfortably
+    # below the single shared limit; Adept+ introduces equality and one-below.
+    if rank >= 1:
+        safe_records[0] = (reactor_limit, reactor_limit, False, neutral_phase)
+        safe_records[1] = (reactor_limit - 1, reactor_limit, False, neutral_phase)
 
     overloaded_phase = rng.choice(("A", "B", "C")) if phase_surcharge else None
     overload_surcharge = phase_surcharge if overloaded_phase == active_phase else 0
@@ -1017,6 +1020,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     initial_angles[rotate_index] = 90
     proof_loads = {chr(65 + pos): load for pos, load in enumerate(loads)}
     proof_limits = {chr(65 + pos): cap for pos, cap in enumerate(bus_caps)}
+    safe_sample_indices = [
+        pos for pos in range(link_count) if pos != answer_index
+    ][:2]
     overloaded_governing_limit = min(reactor_limit, overloaded_bus_cap)
     overloaded_effective_load = effective_loads[answer_index]
     # Required evidence order: displayed load, adjusted load, global limit, bus cap.
@@ -1059,6 +1065,11 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         reason = (
             f"LINK {boundary_letter} has LOAD exactly equal to the reactor limit of "
             f"{reactor_limit}; equality is safe. The separate overload is {overloaded_answer}."
+        )
+    elif rank == 0:
+        reason = (
+            f"{overloaded_answer} is the only link above the shared reactor/BUS limit "
+            f"of {reactor_limit}; every other link is comfortably below it."
         )
     elif overload_source == "local_bus":
         reason = (
@@ -1141,14 +1152,20 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
         options=options,
         explanation=reason,
         observation_hint=(
+            "Compare each LOAD with the single REACTOR LIMIT; every BUS CAP is identical."
+            if rank == 0 else
             "Compare each load with both the global reactor limit and its own bus cap; "
             "a link is safe only if neither limit is exceeded."
         ),
         reasoning_hint=(
+            "A LOAD above the REACTOR LIMIT is OVERLOADED; a LOAD at or below it is SAFE."
+            if rank == 0 else
             "For each link, use the lower of the two limits as its governing threshold. "
             "Isolate the sole failure, connect every other link and align the misdirected node."
         ),
         guidance_hint=(
+            "Only one limit is active; there is no phase bonus or second limit to apply."
+            if rank == 0 else
             f"Audit all {link_count} links against the global limit and their local bus caps; "
             "equality is safe for either constraint."
         ),
@@ -1182,8 +1199,14 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "initial_angles": initial_angles,
             "target_angle": 120,
             "tier_rank": rank,
-            "boundary_loads": [reactor_limit, reactor_limit - 1],
-            "boundary_effective_loads": [reactor_limit, reactor_limit - 1],
+            "boundary_loads": (
+                [reactor_limit, reactor_limit - 1]
+                if rank >= 1 else [loads[pos] for pos in safe_sample_indices]
+            ),
+            "boundary_effective_loads": (
+                [reactor_limit, reactor_limit - 1]
+                if rank >= 1 else [effective_loads[pos] for pos in safe_sample_indices]
+            ),
             "boundary_limits": [reactor_limit, reactor_limit],
             "overloaded_governing_limit": overloaded_governing_limit,
             "variant": variant,
@@ -1265,12 +1288,23 @@ _CIPHER_KEYS = (
 )
 
 
+_CIPHER_INITIATE_PHRASES = (
+    "NOVA", "STAR", "MOON", "ORBIT", "COMET", "SOLAR", "LUNAR",
+    "ECHO", "RIFT", "DUSK", "DAWN", "GLOW", "VOID", "WAVE", "BEACON",
+)
+
+
 @lru_cache(maxsize=6)
 def _cipher_phrase_pool(tier_rank: int) -> tuple[str, ...]:
     """Reuse the tier-specific immutable phrase pool across reroll attempts."""
     rank = max(0, min(5, int(tier_rank)))
-    minimum_letters = max(7 + rank * 2, 10 + rank)
-    maximum_letters = 12 + rank * 4
+    if rank == 0:
+        return _CIPHER_INITIATE_PHRASES
+    if rank == 1:
+        minimum_letters, maximum_letters = 8, 12
+    else:
+        minimum_letters = max(7 + rank * 2, 10 + rank)
+        maximum_letters = 12 + rank * 4
     return tuple(
         item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
         if minimum_letters <= len(_letters_only(item)) <= maximum_letters
@@ -1441,23 +1475,28 @@ def generate_cipher_encounter(
     rng = _stable_rng(seed, "cipher", index)
     tier = normalize_difficulty(difficulty)
     tier_rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-    minimum_letters = 7 + tier_rank * 2
-    maximum_letters = 12 + tier_rank * 4
+    if tier_rank == 0:
+        minimum_letters, maximum_letters = 4, 7
+    elif tier_rank == 1:
+        minimum_letters, maximum_letters = 8, 12
+    else:
+        minimum_letters = max(7 + tier_rank * 2, 10 + tier_rank)
+        maximum_letters = 12 + tier_rank * 4
     phrase_pool = _cipher_phrase_pool(tier_rank)
     key_pool = _cipher_key_pool(tier_rank)
     phrase = rng.choice(phrase_pool or _CIPHER_WORDS)
-    # Initiate teaches the same underlying cryptography through three genuinely
-    # different workloads: one Caesar layer, one repeating-key layer, or both.
-    # Higher tiers retain the established layered progression.
+    # Initiate teaches the same underlying cryptography through two clear
+    # workloads: one Caesar layer or one repeating-key layer. Adept bridges
+    # from disclosed methods to key clues and optional two-layer decoding.
     cipher_mode = (
-        rng.choice(("caesar_only", "vigenere_only", "rail_fence_only"))
+        rng.choice(("caesar_only", "vigenere_only"))
         if tier_rank == 0
         else rng.choice(("vigenere_only", "classic_layers"))
         if tier_rank == 1
         else None
     )
     key = "A" if cipher_mode in {"caesar_only", "rail_fence_only"} else rng.choice(key_pool or list(_CIPHER_KEYS))
-    shift_magnitude = rng.randint(2 + tier_rank, 5 + tier_rank)
+    shift_magnitude = rng.randint(1, 3) if tier_rank == 0 else rng.randint(2 + tier_rank, 5 + tier_rank)
     shift = (
         0 if cipher_mode in {"vigenere_only", "rail_fence_only"}
         else shift_magnitude if rng.choice((True, False)) else -shift_magnitude
@@ -1680,7 +1719,7 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
     tier = normalize_difficulty(difficulty)
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
     if game == "paradox":
-        events = 5 + rank
+        events = 4 + rank
         minimum_gap = 2 + rank
         pair_count = sum(events - gap for gap in range(minimum_gap, events))
         # One ordered event chain, three sampled true relations, then a
@@ -1693,7 +1732,7 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
             * math.factorial(4) * relay_variants * source_reliability_variants
         )
     if game == "fracture":
-        links = 4 + rank * 2
+        links = 3 + rank
         # Global reactor limit × two variant families × per-link bus-cap
         # choices × safe load choices × overloaded-link evidence choices.
         safe_link_pairs = 25 * 42
@@ -1703,25 +1742,32 @@ def question_space_estimate(game: str, difficulty: str = "impossible") -> int:
             * overload_pair_bound * math.factorial(links)
         )
     if game == "cipher":
-        minimum_letters = 7 + rank * 2
-        maximum_letters = 12 + rank * 4
-        phrases = [
-            item for item in (*_CIPHER_WORDS, *_EXPANDED_CIPHER_PHRASES)
-            if minimum_letters <= len(_letters_only(item)) <= maximum_letters
-        ]
-        keys = [item for item in _CIPHER_KEYS if len(item) >= 3 + rank]
+        phrases = _cipher_phrase_pool(rank)
+        keys = _cipher_key_pool(rank)
+        if rank == 0:
+            # Caesar has six signed shifts; Vigenere has one disclosed key
+            # choice and no Caesar layer.
+            return max(1, len(phrases)) * (6 + len(keys))
+        shift_variants = 8
+        if rank == 1:
+            # Adept chooses Vigenere-only or a two-layer Vigenere/Caesar path.
+            return max(1, len(phrases)) * max(1, len(keys)) * (1 + shift_variants)
         suffix_variants = 100000 if rank >= 3 else 1
-        shift_variants = (9 + rank) - (2 + rank) + 1
         alignment_variants = sum(len(key) for key in keys) if rank >= 2 else len(keys)
-        transposition_variants = 2 if rank >= 1 else 1
-        return max(1, len(phrases)) * suffix_variants * max(1, alignment_variants) * shift_variants * transposition_variants
+        transposition_variants = 2 if rank >= 3 else 1
+        return (
+            max(1, len(phrases)) * suffix_variants
+            * max(1, alignment_variants) * shift_variants * transposition_variants
+        )
     if game == "raid":
         protocol_variants = (3 * 2 * 4) if rank == 5 else (3 if rank >= 2 else 1)
-        boss_health_variants = 3
+        boss_health_variants = 1 if rank == 0 else 3
         energy_rule_variants = 2 if rank >= 2 else 1
+        anomaly_variants = 1 if rank == 0 else len(_RAID_ANOMALIES)
+        doctrine_variants = len(_RAID_DOCTRINES[:2]) if rank == 0 else len(_RAID_DOCTRINES)
         return (
             900000 * len(_RAID_WARDENS) * len(_RAID_ARENAS)
-            * len(_RAID_ANOMALIES) * len(_RAID_DOCTRINES)
+            * anomaly_variants * doctrine_variants
             * math.factorial(3) * boss_health_variants * protocol_variants
             * energy_rule_variants
         )
@@ -1736,17 +1782,20 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
     intents = list(_RAID_INTENTS)
     rng.shuffle(intents)
     # Initiate is deliberately forgiving: even the two weakest correct
-    # responses (28 + 36) defeat a 64-HP Warden. Higher tiers require all
+    # responses (28 + 36) defeat a 56-HP Warden. Higher tiers require all
     # three doctrine responses and progressively add tactical modifiers.
-    boss_hp = 64 if rank == 0 else 96 + rank * 2 + rng.randint(0, 2)
+    boss_hp = 56 if rank == 0 else 88 + (rank - 1) * 4 + rng.randint(0, 2)
     player_hp = 100 - rank * 3
     energy = 2 + (1 if rank >= 3 else 0)
     incident_code = rng.randint(100000, 999999)
     warden = rng.choice(_RAID_WARDENS)
     arena = rng.choice(_RAID_ARENAS)
-    anomaly = rng.choice(_RAID_ANOMALIES)
+    anomaly = rng.choice(_RAID_ANOMALIES) if rank >= 1 else None
     sequence = " → ".join(intents)
-    doctrine_name, base_solution, directive = rng.choice(_RAID_DOCTRINES)
+    doctrine_name, base_solution, directive = (
+        rng.choice(_RAID_DOCTRINES[:2]) if rank == 0
+        else rng.choice(_RAID_DOCTRINES)
+    )
     energy_rule = "interrupt_refund" if rank >= 2 and rng.choice((True, False)) else "standard"
     solution = dict(base_solution)
     response_override = None
@@ -1757,6 +1806,11 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
         solution[left], solution[right] = solution[right], solution[left]
         override_line = f"RESPONSE OVERRIDE: exchange the responses for {left} and {right}."
     doctrine_directive = directive
+    beginner_response_key = (
+        f"BEGINNER KEY: CHARGE → {solution['CHARGE'].upper()}; "
+        f"GUARD → {solution['GUARD'].upper()}; CHANNEL → {solution['CHANNEL'].upper()}.\n"
+        if rank == 0 else ""
+    )
     encoded_protocol = None
     if rank == 5:
         action_codes = {"attack": 0, "defend": 1, "skill": 2, "interrupt": 3}
@@ -1782,6 +1836,7 @@ def generate_raid_encounter(seed: int | str, index: int = 0, difficulty: str = "
             + (f"Environmental anomaly: {anomaly}.\n" if rank >= 1 else "")
             + f"Telegraphed sequence: {sequence}.\n"
             f"Doctrine: {doctrine_name} — {doctrine_directive}.\n"
+            + beginner_response_key
             + (f"{override_line}\n" if override_line else "")
             + (
                 "ENERGY RULE: a successful INTERRUPT restores 1 skill energy (up to the starting cap).\n"
@@ -2285,7 +2340,13 @@ class ArcadeSession:
             self.adaptive_first_try_streak = 0
         else:
             self.adaptive_first_try_streak += 1
-            self.adaptive_mode = "stretch" if self.adaptive_first_try_streak >= 2 else "steady"
+            # Initiate stays a true onboarding tier: a clean streak never adds
+            # an optional second-route challenge to the next encounter.
+            self.adaptive_mode = (
+                "stretch"
+                if self.difficulty != "initiate" and self.adaptive_first_try_streak >= 2
+                else "steady"
+            )
         self.correct_answers += 1
         self.results.append(True)
         self.current_index += 1
@@ -2996,9 +3057,9 @@ def build_session(game: str, difficulty: str, seed: int | str,
         plan_rng = _stable_rng(f"{seed}:cipher-profile-plan", game, tier_rank)
         plan_rng.shuffle(cipher_profile_plan)
     if game == "fracture" and tier_rank == 0:
-        # A three-question Initiate run samples three of four one-step forms;
-        # seed sweeps must cover the full pool across sessions.
-        required_profile_count = 3
+        # Initiate rotates between two direct-answer forms without introducing
+        # threshold-counting or equality traps.
+        required_profile_count = 2
         profile_for = lambda item: str(item.metadata.get("task_form") or "overload_scan")
     elif game == "fracture" and tier_rank == 1:
         # Cover both reasoning forms against both possible binding limits.
