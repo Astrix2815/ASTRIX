@@ -1297,3 +1297,55 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     rendered = localized.format(**values)
                     for value in values.values():
                         self.assertIn(str(value), rendered)
+
+    def test_arcade_owner_analytics_and_preview_templates_are_translated(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        fixed = (
+            "ASTRIX · Mini-Game Operations",
+            "Today's activity",
+            "Configured limits",
+            "Daily game breakdown",
+            "Owner commands",
+            "Daily record (local timezone)",
+            "Long-term progression",
+            "Answer contract / scoring rubric",
+            "Generator explanation",
+            "Live Arcade generator · Preview only · no attempt, AP, Coins or player data changed.",
+        )
+        templates = (
+            ("UTC day: **{date}**\nRegistered player records: **{players}**", {"date": "2026-12-20", "players": 48}),
+            ("Players with a daily record: **{daily}**\nScore-eligible games completed: **{played}/{possible}**\nAP awarded today: **{ap}/{cap}**", {
+                "daily": 10, "played": 20, "possible": 40, "ap": 500, "cap": 1000,
+            }),
+            ("Mini-game record · {member}", {"member": "Player#1234"}),
+            ("Date: **{date}**\nAP: **{points}/{cap}**\nCorrect answers: **{wins}**\n{game_lines}", {
+                "date": "2026-12-20", "points": 50, "cap": 100, "wins": 4, "game_lines": "Cipher: Used today",
+            }),
+            ("Lifetime AP: **{lifetime}**\nSpendable AP: **{spendable}**\nThis week's AP: **{weekly}**\nArcade achievements: **{achievements}**", {
+                "lifetime": 1200, "spendable": 200, "weekly": 300, "achievements": 5,
+            }),
+            ("Reset {scope} for {mention}. Lifetime AP, spendable AP and weekly leaderboard scores were not changed.", {
+                "scope": "daily eligibility", "mention": "@player",
+            }),
+            ("Preview · {game} · {difficulty}", {"game": "Cipher", "difficulty": "Impossible"}),
+            ("Question type: {type_label}", {"type_label": "Constraint deduction"}),
+            ("Expected first line: {answer}", {"answer": "Decoded phrase"}),
+            ("Proof required: {required}", {"required": "Yes"}),
+            ("Proof length: {minimum}–{maximum} (certificate lines excluded)", {"minimum": 80, "maximum": 140}),
+            ("Key: {key} · Caesar shift: {shift}", {"key": "Vigenere", "shift": 3}),
+            ("Verified causal path: {path}", {"path": "E-01 > E-02"}),
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES:
+            if locale == "en":
+                continue
+            for phrase in fixed:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+            for template, values in templates:
+                with self.subTest(locale=locale, template=template):
+                    localized = ui_text(locale, template)
+                    self.assertNotEqual(localized, template)
+                    rendered = localized.format(**values)
+                    for value in values.values():
+                        self.assertIn(str(value), rendered)
