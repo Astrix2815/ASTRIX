@@ -672,6 +672,13 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertGreaterEqual(first["mean_unique_structures_per_session"], 1.0)
         self.assertGreaterEqual(first["within_session_structural_repeat_rate"], 0.0)
         self.assertLessEqual(first["within_session_structural_repeat_rate"], 1.0)
+        self.assertGreaterEqual(first["within_session_cognitive_repeat_count"], 0)
+        self.assertGreaterEqual(first["mean_unique_cognitive_profiles_per_session"], 1.0)
+        self.assertGreaterEqual(first["min_unique_cognitive_profiles_per_session"], 1)
+        self.assertGreaterEqual(
+            first["max_unique_cognitive_profiles_per_session"],
+            first["min_unique_cognitive_profiles_per_session"],
+        )
 
     def test_full_engine_tier_matrix_covers_all_cells_and_is_reproducible(self):
         games = ("paradox", "fracture", "cipher", "raid")
