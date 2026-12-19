@@ -1407,7 +1407,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
                 *(["rail_fence_transposition"] if rail_fence_rails else []),
             ],
             "requires_explanation": tier_rank >= 3,
-            "minimum_explanation_words": 50 if tier_rank == 5 else 4 + tier_rank * 10,
+            "minimum_explanation_words": 0 if tier_rank < 3 else (50 if tier_rank == 5 else 4 + tier_rank * 10),
             "max_explanation_words": 70 if tier_rank >= 3 else None,
             "required_evidence": [key, str(shift), str(key_offset + 1)] if tier_rank >= 3 else [],
             "tier_rank": tier_rank,
