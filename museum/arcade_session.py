@@ -487,6 +487,34 @@ def _weighted_causal_path(
     return None
 
 
+def _weighted_causal_reachable(
+    graph: dict[str, set[str]] | dict[str, list[str]],
+    delays: dict[str, dict[str, int]],
+    start: str,
+    max_cost: int | None = None,
+) -> set[str]:
+    """Return every node with a shortest causal path within the optional relay window.
+
+    One Dijkstra traversal answers all destinations from a source. This is
+    equivalent to calling _weighted_causal_path independently for every target,
+    but avoids repeating the same graph traversal for each pair.
+    """
+    frontier = [(0, start)]
+    best = {start: 0}
+    while frontier:
+        cost, node = heapq.heappop(frontier)
+        if cost != best.get(node):
+            continue
+        for target in sorted(graph.get(node, ())):
+            next_cost = cost + int(delays.get(node, {}).get(target, 1))
+            if max_cost is not None and next_cost > max_cost:
+                continue
+            if next_cost < best.get(target, 10**9):
+                best[target] = next_cost
+                heapq.heappush(frontier, (next_cost, target))
+    return set(best) - {start}
+
+
 def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str = "adept") -> Encounter:
     """Generate a causal-graph contradiction puzzle with a unique false claim.
 
@@ -554,16 +582,15 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
         relay_delays[left][right] for left, right in zip(witness_path, witness_path[1:])
     )
     relay_window = witness_delay if rank >= 2 else None
-    reachable = []
-    for left in events:
-        for right in events:
-            if left == right:
-                continue
-            path = _weighted_causal_path(
-                graph, relay_delays, left, right, max_cost=relay_window,
+    reachable = [
+        (left, right)
+        for left in events
+        for right in sorted(
+            _weighted_causal_reachable(
+                graph, relay_delays, left, max_cost=relay_window,
             )
-            if path:
-                reachable.append((left, right))
+        )
+    ]
     # Optional source-reliability modifier. Use a plausible but reversed
     # report that conflicts with a verified path; players must weigh evidence
     # provenance, not merely search for disconnected nodes.
@@ -2524,23 +2551,17 @@ def _apply_reasoning_archetype(
         window = encounter.metadata.get("relay_window")
         candidates = []
         for source in sorted(graph):
-            before = {
-                target for target in graph
-                if target != source and _weighted_causal_path(
-                    graph, delays, source, target, max_cost=window,
-                )
-            }
+            before = _weighted_causal_reachable(
+                graph, delays, source, max_cost=window,
+            )
             for target in sorted(graph[source]):
                 reduced = {
                     key: [value for value in values if (key, value) != (source, target)]
                     for key, values in graph.items()
                 }
-                after = {
-                    node for node in graph
-                    if node != source and _weighted_causal_path(
-                        reduced, delays, source, node, max_cost=window,
-                    )
-                }
+                after = _weighted_causal_reachable(
+                    reduced, delays, source, max_cost=window,
+                )
                 lost = sorted(before - after)
                 if lost and len(lost) <= 4:
                     candidates.append((source, target, lost))
