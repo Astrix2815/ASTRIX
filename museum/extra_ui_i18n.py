@@ -2989,3 +2989,84 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Cooldowns, redeem confirmation and Multiverse Museum leaderboard copy.
+for _locale, _entries in {
+    "vi": {
+        "⏱️ {username} — Cooldowns & Timers": "⏱️ Thời gian hồi của {username}",
+        "Active events, player timers and command rate limits.": "Sự kiện đang hoạt động, bộ đếm thời gian người chơi và giới hạn tốc độ lệnh.",
+        "No cooldown data found.": "Không tìm thấy dữ liệu thời gian hồi.",
+        "*No cooldown data found.*": "*Không tìm thấy dữ liệu thời gian hồi.*",
+        "⚠️ I couldn't load the cooldown dashboard. The error was logged; please try again shortly.": "⚠️ Không thể tải bảng thời gian hồi. Lỗi đã được ghi lại; vui lòng thử lại sau.",
+        "🎁 ASTRIX Redeem Successful": "🎁 ASTRIX · Đổi mã thành công",
+        "Your gift code has been redeemed. Rewards have been added to your account.": "Mã quà tặng đã được đổi. Phần thưởng đã được thêm vào tài khoản của bạn.",
+        "Rewards": "Phần thưởng",
+        "Code: {code}": "Mã: {code}",
+        "🏆 Multiverse Museum Leaderboard": "🏆 Bảng xếp hạng Multiverse Museum",
+        "Top 10 Curators": "10 Nhà sưu tầm hàng đầu",
+        "Top curators ranked by restored collection, then Coins.": "Xếp hạng người sưu tầm theo bộ sưu tập đã khôi phục, sau đó theo Coins.",
+        "No leaderboard entries yet.": "Chưa có dữ liệu bảng xếp hạng."
+    },
+    "ja": {
+        "⏱️ {username} — Cooldowns & Timers": "⏱️ {username} のクールダウン",
+        "Active events, player timers and command rate limits.": "開催中のイベント、プレイヤーのタイマー、コマンドの実行制限。",
+        "No cooldown data found.": "クールダウン情報が見つかりません。",
+        "*No cooldown data found.*": "*クールダウン情報が見つかりません。*",
+        "⚠️ I couldn't load the cooldown dashboard. The error was logged; please try again shortly.": "⚠️ クールダウン画面を読み込めませんでした。エラーは記録されました。しばらくしてから再試行してください。",
+        "🎁 ASTRIX Redeem Successful": "🎁 ASTRIX · コード交換成功",
+        "Your gift code has been redeemed. Rewards have been added to your account.": "ギフトコードを交換しました。報酬がアカウントに追加されました。",
+        "Rewards": "報酬",
+        "Code: {code}": "コード：{code}",
+        "🏆 Multiverse Museum Leaderboard": "🏆 Multiverse Museumランキング",
+        "Top 10 Curators": "キュレーター上位10名",
+        "Top curators ranked by restored collection, then Coins.": "復元済みコレクション数、次にCoinsの順でキュレーターをランキングします。",
+        "No leaderboard entries yet.": "ランキングデータはまだありません。"
+    },
+    "zh-CN": {
+        "⏱️ {username} — Cooldowns & Timers": "⏱️ {username} 的冷却与计时",
+        "Active events, player timers and command rate limits.": "当前活动、玩家计时器和命令频率限制。",
+        "No cooldown data found.": "没有找到冷却数据。",
+        "*No cooldown data found.*": "*没有找到冷却数据。*",
+        "⚠️ I couldn't load the cooldown dashboard. The error was logged; please try again shortly.": "⚠️ 无法加载冷却面板。错误已记录，请稍后重试。",
+        "🎁 ASTRIX Redeem Successful": "🎁 ASTRIX 兑换成功",
+        "Your gift code has been redeemed. Rewards have been added to your account.": "礼品码已成功兑换，奖励已添加到你的账户。",
+        "Rewards": "奖励",
+        "Code: {code}": "兑换码：{code}",
+        "🏆 Multiverse Museum Leaderboard": "🏆 Multiverse Museum 排行榜",
+        "Top 10 Curators": "前 10 名收藏者",
+        "Top curators ranked by restored collection, then Coins.": "先按已修复收藏数量排名，再按 Coins 排名。",
+        "No leaderboard entries yet.": "目前还没有排行榜数据。"
+    },
+    "hi": {
+        "⏱️ {username} — Cooldowns & Timers": "⏱️ {username} के कूलडाउन और टाइमर",
+        "Active events, player timers and command rate limits.": "सक्रिय इवेंट, खिलाड़ियों के टाइमर और कमांड दर सीमाएँ।",
+        "No cooldown data found.": "कोई कूलडाउन डेटा नहीं मिला।",
+        "*No cooldown data found.*": "*कोई कूलडाउन डेटा नहीं मिला।*",
+        "⚠️ I couldn't load the cooldown dashboard. The error was logged; please try again shortly.": "⚠️ कूलडाउन डैशबोर्ड लोड नहीं हो सका। त्रुटि दर्ज कर ली गई है; कृपया थोड़ी देर बाद फिर प्रयास करें।",
+        "🎁 ASTRIX Redeem Successful": "🎁 ASTRIX · कोड सफलतापूर्वक रिडीम हुआ",
+        "Your gift code has been redeemed. Rewards have been added to your account.": "आपका गिफ्ट कोड रिडीम हो गया है। पुरस्कार आपके खाते में जोड़ दिए गए हैं।",
+        "Rewards": "पुरस्कार",
+        "Code: {code}": "कोड: {code}",
+        "🏆 Multiverse Museum Leaderboard": "🏆 Multiverse Museum लीडरबोर्ड",
+        "Top 10 Curators": "शीर्ष 10 क्यूरेटर",
+        "Top curators ranked by restored collection, then Coins.": "पहले पुनर्स्थापित संग्रह और फिर Coins के आधार पर क्यूरेटर रैंक किए गए हैं।",
+        "No leaderboard entries yet.": "अभी कोई लीडरबोर्ड प्रविष्टि नहीं है।"
+    },
+    "ko": {
+        "⏱️ {username} — Cooldowns & Timers": "⏱️ {username}의 쿨다운 및 타이머",
+        "Active events, player timers and command rate limits.": "진행 중인 이벤트, 플레이어 타이머 및 명령어 사용 제한입니다.",
+        "No cooldown data found.": "쿨다운 데이터가 없습니다.",
+        "*No cooldown data found.*": "*쿨다운 데이터가 없습니다.*",
+        "⚠️ I couldn't load the cooldown dashboard. The error was logged; please try again shortly.": "⚠️ 쿨다운 대시보드를 불러오지 못했습니다. 오류가 기록되었습니다. 잠시 후 다시 시도하세요.",
+        "🎁 ASTRIX Redeem Successful": "🎁 ASTRIX 코드 교환 성공",
+        "Your gift code has been redeemed. Rewards have been added to your account.": "기프트 코드를 교환했습니다. 보상이 계정에 추가되었습니다.",
+        "Rewards": "보상",
+        "Code: {code}": "코드: {code}",
+        "🏆 Multiverse Museum Leaderboard": "🏆 Multiverse Museum 순위표",
+        "Top 10 Curators": "상위 10명의 큐레이터",
+        "Top curators ranked by restored collection, then Coins.": "복원된 컬렉션 수를 기준으로 정렬한 뒤 Coins 수로 순위를 정합니다.",
+        "No leaderboard entries yet.": "아직 순위표 항목이 없습니다."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
