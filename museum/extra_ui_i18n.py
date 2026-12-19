@@ -5299,3 +5299,24 @@ for _locale, _entries in {
     }
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Shared loading-state response used by Arcade and auxiliary Museum commands.
+for _locale, _entries in {
+    "vi": {
+        "The Museum systems are still loading. Please try again.": "Các hệ thống Museum vẫn đang khởi động. Vui lòng thử lại sau."
+    },
+    "ja": {
+        "The Museum systems are still loading. Please try again.": "Museumシステムはまだ起動中です。しばらくしてから再試行してください。"
+    },
+    "zh-CN": {
+        "The Museum systems are still loading. Please try again.": "Museum 系统仍在加载中，请稍后重试。"
+    },
+    "hi": {
+        "The Museum systems are still loading. Please try again.": "Museum सिस्टम अभी लोड हो रहे हैं। कृपया थोड़ी देर बाद फिर प्रयास करें।"
+    },
+    "ko": {
+        "The Museum systems are still loading. Please try again.": "Museum 시스템이 아직 로딩 중입니다. 잠시 후 다시 시도하세요."
+    }
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
