@@ -2752,8 +2752,18 @@ class MuseumGame(commands.Cog):
       self, ctx: commands.Context, user: discord.Member = None
   ):
     target = user or ctx.author
-    summary = await self.grant_full_unlock(str(target.id))
-    await self._send_localized(ctx, f"Target: {target.mention}\n{summary}", delete_after=15)
+    data = await asyncio.to_thread(self._load_saves)
+    language = normalize_language(self._get_player(str(ctx.author.id), data).get("language"))
+    summary = await self.grant_full_unlock(str(target.id), language=language)
+    await self._send_localized(
+        ctx,
+        ui_text(language, "Target: {mention}\n{summary}").format(
+            mention=target.mention, summary=summary
+        ),
+        _language=language,
+        delete_after=15,
+        allowed_mentions=discord.AllowedMentions.none(),
+    )
 
   @commands.command(name="admin_event", hidden=True)
   @commands.is_owner()
@@ -2765,8 +2775,12 @@ class MuseumGame(commands.Cog):
       *,
       name: str = "Multiverse Fever",
   ):
-    msg = await self.set_global_event(multiplier, hours, name)
-    await self._send_localized(ctx, msg)
+    data = await asyncio.to_thread(self._load_saves)
+    language = normalize_language(self._get_player(str(ctx.author.id), data).get("language"))
+    msg = await self.set_global_event(
+        multiplier, hours, name, language=language
+    )
+    await self._send_localized(ctx, msg, _language=language)
 
   # ------------------------------------------------------------------
   # Admin helpers (dùng chung cho lệnh admin_* và Owner Panel)
@@ -3319,9 +3333,15 @@ class MuseumGame(commands.Cog):
       self, ctx: commands.Context, user: discord.Member = None
   ):
     target = user or ctx.author
-    msg = await self.admin_reset_cooldowns(str(target.id))
-    await self._send_localized(ctx, 
-        f"{msg} (Target: {target.mention})",
+    data = await asyncio.to_thread(self._load_saves)
+    language = normalize_language(self._get_player(str(ctx.author.id), data).get("language"))
+    msg = await self.admin_reset_cooldowns(str(target.id), language=language)
+    await self._send_localized(
+        ctx,
+        ui_text(language, "{message} (Target: {mention})").format(
+            message=msg, mention=target.mention
+        ),
+        _language=language,
         delete_after=15,
         allowed_mentions=discord.AllowedMentions.none(),
     )
@@ -3494,6 +3514,7 @@ class MuseumGame(commands.Cog):
             multiplier=2.0,
             hours=2.0,
             name=f"{ctx.author.display_name}'s Geode Fissure",
+            language=normalize_language(player.get("language")),
         )
         return await self._send_localized(ctx, 
             f"🏮 Ignited **Fissure Beacon**! ({cnt - 1} left)\n{ev_msg}"
