@@ -192,6 +192,8 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 load = estimate_cognitive_load(encounter)
                 self.assertEqual(load["components"]["cipher_layers"], 1)
                 self.assertEqual(load["components"]["alignment_step"], 0)
+                self.assertEqual(load["band"], "introductory")
+                self.assertLess(load["score"], 30)
 
     def test_cipher_initiate_prompts_only_describe_the_active_cipher_layers(self):
         encounters = [
