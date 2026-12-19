@@ -1883,10 +1883,18 @@ def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int
             f"\nRELAY WINDOW: ≤ {window} cycles; only paths within the window count."
             if window is not None else ""
         )
+        unverified_lines = encounter.metadata.get("unverified_reports", ())
+        unverified_copy = (
+            "\nUNVERIFIED REPORTS (not admissible evidence):\n"
+            + "\n".join(f"{left} ⇢ {right}" for left, right in unverified_lines)
+            + "\nIgnore these reports; only verified records define causality."
+            if unverified_lines else ""
+        )
         prompt = (
             "ASTRAL PARADOX / CAUSAL INTERVENTION\n"
             + "\n".join(graph_lines)
             + relay_rule
+            + unverified_copy
             + f"\nINTERVENTION: the verified edge {source} → {target} fails and is removed."
             + f"\nWhich events can no longer be reached from {source} through verified records?"
             + "\nEnter every affected event ID in ascending order, separated by spaces."
