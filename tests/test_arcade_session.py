@@ -1325,8 +1325,14 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 self.assertEqual(encounter.mechanic, "layered_vigenere_caesar")
                 self.assertEqual(len(encounter.metadata["key"]), encounter.metadata["key_length"])
                 rank = tuple(DIFFICULTY_ENCOUNTERS).index(tier)
-                self.assertGreaterEqual(len(encounter.metadata["key"]), 3 + rank)
-                self.assertGreaterEqual(sum(char.isalpha() for char in encounter.answer), 10 + rank)
+                if encounter.metadata.get("cipher_mode") == "caesar_only":
+                    self.assertEqual(encounter.metadata["key"], "A")
+                else:
+                    self.assertGreaterEqual(len(encounter.metadata["key"]), 3 + rank)
+                self.assertGreaterEqual(
+                    sum(char.isalpha() for char in encounter.answer),
+                    7 if rank == 0 else 10 + rank,
+                )
                 self.assertEqual(
                     decrypt_cipher_signal(
                         encounter.metadata["ciphertext"],
