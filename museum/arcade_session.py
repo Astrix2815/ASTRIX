@@ -21,7 +21,7 @@ from museum.arcade_adaptation import reasoning_profile_signature
 # Version the generator and accepted-answer/proof contract independently.
 # Legacy checkpoints without these fields are treated as v1 and keep their
 # serialized encounters; new sessions use the current v2 contracts.
-ARCADE_GENERATOR_VERSION = 11
+ARCADE_GENERATOR_VERSION = 12
 ARCADE_ANSWER_CONTRACT_VERSION = 6
 ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 
@@ -712,7 +712,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     reactor_limit = rng.randint(84, 112)
     variant = (
         "dual_capacity_bus"
-        if rank >= 1 and rng.choice((True, False))
+        if rank >= 0 and rng.choice((True, False))
         else "global_reactor_limit"
     )
 
@@ -1971,9 +1971,65 @@ def _minimum_cut(edges: list[tuple[str, str, int]], source: str, sink: str):
 def _apply_reasoning_archetype(encounter: Encounter, seed: int | str, index: int, difficulty: str) -> Encounter:
     """Overlay a seeded, solver-checked task archetype on an existing encounter."""
     rank = tuple(DIFFICULTY_ENCOUNTERS).index(normalize_difficulty(difficulty))
+    rng = _stable_rng(f"{seed}:reasoning-archetype", encounter.game, index)
+    if rank == 0 and encounter.game == "paradox":
+        if not rng.choice((True, False)):
+            return encounter
+        graph = {str(key): list(values) for key, values in encounter.metadata.get("graph", {}).items()}
+        incoming = {node: 0 for node in graph}
+        for targets in graph.values():
+            for target in targets:
+                incoming[str(target)] = incoming.get(str(target), 0) + 1
+        origins = sorted(node for node, degree in incoming.items() if degree == 0)
+        if not origins:
+            return encounter
+        graph_lines = [
+            f"{left} → {', '.join(sorted(map(str, targets)))}"
+            for left, targets in sorted(graph.items()) if targets
+        ]
+        answer = " ".join(origins)
+        metadata = dict(encounter.metadata)
+        metadata.update({
+            "reasoning_archetype": "origin_node_identification",
+            "origin_events": origins,
+            "accepted_answers": [answer, ", ".join(origins), " and ".join(origins)],
+            "semantic_answer_aliases": [
+                " ".join(origins), ", ".join(origins),
+                "ORIGIN " + " ".join(origins),
+                "SOURCE " + " ".join(origins),
+            ],
+            "requires_explanation": False,
+            "required_first_line": None,
+            "required_first_line_aliases": [],
+            "required_intermediate_events": [],
+            "required_evidence": [],
+            "minimum_explanation_words": 0,
+            "max_explanation_words": None,
+            "proof_path": [],
+            "unverified_reports": [],
+            "rule_mix": ["origin_node_identification"],
+        })
+        prompt = (
+            "ASTRAL PARADOX / CAUSAL ORIGINS\n"
+            + "\n".join(graph_lines)
+            + "\nEvery arrow is a verified causal dependency.\n"
+            + "Which event records have no incoming dependency?\n"
+            + "List every origin event ID in ascending order, separated by spaces."
+        )
+        return replace(
+            encounter, prompt=prompt, answer=answer, options=(answer,),
+            explanation=(
+                f"{', '.join(origins)} " +
+                ("has" if len(origins) == 1 else "have") +
+                " no incoming causal dependency; every other event has at least one predecessor."
+            ),
+            observation_hint="Look for event IDs that never appear on the right side of an arrow.",
+            reasoning_hint="Count incoming arrows, not outgoing arrows. Include every event with zero predecessors.",
+            guidance_hint="Scan the right-hand side of each record and mark IDs that never appear there.",
+            metadata=metadata,
+        )
     if rank < 2:
         return encounter
-    rng = _stable_rng(f"{seed}:reasoning-archetype", encounter.game, index)
     if not rng.choice((True, False)):
         return encounter
 
