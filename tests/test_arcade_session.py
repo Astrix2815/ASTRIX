@@ -751,7 +751,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 and item.metadata["overload_source"] == source
             )
             session_encounters = (
-                encounter, *(item for item in candidates if item is not encounter)[:3]
+                encounter, *[item for item in candidates if item is not encounter][:3]
             )
             session = ArcadeSession("fracture", "adept", seed, session_encounters)
             result = session.submit(
@@ -771,7 +771,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             if item.metadata["task_form"] == "boundary_link_scan"
         )
         session_encounters = (
-            encounter, *(item for item in candidates if item is not encounter)[:3]
+            encounter, *[item for item in candidates if item is not encounter][:3]
         )
         session = ArcadeSession("fracture", "adept", seed, session_encounters)
         result = session.submit(_valid_submission(encounter), require_explanation=True)
