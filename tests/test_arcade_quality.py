@@ -6,7 +6,11 @@ from museum.arcade_quality import (
     estimate_cognitive_load, run_calibration_matrix, run_seed_sweep,
 )
 from museum.arcade_session import (
-    build_session, decrypt_cipher_signal, _rail_fence_decrypt, _cipher_structural_candidate_window, generate_paradox_encounter,
+    build_session, decrypt_cipher_signal, _rail_fence_decrypt, _cipher_structural_candidate_window,
+    _cipher_structural_minimum_candidate_window, _select_structurally_novel_candidate,
+    _cipher_candidate_search_is_saturated, _cipher_phrase_pool, _cipher_key_pool,
+    _cipher_route_recovery_crib, _cipher_integrity_checksum, _cipher_pre_transposition,
+    _letters_only, generate_paradox_encounter,
     generate_fracture_encounter, generate_cipher_encounter, generate_raid_encounter,
 )
 from museum.arcade_i18n import localize_arcade_prompt
@@ -29,6 +33,78 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         self.assertEqual(
             [_cipher_structural_candidate_window(rank) for rank in range(6)],
             [4, 4, 6, 6, 10, 12],
+        )
+
+    def test_cipher_search_uses_small_floor_with_larger_safety_cap(self):
+        self.assertEqual(
+            [_cipher_structural_minimum_candidate_window(rank) for rank in range(6)],
+            [4, 4, 6, 6, 4, 6],
+        )
+
+    def test_quality_diversity_selector_balances_profiles_after_structure(self):
+        candidates = [
+            ("same-structure", 0, object(), "often-used", "seen-signature", set()),
+            ("same-structure", 1, object(), "rare-profile", "new-signature", set()),
+        ]
+        chosen = _select_structurally_novel_candidate(
+            candidates,
+            {"same-structure": 0},
+            {"often-used": 3, "rare-profile": 1},
+            {"seen-signature": 1},
+        )
+        self.assertEqual(chosen[1], 1)
+
+    def test_quality_diversity_early_stop_requires_global_lower_bound(self):
+        pool = [("new-structure", 2, object(), "new-profile", "new-signature", set())]
+        self.assertTrue(_cipher_candidate_search_is_saturated(pool, {}, {}, {}, 0))
+        self.assertFalse(_cipher_candidate_search_is_saturated(
+            pool, {"new-structure": 1}, {}, {}, 0
+        ))
+        self.assertFalse(_cipher_candidate_search_is_saturated(
+            pool, {}, {"new-profile": 2}, {"new-signature": 1}, 1
+        ))
+
+    def test_cipher_pools_are_cached_immutable_and_tier_specific(self):
+        nightmare_first = _cipher_phrase_pool(4)
+        nightmare_second = _cipher_phrase_pool(4)
+        impossible = _cipher_phrase_pool(5)
+        self.assertIs(nightmare_first, nightmare_second)
+        self.assertIsInstance(nightmare_first, tuple)
+        self.assertNotEqual(nightmare_first, impossible)
+        self.assertIs(_cipher_key_pool(4), _cipher_key_pool(4))
+        self.assertIsInstance(_cipher_key_pool(5), tuple)
+
+    def test_cipher_cached_route_crib_matches_reference_search(self):
+        checked = False
+        for seed in range(256):
+            encounter = generate_cipher_encounter(seed, 2, "impossible")
+            if int(encounter.metadata.get("rail_fence_rails", 0)) != 3:
+                continue
+            ciphertext = str(encounter.metadata["ciphertext"])
+            base = _letters_only(_rail_fence_decrypt(ciphertext, 3))
+            decoded = {
+                rails: _letters_only(_rail_fence_decrypt(ciphertext, rails))
+                for rails in (2, 3, 4)
+            }
+            expected = None
+            for prefix_length in range(4, min(9, len(base) + 1)):
+                candidate = base[:prefix_length]
+                matching = [rails for rails, value in decoded.items() if value.startswith(candidate)]
+                if matching == [3]:
+                    expected = candidate
+                    break
+            self.assertEqual(_cipher_route_recovery_crib(ciphertext), expected)
+            checked = True
+            break
+        self.assertTrue(checked, "deterministic seed range should include a 3-rail Cipher")
+
+    def test_cipher_checksum_and_pretransposition_helpers_are_stable(self):
+        plaintext, key, shift, offset = "ASTRAL ARCHIVE-01234", "ORION", -4, 2
+        first = _cipher_pre_transposition(plaintext, key, shift, offset)
+        self.assertEqual(first, _cipher_pre_transposition(plaintext, key, shift, offset))
+        self.assertEqual(
+            _cipher_integrity_checksum(plaintext),
+            sum((position + 1) * ord(char) for position, char in enumerate(plaintext)) % 997,
         )
 
     def test_cognitive_diversity_reports_multiple_families(self):
