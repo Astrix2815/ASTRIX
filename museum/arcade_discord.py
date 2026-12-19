@@ -372,75 +372,69 @@ class ArcadeSessionView(discord.ui.View):
         if encounter is None:
             return
 
+        archetype = encounter.metadata.get("reasoning_archetype")
         if self.record_key == "memory":
-            if encounter.metadata.get("reasoning_archetype") == "causal_intervention":
+            if archetype == "causal_intervention":
                 self._add_button("Written Answer", self._open_answer_modal, row=0, style=discord.ButtonStyle.primary)
             else:
-                # The selector chooses a disputed claim to inspect; it never submits
-                # or scores an answer. The task remains an open-ended written proof.
                 selector = discord.ui.Select(
-                placeholder=ui_text(self.language, "Select Disputed Claim"),
-                min_values=1, max_values=1,
-                options=[
-                    discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
-                    for index, option in enumerate(encounter.options)
-                ],
-                row=0,
-            )
-            selector.callback = self._select_answer
-            self.add_item(selector)
-            self._add_button("Timeline", self._show_timeline, row=1)
-            self._add_button(
-                "Inspect Claim", self._inspect_selected, row=1,
-                disabled=self.selected_option_index is None,
-            )
-            self._add_button(
-                "Pin Claim", self._pin_fact, row=2,
-                disabled=self.selected_option_index is None,
-            )
-            self._add_button(
-                "Compare Pinned", self._compare_facts, row=2,
-                disabled=len(self.pinned_indices) != 2,
-            )
+                    placeholder=ui_text(self.language, "Select Disputed Claim"),
+                    min_values=1, max_values=1,
+                    options=[
+                        discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
+                        for index, option in enumerate(encounter.options)
+                    ],
+                    row=0,
+                )
+                selector.callback = self._select_answer
+                self.add_item(selector)
+                self._add_button("Timeline", self._show_timeline, row=1)
+                self._add_button(
+                    "Inspect Claim", self._inspect_selected, row=1,
+                    disabled=self.selected_option_index is None,
+                )
+                self._add_button(
+                    "Pin Claim", self._pin_fact, row=2,
+                    disabled=self.selected_option_index is None,
+                )
+                self._add_button(
+                    "Compare Pinned", self._compare_facts, row=2,
+                    disabled=len(self.pinned_indices) != 2,
+                )
                 self._add_button(
                     "Written Answer", self._open_answer_modal, row=2,
                     disabled=not self.paradox_compared,
                     style=discord.ButtonStyle.primary,
                 )
         elif self.record_key == "expedition":
-            if encounter.metadata.get("reasoning_archetype") == "minimum_cut":
+            if archetype == "minimum_cut":
                 self._add_button("Written Diagnosis", self._open_answer_modal, row=0, style=discord.ButtonStyle.primary)
             else:
                 selector = discord.ui.Select(
-                placeholder=ui_text(self.language, "Select Crystal Link"),
-                min_values=1, max_values=1,
-                options=[
-                    discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
-                    for index, option in enumerate(encounter.options)
-                ],
-                row=0,
-            )
-            selector.callback = self._select_answer
-            self.add_item(selector)
-            # Inspect is essential evidence on both layouts; Undo remains a
-            # desktop convenience so Phone keeps a compact row.
-            self._add_button(
-                "Inspect Crystal", self._inspect_selected, row=1,
-                disabled=self.fracture_selected_index is None,
-            )
-            if not self.phone_mode:
-                self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
-            self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
-            self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
-            self._add_button("Isolate", self._isolate_crystal, row=1, disabled=self.fracture_selected_index is None)
-            if self.phone_mode:
-                self._add_button("Simulate", self._simulate_fracture, row=2)
-            else:
-                self._add_button("Stabilize", self._stabilize_crystal, row=2)
-                self._add_button("Simulate", self._simulate_fracture, row=2)
-            # Written proof is a required part of every Fracture tier. The
-            # diagnosis control stays unavailable until the structural
-            # simulation succeeds on both desktop and phone.
+                    placeholder=ui_text(self.language, "Select Crystal Link"),
+                    min_values=1, max_values=1,
+                    options=[
+                        discord.SelectOption(label=ui_text(self.language, option)[:100], value=str(index))
+                        for index, option in enumerate(encounter.options)
+                    ],
+                    row=0,
+                )
+                selector.callback = self._select_answer
+                self.add_item(selector)
+                self._add_button(
+                    "Inspect Crystal", self._inspect_selected, row=1,
+                    disabled=self.fracture_selected_index is None,
+                )
+                if not self.phone_mode:
+                    self._add_button("Undo", self._undo_fracture, row=1, disabled=not self.fracture_history)
+                self._add_button("Rotate", self._rotate_crystal, row=1, disabled=self.fracture_selected_index is None)
+                self._add_button("Connect", self._connect_crystal, row=1, disabled=self.fracture_selected_index is None)
+                self._add_button("Isolate", self._isolate_crystal, row=1, disabled=self.fracture_selected_index is None)
+                if self.phone_mode:
+                    self._add_button("Simulate", self._simulate_fracture, row=2)
+                else:
+                    self._add_button("Stabilize", self._stabilize_crystal, row=2)
+                    self._add_button("Simulate", self._simulate_fracture, row=2)
                 self._add_button(
                     "Written Diagnosis", self._open_answer_modal, row=2,
                     disabled=not self.fracture_simulation_passed,
@@ -464,26 +458,14 @@ class ArcadeSessionView(discord.ui.View):
                     self._add_button("Scout", self._raid_scout, row=0)
                 if intent == "GUARD":
                     self._add_button("Target", self._raid_target, row=0)
-                # Keep the same candidate action set visible for every doctrine.
-                # Hiding Interrupt based on the generated solution leaks the key.
-                self._add_button(
-                    "Attack", self._raid_action_callback("attack"), row=1,
-                    disabled=intent != "GUARD",
-                )
+                self._add_button("Attack", self._raid_action_callback("attack"), row=1, disabled=intent != "GUARD")
                 self._add_button("Defend", self._raid_action_callback("defend"), row=1)
                 self._add_button("Skill", self._raid_action_callback("skill"), row=1)
                 self._add_button("Interrupt", self._raid_action_callback("interrupt"), row=2)
-                self._add_button(
-                    "Coordinate",
-                    self._raid_coordinate,
-                    row=2,
-                    disabled=self.raid_coordinate_bonus,
-                )
+                self._add_button("Coordinate", self._raid_coordinate, row=2, disabled=self.raid_coordinate_bonus)
                 self._add_button("Confirm Turn", self._raid_confirm_turn, row=2,
                                  disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
             else:
-                # Phone mode uses a compact but fair action set. Never reveal the
-                # generated doctrine mapping by hiding every incorrect response.
                 for label, action in (
                     ("Attack", "attack"), ("Defend", "defend"),
                     ("Skill", "skill"), ("Interrupt", "interrupt"),
@@ -494,19 +476,9 @@ class ArcadeSessionView(discord.ui.View):
                     )
                 if intent == "GUARD":
                     self._add_button("Target", self._raid_target, row=1)
-                self._add_button(
-                    "Coordinate",
-                    self._raid_coordinate,
-                    row=1,
-                    disabled=self.raid_coordinate_bonus,
-                )
-                self._add_button(
-                    "Confirm Turn",
-                    self._raid_confirm_turn,
-                    row=1,
-                    disabled=self.raid_action is None,
-                    style=discord.ButtonStyle.primary,
-                )
+                self._add_button("Coordinate", self._raid_coordinate, row=1, disabled=self.raid_coordinate_bonus)
+                self._add_button("Confirm Turn", self._raid_confirm_turn, row=1,
+                                 disabled=self.raid_action is None, style=discord.ButtonStyle.primary)
         utility_row = (
             3 if self.record_key in {"memory", "expedition"}
             or (self.record_key == "raid" and not self.phone_mode)
@@ -1105,7 +1077,7 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "This challenge has already ended."),
                 ephemeral=True,
             )
-        if self.record_key == "memory" and not self.paradox_compared:
+        if self.record_key == "memory" and self.session.current.metadata.get("reasoning_archetype") != "causal_intervention" and not self.paradox_compared:
             return await interaction.response.send_message(
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
@@ -1284,7 +1256,7 @@ class ArcadeSessionView(discord.ui.View):
                 ui_text(self.language, "Compare two pinned claims before submitting."),
                 ephemeral=True,
             )
-        if self.record_key == "expedition" and not self.fracture_simulation_passed:
+        if self.record_key == "expedition" and self.session.current.metadata.get("reasoning_archetype") != "minimum_cut" and not self.fracture_simulation_passed:
             return await interaction.response.send_message(
                 ui_text(self.language, "Run a successful crystal simulation before submitting the written diagnosis."),
                 ephemeral=True,
