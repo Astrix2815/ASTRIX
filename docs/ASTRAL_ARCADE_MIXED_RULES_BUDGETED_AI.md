@@ -122,3 +122,17 @@ Branch `feat/arcade-adaptive-difficulty-antipattern-20261219` adds deterministic
 - **Generator version:** bumped to 9. Existing serialized encounters are not regenerated when resumed.
 
 Tests cover retry-based support, clean-streak stretch, checkpoint restoration, all eight non-English locales, and deterministic anti-pattern seed sweeps. The feature is offline and does not consume AI quota.
+
+
+## Semantic answer validation — 2026-12-19
+
+Branch `feat/arcade-semantic-answer-validation-20261219` stacks on PR #384.
+
+- The answer engine now accepts explicit `semantic_answer_aliases` and `answer_equivalence_groups` alongside the existing canonical and accepted-answer fields.
+- Matching remains deterministic: Unicode compatibility normalization, harmless dash/quote variants, terminal punctuation and whitespace are normalized. It does not use fuzzy similarity, an LLM, or probabilistic grading.
+- Paradox and Fracture generators now publish additional human-readable equivalents for the same underlying conclusion.
+- First-line validation accepts only a full diagnosis or an explicitly listed full semantic equivalent when a proof-bearing explanation is supplied. Short answer-only aliases (for example, a link letter) remain valid as standalone answers but cannot be used to evade the diagnosis line.
+- Explanation length, required evidence, path certificates and impossible-tier proof validation still run unchanged when an explanation is supplied. A semantic alias cannot bypass those checks.
+- Alias matching is bounded and deduplicated to keep per-attempt work predictable.
+
+Regression tests cover semantic aliases, punctuation/dash normalization, required-evidence enforcement, near-miss rejection and bounded alias lists. No AI quota, reward logic or production configuration is involved.

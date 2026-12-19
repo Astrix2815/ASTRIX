@@ -614,7 +614,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         session = ArcadeSession("paradox", "initiate", "written-alias", encounters)
         self.assertTrue(session.submit(encounters[0].answer)["correct"])
 
-    def test_fracture_requires_a_written_diagnosis_even_after_a_correct_core_answer(self):
+    def test_fracture_answer_only_and_proof_bearing_submissions_have_distinct_contracts(self):
         encounter = generate_fracture_encounter("written-fracture", 0, "initiate")
         letter = chr(65 + encounter.metadata["overloaded_index"])
         self.assertNotIn(f"LINK {letter} IS OVERLOADED", encounter.prompt)
@@ -625,8 +625,11 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             generate_fracture_encounter("written-fracture", 1, "initiate"),
             generate_fracture_encounter("written-fracture", 2, "initiate"),
         )
-        session = ArcadeSession("fracture", "initiate", "written-fracture", encounters)
-        self.assertFalse(session.submit(f"LINK {letter} IS OVERLOADED", require_explanation=False)["correct"])
+
+        # Answer-first contract: a short, explicitly accepted core answer works alone.
+        answer_session = ArcadeSession("fracture", "initiate", "written-fracture-answer", encounters)
+        self.assertTrue(answer_session.submit(f"LINK {letter} IS OVERLOADED")["correct"])
+
         load, effective_load, global_limit, bus_cap = encounter.metadata["required_evidence"]
         filler = " ".join(["therefore"] * 20)
         wrong_first_line = (
@@ -635,14 +638,17 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             f"{effective_load}, which exceeds local bus cap {bus_cap}; global limit "
             f"{global_limit}. {filler}"
         )
-        self.assertFalse(session.submit(wrong_first_line)["correct"])
+        proof_session = ArcadeSession("fracture", "initiate", "written-fracture-proof", encounters)
+        self.assertFalse(proof_session.submit(wrong_first_line)["correct"])
+
         proof = (
             f"LINK {letter} IS OVERLOADED\nRaw load {load} plus phase surcharge "
             f"{int(effective_load) - int(load)} gives effective load {effective_load}, "
             f"above the local bus cap {bus_cap}; global reactor limit {global_limit}. "
             f"The lower threshold is {min(int(global_limit), int(bus_cap))}. {filler}"
         )
-        self.assertTrue(session.submit(proof)["correct"])
+        valid_proof_session = ArcadeSession("fracture", "initiate", "written-fracture-valid-proof", encounters)
+        self.assertTrue(valid_proof_session.submit(proof)["correct"])
 
 
     def test_higher_tier_answer_is_answer_first_and_proof_remains_optional(self):
