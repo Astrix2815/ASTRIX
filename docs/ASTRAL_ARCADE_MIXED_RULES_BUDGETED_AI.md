@@ -136,3 +136,12 @@ Branch `feat/arcade-semantic-answer-validation-20261219` stacks on PR #384.
 - Alias matching is bounded and deduplicated to keep per-attempt work predictable.
 
 Regression tests cover semantic aliases, punctuation/dash normalization, required-evidence enforcement, near-miss rejection and bounded alias lists. No AI quota, reward logic or production configuration is involved.
+
+
+## Cross-engine semantic answers and localized phrasing — 2026-12-19
+
+The follow-up semantic-answer branch extends explicit matching to Cipher and Raid:
+- Cipher accepts a small set of authored decoded-message phrasings. The recovered ciphertext payload remains unchanged and exact; localized labels such as “Decoded message” are stripped before validation in all nine supported locales.
+- Raid accepts deterministic natural-language equivalents for the same tactical-victory result. Localized victory conclusions in EN, VI, JA, ZH-CN, HI, KO, ES, FR and DE normalize to the canonical result.
+- No fuzzy matching, translation model, embedding lookup or AI grading is used. Localized normalization changes only known labels/outcome phrases; it does not translate arbitrary answer content.
+- Regression tests cover Cipher/Raid aliases and localized input handling across all nine locales.
