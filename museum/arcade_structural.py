@@ -126,6 +126,7 @@ def _cipher_shape(metadata: dict) -> dict:
         ],
         "key_length_band": "none" if key_length == 0 else "short" if key_length <= 4 else "medium" if key_length <= 7 else "long",
         "key_alignment": "key_offset" in metadata and int(metadata.get("key_offset") or 0) != 0,
+        "key_offset_inferred": bool(metadata.get("key_offset_inferred")),
         "numeric_suffix": "numeric_suffix" in metadata.get("rule_mix", ()),
     }
 
