@@ -2028,6 +2028,14 @@ class ArcadeDiscordViewTests(unittest.TestCase):
                 restored = ArcadeSessionView.from_checkpoint(self.FakeCog(), checkpoint)
                 self.assertEqual(restored.cipher_candidate_rails, 3)
 
+    def test_cipher_route_key_lab_controls_are_localized_in_all_eight_languages(self):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(ui_text(locale, "Candidate rail count"), "Candidate rail count")
+                self.assertNotEqual(ui_text(locale, "Enter 2, 3, or 4"), "Enter 2, 3, or 4")
+                self.assertNotEqual(ui_text(locale, "ROUTE REJECTED"), "ROUTE REJECTED")
+                self.assertNotEqual(ui_text(locale, "KEY AND ROUTE ACCEPTED"), "KEY AND ROUTE ACCEPTED")
+
     def test_raid_view_exposes_tactical_turn_controls(self):
         session = build_session("raid", "nightmare", "raid-ui")
         view = ArcadeSessionView(
