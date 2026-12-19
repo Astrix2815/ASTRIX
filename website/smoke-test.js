@@ -22,7 +22,9 @@ const assert = require("node:assert/strict");
     }
     const me=await fetch(base+"/api/me");
     assert.equal(me.status,200);
-    assert.deepEqual(await me.json(),{authenticated:false,user:null,linkedRoleReady:false});
+    assert.deepEqual(await me.json(),{authenticated:false,user:null,linkedRoleReady:false,roleConnectionError:null});
+    const oauth=await fetch(base+"/auth/discord",{redirect:"manual"});
+    assert.equal(oauth.status,503,"OAuth must fail clearly when required credentials are absent");
     const missing=await fetch(base+"/not-a-page");
     assert.equal(missing.status,404);
     console.log("ASTRIX website smoke tests passed");
