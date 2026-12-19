@@ -20,9 +20,9 @@ from padding prompts, unexplained exceptions or excessive proof length.
 - Paradox Initiate no longer requires a written explanation. Higher tiers retain
   increasing graph size, proof depth, relay constraints and evidence reliability.
 - Fracture grows by one link per tier rather than two. Initiate uses one global
-  capacity rule, clearly states that local bus readings are equivalent, and offers
-  a direct-answer control without forcing the engineering simulation. Adept introduces
-  the dual-capacity model; Expert+ retains phase interference.
+  capacity rule and alternates two one-step tasks: identify the overload or count
+  safe links. Both use a direct-answer control without forcing the engineering
+  simulation. Adept introduces the dual-capacity model; Expert+ retains phase interference.
 - Cipher uses explicit minimum and maximum plaintext-length bands per tier, plus
   gradually increasing key and shift constraints. Initiate stays single-method or
   classic two-layer decoding; Adept may add one clearly stated rail-fence
