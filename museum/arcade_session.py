@@ -1065,10 +1065,14 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             "overload_phase_surcharge": overload_surcharge,
             "overloaded_effective_load": overloaded_effective_load,
             "overloaded_index": answer_index,
-            "required_first_line": required_first_line,
+            "required_first_line": (
+                None if task_form == "boundary_link_scan" else required_first_line
+            ),
             "accepted_answers": accepted_answers,
             "semantic_answer_aliases": semantic_answer_aliases,
-            "required_first_line_aliases": required_first_line_aliases,
+            "required_first_line_aliases": (
+                [] if task_form == "boundary_link_scan" else required_first_line_aliases
+            ),
             "requires_explanation": rank >= 1,
             "minimum_explanation_words": 58 if rank == 5 else (0 if rank == 0 else 10 + rank * 8),
             "max_explanation_words": 70,
