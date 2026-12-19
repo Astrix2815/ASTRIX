@@ -1281,9 +1281,9 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
                 sum(load > limit for load, limit in zip(effective_loads, effective_limits)),
                 1,
             )
-            self.assertEqual(len(encounter.options), 8)
-            self.assertEqual(len(loads), 8)
-            self.assertEqual(len(bus_caps), 8)
+            self.assertEqual(len(encounter.options), 6)
+            self.assertEqual(len(loads), 6)
+            self.assertEqual(len(bus_caps), 6)
             self.assertIn(capacity, loads, "global-limit equality must be a safe boundary trap")
             self.assertIn(capacity - 1, loads, "one-below-global must remain safe")
             self.assertIn(metadata["variant"], {"dual_capacity_bus", "global_reactor_limit"})
@@ -1314,9 +1314,9 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
             self.assertEqual(len(paradox.metadata["events"]), 5 + rank)
             self.assertEqual(paradox.metadata["witness_depth"], 2 + rank)
             self.assertEqual(paradox.metadata["variant"], "branching_dag")
-            self.assertEqual(len(fracture.metadata["loads"]), 4 + rank * 2)
-            self.assertEqual(len(fracture.options), 4 + rank * 2)
-            self.assertEqual(len(fracture.metadata["bus_caps"]), 4 + rank * 2)
+            self.assertEqual(len(fracture.metadata["loads"]), 4 + rank)
+            self.assertEqual(len(fracture.options), 4 + rank)
+            self.assertEqual(len(fracture.metadata["bus_caps"]), 4 + rank)
             self.assertEqual(
                 sum(
                     load > min(fracture.metadata["capacity"], bus_cap)
