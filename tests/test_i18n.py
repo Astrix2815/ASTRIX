@@ -655,8 +655,11 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
 
         # Spanish, French and German remain future-update metadata only.
         # They are deliberately excluded from the active UI localization matrix.
+        from museum.language_policy import FUTURE_LANGUAGE_CODES
         active_locales = set(SELECTABLE_LANGUAGE_CODES) - {"en"}
         self.assertEqual(active_locales, {"vi", "ja", "zh-CN", "hi", "ko"})
+        self.assertEqual(FUTURE_LANGUAGE_CODES, ("es", "fr", "de"))
+        self.assertTrue(set(FUTURE_LANGUAGE_CODES).isdisjoint(SELECTABLE_LANGUAGE_CODES))
         for locale in sorted(active_locales):
             for source in samples:
                 with self.subTest(locale=locale, source=source):
