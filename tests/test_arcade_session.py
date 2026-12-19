@@ -1870,6 +1870,22 @@ class ArcadeDiscordViewTests(unittest.TestCase):
         self.assertLessEqual(max(row_counts.values()), 5)
         self.assertLessEqual(len(view.children), 40)
 
+    def test_fracture_initiate_uses_a_direct_answer_control(self):
+        view = ArcadeSessionView(
+            self.FakeCog(), 123, "en", "expedition",
+            build_session("fracture", "initiate", "fracture-entry-direct-answer"),
+            reward=20, reward_eligible=True, phone_mode=False,
+        )
+        buttons = {
+            item.label: item for item in view.children
+            if isinstance(item, discord.ui.Button)
+        }
+        self.assertIn("Written Diagnosis", buttons)
+        self.assertFalse(buttons["Written Diagnosis"].disabled)
+        self.assertNotIn("Inspect Crystal", buttons)
+        self.assertNotIn("Simulate", buttons)
+        self.assertNotIn("Stabilize", buttons)
+
     def test_fracture_written_diagnosis_requires_a_successful_simulation_on_pc_and_phone(self):
         for phone_mode in (False, True):
             with self.subTest(phone_mode=phone_mode):
