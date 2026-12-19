@@ -136,20 +136,35 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
         }
         self.assertEqual(modes, {"caesar_only", "vigenere_only", "rail_fence_only"})
 
-    def test_cipher_nightmare_session_covers_distinct_cryptanalytic_methods(self):
-        session = build_session("cipher", "nightmare", "cipher-nightmare-method-coverage")
-        profiles = {
-            item.metadata.get("reasoning_archetype") or "base_decode"
-            for item in session.encounters
+    def test_cipher_nightmare_sessions_rotate_across_distinct_cryptanalytic_methods(self):
+        sessions = [
+            build_session("cipher", "nightmare", f"cipher-nightmare-method-coverage-{seed}")
+            for seed in range(8)
+        ]
+        profile_sets = [
+            {
+                item.metadata.get("reasoning_archetype") or "base_decode"
+                for item in session.encounters
+            }
+            for session in sessions
+        ]
+        expected_profiles = {
+            "base_decode",
+            "key_alignment_inference",
+            "integrity_checksum_audit",
+            "known_plaintext_checksum",
+            "rail_fence_route_recovery",
         }
-        self.assertIn("key_alignment_inference", profiles)
-        self.assertIn("integrity_checksum_audit", profiles)
-        self.assertIn("known_plaintext_checksum", profiles)
-        self.assertIn("rail_fence_route_recovery", profiles)
-        self.assertGreaterEqual(len(profiles), 5)
+        self.assertTrue(all(len(profiles) >= 4 for profiles in profile_sets))
+        self.assertTrue(expected_profiles.issubset(set().union(*profile_sets)))
+        route_session_count = sum(
+            "rail_fence_route_recovery" in profiles for profiles in profile_sets
+        )
+        self.assertGreaterEqual(route_session_count, 3)
+        self.assertLess(route_session_count, len(profile_sets))
 
         route_encounters = [
-            item for item in session.encounters
+            item for session in sessions for item in session.encounters
             if item.metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
         ]
         self.assertTrue(route_encounters)
@@ -160,7 +175,10 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             self.assertEqual(metadata["rail_fence_rails"], 3)
             matching_routes = [
                 rails for rails in metadata["route_candidates"]
-                if "".join(char for char in _rail_fence_decrypt(metadata["ciphertext"], rails).upper() if char.isalpha()).startswith(metadata["route_crib"])
+                if "".join(
+                    char for char in _rail_fence_decrypt(metadata["ciphertext"], rails).upper()
+                    if char.isalpha()
+                ).startswith(metadata["route_crib"])
             ]
             self.assertEqual(matching_routes, [3])
             self.assertEqual(
@@ -174,7 +192,8 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
             self.assertNotIn("Rail-fence layer: 3-rail", item.prompt)
             self.assertIn("ROUTE RECOVERY:", item.prompt)
 
-        for item in session.encounters:
+        all_encounters = [item for session in sessions for item in session.encounters]
+        for item in all_encounters:
             archetype = item.metadata.get("reasoning_archetype")
             if archetype in {
                 "key_alignment_inference",
@@ -186,7 +205,7 @@ class ArcadeQualityMetricsTests(unittest.TestCase):
                 self.assertIn(checksum, item.prompt)
 
         audit = next(
-            item for item in session.encounters
+            item for item in all_encounters
             if item.metadata.get("reasoning_archetype") == "integrity_checksum_audit"
         )
         checksum = f"{audit.metadata['integrity_checksum']:03d}"
