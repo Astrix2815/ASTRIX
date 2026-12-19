@@ -5157,6 +5157,7 @@ class MuseumShopView(AstrixView):
         multiplier=2.0,
         hours=2.0,
         name=f"{interaction.user.display_name}'s Geode Fissure",
+        language=_view_locale(self),
     )
     await asyncio.to_thread(self._refresh_player)
     self._rebuild_controls()
