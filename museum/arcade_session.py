@@ -1111,7 +1111,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     key_length = len(key)
     key_clue = key_clues[key]
     if cipher_mode == "caesar_only":
-        method_lines = f"Method: Caesar shift by {shift}.\\n"
+        method_lines = f"Method: Caesar shift by {shift}.\n"
         decode_instruction = "Undo the Caesar shift; enter the exact decoded phrase only."
         explanation_text = f"Reverse the Caesar shift by {shift} to recover the original phrase."
         observation_hint = "A Caesar shift moves every letter by the same signed amount."
@@ -1120,19 +1120,19 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         key_length_line = ""
     elif cipher_mode == "vigenere_only":
         method_lines = (
-            "Method: repeating-key Vigenere.\\n"
-            f"Key clue: {key_clue}.\\n"
+            "Method: repeating-key Vigenere.\n"
+            f"Key clue: {key_clue}.\n"
         )
         decode_instruction = "Undo the repeating-key Vigenere layer; enter the exact decoded phrase only."
         explanation_text = f"The key is {key}; reverse the repeating-key Vigenere layer to recover the phrase."
         observation_hint = "Count only letters when aligning the repeating key; spaces do not advance the key."
         reasoning_hint = "Repeat the key over letters only, then reverse the Vigenere shifts."
         guidance_hint = f"The key has {key_length} letters and is {key_clue}."
-        key_length_line = f"Key length: {key_length} letters.\\n"
+        key_length_line = f"Key length: {key_length} letters.\n"
     else:
         method_lines = (
-            f"Key clue: {key_clue}.\\n"
-            f"Second layer: Caesar shift by {shift}.\\n"
+            f"Key clue: {key_clue}.\n"
+            f"Second layer: Caesar shift by {shift}.\n"
         )
         decode_instruction = (
             "Reverse rail-fence first, then Vigenere, then Caesar; enter the exact decoded phrase only."
@@ -1151,7 +1151,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
             else "Reverse the Vigenere layer first, then undo the Caesar shift."
         )
         guidance_hint = f"The key has {key_length} letters and is {key_clue}."
-        key_length_line = f"Key length: {key_length} letters.\\n"
+        key_length_line = f"Key length: {key_length} letters.\n"
     distractors = set()
     while len(distractors) < 3:
         candidate = rng.choice(phrase_pool)
@@ -1161,12 +1161,12 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
     rng.shuffle(options)
     answer = plaintext
     prompt = (
-        "CIPHER WORKBENCH / SIGNAL DECODING\\n"
-        f"Ciphertext: {ciphertext}\\n"
+        "CIPHER WORKBENCH / SIGNAL DECODING\n"
+        f"Ciphertext: {ciphertext}\n"
         + key_length_line
-        + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\\n" if tier_rank >= 2 else "")
+        + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\n" if tier_rank >= 2 else "")
         + method_lines
-        + ("Rail-fence layer: 3-rail zigzag, applied last; reverse it first.\\n" if rail_fence_rails else "")
+        + ("Rail-fence layer: 3-rail zigzag, applied last; reverse it first.\n" if rail_fence_rails else "")
         + decode_instruction
     )
     encounter = Encounter(
@@ -1760,7 +1760,7 @@ class ArcadeSession:
             if candidate == item
             or (
                 candidate.startswith(item)
-                and candidate[len(item):].startswith((" ", ".", ",", ";", ":", "\\n"))
+                and candidate[len(item):].startswith((" ", ".", ",", ";", ":", "\n"))
             )
         ), None)
         if matched_core:
