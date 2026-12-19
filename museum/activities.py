@@ -1656,7 +1656,11 @@ class CosmeticShopView(discord.ui.View):
             self.selected_item_id = None
             return self.build_embed()
         item = state["item"]
-        lines = [
+        item_description = str(item.get("description") or "").strip()
+        lines = []
+        if item_description:
+            lines.extend((ui_text(self.language, item_description), ""))
+        lines.extend([
             f"**{ui_text(self.language, item.get('rarity', 'Rare'))}** · {ui_text(self.language, item.get('category', 'Cosmetics'))}",
             f"**{ui_text(self.language, 'Price')}:** {int(item.get('cost', 0)):,} AP",
             f"**{ui_text(self.language, 'Spendable AP')}:** {state['balance']:,} AP",
@@ -1664,7 +1668,7 @@ class CosmeticShopView(discord.ui.View):
             ui_text(self.language, "Cosmetic purchases do not consume the weekly resource AP cap."),
             f"**{ui_text(self.language, 'Ownership')}:** {ui_text(self.language, 'OWNED' if state['owned'] else 'Not Owned')}",
             f"**{ui_text(self.language, 'Equipment')}:** {ui_text(self.language, 'EQUIPPED' if state['equipped'] else 'Not Equipped')}",
-        ]
+        ])
         if item.get("seasonal"):
             lines.extend((
                 f"**{ui_text(self.language, 'Season Score')}:** {state['season_score']:,} / {state['season_gate']:,}",
