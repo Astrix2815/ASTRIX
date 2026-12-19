@@ -906,15 +906,15 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             f"LINK {boundary_letter} IS EXACTLY AT THE LIMIT",
         ]
         required_first_line = (
-            None if rank == 0 else f"LINK {chr(65 + answer_index)} IS OVERLOADED"
+            None if rank == 0 else f"LINK {boundary_letter} IS AT THE LIMIT"
         )
         required_first_line_aliases = (
             []
             if rank == 0
             else [
-                f"THE OVERLOADED LINK IS {chr(65 + answer_index)}",
-                f"{chr(65 + answer_index)} IS THE OVERLOADED LINK",
-                f"ISOLATE LINK {chr(65 + answer_index)}",
+                f"THE LINK AT THE LIMIT IS {boundary_letter}",
+                f"{boundary_letter} IS EXACTLY AT THE REACTOR LIMIT",
+                f"LINK {boundary_letter} IS EXACTLY AT THE LIMIT",
             ]
         )
     rotate_index = next(pos for pos in range(link_count) if pos != answer_index)
@@ -1030,7 +1030,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                         if task_form == "governing_limit"
                         else (
                             "Identify the boundary link whose LOAD equals the reactor limit. "
-                            "Start with the overloaded LINK ID, then name the boundary LINK ID and explain why equality is safe.\n"
+                            "Start with the boundary LINK ID, then name the overloaded LINK ID and explain why equality is safe.\n"
                             "Use the controls to isolate the sole overload, connect every safe link and align the node."
                             if task_form == "boundary_link_scan"
                             else
