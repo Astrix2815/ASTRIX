@@ -17,7 +17,7 @@ def main() -> None:
     if args.seeds < 1:
         parser.error("--seeds must be at least 1")
     report = run_calibration_matrix(seeds=range(args.start_seed, args.start_seed + args.seeds))
-    args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({
         "output": str(args.output),
         "matrix_cells": report["matrix_cells"],
