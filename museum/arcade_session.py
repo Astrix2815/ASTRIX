@@ -712,7 +712,7 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
     reactor_limit = rng.randint(84, 112)
     variant = (
         "dual_capacity_bus"
-        if rank >= 2 and rng.choice((True, False))
+        if rank >= 1 and rng.choice((True, False))
         else "global_reactor_limit"
     )
 
@@ -2198,16 +2198,12 @@ def build_session(game: str, difficulty: str, seed: int | str,
             or ("source_reliability_filter" if "source_reliability_filter" in item.metadata.get("rule_mix", [])
                 else "verified_records_only")
         )),
-        "fracture": (tier_rank >= 2, lambda item: (
-            item.metadata.get("reasoning_archetype") or str(item.metadata.get("variant") or "")
-        )),
+        "fracture": (tier_rank >= 1, lambda item: str(item.metadata.get("variant") or "")),
         "cipher": (tier_rank >= 1, lambda item: (
             item.metadata.get("reasoning_archetype")
             or ("rail_fence" if int(item.metadata.get("rail_fence_rails", 0)) > 0 else "classic_layers")
         )),
-        "raid": (tier_rank >= 2, lambda item: (
-            item.metadata.get("reasoning_archetype") or str(item.metadata.get("energy_rule") or "standard")
-        )),
+        "raid": (True, lambda item: str(item.metadata.get("doctrine") or "")),
     }
     require_profile_mix, profile_for = profile_requirements[game]
     profiles_seen: set[str] = set()
@@ -2221,6 +2217,8 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 candidate = _apply_reasoning_archetype(candidate, candidate_seed, index, tier)
             candidate_profile = profile_for(candidate)
             candidate_signature = reasoning_profile_signature(candidate)
+            if game == "raid":
+                candidate_signature += "|" + str(candidate.metadata.get("doctrine") or "")
             has_new_archetype = any(
                 bool(item.metadata.get("reasoning_archetype")) for item in encounters
             )
@@ -2237,6 +2235,12 @@ def build_session(game: str, difficulty: str, seed: int | str,
                 and count >= 2
                 and len(profiles_seen) < 2
                 and candidate_profile in profiles_seen
+            ):
+                continue
+            if (
+                game == "raid"
+                and profile_history
+                and candidate_profile == profile_history[-1].rsplit("|", 1)[-1]
             ):
                 continue
             # Anti-pattern cooldown: avoid repeating the same cognitive template
