@@ -1289,6 +1289,7 @@ _CIPHER_INITIATE_PHRASES = (
 )
 
 
+@lru_cache(maxsize=6)
 def _cipher_phrase_pool(tier_rank: int) -> tuple[str, ...]:
     """Reuse the tier-specific immutable phrase pool across reroll attempts."""
     rank = max(0, min(5, int(tier_rank)))
