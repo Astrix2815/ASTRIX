@@ -23,9 +23,9 @@ from padding prompts, unexplained exceptions or excessive proof length.
   capacity rule and rotates three one-step tasks: identify the overload, count
   safe links, or find the link exactly at the threshold. All use direct answers
   without forcing the engineering simulation. Adept always introduces a second
-  local BUS CAP limit and rotates between a local-bus breach and a global-reactor
-  breach, so both thresholds matter in every Adept session; Expert+ adds phase
-  interference. The session builder
+  local BUS CAP limit, rotates between local-bus and global-reactor breaches,
+  and alternates overload identification with a binding-limit decision; Expert+
+  adds phase interference. The session builder
   samples a wider candidate pool on Adept and on high-tier Cipher to reduce
   repeated structures without rejecting valid questions.
 - Cipher uses explicit minimum and maximum plaintext-length bands per tier, plus
