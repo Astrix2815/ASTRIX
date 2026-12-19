@@ -1,5 +1,6 @@
 import unittest
 
+from museum.build_i18n import build_text
 from museum.arcade_session import (
     _apply_reasoning_archetype,
     _minimum_cut,
@@ -124,6 +125,30 @@ class ArcadeReasoningArchetypeTests(unittest.TestCase):
         second = resolve_raid_turn(encounter, first, "attack", targeted=True)
         self.assertEqual(second["pending_damage"], 0)
         self.assertLessEqual(second["boss_hp"], before - 12 - 40)
+
+    def test_new_prompt_and_hint_copy_is_localized_in_all_eight_non_english_locales(self):
+        cases = (
+            ("paradox", generate_paradox_encounter, "ASTRAL PARADOX / CAUSAL INTERVENTION", "causal_intervention"),
+            ("fracture", generate_fracture_encounter, "FRACTURE / MINIMUM-CUT ISOLATION", "minimum_cut"),
+            ("cipher", generate_cipher_encounter, "KNOWN-PLAINTEXT CRIB:", "known_plaintext_checksum"),
+            ("raid", generate_raid_encounter, "TURN-ORDER LINK:", "turn_order_carryover"),
+        )
+        locales = ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
+        for game, generator, english_marker, archetype in cases:
+            encounter = None
+            for seed in range(300):
+                candidate = _apply_reasoning_archetype(
+                    generator(seed, 0, "expert"), seed, 0, "expert",
+                )
+                if candidate.metadata.get("reasoning_archetype") == archetype:
+                    encounter = candidate
+                    break
+            self.assertIsNotNone(encounter, game)
+            for locale in locales:
+                translated_prompt = build_text(locale, encounter.prompt)
+                self.assertNotIn(english_marker, translated_prompt, (game, locale))
+                translated_hint = build_text(locale, encounter.observation_hint)
+                self.assertNotEqual(translated_hint, encounter.observation_hint, (game, locale))
 
     def test_expert_sessions_include_new_and_existing_reasoning_profiles(self):
         for game in ("paradox", "fracture", "cipher", "raid"):
