@@ -22,8 +22,10 @@ from padding prompts, unexplained exceptions or excessive proof length.
 - Fracture grows by one link per tier rather than two. Initiate uses one global
   capacity rule and rotates three one-step tasks: identify the overload, count
   safe links, or find the link exactly at the threshold. All use direct answers
-  without forcing the engineering simulation. Adept introduces the dual-capacity
-  model; Expert+ retains phase interference.
+  without forcing the engineering simulation. Adept always introduces a second
+  local BUS CAP limit; Expert+ adds phase interference. The session builder
+  samples a wider candidate pool on Adept and on high-tier Cipher to reduce
+  repeated structures without rejecting valid questions.
 - Cipher uses explicit minimum and maximum plaintext-length bands per tier, plus
   gradually increasing key and shift constraints. Initiate uses one-step methods
   (Caesar, Vigenere with the key shown, or a 2-rail fence). Adept bridges from
@@ -43,7 +45,8 @@ retain their serialized encounters and proof requirements; new sessions use the
 updated progression. Every generated cipher remains reversible and each engine's
 answer contract is checked by the existing solver/session tests.
 
-The cognitive-load estimator is adjusted for Raid's simpler entry-tier prompt.
+The cognitive-load estimator accounts for Fracture's second capacity limit and
+phase adjustments, as well as Raid's simpler entry-tier prompt.
 A deterministic test checks that the estimated load does not decrease as the same
 seed moves through the six tiers for any engine. This is a QA heuristic; real
 difficulty still requires human playtesting.
