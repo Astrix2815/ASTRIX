@@ -30,7 +30,7 @@ ARCADE_FRACTURE_PROOF_CONTRACT_VERSION = 6
 QUESTION_TYPE_CATALOG = {
     "open_ended": {
         "label": "Open-ended",
-        "how_to_play": "Enter the answer manually and include the requested evidence; no answer choices are shown.",
+        "how_to_play": "Enter the answer manually; add evidence only when the prompt asks for it.",
     },
     "logical_reasoning": {
         "label": "Logical reasoning",
@@ -555,13 +555,8 @@ def generate_paradox_encounter(seed: int | str, index: int = 0, difficulty: str 
            if relay_window is not None else "")
         + "\nDISPUTED CLAIMS:\n"
         + "\n".join(f"{i + 1}. {statement}" for i, statement in enumerate(statements))
-        + "\nFind the reversed claim. First line: E-XX occurred before E-YY. "
-        "Prove the opposite with a continuous path; unconnected events have no fixed order."
-        + (f" Explain in {min_words}–70 words"
-           + ("; name each relay." if rank >= 2 else "."))
-
-        + ("\nDIFFICULTY: IMPOSSIBLE · REQUIRED PATH: PATH: E-XX > ... > E-XX"
-           if rank == 5 else "")
+        + "\nFind the single reversed claim. Enter only: E-XX occurred before E-YY. "
+        "A valid path must fit the relay window; unrelated events have no fixed order."
     )
     encounter = Encounter(
         encounter_id=f"PAR-{index + 1:02d}",
@@ -744,10 +739,8 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
             )
             + "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.\n"
             "Isolate the sole overload, connect every safe link, and align the node.\n"
-            "Submit LINK X IS OVERLOADED; justify raw/effective load and both limits."
-            + f" Explain in {18 + rank * 8 if rank < 5 else 58}–70 words."
-            + ("\nIMPOSSIBLE: add AUDIT: A=load/bus; B=load/bus; ... and OVERLOAD: X."
-               if rank == 5 else "")
+            "Answer with the overloaded link only (for example: LINK C)."
+            " Use the controls to isolate it, connect safe links and align the node."
         ),
         answer=answer,
         options=options,
@@ -972,12 +965,7 @@ def generate_cipher_encounter(seed: int | str, index: int = 0, difficulty: str =
         + (f"Key alignment: begin at position {key_offset + 1}, then wrap through the key.\n" if tier_rank >= 2 else "")
         + f"Key clue: {key_clues[key]}.\n"
         f"Second layer: Caesar shift by {shift}.\n"
-        "Reverse Vigenere first, then Caesar; submit the exact phrase."
-        + (" State the key alignment position in your proof." if tier_rank >= 3 else "")
-        + (f" Explain the key, intermediate text and final reversal in {4 + tier_rank * 10 if tier_rank < 5 else 50}–70 words."
-           if tier_rank >= 3 else "")
-        + ("\nIMPOSSIBLE: add DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...; INTERMEDIATE=...; PLAINTEXT=..."
-           if tier_rank == 5 else "")
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only."
     )
     encounter = Encounter(
         encounter_id=f"CIP-{index + 1:02d}",
@@ -1470,9 +1458,13 @@ class ArcadeSession:
             )
         else:
             explanation = ""
-        # A caller may request proof for a legacy/custom encounter, but it
-        # may never turn off proof required by the generated encounter itself.
-        requires_explanation = bool(self.current.metadata.get("requires_explanation"))
+        # Answer-first means prose is optional, not that supplied evidence is
+        # ignored. Validate a player's explanation when they choose to include
+        # one, while accepting a plain answer without a hidden format requirement.
+        requires_explanation = bool(
+            self.current.metadata.get("requires_explanation")
+            and explanation.strip()
+        )
         minimum_words = max(4, int(self.current.metadata.get("minimum_explanation_words", 4)))
         # Certificate lines are machine-checkable evidence, not prose. Keep
         # them out of the word count so players cannot satisfy the proof limit

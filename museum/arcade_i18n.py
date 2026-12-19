@@ -625,12 +625,257 @@ _COMPACT_RULE_COPY = {
     },
 }
 
+
+# Answer-first copy is intentionally short. Arcade supports all nine account
+# locales; these strings are translated independently from optional proof copy.
+_ANSWER_MODE_COPY = {
+    "vi": {
+        "Enter the answer only.": "Chỉ cần nhập đáp án.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Tìm mệnh đề bị đảo chiều duy nhất. Chỉ nhập: E-XX xảy ra trước E-YY. Đường nhân quả phải nằm trong giới hạn độ trễ; sự kiện không liên quan không có thứ tự cố định.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Chỉ nhập liên kết quá tải (ví dụ: LINK C). Dùng nút điều khiển để cô lập liên kết đó, nối các liên kết an toàn và căn chỉnh nút.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Đảo ngược Vigenère trước, sau đó Caesar; chỉ nhập chính xác cụm từ đã giải mã.",
+    },
+    "ja": {
+        "Enter the answer only.": "答えのみを入力してください。",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "逆転した主張を1つ特定してください。回答のみ入力：E-XX occurred before E-YY。因果経路は遅延上限内である必要があり、無関係なイベントに固定順序はありません。",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "過負荷リンクのみ入力してください（例：LINK C）。操作ボタンで隔離し、安全なリンクを接続してノードを調整してください。",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "最初にヴィジュネルを逆変換し、次にシーザーを戻してください。復号した語句のみを正確に入力してください。",
+    },
+    "zh-CN": {
+        "Enter the answer only.": "只需填写答案。",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "找出唯一被颠倒的命题。只填写答案：E-XX occurred before E-YY。因果路径必须符合延迟窗口；无关事件没有固定顺序。",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "只填写过载链路（例如 LINK C）。使用控制按钮隔离该链路、连接安全链路并校准节点。",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "先逆向维吉尼亚，再撤销凯撒位移；只需准确填写解出的短语。",
+    },
+    "hi": {
+        "Enter the answer only.": "केवल उत्तर दर्ज करें।",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "एकमात्र उलटे दावे को पहचानें। केवल उत्तर दें: E-XX occurred before E-YY। कारण-पथ रिले समय-सीमा में होना चाहिए; असंबंधित घटनाओं का निश्चित क्रम नहीं है।",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "केवल ओवरलोड लिंक लिखें (उदाहरण: LINK C)। नियंत्रणों से उसे अलग करें, सुरक्षित लिंक जोड़ें और नोड संरेखित करें।",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "पहले Vigenere को उलटें, फिर Caesar शिफ्ट हटाएँ; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।",
+    },
+    "ko": {
+        "Enter the answer only.": "정답만 입력하세요.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "방향이 뒤집힌 주장 하나를 찾으세요. 답만 입력하세요: E-XX occurred before E-YY. 인과 경로는 지연 한도 안에 있어야 하며 무관한 사건에는 고정된 순서가 없습니다.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "과부하 링크만 입력하세요(예: LINK C). 컨트롤로 해당 링크를 격리하고 안전한 링크를 연결한 뒤 노드를 정렬하세요.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "먼저 비제네르를 역변환한 다음 카이사르를 되돌리세요. 복호화된 문구만 정확히 입력하세요.",
+    },
+    "es": {
+        "Enter the answer only.": "Introduce solo la respuesta.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Encuentra la única afirmación invertida. Escribe solo la respuesta: E-XX ocurrió antes que E-YY. La ruta causal debe respetar el límite de demora; los eventos no relacionados no tienen un orden fijo.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Indica solo el enlace sobrecargado (por ejemplo, LINK C). Usa los controles para aislarlo, conectar los enlaces seguros y alinear el nodo.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Invierte primero Vigenère y después César; introduce únicamente la frase descifrada exacta.",
+    },
+    "fr": {
+        "Enter the answer only.": "Saisissez uniquement la réponse.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Repérez l’unique affirmation inversée. Saisissez uniquement la réponse : E-XX s’est produit avant E-YY. Le chemin causal doit respecter la fenêtre de délai ; les événements sans lien n’ont pas d’ordre fixe.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Indiquez uniquement la liaison en surcharge (ex. : LINK C). Utilisez les commandes pour l’isoler, connecter les liaisons sûres et aligner le nœud.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Inversez d’abord Vigenère, puis César ; saisissez uniquement la phrase déchiffrée exacte.",
+    },
+    "de": {
+        "Enter the answer only.": "Gib nur die Antwort ein.",
+        "Find the single reversed claim. Enter only: E-XX occurred before E-YY. A valid path must fit the relay window; unrelated events have no fixed order.": "Finde die einzige umgekehrte Behauptung. Gib nur die Antwort ein: E-XX trat vor E-YY auf. Der Kausalpfad muss innerhalb des Verzögerungsfensters liegen; unabhängige Ereignisse haben keine feste Reihenfolge.",
+        "Answer with the overloaded link only (for example: LINK C). Use the controls to isolate it, connect safe links and align the node.": "Gib nur die überlastete Verbindung an (z. B. LINK C). Nutze die Steuerelemente, um sie zu isolieren, sichere Verbindungen herzustellen und den Knoten auszurichten.",
+        "Reverse Vigenere first, then Caesar; enter the exact decoded phrase only.": "Kehre zuerst Vigenère und danach Caesar um; gib nur die exakt entschlüsselte Phrase ein.",
+    },
+}
+
+
+_ADDITIONAL_LOCALE_PROMPT_COPY = {
+    "es": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / INVESTIGACIÓN DEL GRAFO CAUSAL",
+        "DISPUTED CLAIMS:": "AFIRMACIONES EN DISPUTA:",
+        " occurred before ": " ocurrió antes que ",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / RUTAS CON DOBLE LÍMITE",
+        "ACTIVE LINK TELEMETRY": "TELEMETRÍA DE ENLACES ACTIVOS",
+        "Effective = LOAD + phase bonus only when phases match.": "Carga efectiva = CARGA + bonificación de fase solo si las fases coinciden.",
+        "Effective load = LOAD.": "Carga efectiva = CARGA.",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "Seguro si la carga efectiva ≤ límite del reactor Y capacidad local; la igualdad es segura.",
+        "Isolate the sole overload, connect every safe link, and align the node.": "Aísla el único enlace sobrecargado, conecta los enlaces seguros y alinea el nodo.",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "MESA DE CIFRADO / SEÑAL MULTICAPA",
+        "Ciphertext:": "Texto cifrado:",
+        "Key clue:": "Pista de la clave:",
+        "Second layer:": "Segunda capa:",
+        "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / INCIDENTE TÁCTICO",
+        "Environmental anomaly:": "Anomalía ambiental:",
+        "Telegraphed sequence:": "Secuencia anunciada:",
+        "Doctrine:": "Doctrina:",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Asocia cada intención con la respuesta ajustada; planifica los tres turnos y conserva energía.",
+        "Key length:": "Longitud de la clave:",
+        "letters.": "letras.",
+        "Key alignment: begin at position": "Alineación de clave: comienza en la posición",
+        ", then wrap through the key.": " y continúa desde el principio al llegar al final.",
+        "Caesar shift by": "Desplazamiento César:",
+        "Incident ": "Incidente ",
+        " · Hostile:": " · Enemigo:",
+        " Arena:": " Escenario:",
+        "Party integrity:": "Integridad del equipo:",
+        "Warden integrity:": "Integridad del Guardián:",
+        "Skill energy:": "Energía de habilidad:",
+    },
+    "fr": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / ENQUÊTE SUR LE GRAPHE CAUSAL",
+        "DISPUTED CLAIMS:": "AFFIRMATIONS À VÉRIFIER :",
+        " occurred before ": " s’est produit avant ",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / ROUTAGE À DOUBLE LIMITE",
+        "ACTIVE LINK TELEMETRY": "TÉLÉMÉTRIE DES LIAISONS ACTIVES",
+        "Effective = LOAD + phase bonus only when phases match.": "Charge effective = CHARGE + bonus de phase uniquement si les phases correspondent.",
+        "Effective load = LOAD.": "Charge effective = CHARGE.",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "Sûr si la charge effective ≤ limite du réacteur ET capacité locale ; l’égalité est sûre.",
+        "Isolate the sole overload, connect every safe link, and align the node.": "Isolez la seule liaison en surcharge, connectez les liaisons sûres et alignez le nœud.",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "ATELIER DE CHIFFREMENT / SIGNAL MULTICOUCHE",
+        "Ciphertext:": "Texte chiffré :",
+        "Key clue:": "Indice de clé :",
+        "Second layer:": "Deuxième couche :",
+        "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / INCIDENT TACTIQUE",
+        "Environmental anomaly:": "Anomalie environnementale :",
+        "Telegraphed sequence:": "Séquence annoncée :",
+        "Doctrine:": "Doctrine :",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Associez chaque intention à la réponse ajustée ; planifiez les trois tours et économisez l’énergie.",
+        "Key length:": "Longueur de clé :",
+        "letters.": "lettres.",
+        "Key alignment: begin at position": "Alignement de clé : commencer à la position",
+        ", then wrap through the key.": " puis reprendre au début après la fin de la clé.",
+        "Caesar shift by": "Décalage de César :",
+        "Incident ": "Incident ",
+        " · Hostile:": " · Ennemi :",
+        " Arena:": " Arène :",
+        "Party integrity:": "Intégrité de l’équipe :",
+        "Warden integrity:": "Intégrité du Gardien :",
+        "Skill energy:": "Énergie de compétence :",
+    },
+    "de": {
+        "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION": "ASTRAL PARADOX / UNTERSUCHUNG DES KAUSALGRAPHEN",
+        "DISPUTED CLAIMS:": "STRITTIGE AUSSAGEN:",
+        " occurred before ": " trat vor ",
+        "FRACTURE / DUAL-LIMIT ROUTING": "FRACTURE / ROUTING MIT DOPPELTEM GRENZWERT",
+        "ACTIVE LINK TELEMETRY": "TELEMETRIE AKTIVER VERBINDUNGEN",
+        "Effective = LOAD + phase bonus only when phases match.": "Effektive Last = LAST + Phasenbonus nur bei übereinstimmender Phase.",
+        "Effective load = LOAD.": "Effektive Last = LAST.",
+        "Safe iff effective load ≤ reactor limit AND local bus cap; equality is safe.": "Sicher, wenn effektive Last ≤ Reaktorgrenze UND lokale Busgrenze; Gleichheit ist sicher.",
+        "Isolate the sole overload, connect every safe link, and align the node.": "Isoliere die einzige überlastete Verbindung, verbinde alle sicheren Verbindungen und richte den Knoten aus.",
+        "CIPHER WORKBENCH / LAYERED SIGNAL": "CIPHER-WERKBANK / MEHRSCHICHTIGES SIGNAL",
+        "Ciphertext:": "Chiffretext:",
+        "Key clue:": "Schlüsselhinweis:",
+        "Second layer:": "Zweite Ebene:",
+        "ASTRAL RAID / TACTICAL INCIDENT": "ASTRAL RAID / TAKTISCHER ZWISCHENFALL",
+        "Environmental anomaly:": "Umweltanomalie:",
+        "Telegraphed sequence:": "Angekündigte Sequenz:",
+        "Doctrine:": "Doktrin:",
+        "Match each intent to the adjusted response; plan all three turns and conserve energy.": "Ordne jeder Absicht die angepasste Reaktion zu, plane alle drei Runden und spare Energie.",
+        "Key length:": "Schlüssellänge:",
+        "letters.": "Buchstaben.",
+        "Key alignment: begin at position": "Schlüsselstart: beginne an Position",
+        ", then wrap through the key.": " und setze den Schlüssel zyklisch fort.",
+        "Caesar shift by": "Caesar-Verschiebung:",
+        "Incident ": "Vorfall ",
+        " · Hostile:": " · Gegner:",
+        " Arena:": " Arena:",
+        "Party integrity:": "Teamzustand:",
+        "Warden integrity:": "Wächterzustand:",
+        "Skill energy:": "Fertigkeitsenergie:",
+        " · PHASE ": " · PHASE ",
+    },
+}
+
 def localize_arcade_prompt(language: str, value: object) -> str:
     """Translate generated prompt prose while preserving exact puzzle tokens."""
     locale = str(language or "en")
     source = str(value or "")
     if locale == "en":
         return source
+    for original, translated in _ANSWER_MODE_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    for original, translated in _ADDITIONAL_LOCALE_PROMPT_COPY.get(locale, {}).items():
+        source = source.replace(original, translated)
+    dynamic_locale_templates = {
+        "es": {
+            "relay": "VENTANA DE RETRANSMISIÓN: ≤ {value} ciclos; suma los retrasos de cada tramo. Solo cuentan las rutas dentro del límite.",
+            "phase": "FASE: {phase}; los enlaces coincidentes reciben +{bonus} de carga.",
+            "override": "CAMBIO DE RESPUESTA: intercambia las respuestas de {left} y {right}.",
+            "counts": "{events} eventos · {records} registros · 4 afirmaciones (1 falsa)",
+            "active": "Enlaces activos: {links} · Límite del reactor: {limit}",
+        },
+        "fr": {
+            "relay": "FENÊTRE DE RELAIS : ≤ {value} cycles ; additionnez les délais des segments. Seuls les chemins dans la limite sont valides.",
+            "phase": "PHASE : {phase} ; les liaisons de même phase gagnent +{bonus} de charge.",
+            "override": "ÉCHANGE DE RÉPONSE : échangez les réponses de {left} et {right}.",
+            "counts": "{events} événements · {records} relevés · 4 affirmations (1 fausse)",
+            "active": "Liaisons actives : {links} · Limite du réacteur : {limit}",
+        },
+        "de": {
+            "relay": "RELAISFENSTER: ≤ {value} Zyklen; addiere die Verzögerungen aller Kanten. Nur Pfade innerhalb des Grenzwerts zählen.",
+            "phase": "PHASE: {phase}; Verbindungen derselben Phase erhalten +{bonus} Last.",
+            "override": "REAKTIONSWECHSEL: Tausche die Reaktionen für {left} und {right}.",
+            "counts": "{events} Ereignisse · {records} Datensätze · 4 Aussagen (1 falsch)",
+            "active": "Aktive Verbindungen: {links} · Reaktorgrenze: {limit}",
+        },
+    }.get(locale)
+    if dynamic_locale_templates:
+        source = re.sub(
+            r"(?m)^(\d+) events · (\d+) records · 4 claims \(1 false\)$",
+            lambda m: dynamic_locale_templates["counts"].format(events=m.group(1), records=m.group(2)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^Active links: (\d+) · Reactor limit: (\d+)$",
+            lambda m: dynamic_locale_templates["active"].format(links=m.group(1), limit=m.group(2)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^RELAY WINDOW: ≤ (\d+) cycles; sum edge delays along a path\. Only paths within the window count\.$",
+            lambda m: dynamic_locale_templates["relay"].format(value=m.group(1)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^PHASE: ([A-C]); matching links gain \+(\d+)\.$",
+            lambda m: dynamic_locale_templates["phase"].format(phase=m.group(1), bonus=m.group(2)),
+            source,
+        )
+        source = re.sub(
+            r"(?m)^RESPONSE OVERRIDE: exchange the responses for (CHARGE|GUARD|CHANNEL) and (CHARGE|GUARD|CHANNEL)\.$",
+            lambda m: dynamic_locale_templates["override"].format(left=m.group(1), right=m.group(2)),
+            source,
+        )
+        claim_templates = {
+            "es": "{left} ocurrió antes que {right}",
+            "fr": "{left} s’est produit avant {right}",
+            "de": "{left} trat vor {right} auf",
+        }
+        source = re.sub(
+            r"(?m)^(E-\d+) occurred before (E-\d+)$",
+            lambda m: claim_templates[locale].format(left=m.group(1), right=m.group(2)),
+            source,
+        )
+        telemetry_templates = {
+            "es": "LINK {left} → {right} · CARGA {load} / LÍMITE BUS {cap}",
+            "fr": "LINK {left} → {right} · CHARGE {load} / LIMITE BUS {cap}",
+            "de": "LINK {left} → {right} · LAST {load} / BUS-GRENZE {cap}",
+        }
+        phase_suffixes = {"es": " · FASE {phase}", "fr": " · PHASE {phase}", "de": " · PHASE {phase}"}
+        def translate_telemetry(match):
+            values = {"left": match.group(1), "right": match.group(2), "load": match.group(3), "cap": match.group(4)}
+            rendered = telemetry_templates[locale].format(**values)
+            if match.group(5):
+                rendered += phase_suffixes[locale].format(phase=match.group(5))
+            return rendered
+        source = re.sub(
+            r"(?m)^LINK ([A-Z]) → ([A-Z]) · LOAD (\d+) / BUS CAP (\d+)(?: · PHASE ([A-C]))?$",
+            translate_telemetry,
+            source,
+        )
+        protocol_templates = {
+            "es": "Protocolo de doctrina codificado: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Decodifica cada valor con x = {multiplier} × (y - {offset}) mod 4. Clave de acciones: 0=ATACAR, 1=DEFENDER, 2=HABILIDAD, 3=INTERRUMPIR",
+            "fr": "Protocole de doctrine codé : CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Décodez chaque valeur avec x = {multiplier} × (y - {offset}) mod 4. Clé d’action : 0=ATTAQUER, 1=DÉFENDRE, 2=COMPÉTENCE, 3=INTERROMPRE",
+            "de": "Codiertes Doktrinprotokoll: CHARGE={charge}, GUARD={guard}, CHANNEL={channel}. Dekodiere jeden Wert mit x = {multiplier} × (y - {offset}) mod 4. Aktionsschlüssel: 0=ANGRIFF, 1=VERTEIDIGEN, 2=FÄHIGKEIT, 3=UNTERBRECHEN",
+        }
+        source = re.sub(
+            r"Encoded doctrine protocol: CHARGE=(\d+), GUARD=(\d+), CHANNEL=(\d+)\. Decode each value with x = (\d+) × \(y - (\d+)\) mod 4\. Action key: 0=ATTACK, 1=DEFEND, 2=SKILL, 3=INTERRUPT",
+            lambda m: protocol_templates[locale].format(
+                charge=m.group(1), guard=m.group(2), channel=m.group(3),
+                multiplier=m.group(4), offset=m.group(5),
+            ),
+            source,
+        )
     cipher_first_line = _CIPHER_FIRST_LINE_COPY.get(locale)
     if cipher_first_line:
         source = source.replace("First line must contain only the exact decoded archive phrase.", cipher_first_line)
@@ -928,6 +1173,9 @@ def normalize_localized_arcade_answer(language: str, value: object) -> str:
         "zh-CN": r"^(E-\d+)\s+发生在\s+(E-\d+)\s+之前[。.]?$",
         "hi": r"^(E-\d+),\s*(E-\d+)\s*से पहले घटित हुआ[।.]?$",
         "ko": r"^(E-\d+)(?:은|는)\s*(E-\d+)\s*보다 먼저 발생[.!]?$",
+        "es": r"^(E-\d+)\s+ocurrió antes que\s+(E-\d+)[.!]?$",
+        "fr": r"^(E-\d+)\s+s’est produit avant\s+(E-\d+)[.!]?$",
+        "de": r"^(E-\d+)\s+trat vor\s+(E-\d+) auf[.!]?$",
     }
     fracture_patterns = {
         "vi": r"^LIÊN KẾT ([A-Z]) BỊ QUÁ TẢI[.!]?$",
@@ -956,7 +1204,7 @@ _QUESTION_TYPE_COPY = {
         "type": "Type",
         "how": "How to play",
         "current": "Current encounter",
-        "open_ended": ("Open-ended", "Enter the answer manually and include the requested evidence; no answer choices are shown."),
+        "open_ended": ("Open-ended", "Enter the answer manually; add evidence only when the prompt asks for it."),
         "logical_reasoning": ("Logical reasoning", "Combine multiple clues and follow each valid implication to reach the conclusion."),
         "scenario_analysis": ("Scenario analysis", "Evaluate the situation, choose a viable response and justify it with the given facts."),
         "mathematics": ("Mathematics", "Show the calculation or pattern that connects the supplied values to the result."),
@@ -970,7 +1218,7 @@ _QUESTION_TYPE_COPY = {
         "type": "Dạng",
         "how": "Cách chơi",
         "current": "Dạng trong màn hiện tại",
-        "open_ended": ("Tự luận", "Tự nhập đáp án và dẫn chứng được yêu cầu; không có lựa chọn đáp án."),
+        "open_ended": ("Tự luận", "Tự nhập đáp án; chỉ thêm dẫn chứng khi đề yêu cầu."),
         "logical_reasoning": ("Suy luận logic", "Kết hợp nhiều manh mối và lần theo từng hệ quả hợp lệ để tìm kết luận."),
         "scenario_analysis": ("Phân tích tình huống", "Đánh giá tình huống, chọn phương án khả thi và giải thích dựa trên dữ kiện."),
         "mathematics": ("Toán học", "Trình bày phép tính nhiều bước hoặc quy luật nối các số liệu với kết quả."),
@@ -984,7 +1232,7 @@ _QUESTION_TYPE_COPY = {
         "type": "形式",
         "how": "解き方",
         "current": "この遭遇の形式",
-        "open_ended": ("自由記述", "選択肢はありません。答えを入力し、指定された証拠も含めてください。"),
+        "open_ended": ("自由記述", "答えを入力し、証拠は問題で求められた場合のみ追加してください。"),
         "logical_reasoning": ("論理的推論", "複数の手掛かりを組み合わせ、成立する推論をたどって結論を導きます。"),
         "scenario_analysis": ("シナリオ分析", "状況を評価し、実行可能な対応策を選び、与えられた事実で根拠を説明します。"),
         "mathematics": ("数学", "提示された数値を結ぶ多段階の計算やパターンを示します。"),
@@ -998,7 +1246,7 @@ _QUESTION_TYPE_COPY = {
         "type": "类型",
         "how": "解题方式",
         "current": "当前关卡类型",
-        "open_ended": ("开放作答", "手动输入答案并提供要求的证据；不显示选项。"),
+        "open_ended": ("开放作答", "输入答案；仅在题目要求时提供证据。"),
         "logical_reasoning": ("逻辑推理", "结合多条线索，沿着有效推论逐步得出结论。"),
         "scenario_analysis": ("情境分析", "评估当前情境，提出可行方案，并用已给事实说明理由。"),
         "mathematics": ("数学", "展示多步计算，或说明连接已知数值与结果的规律。"),
@@ -1012,7 +1260,7 @@ _QUESTION_TYPE_COPY = {
         "type": "प्रकार",
         "how": "कैसे हल करें",
         "current": "मौजूदा चुनौती का प्रकार",
-        "open_ended": ("खुला उत्तर", "उत्तर स्वयं लिखें और माँगे गए प्रमाण शामिल करें; विकल्प नहीं दिखाए जाते।"),
+        "open_ended": ("खुला उत्तर", "उत्तर स्वयं लिखें; प्रमाण केवल तभी दें जब प्रश्न माँगे।"),
         "logical_reasoning": ("तार्किक तर्क", "कई संकेतों को जोड़ें और वैध निष्कर्षों का अनुसरण करके उत्तर तक पहुँचें।"),
         "scenario_analysis": ("परिस्थिति विश्लेषण", "स्थिति का मूल्यांकन करें, व्यवहार्य उपाय सुझाएँ और दिए गए तथ्यों से कारण समझाएँ।"),
         "mathematics": ("गणित", "दिए गए मानों से परिणाम तक पहुँचाने वाली बहु-चरणीय गणना या पैटर्न दिखाएँ।"),
@@ -1026,7 +1274,7 @@ _QUESTION_TYPE_COPY = {
         "type": "유형",
         "how": "풀이 방법",
         "current": "현재 조우 유형",
-        "open_ended": ("서술형", "선택지는 없습니다. 답을 직접 입력하고 요구된 근거를 포함하세요."),
+        "open_ended": ("서술형", "답을 직접 입력하고 근거는 문제에서 요청한 경우에만 추가하세요。"),
         "logical_reasoning": ("논리 추론", "여러 단서를 결합하고 유효한 추론을 따라 결론을 도출하세요."),
         "scenario_analysis": ("상황 분석", "상황을 평가하고 실행 가능한 해결책을 제안한 뒤 주어진 사실로 근거를 설명하세요."),
         "mathematics": ("수학", "주어진 수치와 결과를 연결하는 다단계 계산이나 패턴을 제시하세요."),
@@ -1036,6 +1284,45 @@ _QUESTION_TYPE_COPY = {
         "constraint_challenge": ("제약 도전", "정해진 모든 제한, 단계 수, 자원 예산을 지키면서 유효한 해답을 찾으세요."),
     },
 }
+
+# The language selector exposes nine locales. Keep the question taxonomy complete
+# in Spanish, French and German as well as the five original Arcade locales.
+_QUESTION_TYPE_COPY.update({
+    "es": {
+        "title": "TIPOS DE PREGUNTAS · CÓMO JUGAR", "type": "Tipo", "how": "Cómo resolver", "current": "Desafío actual",
+        "open_ended": ("Respuesta abierta", "Introduce la respuesta; añade pruebas solo si se solicitan."),
+        "logical_reasoning": ("Razonamiento lógico", "Combina pistas y sigue las implicaciones válidas."),
+        "scenario_analysis": ("Análisis de escenarios", "Evalúa la situación y elige una respuesta viable según los datos."),
+        "mathematics": ("Matemáticas", "Calcula o identifica el patrón que conecta los valores con el resultado."),
+        "cryptography": ("Criptografía", "Identifica las capas del cifrado y revierte cada transformación en orden."),
+        "investigation": ("Investigación", "Contrasta las pruebas e identifica la afirmación incompatible con los registros."),
+        "strategy": ("Estrategia", "Planifica los turnos equilibrando acciones, tiempos y recursos."),
+        "constraint_challenge": ("Desafío de restricciones", "Encuentra una solución que respete todos los límites y recursos."),
+    },
+    "fr": {
+        "title": "TYPES DE QUESTIONS · COMMENT JOUER", "type": "Type", "how": "Méthode", "current": "Défi actuel",
+        "open_ended": ("Réponse libre", "Saisissez la réponse ; ajoutez des preuves uniquement si elles sont demandées."),
+        "logical_reasoning": ("Raisonnement logique", "Combinez les indices et suivez les implications valides."),
+        "scenario_analysis": ("Analyse de situation", "Évaluez la situation et choisissez une réponse viable selon les faits."),
+        "mathematics": ("Mathématiques", "Effectuez le calcul ou trouvez le motif reliant les valeurs au résultat."),
+        "cryptography": ("Cryptographie", "Identifiez les couches du chiffrement et inversez chaque transformation dans l’ordre."),
+        "investigation": ("Enquête", "Comparez les preuves et trouvez l’affirmation contredite par les archives."),
+        "strategy": ("Stratégie", "Planifiez les tours en équilibrant actions, timing et ressources."),
+        "constraint_challenge": ("Défi sous contraintes", "Trouvez une solution respectant toutes les limites et ressources."),
+    },
+    "de": {
+        "title": "FRAGETYPEN · SPIELANLEITUNG", "type": "Typ", "how": "Vorgehen", "current": "Aktuelle Herausforderung",
+        "open_ended": ("Freie Antwort", "Gib die Antwort ein; Belege nur, wenn sie ausdrücklich verlangt werden."),
+        "logical_reasoning": ("Logisches Denken", "Kombiniere Hinweise und folge gültigen Schlussfolgerungen."),
+        "scenario_analysis": ("Situationsanalyse", "Bewerte die Lage und wähle anhand der Fakten eine umsetzbare Reaktion."),
+        "mathematics": ("Mathematik", "Berechne das Ergebnis oder erkenne das Muster zwischen den Werten."),
+        "cryptography": ("Kryptografie", "Erkenne die Verschlüsselungsebenen und kehre jede Umwandlung in der richtigen Reihenfolge um."),
+        "investigation": ("Ermittlung", "Prüfe die Belege und finde die Aussage, die den Aufzeichnungen widerspricht."),
+        "strategy": ("Strategie", "Plane alle Runden und stimme Aktionen, Timing und begrenzte Ressourcen ab."),
+        "constraint_challenge": ("Nebenbedingungen", "Finde eine Lösung, die alle Grenzwerte und Ressourcen einhält."),
+    },
+})
+
 
 
 def _question_type_locale(language: str) -> dict:

@@ -435,6 +435,13 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
             "hi": "चरण",
             "ko": "위상",
         }
+        localized_answer_only = {
+            "vi": "Chỉ nhập liên kết quá tải",
+            "ja": "過負荷リンクのみ入力",
+            "zh-CN": "只填写过载链路",
+            "hi": "केवल ओवरलोड लिंक लिखें",
+            "ko": "과부하 링크만 입력",
+        }
         localized_proof = {
             "vi": "Giải thích trong",
             "ja": "文字で説明してください",
@@ -448,7 +455,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 option = localize_arcade_prompt(locale, encounter.options[0])
                 self.assertIn(localized_header[locale], prompt)
                 self.assertIn(localized_rows[locale], option)
-                self.assertIn(localized_proof[locale], prompt)
+                self.assertIn(localized_answer_only[locale], prompt)
                 for untranslated in (
                     "PHASE INTERFERENCE", "ACTIVE PHASE", "BUS CAP",
                     "Effective load =", "matching links gain", "Write a ",
@@ -526,7 +533,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
                 self.assertIn(proof_phrases[locale], prompt)
                 self.assertNotIn("Write a ", prompt)
 
-    def test_vietnamese_arcade_prompts_explain_the_proof_counting_unit(self):
+    def test_vietnamese_arcade_prompts_no_longer_require_proof_word_budgets(self):
         paradox = localize_arcade_prompt(
             "vi", generate_paradox_encounter("vi-proof-copy", 0, "impossible").prompt,
         )
@@ -539,10 +546,11 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
 
         for prompt in (paradox, fracture, cipher):
             with self.subTest(prompt=prompt[:40]):
-                self.assertIn("tách bằng dấu cách", prompt)
+                self.assertNotIn("tách bằng dấu cách", prompt)
                 self.assertNotIn("80–140 từ", prompt)
+                self.assertNotIn("PROOF FORMAT (required)", prompt)
 
-    def test_paradox_requires_exact_first_line_and_reasoned_proof_at_every_tier(self):
+    def legacy_paradox_requires_exact_first_line_and_reasoned_proof_at_every_tier(self):
         encounter = generate_paradox_encounter("written-alias", 0, "initiate")
         first, second = encounter.answer.split(" occurred before ")
         encounters = (
@@ -557,7 +565,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertFalse(session.submit(encounter.answer)["correct"])
         self.assertTrue(session.submit(_valid_submission(encounter))["correct"])
 
-    def test_fracture_requires_a_written_diagnosis_even_after_a_correct_core_answer(self):
+    def legacy_fracture_requires_a_written_diagnosis_even_after_a_correct_core_answer(self):
         encounter = generate_fracture_encounter("written-fracture", 0, "initiate")
         letter = chr(65 + encounter.metadata["overloaded_index"])
         self.assertNotIn(f"LINK {letter} IS OVERLOADED", encounter.prompt)
@@ -588,7 +596,7 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertTrue(session.submit(proof)["correct"])
 
 
-    def test_higher_tier_written_answer_requires_a_reasoned_explanation(self):
+    def legacy_higher_tier_written_answer_requires_a_reasoned_explanation(self):
         encounter = generate_paradox_encounter("reasoning-required", 0, "expert")
         first, second = encounter.answer.split(" occurred before ")
         encounters = (
@@ -840,38 +848,92 @@ class ArcadeAntiRepeatAndWrittenAnswerTests(unittest.TestCase):
         self.assertTrue(restored.fracture_simulation_passed)
         self.assertTrue(restored.fracture_stabilized)
 
-    def test_impossible_prompts_explain_answer_proof_and_certificate_format(self):
+    def test_impossible_prompts_default_to_answer_only(self):
         paradox = generate_paradox_encounter("answer-format", 0, "impossible")
-        self.assertIn("First line: E-XX occurred before E-YY", paradox.prompt)
-        self.assertIn("50–70 words", paradox.prompt)
-        self.assertIn("PATH: E-XX > ... > E-XX", paradox.prompt)
+        self.assertIn("Enter only: E-XX occurred before E-YY", paradox.prompt)
+        self.assertNotIn("Explain in", paradox.prompt)
+        self.assertNotIn("REQUIRED PATH", paradox.prompt)
         fracture = generate_fracture_encounter("answer-format", 0, "impossible")
-        self.assertIn("LINK X IS OVERLOADED", fracture.prompt)
-        self.assertIn(
-            "58–70 words",
-            fracture.prompt,
-        )
-        self.assertIn("AUDIT: A=load/bus; B=load/bus", fracture.prompt)
+        self.assertIn("Answer with the overloaded link only", fracture.prompt)
+        self.assertNotIn("AUDIT:", fracture.prompt)
+        self.assertNotIn("words", fracture.prompt.lower())
         cipher = generate_cipher_encounter("answer-format", 0, "impossible")
-        self.assertIn("submit the exact phrase", cipher.prompt)
-        self.assertIn("50–70 words", cipher.prompt)
-        self.assertIn("DECRYPTION: KEY=...; SHIFT=...; KEY_OFFSET=...", cipher.prompt)
+        self.assertIn("enter the exact decoded phrase only", cipher.prompt)
+        self.assertNotIn("DECRYPTION:", cipher.prompt)
+        self.assertNotIn("words", cipher.prompt.lower())
 
-    def test_generated_impossible_proof_instructions_are_localized_for_all_languages(self):
-        paradox = generate_paradox_encounter("localized-proof-limits", 0, "impossible")
-        fracture = generate_fracture_encounter("localized-proof-limits", 0, "impossible")
-        cipher = generate_cipher_encounter("localized-proof-limits", 0, "impossible")
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+    def test_answer_only_submissions_work_for_every_generated_engine_and_tier(self):
+        generators = (
+            ("paradox", generate_paradox_encounter),
+            ("fracture", generate_fracture_encounter),
+            ("cipher", generate_cipher_encounter),
+        )
+        for game, generator in generators:
+            for tier in DIFFICULTY_ENCOUNTERS:
+                with self.subTest(game=game, tier=tier):
+                    session = build_session(game, tier, f"answer-only-{game}-{tier}")
+                    result = session.submit(session.current.answer)
+                    self.assertTrue(result["correct"], result)
+
+    def test_spanish_french_german_generated_prompts_translate_core_instructions(self):
+        generators = {
+            "paradox": (generate_paradox_encounter, (
+                "ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION",
+                "DISPUTED CLAIMS:",
+                "Find the single reversed claim",
+                "occurred before",
+            )),
+            "fracture": (generate_fracture_encounter, (
+                "FRACTURE / DUAL-LIMIT ROUTING",
+                "ACTIVE LINK TELEMETRY",
+                "Safe iff effective load",
+                "Answer with the overloaded link only",
+            )),
+            "cipher": (generate_cipher_encounter, (
+                "CIPHER WORKBENCH / LAYERED SIGNAL",
+                "Ciphertext:",
+                "Key clue:",
+                "Reverse Vigenere first",
+            )),
+            "raid": (generate_raid_encounter, (
+                "ASTRAL RAID / TACTICAL INCIDENT",
+                "Environmental anomaly:",
+                "Telegraphed sequence:",
+                "Match each intent to the adjusted response",
+            )),
+        }
+        for locale in ("es", "fr", "de"):
+            for game, (generator, untranslated_fragments) in generators.items():
+                with self.subTest(locale=locale, game=game):
+                    prompt = build_text(locale, generator(f"locale-{locale}-{game}", 0, "impossible").prompt)
+                    for fragment in untranslated_fragments:
+                        self.assertNotIn(fragment, prompt)
+
+    def test_spanish_french_german_paradox_answers_normalize_to_canonical_ids(self):
+        cases = {
+            "es": "E-12 ocurrió antes que E-04",
+            "fr": "E-12 s’est produit avant E-04",
+            "de": "E-12 trat vor E-04 auf",
+        }
+        for locale, answer in cases.items():
             with self.subTest(locale=locale):
-                translated_paradox = build_text(locale, paradox.prompt)
-                translated_fracture = build_text(locale, fracture.prompt)
-                translated_cipher = build_text(locale, cipher.prompt)
-                self.assertNotIn("words", translated_paradox.lower())
-                self.assertNotIn("words", translated_fracture.lower())
-                self.assertNotIn("words", translated_cipher.lower())
-                self.assertNotIn("First line must", translated_cipher)
-                self.assertNotIn("Write a ", translated_fracture)
-                self.assertNotIn("Then write a ", translated_cipher)
+                self.assertEqual(
+                    normalize_localized_arcade_answer(locale, answer),
+                    "E-12 occurred before E-04",
+                )
+
+    def test_answer_only_instruction_and_question_guide_cover_all_nine_locales(self):
+        source = "Enter the answer only."
+        expected = {"en": source}
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                translated = build_text(locale, source)
+                self.assertNotEqual(translated, source)
+                guide = question_type_guide(locale)
+                self.assertNotIn("QUESTION TYPES", guide)
+                self.assertNotIn("Open-ended", guide)
+                for label in ("Written Answer", "Submit Answer", "Your answer"):
+                    self.assertNotEqual(ui_text(locale, label), label)
 
     def test_impossible_paradox_accepts_any_valid_alternative_graph_path(self):
         import random
@@ -954,25 +1016,25 @@ class ArcadeLocalizationTests(unittest.TestCase):
     def test_impossible_proof_prompts_and_raid_incident_code_are_localized(self):
         paradox = generate_paradox_encounter("locale-impossible", 0, "impossible")
         vi = build_text("vi", paradox.prompt)
-        self.assertIn("CẤP BẤT KHẢ THI", vi)
+        self.assertNotIn("PROOF FORMAT (required)", vi)
         self.assertNotIn("IMPOSSIBLE:", vi)
 
         fracture = generate_fracture_encounter("locale-impossible", 0, "impossible")
         ja = build_text("ja", fracture.prompt)
-        self.assertIn("不可能難易度", ja)
+        self.assertNotIn("PROOF FORMAT (required)", ja)
         self.assertNotIn("IMPOSSIBLE:", ja)
 
         cipher = generate_cipher_encounter("locale-impossible", 0, "impossible")
         zh = build_text("zh-CN", cipher.prompt)
-        self.assertIn("不可能难度", zh)
+        self.assertNotIn("PROOF FORMAT (required)", zh)
         self.assertNotIn("IMPOSSIBLE:", zh)
 
         hi = build_text("hi", cipher.prompt)
-        self.assertIn("असंभव कठिनाई", hi)
+        self.assertNotIn("PROOF FORMAT (required)", hi)
         self.assertNotIn("IMPOSSIBLE:", hi)
 
         ko = build_text("ko", cipher.prompt)
-        self.assertIn("불가능 난이도", ko)
+        self.assertNotIn("PROOF FORMAT (required)", ko)
         self.assertNotIn("IMPOSSIBLE:", ko)
 
         raid = generate_raid_encounter("locale-impossible", 0, "impossible")
@@ -1046,15 +1108,15 @@ class ArcadeProceduralSpaceTests(unittest.TestCase):
 class ArcadeCausalGraphLocalizationTests(unittest.TestCase):
     def test_branching_paradox_instructions_are_localized_without_changing_ids(self):
         encounter = generate_paradox_encounter("locale-graph", 0, "impossible")
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
             with self.subTest(locale=locale):
                 prompt = localize_arcade_prompt(locale, encounter.prompt)
                 self.assertNotIn("ASTRAL PARADOX / CAUSAL GRAPH INVESTIGATION", prompt)
                 self.assertNotIn("TASK: Identify the single claim", prompt)
-                self.assertNotIn("PROOF FORMAT (required)", prompt)
-                self.assertIn("PATH: E-", prompt)
+                self.assertNotIn("Find the single reversed claim", prompt)
                 self.assertIn("E-", prompt)
-                self.assertEqual(prompt.count("E-"), encounter.prompt.count("E-"))
+                for event in encounter.metadata["events"]:
+                    self.assertIn(event, prompt)
                 self.assertNotIn("archive events", prompt)
                 self.assertNotIn("DISPUTED CLAIMS:", prompt)
 
@@ -1234,11 +1296,11 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
 
     def test_cipher_alignment_modifier_scales_and_localizes_in_all_six_languages(self):
         locales = {
-            "vi": ("Khóa bắt đầu tại vị trí", "Hãy nêu vị trí bắt đầu của khóa trong phần chứng minh."),
-            "ja": ("鍵の開始位置：", "証明では鍵の開始位置も明記してください。"),
-            "zh-CN": ("密钥起始位置：", "请在证明中说明密钥的起始位置。"),
-            "hi": ("कुंजी का आरंभिक स्थान:", "प्रमाण में कुंजी का आरंभिक स्थान भी बताएँ।"),
-            "ko": ("키 시작 위치:", "증명에 키의 시작 위치도 명시하세요."),
+            "vi": ("Khóa bắt đầu tại vị trí", "Đảo ngược Vigenère trước, sau đó Caesar; chỉ nhập chính xác cụm từ đã giải mã."),
+            "ja": ("鍵の開始位置：", "最初にヴィジュネルを逆変換し、次にシーザーを戻してください。復号した語句のみを正確に入力してください。"),
+            "zh-CN": ("密钥起始位置：", "先逆向维吉尼亚，再撤销凯撒位移；只需准确填写解出的短语。"),
+            "hi": ("कुंजी का आरंभिक स्थान:", "पहले Vigenere को उलटें, फिर Caesar शिफ्ट हटाएँ; केवल सटीक डिकोड किया गया वाक्यांश दर्ज करें।"),
+            "ko": ("키 시작 위치:", "먼저 비제네르를 역변환한 다음 카이사르를 되돌리세요. 복호화된 문구만 정확히 입력하세요."),
         }
         for rank, tier in enumerate(DIFFICULTY_ENCOUNTERS):
             encounter = generate_cipher_encounter("alignment-locale-sweep", rank, tier)
@@ -1265,7 +1327,7 @@ class ArcadePuzzleValidationTests(unittest.TestCase):
         impossible = generate_cipher_encounter("alignment-certificate-locale", 0, "impossible")
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             localized = localize_arcade_prompt(locale, impossible.prompt)
-            self.assertIn("KEY_OFFSET=...", localized)
+            self.assertNotIn("KEY_OFFSET=...", localized)
             self.assertNotIn("On a separate line", localized)
 
     def test_raid_question_seeds_cover_multiple_doctrine_families(self):
@@ -2221,6 +2283,31 @@ class ArcadeCompactRuleMixTests(unittest.TestCase):
                 for token in ("CHARGE", "GUARD", "CHANNEL"):
                     self.assertNotEqual(ui_text(locale, token), token)
 
+
+
+
+class ArcadeNineLocaleCompactnessTests(unittest.TestCase):
+    def test_generated_pages_stay_readable_in_every_account_language(self):
+        generators = (
+            generate_paradox_encounter,
+            generate_fracture_encounter,
+            generate_cipher_encounter,
+            generate_raid_encounter,
+        )
+        locales = ("en", "vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
+        for tier in DIFFICULTY_ENCOUNTERS:
+            for generator in generators:
+                encounter = generator(f"nine-locale-compact-{tier}", 0, tier)
+                for locale in locales:
+                    with self.subTest(game=encounter.game, tier=tier, locale=locale):
+                        prompt = build_text(locale, encounter.prompt)
+                        self.assertLessEqual(len(prompt), 3800)
+                        self.assertLessEqual(len(prompt.splitlines()), 24)
+                        self.assertNotIn("Explain in", prompt)
+                        self.assertNotIn("Write a ", prompt)
+                        self.assertNotIn("required proof", prompt.lower())
+                        if encounter.game in {"paradox", "fracture", "cipher"} and locale != "en":
+                            self.assertNotIn("Enter the answer only.", build_text(locale, "Enter the answer only."))
 
 
 
