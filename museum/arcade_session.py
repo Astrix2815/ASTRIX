@@ -1019,9 +1019,9 @@ def generate_fracture_encounter(seed: int | str, index: int = 0, difficulty: str
                         "Use the controls to isolate the sole overload, connect every safe link and align the node."
                         if task_form == "governing_limit"
                         else (
-                            "Find the link whose LOAD equals the global reactor limit. Equality is safe. "
-                            "Start with its LINK ID, then explain the separate overload and stabilize the network.\n"
-                            "Use the controls to isolate the actual overload and connect every safe link."
+                            "Find the one link whose LOAD equals the reactor limit. Answer with its ID only.\n"
+                            "Give a brief reason.\n"
+                            "Use the controls to isolate the sole overload, connect every safe link and align the node."
                             if task_form == "boundary_link_scan"
                             else
                             "Isolate the sole overload, connect every safe link, and align the node.\n"
