@@ -1,0 +1,41 @@
+name: ASTRAL ARCADE seed calibration
+
+on:
+  pull_request:
+    paths:
+      - "museum/arcade_quality.py"
+      - "museum/arcade_session.py"
+      - "scripts/arcade_seed_sweep.py"
+      - "tests/test_arcade_quality.py"
+      - ".github/workflows/arcade-seed-calibration.yml"
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: "Deterministic seeds per engine/tier cell"
+        required: false
+        default: "64"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  seed-calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run all-engine, all-tier seed sweep
+        run: |
+          SEEDS="${{ github.event.inputs.seeds || '64' }}"
+          python scripts/arcade_seed_sweep.py --seeds "$SEEDS" --start-seed 0 --output arcade-seed-sweep.json
+      - name: Upload calibration report
+        uses: actions/upload-artifact@v4
+        with:
+          name: astral-arcade-seed-calibration
+          path: arcade-seed-sweep.json
+          retention-days: 30
+          if-no-files-found: error
