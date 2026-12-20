@@ -164,3 +164,14 @@ Validated code HEAD: `48b69d07701cecac1d6063dfc3e8700910ea001f`.
 - The final code HEAD was 219 commits ahead of `main`, zero commits behind, with no merge conflict reported. PR #433 remains Draft/Open and unmerged. No production deployment has been performed.
 
 The audit/PR metadata update following this validation is documentation-only. If code changes are made after this point, rerun CI and Performance Benchmarks before release.
+
+## Crack localization closure and final rerun — 2026-12-20
+
+Validated code HEAD: `ebce5db34eefeea6cd04d108ebe95312ace25917`.
+
+- Fixed a remaining Crack result bug: `_crack_cmd_locked` localized the Astral Shards reward name, then overwrote it with the English config name. The duplicate assignment is removed.
+- Added a regression test that verifies the localized shard label is retained through the Crack handler.
+- Final ASTRIX CI run #4109 (`50578180490`): **success** — `1,641 tests passed`, zero failures/errors; compile, catalog integrity, localization audit generation, multilingual retrieval and community benchmark all passed.
+- Final Performance Benchmarks run #4154 (`50578180538`): **success** — save and Pillow renderer benchmarks passed.
+- Crack price/rate test expectations now read from the authoritative `GEODE_STONES` config; no stale 600 / 1,800 / 4,500 Coins or 25 / 45 / 75% expectations remain in the affected community tests.
+- No runtime code changes are pending on this validated code HEAD. PR #433 remains Draft/Open and unmerged; production was not deployed.
