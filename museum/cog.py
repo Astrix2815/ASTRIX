@@ -2723,7 +2723,6 @@ class MuseumGame(commands.Cog):
     claimed = set(dq["claimed"])
     shard_k = self._shard_key()
     shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
-    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
 
     claim_mode = action.strip().lower() in ("claim", "all", "collect")
     newly_claimed = []
