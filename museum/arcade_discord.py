@@ -1591,11 +1591,9 @@ class ArcadeSessionView(discord.ui.View):
             return None
         provider = str(getattr(engine, "provider", "off")).casefold()
         model = str(getattr(engine, "model", "")).casefold()
-        is_free_provider = provider == "groq" or (
-            provider == "openrouter" and (
-                model == "openrouter/free" or model.endswith(":free")
-            )
-        )
+        # CommunityAI now permits only the explicitly configured Groq and
+        # Cloudflare Workers AI chain; OpenRouter is no longer an eligible provider.
+        is_free_provider = provider in {"groq", "cloudflare"}
         return engine if is_free_provider else None
 
     async def _polish_hint_with_ai(self, engine, hint_text: str) -> str | None:
