@@ -6798,3 +6798,12 @@ for _locale, _entries in {
     },
 }.items():
     EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Complete the last inventory automation labels reported by the full CI suite.
+EXTRA_UI_PHRASES.setdefault("zh-CN", {}).update({
+    "Automation": "自动化",
+})
+EXTRA_UI_PHRASES.setdefault("hi", {}).update({
+    "Automation": "स्वचालन",
+})
