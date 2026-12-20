@@ -48,6 +48,7 @@ class CanonicalCharacterRarityTests(unittest.TestCase):
   def test_armament_fragment_cost_scales_with_rarity(self):
     cases = (
         ("Common", range(15, 26)),
+        ("Uncommon", range(20, 31)),
         ("Rare", range(30, 46)),
         ("Epic", range(50, 76)),
         ("Legendary", range(90, 131)),
