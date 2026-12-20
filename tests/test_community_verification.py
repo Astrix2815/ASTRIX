@@ -58,5 +58,14 @@ class GroundedAnswerVerificationTests(unittest.TestCase):
 
 
 
+    def test_normal_english_prose_is_not_misread_as_a_plain_language_command(self):
+        result = verify_grounded_answer(
+            "Try a different approach to understand the mechanics.",
+            "Use a profile command to open the Curator dashboard.",
+        )
+        self.assertTrue(result.ok)
+
+
+
 if __name__ == "__main__":
     unittest.main()
