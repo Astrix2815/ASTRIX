@@ -297,7 +297,7 @@ class ProviderConfigurationTests(unittest.TestCase):
             "https://api.groq.com/openai/v1/chat/completions",
         )
 
-    def test_cloudflare_workers_ai_is_second_provider_and_has_daily_cap(self):
+    def test_cloudflare_workers_ai_is_second_provider_and_defaults_to_llama_33(self):
         engine = CommunityAI(environ={
             "ASTRIX_AI_GROQ_PROVIDER": "groq",
             "ASTRIX_GROQ_API_KEY": "groq-test-key",
@@ -314,9 +314,42 @@ class ProviderConfigurationTests(unittest.TestCase):
         )
         self.assertEqual(
             engine.providers[1]["model"],
-            "@cf/meta/llama-3.1-8b-instruct",
+            "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
         )
         self.assertEqual(engine.cloudflare_max_daily_calls, 10)
+
+    def test_legacy_cloudflare_base_url_and_key_are_preserved_safely(self):
+        engine = CommunityAI(environ={
+            "ASTRIX_AI_PROVIDER": "free",
+            "ASTRIX_AI_BASE_URL": (
+                "https://api.cloudflare.com/client/v4/accounts/legacy-account/ai/v1"
+            ),
+            "ASTRIX_AI_API_KEY": "legacy-cloudflare-token",
+            "ASTRIX_AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        })
+        self.assertTrue(engine.enabled)
+        self.assertEqual(engine.provider, "cloudflare")
+        self.assertEqual(
+            engine.providers[0]["base_url"],
+            "https://api.cloudflare.com/client/v4/accounts/legacy-account/ai/v1",
+        )
+        self.assertEqual(
+            engine.providers[0]["api_key"],
+            "legacy-cloudflare-token",
+        )
+        self.assertEqual(
+            engine.providers[0]["model"],
+            "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        )
+
+    def test_arbitrary_legacy_openai_compatible_url_is_not_trusted_as_cloudflare(self):
+        engine = CommunityAI(environ={
+            "ASTRIX_AI_BASE_URL": "https://example.invalid/v1",
+            "ASTRIX_AI_API_KEY": "legacy-key",
+            "ASTRIX_AI_MODEL": "unapproved-model",
+        })
+        self.assertFalse(engine.enabled)
+        self.assertEqual(engine.providers, [])
 
     def test_cloudflare_can_be_disabled_with_a_zero_daily_cap(self):
         engine = CommunityAI(environ={
