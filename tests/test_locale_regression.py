@@ -38,9 +38,8 @@ class LocalizationClosureTests(unittest.TestCase):
                     ui_text(locale, "Special Bond: **{bond}**").format(bond="Astra"),
                     expected,
                 )
-        # The legacy guild-name template has the same shape but intentionally
-        # stays in English for Japanese. The survey-ID template must still be
-        # tried and translated instead of returning on that no-op match.
+        # The legacy guild-name template now has a Japanese translation too;
+        # it must not mask the localized survey-ID form when both can match.
         self.assertEqual(
             ui_text("ja", "Community Pulse · Q7M2"),
             "コミュニティパルス · Q7M2",
