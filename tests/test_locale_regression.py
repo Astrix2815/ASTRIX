@@ -113,9 +113,11 @@ class LocalizationClosureTests(unittest.TestCase):
         source = (
             Path(__file__).resolve().parents[1] / "museum" / "cog.py"
         ).read_text(encoding="utf-8")
-        crack_handler = source.split("async def _crack_cmd_locked", 1)[1].split(
-            "\\n  async def ", 1
-        )[0]
+        crack_start = source.index("async def _crack_cmd_locked")
+        next_method = source.find(
+            "async def ", crack_start + len("async def _crack_cmd_locked")
+        )
+        crack_handler = source[crack_start:next_method if next_method >= 0 else None]
         self.assertIn(
             'shard_name = ui_text(language, str(SHARD_CURRENCY.get("name", "Astral Shards")))',
             crack_handler,
