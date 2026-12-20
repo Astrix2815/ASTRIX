@@ -179,7 +179,7 @@ async def run_suite(
         "message_cap_respected": memory_stats["user_messages"] <= session_cap * memory.max_user_messages,
         "dialogue_cap_respected": memory_stats["dialogue_turns"] <= session_cap * memory.max_dialogue_turns,
     }
-    return {
+    report = {
         "benchmark": "ASTRIX offline community assistant (in-process)",
         "sqlite_memory_enabled": bool(sqlite_memory),
         "memory_tracing_enabled": bool(profile_memory),
