@@ -520,8 +520,9 @@ class StitchRendererTests(unittest.TestCase):
             self.assertEqual(page.size, (1200, 900), tab)
 
 
-    def test_all_static_banner_labels_are_localized_for_five_locales(self):
-        from museum.build_i18n import build_text
+    def test_all_static_banner_labels_are_localized_for_all_supported_locales(self):
+        from museum.i18n import LANGUAGES
+        from museum import stitch_renderers as R
         phrases = (
             "ARCHIVE INDEX", "MULTIVERSE CATALOG",
             "Filter the archive • Choose an entry with the Discord controls below",
@@ -529,9 +530,10 @@ class StitchRendererTests(unittest.TestCase):
             "ARTWORK UNAVAILABLE", "LORE", "UNLOCKED COLLECTION",
             "Unlocked characters, armaments & shard restoration progress",
             "UNIT ART", "✓ RESTORED", "◈ NOT RESTORED",
-            "NOTHING UNLOCKED ON THIS PAGE YET", "MULTIVERSE MUSEUM",
-            "Multi-Game Synergy • Curate, display and upgrade your restored discoveries",
-            "EMPTY PEDESTAL", "RELIC ART", "ON DISPLAY", "ACTIVE GAMES",
+            "NOTHING UNLOCKED ON THIS PAGE YET", "THE ASTRIX CURIO ARCHIVE",
+            "FEATURED EXHIBIT", "A private exhibition of original ASTRIX discoveries",
+            "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
+            "CURIO ARTWORK", "RESTORED COLLECTION", "ON DISPLAY", "ACTIVE GAMES",
             "NONE YET", "ACTIVE TEAM", "YOUR ACTIVE TEAM",
             "Interactive slot, character & armament loadout preview",
             "EDIT WITH DISCORD CONTROLS", "CHARACTER + ARMAMENT",
@@ -540,11 +542,19 @@ class StitchRendererTests(unittest.TestCase):
             "COIN BUFF", "DROP LUCK", "TEAM SYNERGY", "EXTRA DROP",
             "CURATOR PROFILE", "RESOURCES  /  VAULT", "PROGRESSION  /  ARCHIVE",
             "COLLECTION", "Assign from Team Builder",
+            "The Museum is for restored ASTRIX Curios only.",
+            "Characters and Armaments are managed through Index, Unlock and Inventory.",
         )
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
-            for phrase in phrases:
-                with self.subTest(locale=locale, phrase=phrase):
-                    self.assertNotEqual(build_text(locale, phrase), phrase)
+        for locale in LANGUAGES:
+            if locale == "en":
+                continue
+            token = R._BANNER_LOCALE.set(locale)
+            try:
+                for phrase in phrases:
+                    with self.subTest(locale=locale, phrase=phrase):
+                        self.assertNotEqual(R._banner_text(phrase), phrase)
+            finally:
+                R._BANNER_LOCALE.reset(token)
 
     def test_banner_text_is_localized_for_each_saved_language(self):
         from museum import stitch_renderers as R
