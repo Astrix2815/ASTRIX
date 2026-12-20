@@ -121,7 +121,7 @@ class SectionedMuseumTests(unittest.TestCase):
 
     def test_desktop_museum_uses_components_v2_and_renders_real_2x2_artwork(self):
         dimensions = self._build_real_view(False, language="ja")
-        self.assertEqual(dimensions, (1200, 560))
+        self.assertEqual(dimensions, (1200, 770))
 
     def test_phone_museum_uses_components_v2_and_renders_compact_artwork(self):
         dimensions = self._build_real_view(True, language="hi")
