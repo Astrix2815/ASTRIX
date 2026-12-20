@@ -2276,7 +2276,10 @@ class MuseumView(AstrixView):
 
   PER_PAGE = 4
 
-  def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
+  def __init__(
+      self, cog, user_id: int, player: dict,
+      display_name: str = "Curator", initial_payload=None,
+  ):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
@@ -2970,6 +2973,9 @@ class SectionedMuseumView(AstrixLayoutView):
     self.logic.image_message = None
     self.banner_files: list[discord.File] = []
     self.message = None
+    # Initial Pillow/banner rendering is prepared by the async caller in a
+    # worker thread; callbacks may still supply their already-built payload.
+    self._pending_payload = initial_payload
     self._render()
 
   def _page_count(self) -> int:
