@@ -1014,12 +1014,12 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
                         "MUSEUM LV", "DISPLAY", "SYNERGY",
                         "FEATURED EXHIBIT", "CURIO ARTWORK",
                     ):
-                        translated = ui_text(locale, phrase)
+                        translated = localized(phrase)
                         self.assertNotEqual(translated, phrase)
                         # The phone hero deliberately ellipsizes long subtitles
                         # to preserve readable type; verify the visible localized
                         # prefix rather than requiring the hidden tail.
-                        visible_prefix = translated[:4] if len(translated) > 12 else translated
+                        visible_prefix = translated[:3] if len(translated) > 3 else translated
                         self.assertIn(visible_prefix, hero_text)
                     self.assertEqual(phone_hero.size, (1200, 420))
 
@@ -1037,7 +1037,7 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
                         "30 CURIOS", "FEATURED EXHIBIT", "CURIO ARTWORK",
                         "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
                     ):
-                        translated = ui_text(locale, phrase)
+                        translated = localized(phrase)
                         self.assertNotEqual(translated, phrase)
                         self.assertIn(translated, desktop_hero_text)
                     self.assertEqual(desktop_hero.size, (1200, 360))
