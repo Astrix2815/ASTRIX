@@ -40,6 +40,17 @@ _WEAPON_EVALUATION_TERMS = (
     "utile", "recommande", "stark", "lohnt", "좋아", "강해", "쓸만",
     "추천", "效果", "强吗", "值得", "好用",
 )
+_WEAPON_RECOMMENDATION_TERMS = (
+    "best weapon for", "what weapon should", "which weapon should",
+    "which weapon for", "best light cone", "best w-engine",
+    "what should i equip", "recommended weapon", "weapon recommendation",
+    "vũ khí nào hợp", "vu khi nao hop", "vũ khí nào cho", "vu khi nao cho",
+    "nên dùng vũ khí", "nen dung vu khi", "vũ khí tốt nhất", "vu khi tot nhat",
+    "light cone nào", "w-engine nào", "weapon nao", "weapon for",
+    "どの武器", "おすすめ武器", "最佳武器", "推荐什么武器",
+    "어떤 무기", "추천 무기",
+)
+
 _UNLOCK_TERMS = ("unlock", "unlocked", "restored", "collection", "mo khoa", "phuc hoi", "解放", "解锁", "已解锁", "해금", "잠금 해제", "अनलॉक", "desbloqueado", "débloqué", "freigeschaltet")
 _UNLOCK_LOCATION_TERMS = (
     "where", "where can", "where do", "where is", "where are",
@@ -222,6 +233,93 @@ def answer_unlock_location(
     return answers.get(lang, answers["en"])
 
 
+def _answer_weapon_recommendation(
+    text: str,
+    language: str,
+    game: str | None,
+    previous_text: str | None,
+) -> str | None:
+    """Recommend from the repository's ASTRIX fit model when no weapon is named."""
+    combined = " ".join(
+        part for part in (str(previous_text or "").strip(), str(text or "").strip())
+        if part
+    )
+    try:
+        from museum.community_intelligence import understand_message
+        parsed = understand_message(
+            combined, language, previous_text=None, channel_game=game
+        )
+        character = parsed.character
+        game_code = parsed.game or _resolve_game(combined, game)
+    except (ImportError, AttributeError, TypeError, ValueError):
+        character = None
+        game_code = _resolve_game(combined, game)
+
+    if not character:
+        prompts = {
+            "vi": "Bạn đang hỏi vũ khí cho nhân vật nào và thuộc game nào? Mình cần đúng nhân vật để không gợi ý sai hệ vũ khí.",
+            "en": "Which character and game do you mean? I need both to avoid recommending the wrong weapon family.",
+            "ja": "どのゲームの、どのキャラクター向けですか？武器種を間違えないため、両方を教えてください。",
+            "zh-CN": "你想为哪款游戏中的哪位角色选武器？我需要这两项信息来避免推荐错误的武器类型。",
+            "ko": "어느 게임의 어떤 캐릭터를 위한 무기인가요? 잘못된 무기 유형을 추천하지 않도록 두 가지를 알려주세요.",
+            "hi": "किस गेम के किस किरदार के लिए हथियार चाहिए? गलत weapon family बताने से बचने के लिए दोनों नाम बताइए।",
+            "es": "¿Para qué personaje y juego? Necesito ambos datos para no recomendar una categoría de arma incorrecta.",
+            "fr": "Pour quel personnage et quel jeu ? J'ai besoin des deux pour éviter une catégorie d'arme incompatible.",
+            "de": "Für welchen Charakter und welches Spiel? Ich brauche beides, um keine falsche Waffenklasse zu empfehlen.",
+        }
+        return prompts.get(language, prompts["en"])
+
+    if not game_code:
+        prompts = {
+            "vi": f"Mình nhận diện được **{character}**, nhưng cần biết bạn đang nói về game nào để chọn đúng hệ vũ khí.",
+            "en": f"I found **{character}**, but I need the game to select the correct weapon family.",
+        }
+        return prompts.get(language, prompts["en"])
+
+    try:
+        from museum.astral_resonance import rank_compatible_weapons
+        ranked = rank_compatible_weapons(f"{game_code} {character}")[:3]
+    except (ImportError, AttributeError, KeyError, TypeError, ValueError):
+        ranked = []
+    if not ranked:
+        return {
+            "vi": f"ASTRIX chưa có hồ sơ tương thích vũ khí đã xác minh cho **{character}** trong {_GAME_NAMES.get(game_code, game_code)}. Mình không muốn tự đoán vũ khí tốt nhất.",
+            "en": f"ASTRIX has no verified weapon-fit profile for **{character}** in {_GAME_NAMES.get(game_code, game_code)} yet, so I won't guess a best weapon.",
+        }.get(language, f"No verified weapon-fit profile is available for {character} in {_GAME_NAMES.get(game_code, game_code)}.")
+
+    best = ranked[0]
+    game_name = _GAME_NAMES.get(game_code, game_code)
+    rows = [
+        f"{index}. **{item['name']}** — {item.get('tier', 'Compatible')} ({item.get('score', '—')}/100)"
+        for index, item in enumerate(ranked, start=1)
+    ]
+    if language == "vi":
+        result = (
+            f"Trong **{game_name}**, với **{character}**, lựa chọn đứng đầu trong hồ sơ tương thích Astral Resonance của ASTRIX là **{best['name']}** "
+            f"({best.get('tier', 'Compatible')}, {best.get('score', '—')}/100). "
+            f"{best.get('reason', '')}\nCác lựa chọn tiếp theo:\n" + "\n".join(rows[1:])
+            + "\nLưu ý: điểm này phản ánh độ phù hợp theo dữ liệu ASTRIX, không phải mô phỏng DPS hoặc tier list meta hiện tại của game gốc."
+        )
+    else:
+        result = (
+            f"For **{character}** in **{game_name}**, the top result in ASTRIX's Astral Resonance compatibility data is **{best['name']}** "
+            f"({best.get('tier', 'Compatible')}, {best.get('score', '—')}/100). "
+            f"{best.get('reason', '')}\nOther compatible options:\n" + "\n".join(rows[1:])
+            + "\nThis is an ASTRIX fit recommendation, not a source-game DPS simulation or live meta tier list."
+        )
+    try:
+        from museum.catalog import get_weapon_desc
+        description = get_weapon_desc(str(best["name"]), [], game_code)
+        if description and "not available for this item yet" not in description.casefold():
+            result += (
+                ("\nHiệu ứng/mô tả trong dữ liệu game: " if language == "vi" else "\nGame-catalog effect/description: ")
+                + str(description)[:420]
+            )
+    except (ImportError, AttributeError, KeyError, TypeError, ValueError):
+        pass
+    return result[:1750]
+
+
 def answer_weapon_question(
     text: str,
     language: str = "en",
@@ -238,6 +336,14 @@ def answer_weapon_question(
     weapon_terms_present = any(_contains_phrase(combined, term) for term in _WEAPON_REQUEST_TERMS)
     evaluation_cue = any(_contains_phrase(current, term) for term in _WEAPON_EVALUATION_TERMS)
     records = _find_weapon_records(combined, game)
+    recommendation_request = any(
+        _contains_phrase(current, term)
+        for term in _WEAPON_RECOMMENDATION_TERMS
+    )
+    if not records and recommendation_request:
+        return _answer_weapon_recommendation(
+            current, language, game, previous
+        )
     if not records or not (weapon_terms_present or evaluation_cue):
         return None
 
