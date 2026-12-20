@@ -109,6 +109,22 @@ class LocalizationClosureTests(unittest.TestCase):
                 self.assertNotEqual(ui_text(locale, "Unknown Entry"), "Unknown Entry")
                 self.assertNotEqual(ui_text(locale, "Entry discovered."), "Entry discovered.")
 
+    def test_crack_reward_keeps_localized_astral_shards_name(self):
+        source = (
+            Path(__file__).resolve().parents[1] / "museum" / "cog.py"
+        ).read_text(encoding="utf-8")
+        crack_handler = source.split("async def _crack_cmd_locked", 1)[1].split(
+            "\\n  async def ", 1
+        )[0]
+        self.assertIn(
+            'shard_name = ui_text(language, str(SHARD_CURRENCY.get("name", "Astral Shards")))',
+            crack_handler,
+        )
+        self.assertNotIn(
+            'shard_name = SHARD_CURRENCY.get("name", "Astral Shards")',
+            crack_handler,
+        )
+
     def test_dynamic_fstring_templates_use_registered_translations(self):
         from scripts.audit_ui_localization import scan_python_file
         with tempfile.TemporaryDirectory() as directory:
