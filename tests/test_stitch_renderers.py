@@ -930,3 +930,86 @@ class MuseumStitchLocalizationTests(unittest.TestCase):
         self.assertEqual(" ".join(lines), original)
         self.assertTrue(all(draw.textlength(line, font=R._font(16)) <= 180 for line in lines))
 
+class MuseumBannerLocalizationTests(unittest.TestCase):
+    def test_live_museum_gallery_and_hero_copy_is_localized_for_all_active_locales(self):
+        from museum import stitch_renderers as R
+        from museum.i18n import ui_text
+
+        locales = ("vi", "ja", "zh-CN", "hi", "ko")
+        gallery_phrases = (
+            "THE ASTRIX CURIO ARCHIVE",
+            "MUSEUM LEVEL",
+            "ON DISPLAY",
+            "TOTAL SYNERGY",
+            "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
+            "CURIO ARTWORK",
+            "RESTORED COLLECTION",
+            "ASTRIX ORIGINALS  •  SIX CURIO COLLECTIONS",
+        )
+        pool = {
+            "The Atlas of Dying Stars": {
+                "id": "CUR-001", "category": "The Starbound Atlas",
+                "rarity": "Mythic", "description": "An original ASTRIX Curio.",
+            },
+            "The Celestial Meridian": {
+                "id": "CUR-002", "category": "The Starbound Atlas",
+                "rarity": "Legendary", "description": "A second original ASTRIX Curio.",
+            },
+        }
+        names = list(pool)
+        player = {
+            "museum_lv": 4,
+            "museum_name": "Curator",
+            "displayed": ["The Atlas of Dying Stars"],
+            "team": [],
+        }
+
+        for locale in locales:
+            with self.subTest(locale=locale, surface="desktop gallery"):
+                R._TEXT_LOG = []
+                try:
+                    image = render_museum_gallery(
+                        {**player, "language": locale}, names, 0, 6, 1.25,
+                        pool, lambda _name, _info: None, per_page=4, _locale=locale,
+                    )
+                    rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
+                    self.assertEqual(image.size, (1200, 770))
+                    for phrase in gallery_phrases:
+                        translated = ui_text(locale, phrase)
+                        self.assertNotEqual(translated, phrase)
+                        self.assertIn(translated, rendered)
+                finally:
+                    R._TEXT_LOG = None
+
+            with self.subTest(locale=locale, surface="phone gallery and hero"):
+                R._TEXT_LOG = []
+                try:
+                    phone_gallery = render_museum_gallery(
+                        {**player, "language": locale}, names, 0, 6, 1.25,
+                        pool, lambda _name, _info: None, per_page=2, _locale=locale,
+                    )
+                    gallery_text = " ".join(entry[2] for entry in R._TEXT_LOG)
+                    self.assertIn(ui_text(locale, "CURIO EXHIBITION"), gallery_text)
+                    self.assertIn(ui_text(locale, "PAGE"), gallery_text)
+                    self.assertIn(ui_text(locale, "CURIO ARTWORK"), gallery_text)
+                    self.assertEqual(phone_gallery.width, 1200)
+
+                    R._TEXT_LOG = []
+                    phone_hero = render_museum_banner(
+                        player, "The Atlas of Dying Stars",
+                        {"id": "CUR-001", "category": "The Starbound Atlas"},
+                        None, 6, 4, 1, phone_mode=True, synergy=1.25, _locale=locale,
+                    )
+                    hero_text = " ".join(entry[2] for entry in R._TEXT_LOG)
+                    for phrase in (
+                        "THE ASTRIX CURIO ARCHIVE",
+                        "A private exhibition of original ASTRIX discoveries",
+                        "MUSEUM LEVEL", "ON DISPLAY", "SYNERGY",
+                        "FEATURED EXHIBIT", "CURIO ARTWORK",
+                    ):
+                        translated = ui_text(locale, phrase)
+                        self.assertNotEqual(translated, phrase)
+                        self.assertIn(translated, hero_text)
+                    self.assertEqual(phone_hero.size, (1200, 420))
+                finally:
+                    R._TEXT_LOG = None
