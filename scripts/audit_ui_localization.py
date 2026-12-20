@@ -62,6 +62,7 @@ LOCALIZER_NAMES = {
     "translate_catalog_description",
     "_send_ui",
     "_send_localized",
+    "_ui_format",
 }
 
 
