@@ -11212,6 +11212,9 @@ def ui_text(language: str | None, value: str) -> str:
             "zh-CN": "成长进度  /  档案",
             "hi": "प्रगति  /  अभिलेख",
             "ko": "진행 상황  /  아카이브",
+            "es": "PROGRESO  /  ARCHIVO",
+            "fr": "PROGRESSION  /  ARCHIVES",
+            "de": "FORTSCHRITT  /  ARCHIV",
         }.get(locale, value)
 
     from museum.extra_ui_i18n import EXTRA_UI_PHRASES
