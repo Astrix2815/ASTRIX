@@ -1,10 +1,9 @@
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import discord
-from PIL import Image, ImageDraw, ImageStat
+from PIL import Image, ImageStat
 
 from museum.catalog import ASTRIX_CURIO_ARCHIVE
 from museum.interaction_ui import AstrixLayoutView
@@ -28,90 +27,97 @@ class _RenderMuseumCog:
 
 class SectionedMuseumTests(unittest.TestCase):
     def _build_real_view(self, phone_mode, language="vi"):
-        with tempfile.TemporaryDirectory() as directory:
-            art_path = Path(directory) / "curio-artwork.png"
-            artwork = Image.new("RGB", (420, 560), (54, 32, 104))
-            draw = ImageDraw.Draw(artwork)
-            draw.ellipse((90, 80, 330, 320), fill=(225, 178, 88))
-            draw.polygon(
-                [(210, 25), (365, 420), (210, 520), (55, 420)],
-                outline=(92, 225, 230), width=12,
+        root = Path(__file__).resolve().parents[1]
+        curio_dir = root / "Curio"
+        archive = list(ASTRIX_CURIO_ARCHIVE[:4])
+        art_paths = {}
+        pool = {}
+        for item in archive:
+            matches = sorted(curio_dir.glob(f"{item['id']}*.webp"))
+            self.assertEqual(
+                len(matches), 1,
+                f"expected one checked-in artwork for {item['id']}",
             )
-            artwork.save(art_path, format="PNG")
-
-            archive = list(ASTRIX_CURIO_ARCHIVE[:4])
-            pool = {
-                item["name"]: {
-                    **item,
-                    "game": "ASTRIX",
-                    "section": "Curios",
-                    "rarity": "Legendary",
-                    "description": (
-                        "An original ASTRIX discovery preserved in the "
-                        "Multiverse Archive for generations."
-                    ),
-                    "local_image": str(art_path),
-                }
-                for item in archive
+            art_paths[item["name"]] = matches[0]
+            pool[item["name"]] = {
+                **item,
+                "game": "ASTRIX",
+                "section": "Curios",
+                "rarity": "Legendary",
+                "description": (
+                    "An original ASTRIX discovery preserved in the "
+                    "Multiverse Archive for generations."
+                ),
+                "local_image": str(matches[0]),
             }
-            names = [item["name"] for item in archive]
-            player = {
-                "language": language,
-                "phone_mode": phone_mode,
-                "museum_name": "Silver",
-                "museum_lv": 4,
-                "completed": names,
-                "displayed": names[:1],
-                "owned_items": [],
-                "item_toggles": {},
+
+        names = [item["name"] for item in archive]
+        player = {
+            "language": language,
+            "phone_mode": phone_mode,
+            "museum_name": "Silver",
+            "museum_lv": 4,
+            "completed": names,
+            "displayed": names[:1],
+            "owned_items": [],
+            "item_toggles": {},
+        }
+        cog = _RenderMuseumCog(pool)
+
+        # Exercise the production MuseumView + Pillow renderers with the actual
+        # CUR-### WebP files checked into the repository, not a mocked payload
+        # or a synthetic image fixture.
+        with patch(
+            "museum.stitch_renderers._paste_art",
+            wraps=stitch_renderers._paste_art,
+        ) as paste_art:
+            view = SectionedMuseumView(
+                cog, 42, player, display_name="Silver"
+            )
+            self.assertIsInstance(view, AstrixLayoutView)
+            self.assertTrue(view.banner_files)
+            self.assertGreater(paste_art.call_count, 0)
+            rendered_paths = {
+                str(path)
+                for path in art_paths.values()
+                if any(str(path) in repr(call.args) for call in paste_art.call_args_list)
             }
-            cog = _RenderMuseumCog(pool)
-
-            # Exercise the production MuseumView + Pillow renderers, not a
-            # mocked payload. The spy proves item artwork is actually opened
-            # and composited for both desktop and saved Phone Mode.
-            with patch(
-                "museum.stitch_renderers._paste_art",
-                wraps=stitch_renderers._paste_art,
-            ) as paste_art:
-                view = SectionedMuseumView(
-                    cog, 42, player, display_name="Silver"
-                )
-                self.assertIsInstance(view, AstrixLayoutView)
-                self.assertTrue(view.banner_files)
-                self.assertGreater(paste_art.call_count, 0)
-                self.assertTrue(
-                    any(str(art_path) in repr(call.args)
-                        for call in paste_art.call_args_list),
-                    "the rendered Museum must use the Curio artwork file",
+            self.assertIn(
+                str(art_paths[names[0]]), rendered_paths,
+                "the featured Museum artwork must be a real CUR-### WebP",
+            )
+            if not phone_mode:
+                self.assertEqual(
+                    rendered_paths, {str(path) for path in art_paths.values()},
+                    "the desktop 2×2 gallery must render all four Curio artworks",
                 )
 
-            rendered_file = view.banner_files[0]
-            rendered_file.fp.seek(0)
-            with Image.open(rendered_file.fp) as rendered:
-                rendered.load()
-                self.assertEqual(rendered.width, 1200)
-                self.assertGreater(rendered.height, 500)
-                self.assertGreater(
-                    sum(ImageStat.Stat(rendered.convert("RGB")).var), 0
-                )
-                dimensions = rendered.size
+        rendered_file = view.banner_files[0]
+        rendered_file.fp.seek(0)
+        with Image.open(rendered_file.fp) as rendered:
+            rendered.load()
+            self.assertEqual(rendered.width, 1200)
+            self.assertGreater(rendered.height, 500)
+            self.assertGreater(
+                sum(ImageStat.Stat(rendered.convert("RGB")).var), 0
+            )
+            dimensions = rendered.size
 
-            names_in_view = [type(child).__name__ for child in view.children]
-            self.assertIn("MediaGallery", names_in_view)
-            self.assertIn("TextDisplay", names_in_view)
-            text_displays = [
-                child for child in view.children
-                if isinstance(child, discord.ui.TextDisplay)
-            ]
-            self.assertTrue(text_displays)
-            self.assertLessEqual(len(text_displays[0].content), 3900)
-            action_rows = [
-                child for child in view.children
-                if isinstance(child, discord.ui.ActionRow)
-            ]
-            self.assertLessEqual(len(action_rows), 4)
-            return dimensions
+        names_in_view = [type(child).__name__ for child in view.children]
+        self.assertIn("MediaGallery", names_in_view)
+        self.assertIn("TextDisplay", names_in_view)
+        text_displays = [
+            child for child in view.children
+            if isinstance(child, discord.ui.TextDisplay)
+        ]
+        self.assertTrue(text_displays)
+        self.assertLessEqual(len(text_displays[0].content), 3900)
+        action_rows = [
+            child for child in view.children
+            if isinstance(child, discord.ui.ActionRow)
+        ]
+        self.assertLessEqual(len(action_rows), 4)
+        return dimensions
 
     def test_desktop_museum_uses_components_v2_and_renders_real_2x2_artwork(self):
         dimensions = self._build_real_view(False, language="ja")
