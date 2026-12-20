@@ -17,6 +17,23 @@ def make_message(text: str, *, guild_id=11, channel_id=22, user_id=33):
 
 
 class CommunityAssistantRuntimeTests(unittest.TestCase):
+
+    def test_language_change_invalidates_all_cached_community_profile_locales(self):
+        from museum.community import CommunityCog
+
+        cog = CommunityCog(SimpleNamespace())
+        cog._message_profile_cache = {
+            (11, 33): (1.0, "vi", "Asia/Ho_Chi_Minh"),
+            (12, 33): (2.0, "vi", "UTC"),
+            (11, 44): (3.0, "en", "UTC"),
+        }
+
+        cog.invalidate_message_profile_context(33)
+
+        self.assertNotIn((11, 33), cog._message_profile_cache)
+        self.assertNotIn((12, 33), cog._message_profile_cache)
+        self.assertIn((11, 44), cog._message_profile_cache)
+
     def test_runtime_assistant_has_optional_provider_disabled_without_configuration(self):
         import os
         from museum.community import CommunityCog

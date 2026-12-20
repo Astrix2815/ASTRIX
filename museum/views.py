@@ -8640,6 +8640,16 @@ class LanguageSettingsView(AstrixView):
         player = self.cog._get_player(self.uid, data)
         player["language"] = selected
         await self.cog._save_data(data)
+      # Community chat keeps a short per-player locale cache. Invalidate it
+      # immediately so the very next message uses the newly saved language.
+      community = None
+      bot = getattr(self.cog, "bot", None)
+      if bot is not None and callable(getattr(bot, "get_cog", None)):
+        community = bot.get_cog("CommunityCog")
+      if community is not None and callable(
+          getattr(community, "invalidate_message_profile_context", None)
+      ):
+        community.invalidate_message_profile_context(int(self.uid))
       self.language = selected
       self._rebuild_select()
       embed = self.build_embed(
@@ -8680,6 +8690,18 @@ class LanguageSettingsView(AstrixView):
         player = self.cog._get_player(self.uid, data)
         player["language"] = selected
         await self.cog._save_data(data)
+      # A rebuilt selector has its own callback; invalidate the chat locale
+      # cache here too so repeated language changes take effect immediately.
+      bot = getattr(self.cog, "bot", None)
+      community = (
+          bot.get_cog("CommunityCog")
+          if bot is not None and callable(getattr(bot, "get_cog", None))
+          else None
+      )
+      if community is not None and callable(
+          getattr(community, "invalidate_message_profile_context", None)
+      ):
+        community.invalidate_message_profile_context(int(self.uid))
       self.language = selected
       self._rebuild_select()
       await _localized_original_edit(interaction, _view_locale(self), 
