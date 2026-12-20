@@ -245,38 +245,33 @@ class ProviderConfigurationTests(unittest.TestCase):
 
     def test_raw_dialogue_history_requires_explicit_provider_sharing_opt_in(self):
         safe_default = CommunityAI(environ={
-            "ASTRIX_AI_PROVIDER": "groq",
+            "ASTRIX_AI_GROQ_PROVIDER": "groq",
             "ASTRIX_GROQ_API_KEY": "test-key",
         })
         opted_in = CommunityAI(environ={
-            "ASTRIX_AI_PROVIDER": "groq",
+            "ASTRIX_AI_GROQ_PROVIDER": "groq",
             "ASTRIX_GROQ_API_KEY": "test-key",
             "ASTRIX_AI_SHARE_DIALOGUE_HISTORY": "true",
         })
         self.assertFalse(safe_default.share_dialogue_history)
         self.assertTrue(opted_in.share_dialogue_history)
 
-    def test_gemini_requires_an_explicit_api_key(self):
-        disabled = CommunityAI(environ={"ASTRIX_AI_PROVIDER": "gemini"})
-        enabled = CommunityAI(environ={
-            "ASTRIX_AI_PROVIDER": "gemini",
-            "ASTRIX_GEMINI_API_KEY": "test-key",
-        })
-        self.assertFalse(disabled.enabled)
-        self.assertTrue(enabled.enabled)
-        self.assertEqual(enabled.model, "gemini-3.8-flash")
-
-    def test_local_openai_compatible_endpoint_needs_no_api_key(self):
+    def test_legacy_gemini_provider_is_not_selected(self):
         engine = CommunityAI(environ={
-            "ASTRIX_AI_PROVIDER": "ollama",
-            "ASTRIX_AI_BASE_URL": "http://127.0.0.1:11434/v1",
-            "ASTRIX_AI_MODEL": "qwen2.5:3b",
+            "ASTRIX_AI_PROVIDER": "gemini",
+            "ASTRIX_GEMINI_API_KEY": "legacy-key",
         })
-        self.assertTrue(engine.enabled)
-        self.assertEqual(
-            engine._openai_url(),
-            "http://127.0.0.1:11434/v1/chat/completions",
-        )
+        self.assertFalse(engine.enabled)
+        self.assertEqual(engine.provider, "off")
+
+    def test_legacy_generic_openai_endpoint_is_not_selected(self):
+        engine = CommunityAI(environ={
+            "ASTRIX_AI_PROVIDER": "openai_compatible",
+            "ASTRIX_AI_BASE_URL": "https://example.invalid/v1",
+            "ASTRIX_AI_API_KEY": "legacy-key",
+        })
+        self.assertFalse(engine.enabled)
+        self.assertEqual(engine.provider, "off")
 
     def test_default_mode_is_free_only_and_does_not_select_gemini(self):
         engine = CommunityAI(environ={
@@ -285,37 +280,121 @@ class ProviderConfigurationTests(unittest.TestCase):
         self.assertFalse(engine.enabled)
         self.assertEqual(engine.provider, "off")
 
-    def test_free_mode_prefers_groq_and_uses_openai_compatible_api(self):
+    def test_groq_uses_the_renamed_provider_and_model_variables(self):
         engine = CommunityAI(environ={
+            "ASTRIX_AI_GROQ_PROVIDER": "groq",
             "ASTRIX_GROQ_API_KEY": "groq-test-key",
-            "ASTRIX_OPENROUTER_API_KEY": "openrouter-test-key",
+            "ASTRIX_AI_GROQ_MODEL": "openai/gpt-oss-20b",
+            "ASTRIX_AI_PROVIDER": "openai_compatible",
+            "ASTRIX_AI_MODEL": "wrong-legacy-model",
+            "ASTRIX_OPENROUTER_API_KEY": "legacy-openrouter-key",
         })
         self.assertTrue(engine.enabled)
         self.assertEqual(engine.provider, "groq")
         self.assertEqual(engine.model, "openai/gpt-oss-20b")
+        self.assertEqual(len(engine.providers), 1)
         self.assertEqual(
             engine._openai_url(),
             "https://api.groq.com/openai/v1/chat/completions",
         )
 
-    def test_free_mode_uses_openrouter_when_groq_key_is_absent(self):
+    def test_cloudflare_workers_ai_is_second_provider_and_defaults_to_llama_33(self):
         engine = CommunityAI(environ={
-            "ASTRIX_OPENROUTER_API_KEY": "openrouter-test-key",
+            "ASTRIX_AI_GROQ_PROVIDER": "groq",
+            "ASTRIX_GROQ_API_KEY": "groq-test-key",
+            "ASTRIX_CLOUDFLARE_ACCOUNT_ID": "account-id",
+            "ASTRIX_CLOUDFLARE_API_TOKEN": "cloudflare-token",
+        })
+        self.assertEqual(
+            [provider["name"] for provider in engine.providers],
+            ["groq", "cloudflare"],
+        )
+        self.assertEqual(
+            engine.providers[1]["base_url"],
+            "https://api.cloudflare.com/client/v4/accounts/account-id/ai/v1",
+        )
+        self.assertEqual(
+            engine.providers[1]["model"],
+            "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        )
+        self.assertEqual(engine.cloudflare_max_daily_calls, 10)
+
+    def test_legacy_cloudflare_base_url_and_key_are_preserved_safely(self):
+        engine = CommunityAI(environ={
+            "ASTRIX_AI_PROVIDER": "free",
+            "ASTRIX_AI_BASE_URL": (
+                "https://api.cloudflare.com/client/v4/accounts/legacy-account/ai/v1"
+            ),
+            "ASTRIX_AI_API_KEY": "legacy-cloudflare-token",
+            "ASTRIX_AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
         })
         self.assertTrue(engine.enabled)
-        self.assertEqual(engine.provider, "openrouter")
-        self.assertEqual(engine.model, "openrouter/free")
+        self.assertEqual(engine.provider, "cloudflare")
         self.assertEqual(
-            engine._openai_url(),
-            "https://openrouter.ai/api/v1/chat/completions",
+            engine.providers[0]["base_url"],
+            "https://api.cloudflare.com/client/v4/accounts/legacy-account/ai/v1",
         )
+        self.assertEqual(
+            engine.providers[0]["api_key"],
+            "legacy-cloudflare-token",
+        )
+        self.assertEqual(
+            engine.providers[0]["model"],
+            "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        )
+
+    def test_arbitrary_legacy_openai_compatible_url_is_not_trusted_as_cloudflare(self):
+        engine = CommunityAI(environ={
+            "ASTRIX_AI_BASE_URL": "https://example.invalid/v1",
+            "ASTRIX_AI_API_KEY": "legacy-key",
+            "ASTRIX_AI_MODEL": "unapproved-model",
+        })
+        self.assertFalse(engine.enabled)
+        self.assertEqual(engine.providers, [])
+
+    def test_cloudflare_can_be_disabled_with_a_zero_daily_cap(self):
+        engine = CommunityAI(environ={
+            "ASTRIX_CLOUDFLARE_ACCOUNT_ID": "account-id",
+            "ASTRIX_CLOUDFLARE_API_TOKEN": "cloudflare-token",
+            "ASTRIX_CLOUDFLARE_MAX_DAILY_CALLS": "0",
+        })
+        self.assertFalse(engine.enabled)
+        self.assertEqual(engine.providers, [])
+
+
+class CommunityAIProviderFallbackTests(unittest.IsolatedAsyncioTestCase):
+    async def test_groq_failure_falls_through_to_cloudflare(self):
+        from unittest.mock import patch
+
+        engine = CommunityAI(environ={
+            "ASTRIX_AI_GROQ_PROVIDER": "groq",
+            "ASTRIX_GROQ_API_KEY": "groq-test-key",
+            "ASTRIX_CLOUDFLARE_ACCOUNT_ID": "account-id",
+            "ASTRIX_CLOUDFLARE_API_TOKEN": "cloudflare-token",
+        })
+        attempted = []
+
+        async def fake_provider(provider, **kwargs):
+            attempted.append(provider["name"])
+            return None if provider["name"] == "groq" else "A helpful reply."
+
+        engine._generate_for_provider = fake_provider
+        with patch(
+            "museum.community_ai.audit_generated_answer",
+            return_value={"risk_level": "low", "verification_status": "ok", "risk_score": 0},
+        ):
+            answer = await engine._generate("hello", "en", None, (), None, None)
+        self.assertEqual(attempted, ["groq", "cloudflare"])
+        self.assertEqual(answer, "A helpful reply.")
+        self.assertEqual(engine.metrics_snapshot()["provider_fallbacks"], 1)
+        await engine.close()
 
 
 class CommunityAICapacityTests(unittest.IsolatedAsyncioTestCase):
     def _engine(self, **overrides):
         config = {
-            "ASTRIX_AI_PROVIDER": "gemini",
-            "ASTRIX_GEMINI_API_KEY": "test-key",
+            "ASTRIX_AI_GROQ_PROVIDER": "groq",
+            "ASTRIX_GROQ_API_KEY": "test-key",
         }
         config.update(overrides)
         return CommunityAI(environ=config)

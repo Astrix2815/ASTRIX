@@ -58,7 +58,7 @@ Do not activate every family on every encounter. A seeded compatibility matrix s
 **Implemented in this branch:** the existing `CommunityAI` can optionally rephrase the deterministic Observation hint after a player explicitly presses the existing **Hint** button.
 
 - Enable only with `ASTRIX_ARCADE_AI_HINT_POLISH=true`. Default is off.
-- Reuse the existing Community AI instance; only Groq or OpenRouter models identified as free-tier are eligible. No new key, provider, paid fallback or model is configured.
+- Reuse the existing Community AI instance; only the configured Groq and Cloudflare Workers AI free-tier providers are eligible. No new key, provider, paid fallback or model is configured.
 - Hard caps: one AI hint per encounter, two per session (saved in the player checkpoint), and twelve calls per process per rolling hour. Existing provider admission, cache, timeout and cooldown controls still apply.
 - The AI receives only the deterministic hint text and locale. It does not receive the answer key, player identity, inventory, chat history, guild context or saves.
 - The result can only replace the wording of the hint. Grounding/quality rejection, timeout, quota exhaustion or unavailable providers fall back to the original offline hint.

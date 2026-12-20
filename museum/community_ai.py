@@ -13,6 +13,8 @@ import logging
 import os
 import re
 import time
+from urllib.parse import urlsplit
+from datetime import datetime, timezone
 from collections import OrderedDict, deque
 import math
 from collections.abc import Mapping, Sequence
@@ -219,53 +221,112 @@ class CommunityAI:
 
     def __init__(self, environ: Mapping[str, str] | None = None):
         env = os.environ if environ is None else environ
-        # Zero-cost mode is the default: only explicitly configured free-tier
-        # providers are eligible. Gemini/paid-compatible endpoints are never
-        # selected implicitly, even if an old Gemini key remains in Railway.
-        requested = str(env.get("ASTRIX_AI_PROVIDER", "free")).strip().casefold()
-        self.gemini_key = str(
-            env.get("ASTRIX_GEMINI_API_KEY") or env.get("GEMINI_API_KEY") or ""
-        ).strip()
+        # The production provider chain is intentionally limited to free-tier
+        # Groq first, then Cloudflare Workers AI, then the caller's offline answer.
+        # Legacy generic provider variables are ignored so they cannot silently
+        # select a paid or otherwise unapproved compatible endpoint.
         self.groq_key = str(env.get("ASTRIX_GROQ_API_KEY") or "").strip()
-        self.openrouter_key = str(env.get("ASTRIX_OPENROUTER_API_KEY") or "").strip()
-        self.base_url = str(env.get("ASTRIX_AI_BASE_URL") or "").strip().rstrip("/")
-        self.api_key = str(env.get("ASTRIX_AI_API_KEY") or "").strip()
+        self.groq_provider = str(
+            env.get("ASTRIX_AI_GROQ_PROVIDER", "groq")
+        ).strip().casefold()
+        self.groq_model = str(
+            env.get("ASTRIX_AI_GROQ_MODEL") or "openai/gpt-oss-20b"
+        ).strip()
 
-        if requested in {"off", "disabled", "none"}:
-            self.provider = "off"
-        elif requested in {"free", "free_auto", "auto"}:
-            if self.groq_key:
-                self.provider = "groq"
-                self.base_url = "https://api.groq.com/openai/v1"
-                self.api_key = self.groq_key
-            elif self.openrouter_key:
-                self.provider = "openrouter"
-                self.base_url = "https://openrouter.ai/api/v1"
-                self.api_key = self.openrouter_key
-            else:
-                self.provider = "off"
-        elif requested == "groq":
-            self.provider = "groq" if self.groq_key else "off"
-            self.base_url = "https://api.groq.com/openai/v1" if self.groq_key else ""
-            self.api_key = self.groq_key
-        elif requested == "openrouter":
-            self.provider = "openrouter" if self.openrouter_key else "off"
-            self.base_url = "https://openrouter.ai/api/v1" if self.openrouter_key else ""
-            self.api_key = self.openrouter_key
-        elif requested in {"gemini", "gemini_free"}:
-            self.provider = "gemini" if self.gemini_key else "off"
-        elif requested in {"openai", "openai_compatible", "ollama"}:
-            self.provider = "openai" if self.base_url else "off"
-        else:
-            self.provider = "off"
+        self.cloudflare_account_id = str(
+            env.get("ASTRIX_CLOUDFLARE_ACCOUNT_ID")
+            or env.get("CLOUDFLARE_ACCOUNT_ID")
+            or ""
+        ).strip()
+        self.cloudflare_api_token = str(
+            env.get("ASTRIX_CLOUDFLARE_API_TOKEN")
+            or env.get("CLOUDFLARE_API_TOKEN")
+            or ""
+        ).strip()
 
-        defaults = {
-            "gemini": "gemini-3.8-flash",
-            "groq": "openai/gpt-oss-20b",
-            "openrouter": "openrouter/free",
-        }
-        default_model = defaults.get(self.provider, "qwen2.5:3b")
-        self.model = str(env.get("ASTRIX_AI_MODEL") or default_model).strip()
+        # Preserve the previous Cloudflare setup when its old generic base URL
+        # and API key are still present. Only trust the official HTTPS Cloudflare
+        # API host and Workers AI account path; never revive arbitrary endpoints.
+        legacy_cloudflare_base_url = str(
+            env.get("ASTRIX_AI_BASE_URL") or ""
+        ).strip().rstrip("/")
+        legacy_cloudflare_valid = False
+        if legacy_cloudflare_base_url:
+            try:
+                parsed_legacy_url = urlsplit(legacy_cloudflare_base_url)
+                legacy_path = parsed_legacy_url.path.rstrip("/")
+                if legacy_path.endswith("/chat/completions"):
+                    legacy_path = legacy_path[:-len("/chat/completions")]
+                legacy_cloudflare_valid = (
+                    parsed_legacy_url.scheme == "https"
+                    and parsed_legacy_url.hostname == "api.cloudflare.com"
+                    and bool(re.fullmatch(
+                        r"/client/v4/accounts/[^/]+/ai/v1",
+                        legacy_path,
+                    ))
+                    and parsed_legacy_url.query == ""
+                    and parsed_legacy_url.fragment == ""
+                )
+                if legacy_cloudflare_valid:
+                    legacy_cloudflare_base_url = (
+                        "https://api.cloudflare.com" + legacy_path
+                    )
+            except ValueError:
+                legacy_cloudflare_valid = False
+
+        if not self.cloudflare_api_token and legacy_cloudflare_valid:
+            self.cloudflare_api_token = str(
+                env.get("ASTRIX_AI_API_KEY") or ""
+            ).strip()
+
+        self.cloudflare_base_url = ""
+        if self.cloudflare_account_id:
+            self.cloudflare_base_url = (
+                "https://api.cloudflare.com/client/v4/accounts/"
+                + self.cloudflare_account_id
+                + "/ai/v1"
+            )
+        elif legacy_cloudflare_valid:
+            self.cloudflare_base_url = legacy_cloudflare_base_url
+
+        legacy_cloudflare_model = (
+            env.get("ASTRIX_AI_MODEL") if legacy_cloudflare_valid else None
+        )
+        self.cloudflare_model = str(
+            env.get("ASTRIX_CLOUDFLARE_MODEL")
+            or legacy_cloudflare_model
+            or "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        ).strip()
+        self.cloudflare_max_daily_calls = self._bounded_int(
+            env.get("ASTRIX_CLOUDFLARE_MAX_DAILY_CALLS"), 10, 0, 1000
+        )
+        self._cloudflare_daily_date = datetime.now(timezone.utc).date()
+        self._cloudflare_daily_calls = 0
+
+        self.providers: list[dict[str, str]] = []
+        if self.groq_provider == "groq" and self.groq_key:
+            self.providers.append({
+                "name": "groq",
+                "base_url": "https://api.groq.com/openai/v1",
+                "api_key": self.groq_key,
+                "model": self.groq_model,
+            })
+        if (
+            self.cloudflare_base_url
+            and self.cloudflare_api_token
+            and self.cloudflare_max_daily_calls > 0
+        ):
+            self.providers.append({
+                "name": "cloudflare",
+                "base_url": self.cloudflare_base_url,
+                "api_key": self.cloudflare_api_token,
+                "model": self.cloudflare_model,
+            })
+
+        self.provider = self.providers[0]["name"] if self.providers else "off"
+        self.base_url = self.providers[0]["base_url"] if self.providers else ""
+        self.api_key = self.providers[0]["api_key"] if self.providers else ""
+        self.model = self.providers[0]["model"] if self.providers else ""
         # The model only improves an already-grounded offline answer. Keep its
         # wait short so provider stalls cannot make ordinary chat feel frozen.
         self.timeout_seconds = self._bounded_float(
@@ -292,8 +353,8 @@ class CommunityAI:
             env.get("ASTRIX_AI_SHARE_DIALOGUE_HISTORY", "false")
         ).strip().casefold() in {"1", "true", "yes", "on"}
 
-        self._cooldown_until = 0.0
-        self._consecutive_failures = 0
+        self._provider_cooldowns: dict[str, float] = {}
+        self._provider_consecutive_failures: dict[str, int] = {}
         self._worker_slots = asyncio.Semaphore(self.max_concurrency)
         # Admission includes active workers plus a finite waiting queue.
         self._admission_slots = asyncio.Semaphore(
@@ -314,6 +375,8 @@ class CommunityAI:
             "provider_errors": 0,
             "overload_fallbacks": 0,
             "cooldown_fallbacks": 0,
+            "provider_fallbacks": 0,
+            "cloudflare_daily_cap_fallbacks": 0,
             "verification_checks": 0,
             "verification_rejections": 0,
             "quality_audit_checks": 0,
@@ -339,7 +402,7 @@ class CommunityAI:
 
     @property
     def enabled(self) -> bool:
-        return self.provider in {"gemini", "openai", "groq", "openrouter"} and bool(self.model)
+        return bool(self.providers) and bool(self.model)
 
     def metrics_snapshot(self) -> dict:
         """Return aggregate process-local counters and latency only; no user content."""
@@ -445,6 +508,10 @@ class CommunityAI:
         # Include all context so a cached answer cannot cross languages, games,
         # dialogue threads, or different verified ASTRIX facts.
         material = {
+            "provider_chain": [
+                (provider.get("name"), provider.get("model"))
+                for provider in self.providers
+            ],
             "provider": self.provider,
             "model": self.model,
             "text": str(user_text or "")[:4000],
@@ -551,6 +618,102 @@ class CommunityAI:
         # other requests waiting for the exact same answer.
         return await asyncio.shield(task)
 
+    def _cloudflare_budget_available(self) -> bool:
+        """Enforce a small UTC-day request ceiling before calling Workers AI.
+
+        This is a conservative process-local request cap, not a substitute for
+        Cloudflare's account-level Free-plan quota or billing controls.
+        """
+        today = datetime.now(timezone.utc).date()
+        if today != self._cloudflare_daily_date:
+            self._cloudflare_daily_date = today
+            self._cloudflare_daily_calls = 0
+        return self._cloudflare_daily_calls < self.cloudflare_max_daily_calls
+
+    async def _generate_for_provider(
+        self,
+        provider: Mapping[str, str],
+        user_text: str,
+        language: str,
+        game: str | None,
+        history: Sequence,
+        grounded_context: str | None,
+        fallback_answer: str | None,
+        context_frame: str | None = None,
+        memory_context: str | None = None,
+    ) -> str | None:
+        """Try one configured provider; mark only that provider unavailable on failure."""
+        name = str(provider.get("name") or "unknown")
+        base_url = str(provider.get("base_url") or "").rstrip("/")
+        api_key = str(provider.get("api_key") or "")
+        model = str(provider.get("model") or "")
+        url = base_url + "/chat/completions"
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + api_key,
+        }
+        payload = self._openai_payload(
+            user_text, language, game, history,
+            grounded_context, fallback_answer, context_frame, memory_context,
+        )
+        payload["model"] = model
+        if name == "cloudflare":
+            # Fail fast when Workers AI capacity is busy; the next path is offline.
+            payload["options"] = {"rejectIfBusy": True}
+            self._cloudflare_daily_calls += 1
+
+        self._metrics["provider_calls"] += 1
+        session = await self._get_session()
+        try:
+            async with session.post(url, headers=headers, json=payload) as response:
+                if response.status != 200:
+                    self._metrics["provider_errors"] += 1
+                    failures = self._provider_consecutive_failures.get(name, 0) + 1
+                    self._provider_consecutive_failures[name] = failures
+                    retry_after = response.headers.get("Retry-After")
+                    try:
+                        retry_seconds = float(retry_after) if retry_after else 0.0
+                    except (TypeError, ValueError):
+                        retry_seconds = 0.0
+                    if response.status == 429:
+                        cooldown = max(30.0, retry_seconds or 60.0)
+                    elif response.status in {401, 403, 404}:
+                        cooldown = 300.0
+                    elif response.status >= 500:
+                        cooldown = min(300.0, 15.0 * (2 ** min(failures - 1, 4)))
+                    else:
+                        cooldown = 10.0
+                    self._provider_cooldowns[name] = time.monotonic() + cooldown
+                    _LOG.warning(
+                        "AI provider %s returned HTTP %s; cooling down for %.0fs before fallback.",
+                        name,
+                        response.status,
+                        cooldown,
+                    )
+                    return None
+                body = await response.json(content_type=None)
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, TypeError) as exc:
+            self._metrics["provider_errors"] += 1
+            failures = self._provider_consecutive_failures.get(name, 0) + 1
+            self._provider_consecutive_failures[name] = failures
+            cooldown = min(120.0, 10.0 * (2 ** min(failures - 1, 3)))
+            self._provider_cooldowns[name] = time.monotonic() + cooldown
+            _LOG.warning(
+                "AI provider %s unavailable (%s); cooling down for %.0fs before fallback.",
+                name,
+                type(exc).__name__,
+                cooldown,
+            )
+            return None
+
+        answer = extract_openai_text(body) if isinstance(body, Mapping) else None
+        answer = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", answer or "").strip()
+        if not answer:
+            self._metrics["provider_errors"] += 1
+            self._provider_cooldowns[name] = time.monotonic() + 5.0
+            return None
+        return answer
+
     async def _generate(
         self,
         user_text: str,
@@ -562,8 +725,7 @@ class CommunityAI:
         context_frame: str | None = None,
         memory_context: str | None = None,
     ) -> str | None:
-        if time.monotonic() < self._cooldown_until:
-            self._metrics["cooldown_fallbacks"] += 1
+        if not self.enabled:
             return None
 
         try:
@@ -573,7 +735,6 @@ class CommunityAI:
             return None
 
         worker_acquired = False
-        provider_started_at = None
         try:
             try:
                 await asyncio.wait_for(
@@ -585,125 +746,76 @@ class CommunityAI:
                 self._metrics["overload_fallbacks"] += 1
                 return None
 
-            if time.monotonic() < self._cooldown_until:
-                self._metrics["cooldown_fallbacks"] += 1
-                return None
-
-            if self.provider == "gemini":
-                url = (
-                    "https://generativelanguage.googleapis.com/v1beta/models/"
-                    + self.model + ":generateContent"
-                )
-                headers = {
-                    "Content-Type": "application/json",
-                    "x-goog-api-key": self.gemini_key,
-                }
-                payload = build_gemini_payload(
-                    user_text, language, game, history,
-                    grounded_context, fallback_answer, context_frame, memory_context,
-                )
-                parser = extract_gemini_text
-            else:
-                url = self._openai_url()
-                headers = {"Content-Type": "application/json"}
-                if self.api_key:
-                    headers["Authorization"] = "Bearer " + self.api_key
-                payload = self._openai_payload(
-                    user_text, language, game, history,
-                    grounded_context, fallback_answer, context_frame, memory_context,
-                )
-                parser = extract_openai_text
-
-            self._metrics["provider_calls"] += 1
-            provider_started_at = time.perf_counter()
-            session = await self._get_session()
-            async with session.post(url, headers=headers, json=payload) as response:
-                if response.status != 200:
-                    self._metrics["provider_errors"] += 1
-                    self._consecutive_failures += 1
-                    retry_after = response.headers.get("Retry-After")
-                    try:
-                        retry_seconds = float(retry_after) if retry_after else 0.0
-                    except (TypeError, ValueError):
-                        retry_seconds = 0.0
-                    if response.status == 429:
-                        cooldown = max(30.0, retry_seconds or 60.0)
-                    elif response.status in {401, 403, 404}:
-                        cooldown = 300.0
-                    elif response.status >= 500:
-                        cooldown = min(
-                            300.0, 15.0 * (2 ** min(self._consecutive_failures - 1, 4))
-                        )
-                    else:
-                        cooldown = 10.0
-                    self._cooldown_until = max(
-                        self._cooldown_until, time.monotonic() + cooldown
-                    )
-                    _LOG.warning(
-                        "AI provider returned HTTP %s; cooling down for %.0fs and using offline response.",
-                        response.status,
-                        cooldown,
-                    )
-                    return None
-                body = await response.json(content_type=None)
-
-            answer = parser(body) if isinstance(body, Mapping) else None
-            answer = re.sub(
-                r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", answer or ""
-            ).strip()
-            if not answer:
-                self._metrics["provider_errors"] += 1
-                return None
-
-            if grounded_context:
-                self._metrics["verification_checks"] += 1
-                verification = verify_grounded_answer(answer, grounded_context)
-                if not verification.ok:
-                    self._metrics["verification_rejections"] += 1
+            arguments = {
+                "user_text": user_text,
+                "language": language,
+                "game": game,
+                "history": history,
+                "grounded_context": grounded_context,
+                "fallback_answer": fallback_answer,
+                "context_frame": context_frame,
+                "memory_context": memory_context,
+            }
+            attempted_provider = False
+            for provider in self.providers:
+                name = provider["name"]
+                if name == "cloudflare" and not self._cloudflare_budget_available():
+                    self._metrics["cloudflare_daily_cap_fallbacks"] += 1
                     _LOG.info(
-                        "Generated answer rejected by grounding gate (%s unsupported hard claims).",
-                        len(verification.unsupported_claims),
+                        "Cloudflare Workers AI daily request ceiling reached; using offline response."
                     )
-                    return None
+                    continue
+                if time.monotonic() < self._provider_cooldowns.get(name, 0.0):
+                    self._metrics["cooldown_fallbacks"] += 1
+                    continue
 
-            self._metrics["quality_audit_checks"] += 1
-            quality_audit = audit_generated_answer(user_text, answer, grounded_context)
-            if quality_audit["risk_level"] == "high":
-                self._metrics["quality_audit_rejections"] += 1
-                _LOG.info(
-                    "Generated answer rejected by quality gate (%s; score=%s).",
-                    quality_audit["verification_status"],
-                    quality_audit["risk_score"],
-                )
-                return None
+                if attempted_provider:
+                    self._metrics["provider_fallbacks"] += 1
+                attempted_provider = True
+                started_at = time.perf_counter()
+                try:
+                    answer = await self._generate_for_provider(provider, **arguments)
+                finally:
+                    self._provider_latency_ms.append(
+                        (time.perf_counter() - started_at) * 1000.0
+                    )
+                if not answer:
+                    continue
 
-            self._consecutive_failures = 0
-            self._cooldown_until = 0.0
-            self._metrics["provider_success"] += 1
-            # Leave room for Discord formatting and avoid rejected messages.
-            if len(answer) > 1850:
-                answer = answer[:1847].rsplit("\n", 1)[0].rstrip() + "…"
-            return answer or None
-        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, TypeError) as exc:
-            self._metrics["provider_errors"] += 1
-            self._consecutive_failures += 1
-            cooldown = min(
-                120.0, 10.0 * (2 ** min(self._consecutive_failures - 1, 3))
-            )
-            self._cooldown_until = max(
-                self._cooldown_until, time.monotonic() + cooldown
-            )
-            _LOG.warning(
-                "AI provider unavailable (%s); cooling down for %.0fs and using offline response.",
-                type(exc).__name__,
-                cooldown,
-            )
+                if grounded_context:
+                    self._metrics["verification_checks"] += 1
+                    verification = verify_grounded_answer(answer, grounded_context)
+                    if not verification.ok:
+                        self._metrics["verification_rejections"] += 1
+                        _LOG.info(
+                            "Generated answer from %s rejected by grounding gate (%s unsupported hard claims); trying fallback.",
+                            name,
+                            len(verification.unsupported_claims),
+                        )
+                        continue
+
+                self._metrics["quality_audit_checks"] += 1
+                quality_audit = audit_generated_answer(user_text, answer, grounded_context)
+                if quality_audit["risk_level"] == "high":
+                    self._metrics["quality_audit_rejections"] += 1
+                    _LOG.info(
+                        "Generated answer from %s rejected by quality gate (%s; score=%s); trying fallback.",
+                        name,
+                        quality_audit["verification_status"],
+                        quality_audit["risk_score"],
+                    )
+                    continue
+
+                self._provider_consecutive_failures[name] = 0
+                self._provider_cooldowns.pop(name, None)
+                self._metrics["provider_success"] += 1
+                if len(answer) > 1850:
+                    answer = answer[:1847].rsplit("\n", 1)[0].rstrip() + "…"
+                return answer or None
+
+            self._metrics["cooldown_fallbacks"] += 1
             return None
         finally:
-            if provider_started_at is not None:
-                self._provider_latency_ms.append(
-                    (time.perf_counter() - provider_started_at) * 1000.0
-                )
             if worker_acquired:
                 self._worker_slots.release()
             self._admission_slots.release()
