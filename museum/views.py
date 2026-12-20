@@ -2959,7 +2959,10 @@ class _SectionedMuseumSearchModal(AstrixModal):
 class SectionedMuseumView(AstrixLayoutView):
   """Components V2 Curio Museum. Reuses the existing Curio renderer and save logic."""
 
-  def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
+  def __init__(
+      self, cog, user_id: int, player: dict,
+      display_name: str = "Curator", initial_payload=None,
+  ):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
