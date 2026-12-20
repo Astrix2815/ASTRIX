@@ -39636,3 +39636,83 @@ _FIELD_GUIDE_MUSEUM_SCOPE = {
 }
 for _locale, _phrases in _FIELD_GUIDE_MUSEUM_SCOPE.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Descriptive copy used by the live Museum hero and fallback cards.
+_MUSEUM_BANNER_DESCRIPTIONS = {
+    "vi": {
+        "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "Curio nguyên bản của ASTRIX • Khôi phục những khám phá hiếm có và tự thiết kế khu trưng bày",
+        "A private exhibition of original ASTRIX discoveries": "Phòng trưng bày riêng các phát hiện nguyên bản của ASTRIX",
+        "The ASTRIX Curio Archive preserves rare discoveries from across the multiverse.": "Kho Curio ASTRIX lưu giữ những khám phá hiếm có từ khắp đa vũ trụ.",
+        "A restored Curio preserved in the ASTRIX Multiverse Archive.": "Một Curio đã khôi phục được lưu giữ trong Kho Lưu trữ Đa vũ trụ ASTRIX.",
+    },
+    "ja": {
+        "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "ASTRIXオリジナルのCurio • 希少な発見を修復し、自分だけの展示を作りましょう",
+        "A private exhibition of original ASTRIX discoveries": "ASTRIXのオリジナルな発見を展示する個人ギャラリー",
+        "The ASTRIX Curio Archive preserves rare discoveries from across the multiverse.": "ASTRIX Curioアーカイブは、マルチバース各地の貴重な発見を保存します。",
+        "A restored Curio preserved in the ASTRIX Multiverse Archive.": "ASTRIXマルチバースアーカイブに保存された修復済みCurioです。",
+    },
+    "zh-CN": {
+        "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "ASTRIX 原创奇珍 • 修复稀有发现,打造专属展区",
+        "A private exhibition of original ASTRIX discoveries": "专属展馆，展示 ASTRIX 的原创发现",
+        "The ASTRIX Curio Archive preserves rare discoveries from across the multiverse.": "ASTRIX 奇珍档案馆收藏着来自多元宇宙各处的珍稀发现。",
+        "A restored Curio preserved in the ASTRIX Multiverse Archive.": "一件保存在 ASTRIX 多元宇宙档案馆中的已修复奇珍。",
+    },
+    "hi": {
+        "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "मूल ASTRIX Curios • दुर्लभ खोजों को पुनर्स्थापित करें और अपनी प्रदर्शनी सजाएँ",
+        "A private exhibition of original ASTRIX discoveries": "मूल ASTRIX खोजों की निजी प्रदर्शनी",
+        "The ASTRIX Curio Archive preserves rare discoveries from across the multiverse.": "ASTRIX Curio अभिलेखागार मल्टीवर्स की दुर्लभ खोजों को सुरक्षित रखता है।",
+        "A restored Curio preserved in the ASTRIX Multiverse Archive.": "ASTRIX मल्टीवर्स अभिलेखागार में संरक्षित एक पुनर्स्थापित Curio।",
+    },
+    "ko": {
+        "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "ASTRIX 오리지널 Curio • 희귀한 발견을 복원하고 나만의 전시를 꾸며 보세요",
+        "A private exhibition of original ASTRIX discoveries": "ASTRIX 오리지널 발견물을 전시하는 개인 갤러리",
+        "The ASTRIX Curio Archive preserves rare discoveries from across the multiverse.": "ASTRIX Curio 아카이브는 멀티버스 곳곳의 희귀한 발견을 보존합니다.",
+        "A restored Curio preserved in the ASTRIX Multiverse Archive.": "ASTRIX 멀티버스 아카이브에 보존된 복원된 Curio입니다.",
+    },
+}
+for _locale, _entries in _MUSEUM_BANNER_DESCRIPTIONS.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Short Museum chip labels keep all localized status values readable on phones.
+PHRASES.setdefault("vi", {}).update({
+    "MUSEUM LV": "CẤP",
+    "DISPLAY": "TRƯNG BÀY",
+    "30 CURIOS": "30 CURIO",
+})
+PHRASES.setdefault("ja", {}).update({
+    "MUSEUM LV": "Lv",
+    "DISPLAY": "展示中",
+    "30 CURIOS": "30点",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "MUSEUM LV": "等级",
+    "DISPLAY": "展出",
+    "30 CURIOS": "30件",
+})
+PHRASES.setdefault("hi", {}).update({
+    "MUSEUM LV": "स्तर",
+    "DISPLAY": "प्रदर्शित",
+    "30 CURIOS": "30 क्यूरियो",
+})
+PHRASES.setdefault("ko", {}).update({
+    "MUSEUM LV": "레벨",
+    "DISPLAY": "전시 중",
+    "30 CURIOS": "30종",
+})
+
+
+# Complete localized Museum hero chips for Japanese and Simplified Chinese.
+PHRASES.setdefault("ja", {}).update({
+    "MUSEUM LV": "博物館レベル",
+    "CURIOS": "奇物",
+    "COLLECTED": "収集済み",
+    "SYNERGY": "シナジー",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "MUSEUM LV": "博物馆等级",
+    "CURIOS": "奇珍",
+    "COLLECTED": "已收集",
+    "SYNERGY": "协同",
+})
