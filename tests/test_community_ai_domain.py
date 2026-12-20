@@ -62,6 +62,29 @@ class WeaponRoutingTests(unittest.TestCase):
         self.assertIn("CRIT DMG", answer)
         self.assertIn("not the source game's live meta", answer)
 
+    def test_best_weapon_question_returns_character_specific_recommendation(self):
+        answer = answer_weapon_question(
+            "What weapon should I use for Acheron in Honkai Star Rail?",
+            "en",
+            "hsr",
+        )
+        self.assertIsNotNone(answer)
+        self.assertIn("Acheron", answer)
+        self.assertIn("Along the Passing Shore", answer)
+        self.assertIn("ASTRIX fit recommendation", answer)
+        self.assertIn("not a source-game DPS simulation", answer)
+
+    def test_vietnamese_best_weapon_question_returns_character_specific_recommendation(self):
+        answer = answer_weapon_question(
+            "Acheron nên dùng vũ khí nào trong HSR?",
+            "vi",
+            "hsr",
+        )
+        self.assertIsNotNone(answer)
+        self.assertIn("Acheron", answer)
+        self.assertIn("Along the Passing Shore", answer)
+        self.assertIn("không phải mô phỏng DPS", answer)
+
     def test_incompatible_light_cone_is_not_called_good_for_acheron(self):
         answer = answer_weapon_question(
             "Is Before Dawn good for Acheron in Honkai Star Rail?",
