@@ -317,7 +317,7 @@ class ProviderConfigurationTests(unittest.TestCase):
             engine.providers[1]["model"],
             "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
         )
-        self.assertEqual(engine.cloudflare_max_daily_calls, 10)
+        self.assertEqual(engine.cloudflare_max_daily_calls, 25)
 
     def test_legacy_cloudflare_base_url_and_key_are_preserved_safely(self):
         engine = CommunityAI(environ={
