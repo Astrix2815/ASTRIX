@@ -1,7 +1,7 @@
 VOTE_URL = "https://top.gg/"
 
 TIER_ORDER = ["Common", "Rare", "Epic", "Legendary", "Mythic"]
-DIG_REST_HOURS = 12
+DIG_REST_HOURS = 1
 
 TIER_CONFIG = {
     "Common": {"emoji": "⚪", "weight": 50.0, "value_bonus": 1.0},
