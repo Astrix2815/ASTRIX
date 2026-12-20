@@ -175,3 +175,25 @@ Validated code HEAD: `ebce5db34eefeea6cd04d108ebe95312ace25917`.
 - Final Performance Benchmarks run #4154 (`50578180538`): **success** — save and Pillow renderer benchmarks passed.
 - Crack price/rate test expectations now read from the authoritative `GEODE_STONES` config; no stale 600 / 1,800 / 4,500 Coins or 25 / 45 / 75% expectations remain in the affected community tests.
 - No runtime code changes are pending on this validated code HEAD. PR #433 remains Draft/Open and unmerged; production was not deployed.
+
+
+## Production deployment and merge review — 2026-12-20
+
+This section supersedes earlier statements in this report that said no production deployment had been performed.
+
+- Runtime commit deployed to the ASTRIX Railway production service: `ebce5db34eefeea6cd04d108ebe95312ace25917`.
+- Railway deployment `0174f8d2-7b70-4fef-91ab-35121dde91c9`: **SUCCESS**.
+- Production environment status after deployment: ASTRIX Online, 1/1 replica running, 0 crashed replicas, 0 active warnings, 0 active critical notifications, 0 recent failed deployments, and no pending Railway work.
+- Startup logs confirm Discord Gateway connected, 53 slash commands synchronized, Museum and Community extensions loaded, Neon PostgreSQL ready, and the persistent `/data` save file parsed successfully.
+- Save reconciliation reported 3 archived source snapshots, 12 merged records and 108 local-preferred field conflicts. The original snapshots remain in the conflict archive. This is not evidence of data loss, but a separate isolated Neon restore drill is still required before claiming disaster-recovery verification.
+- ASTRIX CI on current PR HEAD `4f5a0b3696b529ae3d966756ab4cb587ab33eccd`: run #4116 (`50578586173`) **success**. The tests job and community benchmark job both completed successfully.
+- Performance Benchmarks on the same PR HEAD: run #4161 (`50578586203`) **success**, including player-save and Pillow renderer benchmarks.
+- The validated runtime-code HEAD remains `ebce5db34eefeea6cd04d108ebe95312ace25917`; the subsequent PR-head change is documentation-only.
+- Source and renderer tests cover Museum PC/Phone artwork and Components V2 structure. A complete live Discord acceptance pass for button/menu/modal behavior, all six locales, and visual comparison against the final Stitch UI specification has not been recorded; do not claim this was completed.
+- The localization audit's zero findings is a result of the configured static scanner over its supported call patterns, not a formal proof that every possible dynamically generated UI path is translated.
+- Current ASTRIX runtime remains on one Railway replica. No multi-replica concurrency/load test or isolated Neon backup/restore drill is claimed.
+- PR #433 is still Draft/Open at this report update. The GitHub repository rulesets endpoint returned an empty list; the branch-protection endpoint was not accessible to this connection, so branch protection could not be independently verified.
+
+### Merge decision
+
+The code change set passed the latest full CI and performance workflows, has no unresolved PR review threads, and the matching runtime commit is live and healthy on Railway. It is suitable to merge as the consolidated six-locale/Museum/Crack remediation. The live Discord visual acceptance and Neon restore drill remain follow-up operational checks, not test results to imply as passed. Older overlapping PRs must be reviewed individually; do not merge stale/conflicting branches wholesale.
