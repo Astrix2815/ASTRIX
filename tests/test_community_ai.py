@@ -245,26 +245,24 @@ class ProviderConfigurationTests(unittest.TestCase):
 
     def test_raw_dialogue_history_requires_explicit_provider_sharing_opt_in(self):
         safe_default = CommunityAI(environ={
-            "ASTRIX_AI_PROVIDER": "groq",
+            "ASTRIX_AI_GROQ_PROVIDER": "groq",
             "ASTRIX_GROQ_API_KEY": "test-key",
         })
         opted_in = CommunityAI(environ={
-            "ASTRIX_AI_PROVIDER": "groq",
+            "ASTRIX_AI_GROQ_PROVIDER": "groq",
             "ASTRIX_GROQ_API_KEY": "test-key",
             "ASTRIX_AI_SHARE_DIALOGUE_HISTORY": "true",
         })
         self.assertFalse(safe_default.share_dialogue_history)
         self.assertTrue(opted_in.share_dialogue_history)
 
-    def test_gemini_requires_an_explicit_api_key(self):
-        disabled = CommunityAI(environ={"ASTRIX_AI_PROVIDER": "gemini"})
-        enabled = CommunityAI(environ={
-            "ASTRIX_AI_GROQ_PROVIDER": "groq",
-            "ASTRIX_GROQ_API_KEY": "test-key",
+    def test_legacy_gemini_provider_is_not_selected(self):
+        engine = CommunityAI(environ={
+            "ASTRIX_AI_PROVIDER": "gemini",
+            "ASTRIX_GEMINI_API_KEY": "legacy-key",
         })
-        self.assertFalse(disabled.enabled)
-        self.assertTrue(enabled.enabled)
-        self.assertEqual(enabled.model, "gemini-3.8-flash")
+        self.assertFalse(engine.enabled)
+        self.assertEqual(engine.provider, "off")
 
     def test_legacy_generic_openai_endpoint_is_not_selected(self):
         engine = CommunityAI(environ={
