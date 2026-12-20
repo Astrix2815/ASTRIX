@@ -741,14 +741,21 @@ class LocalContextAssistant:
         lang = normalize_language(language)
         requested_lang = lang
         lowered_turn = str(text or "").casefold()
+        image_reference = "[image attachment:" in lowered_turn or any(
+            isinstance(entry, (tuple, list))
+            and len(entry) > 1
+            and "[image attachment:" in str(entry[1]).casefold()
+            for entry in list(history or ())[-8:]
+        )
         image_question = (
             any(marker in lowered_turn for marker in (
                 "what is in this picture", "what's in this picture", "what is in the image",
-                "describe this image", "look at this image", "analyze this image",
-                "what does this screenshot", "ảnh này", "trong ảnh", "hình này",
-                "xem ảnh", "noi dung anh", "screenshot nay",
+                "what is this", "what does it show", "describe it", "describe this image",
+                "look at this image", "analyze this image", "what does this screenshot",
+                "ảnh này", "trong ảnh", "hình này", "xem ảnh", "nội dung ảnh",
+                "cái này là gì", "miêu tả", "screenshot này",
             ))
-            and "[image attachment:" in lowered_turn
+            and image_reference
         )
         if image_question:
             return {
@@ -1619,6 +1626,19 @@ class LocalContextAssistant:
 
         from museum.community_summary import message_context_excerpt
         clean = self._clean(message_context_excerpt(message, max_chars=1400))
+        image_reference = (
+            "[image attachment:" in clean.casefold()
+            or bool(reply_context and "[image attachment:" in str(reply_context[1]).casefold())
+        )
+        image_question = any(marker in clean.casefold() for marker in (
+            "what is in this picture", "what's in this picture", "what is in the image",
+            "what is this", "what does it show", "describe it", "describe this image",
+            "look at this image", "analyze this image", "ảnh này", "trong ảnh",
+            "hình này", "xem ảnh", "nội dung ảnh", "cái này là gì", "miêu tả",
+        ))
+        if image_reference and image_question:
+            # Do not send an image question to a text-only provider and invite a guess.
+            return offline_answer
         from museum.community_nlu import detect_language
         input_language = detect_language(clean, fallback=language)
         if message.guild is not None:
