@@ -4459,7 +4459,6 @@ class MuseumGame(commands.Cog):
     ev = self._get_active_event(data)
     shard_k = self._shard_key()
     shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
-    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
 
     key = stone_type.strip().lower()
     if not key:
