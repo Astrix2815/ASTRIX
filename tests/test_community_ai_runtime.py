@@ -4,6 +4,7 @@ import os
 import tempfile
 import time
 import unittest
+from museum.config import GEODE_STONES
 from types import SimpleNamespace
 
 from museum.community import CommunityCog, LocalContextAssistant
@@ -164,7 +165,7 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
             assistant.chat_engine = FakeGenerativeEngine(None)
             assistant.model_grounding = lambda *args: "Verified Geode price."
             answer = await assistant.respond_async(message, language="en")
-            self.assertIn("1,800 Coins", answer)
+            self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
             self.assertEqual(len(assistant.chat_engine.calls), 1)
         asyncio.run(scenario())
 
@@ -215,7 +216,7 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
                 "Offline-only mode must not repeat knowledge retrieval"
             )
             answer = await assistant.respond_async(message, language="en")
-            self.assertIn("1,800 Coins", answer)
+            self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
             self.assertEqual(engine.calls, [])
         asyncio.run(scenario())
 
