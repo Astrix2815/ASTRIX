@@ -144,6 +144,10 @@ def message_context_excerpt(message, *, max_chars: int = 1200) -> str:
             fields.append("embed author: " + author_name[:100])
         if description:
             fields.append("description: " + description[:450])
+        image = getattr(embed, "image", None)
+        thumbnail = getattr(embed, "thumbnail", None)
+        if getattr(image, "url", None) or getattr(thumbnail, "url", None):
+            fields.append("[Image attachment: embedded image; image pixels are not available to this text-only assistant]")
         for field in list(getattr(embed, "fields", ()) or ())[:4]:
             name = str(getattr(field, "name", "") or "").strip()
             value = str(getattr(field, "value", "") or "").strip()
@@ -154,7 +158,13 @@ def message_context_excerpt(message, *, max_chars: int = 1200) -> str:
 
     for attachment in list(getattr(message, "attachments", ()) or ())[:4]:
         filename = str(getattr(attachment, "filename", "") or "unnamed file").strip()
-        content_type = str(getattr(attachment, "content_type", "") or "unknown type").strip()
+        content_type = str(getattr(attachment, "content_type", "") or "").strip()
+        if not content_type:
+            extension = filename.rsplit(".", 1)[-1].casefold() if "." in filename else ""
+            content_type = {
+                "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
+                "gif": "image/gif", "webp": "image/webp", "bmp": "image/bmp",
+            }.get(extension, "unknown type")
         description = str(getattr(attachment, "description", "") or "").strip()
         size = getattr(attachment, "size", None)
         size_text = f", {int(size) // 1024} KB" if isinstance(size, int) and size >= 0 else ""
