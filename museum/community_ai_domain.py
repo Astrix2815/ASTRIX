@@ -263,11 +263,22 @@ def answer_weapon_question(
     game_code, weapon_record = records[0]
     weapon_name = str(weapon_record.get("name") or "Unknown weapon")
     game_name = _GAME_NAMES.get(game_code, game_code)
-    description = str(
-        weapon_record.get("short_description")
-        or weapon_record.get("description")
-        or ""
-    ).strip()
+    description = ""
+    # Prefer the catalogue's reviewed in-game effect summary where one exists;
+    # fall back to the source-backed game description/lore without calling it meta.
+    try:
+        from museum.catalog import get_weapon_desc
+        reviewed_description = get_weapon_desc(weapon_name, [], game_code)
+        if reviewed_description and "not available for this item yet" not in reviewed_description.casefold():
+            description = str(reviewed_description).strip()
+    except (ImportError, AttributeError, KeyError, TypeError, ValueError):
+        description = ""
+    if not description:
+        description = str(
+            weapon_record.get("short_description")
+            or weapon_record.get("description")
+            or ""
+        ).strip()
     if len(description) > 480:
         description = description[:477].rsplit(" ", 1)[0] + "..."
     if str(weapon_record.get("verification_status") or "").casefold() == "unverified":
