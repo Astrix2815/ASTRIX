@@ -25,6 +25,7 @@ jobs:
             tools
             assets
             Curio
+            ASTRIX_STITCH_UI
             geode
             images/curios
             images/geodes
