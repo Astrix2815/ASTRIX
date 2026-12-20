@@ -11212,6 +11212,9 @@ def ui_text(language: str | None, value: str) -> str:
             "zh-CN": "成长进度  /  档案",
             "hi": "प्रगति  /  अभिलेख",
             "ko": "진행 상황  /  아카이브",
+            "es": "PROGRESO  /  ARCHIVO",
+            "fr": "PROGRESSION  /  ARCHIVES",
+            "de": "FORTSCHRITT  /  ARCHIV",
         }.get(locale, value)
 
     from museum.extra_ui_i18n import EXTRA_UI_PHRASES
@@ -39715,4 +39718,207 @@ PHRASES.setdefault("zh-CN", {}).update({
     "CURIOS": "奇珍",
     "COLLECTED": "已收集",
     "SYNERGY": "协同",
+})
+
+
+# Stitch UI translations for the three additional supported language packs.
+# Keep the Museum terminology aligned with the current Curio-only archive.
+PHRASES.setdefault("es", {}).update({
+    "ARCHIVE INDEX": "ÍNDICE DEL ARCHIVO",
+    "MULTIVERSE CATALOG": "CATÁLOGO DEL MULTIVERSO",
+    "Filter the archive • Choose an entry with the Discord controls below": "Filtra el archivo • Elige una entrada con los controles de Discord de abajo",
+    "ARCHIVE ENTRY": "ENTRADA DEL ARCHIVO",
+    "NO ENTRIES MATCH THESE FILTERS": "NINGUNA ENTRADA COINCIDE CON ESTOS FILTROS",
+    "CHARACTER DETAIL": "DETALLES DEL PERSONAJE",
+    "ARTWORK UNAVAILABLE": "ILUSTRACIÓN NO DISPONIBLE",
+    "LORE": "HISTORIA",
+    "UNLOCKED COLLECTION": "COLECCIÓN DESBLOQUEADA",
+    "Unlocked characters, armaments & shard restoration progress": "Personajes y armamentos desbloqueados, y progreso de restauración de fragmentos",
+    "UNIT ART": "ILUSTRACIÓN DEL PERSONAJE",
+    "✓ RESTORED": "✓ RESTAURADO",
+    "◈ NOT RESTORED": "◈ NO RESTAURADO",
+    "NOTHING UNLOCKED ON THIS PAGE YET": "AÚN NO HAY NADA DESBLOQUEADO EN ESTA PÁGINA",
+    "THE ASTRIX CURIO ARCHIVE": "ARCHIVO DE CURIOS DE ASTRIX",
+    "FEATURED EXHIBIT": "EXPOSICIÓN DESTACADA",
+    "A private exhibition of original ASTRIX discoveries": "Una exposición privada de descubrimientos originales de ASTRIX",
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "Curios originales de ASTRIX • Restaura hallazgos raros y crea tu propia exposición",
+    "CURIO ARTWORK": "ILUSTRACIÓN DEL CURIOS",
+    "RESTORED COLLECTION": "COLECCIÓN RESTAURADA",
+    "ON DISPLAY": "EN EXPOSICIÓN",
+    "ACTIVE GAMES": "JUEGOS ACTIVOS",
+    "NONE YET": "NINGUNO TODAVÍA",
+    "ACTIVE TEAM": "EQUIPO ACTIVO",
+    "YOUR ACTIVE TEAM": "TU EQUIPO ACTIVO",
+    "Interactive slot, character & armament loadout preview": "Vista interactiva de espacios, personajes y armamentos equipados",
+    "EDIT WITH DISCORD CONTROLS": "EDITAR CON LOS CONTROLES DE DISCORD",
+    "CHARACTER + ARMAMENT": "PERSONAJE + ARMAMENTO",
+    "No character assigned to this slot": "No hay ningún personaje asignado a este espacio",
+    "PASSIVE  /  ARMAMENT": "PASIVA  /  ARMAMENTO",
+    "Passive": "Pasiva",
+    "Boosts expedition output.": "Aumenta la producción de las expediciones.",
+    "No Armament": "Sin armamento",
+    "COIN BUFF": "BONIFICACIÓN DE MONEDAS",
+    "DROP LUCK": "SUERTE DE RECOMPENSAS",
+    "TEAM SYNERGY": "SINERGIA DEL EQUIPO",
+    "EXTRA DROP": "RECOMPENSA EXTRA",
+    "CURATOR PROFILE": "PERFIL DEL CURADOR",
+    "RESOURCES  /  VAULT": "RECURSOS  /  ALMACÉN",
+    "PROGRESSION  /  ARCHIVE": "PROGRESO  /  ARCHIVO",
+    "COLLECTION": "COLECCIÓN",
+    "Assign from Team Builder": "Asignar desde el creador de equipos",
+    "MUSEUM": "MUSEO",
+    "Museum Guide": "Guía del museo",
+    "The Museum is for restored ASTRIX Curios only.": "El Museo está reservado únicamente para los Curios de ASTRIX restaurados.",
+    "Characters and Armaments are managed through Index, Unlock and Inventory.": "Los personajes y armamentos se gestionan desde Índice, Desbloqueo e Inventario.",
+})
+PHRASES.setdefault("fr", {}).update({
+    "ARCHIVE INDEX": "INDEX DES ARCHIVES",
+    "MULTIVERSE CATALOG": "CATALOGUE DU MULTIVERS",
+    "Filter the archive • Choose an entry with the Discord controls below": "Filtrez les archives • Choisissez une entrée avec les commandes Discord ci-dessous",
+    "ARCHIVE ENTRY": "ENTRÉE DES ARCHIVES",
+    "NO ENTRIES MATCH THESE FILTERS": "AUCUNE ENTRÉE NE CORRESPOND À CES FILTRES",
+    "CHARACTER DETAIL": "DÉTAILS DU PERSONNAGE",
+    "ARTWORK UNAVAILABLE": "ILLUSTRATION INDISPONIBLE",
+    "LORE": "HISTOIRE",
+    "UNLOCKED COLLECTION": "COLLECTION DÉBLOQUÉE",
+    "Unlocked characters, armaments & shard restoration progress": "Personnages et armements débloqués, progression de restauration des fragments",
+    "UNIT ART": "ILLUSTRATION DU PERSONNAGE",
+    "✓ RESTORED": "✓ RESTAURÉ",
+    "◈ NOT RESTORED": "◈ NON RESTAURÉ",
+    "NOTHING UNLOCKED ON THIS PAGE YET": "RIEN DE DÉBLOQUÉ SUR CETTE PAGE POUR LE MOMENT",
+    "THE ASTRIX CURIO ARCHIVE": "ARCHIVES DES CURIOS ASTRIX",
+    "FEATURED EXHIBIT": "PIÈCE À L’HONNEUR",
+    "A private exhibition of original ASTRIX discoveries": "Une exposition privée des découvertes originales d’ASTRIX",
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "Curios originaux ASTRIX • Restaurez des découvertes rares et composez votre propre exposition",
+    "CURIO ARTWORK": "ILLUSTRATION DU CURIO",
+    "RESTORED COLLECTION": "COLLECTION RESTAURÉE",
+    "ON DISPLAY": "EXPOSÉ",
+    "ACTIVE GAMES": "JEUX ACTIFS",
+    "NONE YET": "AUCUN POUR LE MOMENT",
+    "ACTIVE TEAM": "ÉQUIPE ACTIVE",
+    "YOUR ACTIVE TEAM": "VOTRE ÉQUIPE ACTIVE",
+    "Interactive slot, character & armament loadout preview": "Aperçu interactif des emplacements, personnages et armements équipés",
+    "EDIT WITH DISCORD CONTROLS": "MODIFIER AVEC LES COMMANDES DISCORD",
+    "CHARACTER + ARMAMENT": "PERSONNAGE + ARMEMENT",
+    "No character assigned to this slot": "Aucun personnage assigné à cet emplacement",
+    "PASSIVE  /  ARMAMENT": "PASSIF  /  ARMEMENT",
+    "Passive": "Passif",
+    "Boosts expedition output.": "Augmente les gains des expéditions.",
+    "No Armament": "Aucun armement",
+    "COIN BUFF": "BONUS DE PIÈCES",
+    "DROP LUCK": "CHANCE DE BUTIN",
+    "TEAM SYNERGY": "SYNERGIE D’ÉQUIPE",
+    "EXTRA DROP": "BUTIN SUPPLÉMENTAIRE",
+    "CURATOR PROFILE": "PROFIL DU CONSERVATEUR",
+    "RESOURCES  /  VAULT": "RESSOURCES  /  RÉSERVE",
+    "PROGRESSION  /  ARCHIVE": "PROGRESSION  /  ARCHIVES",
+    "COLLECTION": "COLLECTION",
+    "Assign from Team Builder": "Assigner depuis le créateur d’équipe",
+    "MUSEUM": "MUSÉE",
+    "Museum Guide": "Guide du musée",
+    "The Museum is for restored ASTRIX Curios only.": "Le Musée est réservé aux Curios ASTRIX restaurés.",
+    "Characters and Armaments are managed through Index, Unlock and Inventory.": "Les personnages et armements se gèrent dans Index, Déblocage et Inventaire.",
+})
+PHRASES.setdefault("de", {}).update({
+    "ARCHIVE INDEX": "ARCHIVINDEX",
+    "MULTIVERSE CATALOG": "MULTIVERSUM-KATALOG",
+    "Filter the archive • Choose an entry with the Discord controls below": "Archiv filtern • Wähle einen Eintrag mit den Discord-Steuerelementen unten",
+    "ARCHIVE ENTRY": "ARCHIVEINTRAG",
+    "NO ENTRIES MATCH THESE FILTERS": "KEIN EINTRAG ERFÜLLT DIESE FILTER",
+    "CHARACTER DETAIL": "CHARAKTERDETAILS",
+    "ARTWORK UNAVAILABLE": "ABBILDUNG NICHT VERFÜGBAR",
+    "LORE": "HINTERGRUND",
+    "UNLOCKED COLLECTION": "FREIGESCHALTETE SAMMLUNG",
+    "Unlocked characters, armaments & shard restoration progress": "Freigeschaltete Charaktere und Waffen sowie Fortschritt der Fragmentwiederherstellung",
+    "UNIT ART": "CHARAKTERABBILDUNG",
+    "✓ RESTORED": "✓ WIEDERHERGESTELLT",
+    "◈ NOT RESTORED": "◈ NICHT WIEDERHERGESTELLT",
+    "NOTHING UNLOCKED ON THIS PAGE YET": "AUF DIESER SEITE IST NOCH NICHTS FREIGESCHALTET",
+    "THE ASTRIX CURIO ARCHIVE": "ASTRIX-KURIOSITÄTENARCHIV",
+    "FEATURED EXHIBIT": "HIGHLIGHT-AUSSTELLUNGSSTÜCK",
+    "A private exhibition of original ASTRIX discoveries": "Eine private Ausstellung originaler ASTRIX-Entdeckungen",
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "Originale ASTRIX-Curios • Restauriere seltene Entdeckungen und gestalte deine eigene Ausstellung",
+    "CURIO ARTWORK": "CURIO-ABBILDUNG",
+    "RESTORED COLLECTION": "RESTAURIERTE SAMMLUNG",
+    "ON DISPLAY": "AUSGESTELLT",
+    "ACTIVE GAMES": "AKTIVE SPIELE",
+    "NONE YET": "NOCH KEINE",
+    "ACTIVE TEAM": "AKTIVES TEAM",
+    "YOUR ACTIVE TEAM": "DEIN AKTIVES TEAM",
+    "Interactive slot, character & armament loadout preview": "Interaktive Vorschau der Plätze, Charaktere und ausgerüsteten Waffen",
+    "EDIT WITH DISCORD CONTROLS": "MIT DISCORD-STEUERUNG BEARBEITEN",
+    "CHARACTER + ARMAMENT": "CHARAKTER + WAFFE",
+    "No character assigned to this slot": "Diesem Platz ist kein Charakter zugewiesen",
+    "PASSIVE  /  ARMAMENT": "PASSIV  /  WAFFE",
+    "Passive": "Passiv",
+    "Boosts expedition output.": "Erhöht den Ertrag von Expeditionen.",
+    "No Armament": "Keine Waffe",
+    "COIN BUFF": "MÜNZBONUS",
+    "DROP LUCK": "BEUTEGLÜCK",
+    "TEAM SYNERGY": "TEAM-SYNERGIE",
+    "EXTRA DROP": "ZUSÄTZLICHE BEUTE",
+    "CURATOR PROFILE": "KURATORENPROFIL",
+    "RESOURCES  /  VAULT": "RESSOURCEN  /  VORRAT",
+    "PROGRESSION  /  ARCHIVE": "FORTSCHRITT  /  ARCHIV",
+    "COLLECTION": "SAMMLUNG",
+    "Assign from Team Builder": "Im Team-Builder zuweisen",
+    "MUSEUM": "MUSEUM",
+    "Museum Guide": "Museumsführer",
+    "The Museum is for restored ASTRIX Curios only.": "Das Museum ist ausschließlich für restaurierte ASTRIX-Curios.",
+    "Characters and Armaments are managed through Index, Unlock and Inventory.": "Charaktere und Waffen werden über Index, Freischalten und Inventar verwaltet.",
+})
+
+# Exact Field Guide copy used by the current Curio-only Museum scope.
+PHRASES.setdefault("es", {}).update({
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — organiza y exhibe únicamente tus Curios ASTRIX restaurados",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "El Museo solo exhibe Curios. Los personajes y armamentos se gestionan en Índice, Desbloqueo e Inventario.",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 PIEZAS ORIGINALES  •  SEIS COLECCIONES  •  CREA TU PROPIA EXPOSICIÓN",
+})
+PHRASES.setdefault("fr", {}).update({
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — organisez et exposez uniquement vos Curios ASTRIX restaurés",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Le Musée expose uniquement des Curios. Les personnages et armements se gèrent dans Index, Déblocage et Inventaire.",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 PIÈCES ORIGINALES  •  SIX COLLECTIONS  •  CRÉEZ VOTRE EXPOSITION",
+})
+PHRASES.setdefault("de", {}).update({
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — stelle ausschließlich deine restaurierten ASTRIX-Curios zusammen und aus",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Das Museum zeigt ausschließlich Curios. Charaktere und Waffen werden in Index, Freischalten und Inventar verwaltet.",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 ORIGINALE EXPONATE  •  SECHS SAMMLUNGEN  •  GESTALTE DEINE EIGENE AUSSTELLUNG",
+})
+
+# Existing six-locale copy is repeated here because this PR is independently
+# based on main and must remain valid before the parallel Museum PRs merge.
+PHRASES.setdefault("vi", {}).update({
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "Curio nguyên bản của ASTRIX • Khôi phục những khám phá hiếm có và tự thiết kế khu trưng bày",
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — trưng bày và quản lý các Curio ASTRIX đã khôi phục",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum chỉ trưng bày Curio. Quản lý Nhân vật và Armament trong Index, Unlock và Inventory.",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "ASTRIXオリジナルのCurio • 希少な発見を修復し、自分だけの展示を作りましょう",
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — 修復したASTRIX Curioのみを展示・管理",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "MuseumにはCurioのみを展示します。キャラクターとArmamentはIndex、Unlock、Inventoryで管理してください。",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "ASTRIX 原创奇珍 • 修复稀有发现,打造专属展区",
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — 展示并管理已修复的 ASTRIX 奇珍",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum 仅展示 Curio。角色和武装请在 Index、Unlock 与 Inventory 中管理。",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "मूल ASTRIX Curios • दुर्लभ खोजों को पुनर्स्थापित करें और अपनी प्रदर्शनी सजाएँ",
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — पुनर्स्थापित ASTRIX Curios को प्रदर्शित और व्यवस्थित करें",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum में केवल Curios प्रदर्शित होते हैं। Characters और Armaments को Index, Unlock और Inventory में प्रबंधित करें।",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "ASTRIX 오리지널 Curio • 희귀한 발견을 복원하고 나만의 전시를 꾸며 보세요",
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — 복원한 ASTRIX Curio만 전시하고 관리하세요",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum에는 Curio만 전시됩니다. 캐릭터와 Armament는 Index, Unlock, Inventory에서 관리하세요.",
+})
+PHRASES.setdefault("es", {}).update({
+    "PROGRESSION / ARCHIVE": "PROGRESO / ARCHIVO",
+})
+PHRASES.setdefault("fr", {}).update({
+    "PROGRESSION / ARCHIVE": "PROGRESSION / ARCHIVES",
+    "COLLECTION": "COLLECTION D’OBJETS",
+})
+PHRASES.setdefault("de", {}).update({
+    "PROGRESSION / ARCHIVE": "FORTSCHRITT / ARCHIV",
 })
