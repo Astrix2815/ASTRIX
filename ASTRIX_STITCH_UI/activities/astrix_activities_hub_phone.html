@@ -1,0 +1,136 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRIX Activities — Hub (Phone)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">window.tailwind = window.tailwind || {};
+window.tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        surface: {
+          DEFAULT: "#10111B",
+          low: "#191B2B",
+          card: "#191B2B",
+          elevated: "#202238",
+          slot: "#141624",
+        },
+        outline: {
+          DEFAULT: "#2C2F4A",
+          subtle: "#23263D",
+        },
+        primary: {
+          DEFAULT: "#9B7BFF",
+          dim: "rgba(155, 123, 255, 0.14)",
+        },
+        secondary: {
+          DEFAULT: "#55C8E8",
+          dim: "rgba(85, 200, 232, 0.14)",
+        },
+        "on-surface": "#F3F1FF",
+        "on-muted": "#A7A9C2",
+        "on-subtle": "#767996",
+        status: {
+          ok: "#34D399",
+          warn: "#FBBF24",
+          err: "#F87171",
+        },
+      },
+      fontFamily: {
+        display: ["Space Grotesk", "sans-serif"],
+        body: ["Plus Jakarta Sans", "sans-serif"],
+        mono: ["JetBrains Mono", "monospace"],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-full max-w-[460px] mx-auto bg-surface p-3 flex flex-col">
+    <div class="bg-surface-low border border-outline rounded-2xl border-l-4 border-l-primary p-3.5 flex flex-col gap-2.5">
+      <!-- Compact Header -->
+      <header class="flex flex-col gap-2 pb-2 border-b border-outline-subtle">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[10px] uppercase tracking-wider text-secondary">Solo • Ephemeral</span>
+          <span class="font-mono text-[10px] text-on-muted">/activities</span>
+        </div>
+        <h1 class="font-display text-xl font-bold text-on-surface">ASTRIX ACTIVITIES</h1>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-surface-elevated border border-outline rounded-xl px-3 py-2">
+            <div class="font-mono text-[10px] text-on-muted">Total AP</div>
+            <div class="font-mono text-sm font-bold text-primary tabular-nums">72 / 400 AP</div>
+          </div>
+          <div class="bg-surface-elevated border border-outline rounded-xl px-3 py-2">
+            <div class="font-mono text-[10px] text-on-muted">Daily Attempts</div>
+            <div class="font-mono text-sm font-bold text-secondary tabular-nums">4 / 4 Score Runs Left</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Compact Single-Column Game List -->
+      <main class="flex flex-col gap-2">
+        <article class="bg-surface-elevated border border-outline rounded-xl p-2.5 flex items-center justify-between gap-2.5">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-primary text-base shrink-0">hub</span>
+              <h2 class="font-display text-sm font-bold text-on-surface">Constellation Memory</h2>
+            </div>
+            <p class="text-[11px] text-on-muted mt-0.5">Pattern recall • <span class="text-status-ok">Available</span> • 50 AP</p>
+          </div>
+          <button type="button" class="min-h-11 px-3.5 rounded-xl bg-primary text-surface font-mono text-xs font-bold shrink-0">Play</button>
+        </article>
+
+        <article class="bg-surface-elevated border border-outline rounded-xl p-2.5 flex items-center justify-between gap-2.5">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-secondary text-base shrink-0">password</span>
+              <h2 class="font-display text-sm font-bold text-on-surface">Astral Cipher</h2>
+            </div>
+            <p class="text-[11px] text-on-muted mt-0.5">Code-breaking • <span class="text-status-ok">Available</span> • 50 AP</p>
+          </div>
+          <button type="button" class="min-h-11 px-3.5 rounded-xl bg-primary text-surface font-mono text-xs font-bold shrink-0">Play</button>
+        </article>
+
+        <article class="bg-surface-elevated border border-outline rounded-xl p-2.5 flex items-center justify-between gap-2.5">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-primary text-base shrink-0">radar</span>
+              <h2 class="font-display text-sm font-bold text-on-surface">Geode Expedition</h2>
+            </div>
+            <p class="text-[11px] text-on-muted mt-0.5">Signal scan • <span class="text-primary">Available</span> • 50 AP</p>
+          </div>
+          <button type="button" class="min-h-11 px-3.5 rounded-xl bg-primary text-surface font-mono text-xs font-bold shrink-0">Play</button>
+        </article>
+
+        <article class="bg-surface-elevated border border-outline rounded-xl p-2.5 flex items-center justify-between gap-2.5">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-secondary text-base shrink-0">tactic</span>
+              <h2 class="font-display text-sm font-bold text-on-surface">Astral Raid</h2>
+            </div>
+            <p class="text-[11px] text-on-muted mt-0.5">Solo tactics • <span class="text-status-ok">Available</span> • 50 AP</p>
+          </div>
+          <button type="button" class="min-h-11 px-3.5 rounded-xl bg-primary text-surface font-mono text-xs font-bold shrink-0">Play</button>
+        </article>
+      </main>
+
+      <button type="button" class="w-full min-h-11 rounded-xl bg-surface-elevated border border-outline font-mono text-xs font-semibold text-on-surface flex items-center justify-center gap-2">
+        <span class="material-symbols-outlined text-base text-secondary">bar_chart</span>
+        <span>Personal Statistics</span>
+      </button>
+      <footer class="pt-2 border-t border-outline-subtle flex items-center justify-between font-mono text-[10px] text-on-muted">
+        <span>Only you can see this • /activities</span>
+        <span class="text-on-muted">ASTRIX Bot</span>
+      </footer>
+    </div>
+  </div>
+
+
+</body></html>

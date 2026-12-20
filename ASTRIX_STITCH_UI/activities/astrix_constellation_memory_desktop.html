@@ -1,0 +1,135 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRIX — Constellation Memory (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">window.tailwind = window.tailwind || {};
+window.tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        surface: {
+          DEFAULT: "#10111B",
+          low: "#191B2B",
+          card: "#191B2B",
+          elevated: "#202238",
+          slot: "#141624",
+        },
+        outline: {
+          DEFAULT: "#2C2F4A",
+          subtle: "#23263D",
+        },
+        primary: {
+          DEFAULT: "#9B7BFF",
+          dim: "rgba(155, 123, 255, 0.14)",
+        },
+        secondary: {
+          DEFAULT: "#55C8E8",
+          dim: "rgba(85, 200, 232, 0.14)",
+        },
+        "on-surface": "#F3F1FF",
+        "on-muted": "#A7A9C2",
+        "on-subtle": "#767996",
+        status: {
+          ok: "#34D399",
+          warn: "#FBBF24",
+          err: "#F87171",
+        },
+      },
+      fontFamily: {
+        display: ["Space Grotesk", "sans-serif"],
+        body: ["Plus Jakarta Sans", "sans-serif"],
+        mono: ["JetBrains Mono", "monospace"],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-full max-w-[1440px] mx-auto min-h-[1024px] bg-surface p-8 flex flex-col justify-center" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="bg-surface-low border border-outline rounded-2xl border-l-4 border-l-primary p-7 flex flex-col gap-6">
+      <!-- Header -->
+      <header class="flex items-center justify-between pb-4 border-b border-outline-subtle">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-primary text-2xl">hub</span>
+          <div>
+            <div class="font-mono text-xs uppercase tracking-widest text-secondary">CONSTELLATION MEMORY • ADEPT (38 AP MAX)</div>
+            <h1 class="font-display text-2xl font-bold text-on-surface">Recall Phase — Answer Phase</h1>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 font-mono text-xs">
+          <div class="bg-surface-elevated border border-secondary/40 rounded-xl px-4 py-2 flex items-center gap-2">
+            <span class="material-symbols-outlined text-secondary text-base">timer</span>
+            <span>Memory Timer: <strong class="text-secondary tabular-nums">04.5s</strong></span>
+          </div>
+          <div class="bg-surface-elevated border border-outline rounded-xl px-4 py-2">
+            Progress: <strong class="text-primary tabular-nums">3 / 5 Nodes</strong>
+          </div>
+        </div>
+      </header>
+
+      <!-- Two-Column Gameplay: Pattern Display / Instructions (Left) + Answer Grid (Right) -->
+      <main class="grid grid-cols-12 gap-6 items-start">
+        <section class="col-span-5 bg-surface-elevated border border-outline rounded-2xl p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-base font-bold text-on-surface">Pattern Reference</h2>
+            <span class="px-2.5 py-0.5 rounded bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-on-surface">HIDDEN IN ANSWER PHASE</span>
+          </div>
+          <p class="text-xs text-on-muted leading-relaxed">
+            Observe the randomized pattern, then select the matching answer. Memory can test sequences, grids, relic pairs, reality shifts, echo positions, n-back, repeating patterns or nebula routes.
+          </p>
+          <!-- Mini Pattern Indicator -->
+          <div class="bg-surface-low border border-outline-subtle rounded-xl p-4 flex flex-col gap-2 font-mono text-xs">
+            <div class="flex justify-between text-on-muted"><span>Answer Options</span><strong class="text-on-surface">Four randomized answer choices</strong></div>
+            <div class="flex justify-between text-on-muted"><span>Remaining</span><strong class="text-secondary">2 Nodes</strong></div>
+            <div class="flex justify-between text-on-muted"><span>Round Status</span><strong class="text-status-ok">In Progress</strong></div>
+          </div>
+          <!-- Correct/Wrong Feedback Banner -->
+          <div class="bg-surface-low border border-status-ok/40 rounded-xl p-3.5 flex items-center gap-2.5 text-xs">
+            <span class="material-symbols-outlined text-status-ok text-lg">check_circle</span>
+            <span class="text-on-surface"><strong class="text-status-ok">Valid Node (C1):</strong> Resonance locked. Select 2 more nodes.</span>
+          </div>
+        </section>
+
+        <!-- 4x4 Interactive Answer Grid -->
+        <section class="col-span-7 bg-surface-elevated border border-outline rounded-2xl p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-base font-bold text-on-surface">Recall Options</h2>
+            <span class="font-mono text-xs text-on-muted">Select the correct pattern</span>
+          </div>
+          <div class="grid grid-cols-4 gap-3 font-mono text-xs">
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">A1</button>
+            <button type="button" class="h-14 rounded-xl bg-primary-dim border-2 border-primary text-on-surface font-bold">◆ A2</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">A3</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">A4</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">B1</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">B2</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">B3</button>
+            <button type="button" class="h-14 rounded-xl bg-primary-dim border-2 border-primary text-on-surface font-bold">◆ B4</button>
+            <button type="button" class="h-14 rounded-xl bg-primary-dim border-2 border-primary text-on-surface font-bold">◆ C1</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">C2</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-status-err/50 text-status-err font-bold">✕ C3</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">C4</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">D1</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">D2</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">D3</button>
+            <button type="button" class="h-14 rounded-xl bg-surface-low border border-outline text-on-muted">D4</button>
+          </div>
+          <div class="flex items-center justify-end gap-3 pt-2">
+            <button type="button" class="h-10 px-4 rounded-xl bg-surface-low border border-outline font-mono text-xs text-on-muted">Clear Selection</button>
+            <button type="button" class="h-10 px-5 rounded-xl bg-primary text-surface font-mono text-xs font-bold">Submit Answer</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
