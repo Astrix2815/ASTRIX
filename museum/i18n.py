@@ -39626,7 +39626,7 @@ _MUSEUM_BANNER_DESCRIPTIONS = {
         "A restored Curio preserved in the ASTRIX Multiverse Archive.": "ASTRIXマルチバースアーカイブに保存された修復済みCurioです。",
     },
     "zh-CN": {
-        "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "ASTRIX 原创奇珍 • 修复稀有发现，打造专属展区",
+        "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "ASTRIX 原创奇珍 • 修复稀有发现,打造专属展区",
         "A private exhibition of original ASTRIX discoveries": "专属展馆，展示 ASTRIX 的原创发现",
         "The ASTRIX Curio Archive preserves rare discoveries from across the multiverse.": "ASTRIX 奇珍档案馆收藏着来自多元宇宙各处的珍稀发现。",
         "A restored Curio preserved in the ASTRIX Multiverse Archive.": "一件保存在 ASTRIX 多元宇宙档案馆中的已修复奇珍。",
@@ -39646,3 +39646,31 @@ _MUSEUM_BANNER_DESCRIPTIONS = {
 }
 for _locale, _entries in _MUSEUM_BANNER_DESCRIPTIONS.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Short Museum chip labels keep all localized status values readable on phones.
+PHRASES.setdefault("vi", {}).update({
+    "MUSEUM LV": "CẤP BẢO TÀNG",
+    "DISPLAY": "TRƯNG BÀY",
+    "30 CURIOS": "30 CURIO",
+})
+PHRASES.setdefault("ja", {}).update({
+    "MUSEUM LV": "博物館 Lv",
+    "DISPLAY": "展示中",
+    "30 CURIOS": "30 Curio",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "MUSEUM LV": "博物馆等级",
+    "DISPLAY": "展出",
+    "30 CURIOS": "30 件奇珍",
+})
+PHRASES.setdefault("hi", {}).update({
+    "MUSEUM LV": "संग्रहालय स्तर",
+    "DISPLAY": "प्रदर्शित",
+    "30 CURIOS": "30 क्यूरियो",
+})
+PHRASES.setdefault("ko", {}).update({
+    "MUSEUM LV": "박물관 레벨",
+    "DISPLAY": "전시 중",
+    "30 CURIOS": "큐리오 30종",
+})
