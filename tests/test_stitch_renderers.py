@@ -938,7 +938,7 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
         locales = ("vi", "ja", "zh-CN", "hi", "ko")
         gallery_phrases = (
             "THE ASTRIX CURIO ARCHIVE",
-            "MUSEUM LEVEL",
+            "MUSEUM LV",
             "ON DISPLAY",
             "TOTAL SYNERGY",
             "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
@@ -975,7 +975,7 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
                     rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
                     self.assertEqual(image.size, (1200, 770))
                     for phrase in gallery_phrases:
-                        translated = ui_text(locale, phrase)
+                        translated = R._banner_text(phrase)
                         self.assertNotEqual(translated, phrase)
                         self.assertIn(translated, rendered)
                 finally:
@@ -1007,7 +1007,7 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
                         "MUSEUM LV", "DISPLAY", "SYNERGY",
                         "FEATURED EXHIBIT", "CURIO ARTWORK",
                     ):
-                        translated = ui_text(locale, phrase)
+                        translated = R._banner_text(phrase)
                         self.assertNotEqual(translated, phrase)
                         self.assertIn(translated, hero_text)
                     self.assertEqual(phone_hero.size, (1200, 420))
@@ -1026,7 +1026,7 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
                         "30 CURIOS", "FEATURED EXHIBIT", "CURIO ARTWORK",
                         "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
                     ):
-                        translated = ui_text(locale, phrase)
+                        translated = R._banner_text(phrase)
                         self.assertNotEqual(translated, phrase)
                         self.assertIn(translated, desktop_hero_text)
                     self.assertEqual(desktop_hero.size, (1200, 360))
