@@ -145,9 +145,13 @@ class NaturalChatRateLimiter:
             return True
 
 
-def extract_reply_context(message, bot_user_id: int | None = None) -> tuple[int, str] | None:
-    """Return bounded context from a same-channel reply target, never arbitrary bot/webhook data."""
-    reference = getattr(message, "referenced_message", None)
+def extract_reply_context(
+    message,
+    bot_user_id: int | None = None,
+    reference_message=None,
+) -> tuple[int, str] | None:
+    """Return bounded text/embed/attachment context from a same-channel reply target."""
+    reference = reference_message or getattr(message, "referenced_message", None)
     if reference is None:
         reference = getattr(getattr(message, "reference", None), "resolved", None)
     if reference is None:
@@ -163,10 +167,11 @@ def extract_reply_context(message, bot_user_id: int | None = None) -> tuple[int,
         return None
     if getattr(author, "bot", False) and int(author_id) != int(bot_user_id or 0):
         return None
-    content = " ".join(str(getattr(reference, "content", "") or "").split()).strip()
+    from museum.community_summary import message_context_excerpt
+    content = message_context_excerpt(reference, max_chars=1200).strip()
     if not content:
         return None
-    return int(author_id), content[:700]
+    return int(author_id), content[:1200]
 
 
 def _channel_search_text(value: str) -> str:
@@ -735,6 +740,28 @@ class LocalContextAssistant:
 
         lang = normalize_language(language)
         requested_lang = lang
+        lowered_turn = str(text or "").casefold()
+        image_question = (
+            any(marker in lowered_turn for marker in (
+                "what is in this picture", "what's in this picture", "what is in the image",
+                "describe this image", "look at this image", "analyze this image",
+                "what does this screenshot", "ảnh này", "trong ảnh", "hình này",
+                "xem ảnh", "noi dung anh", "screenshot nay",
+            ))
+            and "[image attachment:" in lowered_turn
+        )
+        if image_question:
+            return {
+                "vi": "Mình thấy tin nhắn có ảnh đính kèm, nhưng hiện tại mình chỉ đọc được văn bản, nội dung embed và metadata tệp; mình chưa phân tích được hình ảnh bên trong. Bạn gửi mô tả hoặc chép phần chữ trong ảnh nhé.",
+                "en": "I can see an image attachment and its metadata, but this assistant currently cannot inspect the image pixels. Please share a description or paste the text shown in it.",
+                "ja": "画像の添付は確認できますが、現在このアシスタントは画像そのものを解析できません。説明または画像内のテキストを送ってください。",
+                "zh-CN": "我能看到图片附件及其文件信息，但当前助手无法读取图片像素。请描述图片或粘贴其中的文字。",
+                "ko": "이미지 첨부와 파일 정보는 확인할 수 있지만, 현재 이미지 자체를 분석할 수는 없어요. 설명이나 이미지 속 문자를 보내주세요.",
+                "hi": "मुझे इमेज अटैचमेंट और उसकी फ़ाइल जानकारी दिखती है, लेकिन अभी मैं इमेज की सामग्री नहीं देख सकता। कृपया उसका वर्णन या उसमें लिखा पाठ भेजें।",
+                "es": "Puedo ver el archivo adjunto y sus metadatos, pero este asistente aún no puede analizar los píxeles de la imagen. Comparte una descripción o el texto que aparece.",
+                "fr": "Je vois la pièce jointe et ses métadonnées, mais cet assistant ne peut pas encore analyser l'image elle-même. Envoie une description ou le texte affiché.",
+                "de": "Ich sehe den Bildanhang und seine Metadaten, kann den Bildinhalt aber derzeit nicht visuell analysieren. Bitte beschreibe das Bild oder kopiere den Text daraus.",
+            }.get(lang, "I can see the image attachment, but cannot inspect its pixels yet. Please describe it or paste its text.")
         from museum.community_knowledge import retrieve_game_knowledge, social_reply
         from museum.community_nlu import normalize_message, detect_language
         from museum.community_dialogue import respond_to_daily_turn, is_correction, is_topic_switch, strip_correction_prefix
@@ -960,6 +987,15 @@ class LocalContextAssistant:
         command_answer = answer_command_question(text, command_catalog, lang)
         if command_answer:
             return command_answer
+        from museum.community_ai_domain import answer_unlock_location, answer_weapon_question
+        unlock_answer = answer_unlock_location(text, lang, command_catalog)
+        if unlock_answer:
+            return unlock_answer
+        weapon_answer = answer_weapon_question(
+            text, lang, active_game, previous_text=previous_text
+        )
+        if weapon_answer:
+            return weapon_answer
         knowledge = retrieve_game_knowledge(q, lang, active_game)
         character_discussion_aspects = {"gameplay"}
         is_character_aspect_turn = bool(
@@ -1346,23 +1382,43 @@ class LocalContextAssistant:
     def model_grounding(
         self, message: discord.Message, language: str,
         input_language: str | None = None,
+        channel_context: list[tuple[int, str]] | None = None,
+        reply_context: tuple[int, str] | None = None,
     ) -> str | None:
-        """Retrieve verified facts using input language while answering in saved locale."""
+        """Retrieve verified facts using the current turn plus its explicit message reference."""
         try:
             from museum.community_intelligence import find_previous_context, understand_message
             from museum.community_knowledge import retrieve_game_knowledge
 
             key = self._session_key(message)
             recent = self.memory.context_snapshot(key)["user_messages"]
-            clean = self._clean(message.content)
+            from museum.community_summary import message_context_excerpt
+            clean = self._clean(message_context_excerpt(message, max_chars=1400))
             if recent and recent[-1][1] == clean:
                 recent = recent[:-1]
             game = self._game_context(message.channel)
             parse_language = input_language or language
-            previous = find_previous_context(recent, parse_language, channel_game=game)
+            # The message being replied to is stronger than ambient recent channel context.
+            context_history = list(recent) + list(channel_context or [])[-8:]
+            previous = (
+                str(reply_context[1])[:1200]
+                if reply_context and len(reply_context) > 1
+                else find_previous_context(context_history, parse_language, channel_game=game)
+            )
             parsed = understand_message(
                 clean, parse_language, previous_text=previous, channel_game=game
             )
+            from museum.community_ai_domain import answer_unlock_location, answer_weapon_question
+            unlock_answer = answer_unlock_location(
+                clean, language, self._command_catalog or ()
+            )
+            if unlock_answer:
+                return unlock_answer
+            weapon_answer = answer_weapon_question(
+                clean, language, parsed.game or game, previous_text=previous
+            )
+            if weapon_answer:
+                return weapon_answer
             frame = self.memory.context_frame_for(key)
             if (
                 frame is not None
@@ -1473,7 +1529,8 @@ class LocalContextAssistant:
                 if last_reply_at is not None and now - last_reply_at < self.COOLDOWN:
                     outcome = "cooldown"
                     return None
-                clean = self._clean(message.content)
+                from museum.community_summary import message_context_excerpt
+                clean = self._clean(message_context_excerpt(message, max_chars=1400))
                 if not clean:
                     outcome = "empty"
                     self.last_activity[key] = now
@@ -1560,7 +1617,8 @@ class LocalContextAssistant:
         if not self.chat_engine.enabled:
             return offline_answer
 
-        clean = self._clean(message.content)
+        from museum.community_summary import message_context_excerpt
+        clean = self._clean(message_context_excerpt(message, max_chars=1400))
         from museum.community_nlu import detect_language
         input_language = detect_language(clean, fallback=language)
         if message.guild is not None:
@@ -1572,7 +1630,8 @@ class LocalContextAssistant:
             if approved_answer and input_language == language:
                 return compose_response(approved_answer, language, status="social")
         grounded_context = await asyncio.to_thread(
-            self.model_grounding, message, language, input_language
+            self.model_grounding, message, language, input_language,
+            channel_context, reply_context,
         )
         # Capture only information-seeking questions with no repository evidence.
         # The guild must opt in; author/channel identifiers are never persisted.
@@ -2906,6 +2965,26 @@ class CommunityCog(commands.Cog):
             return
         natural_chat = is_natural_chat_channel(message)
         reply_context = extract_reply_context(message, self.bot.user.id)
+        if reply_context is None:
+            reference = getattr(message, "reference", None)
+            reference_id = getattr(reference, "message_id", None)
+            reference_channel_id = getattr(reference, "channel_id", None)
+            current_channel_id = getattr(getattr(message, "channel", None), "id", None)
+            if (
+                reference_id
+                and (reference_channel_id is None or current_channel_id is None
+                     or int(reference_channel_id) == int(current_channel_id))
+                and callable(getattr(message.channel, "fetch_message", None))
+            ):
+                try:
+                    target_message = await asyncio.wait_for(
+                        message.channel.fetch_message(int(reference_id)), timeout=1.0
+                    )
+                    reply_context = extract_reply_context(
+                        message, self.bot.user.id, reference_message=target_message
+                    )
+                except (asyncio.TimeoutError, discord.Forbidden, discord.HTTPException, AttributeError, TypeError, ValueError):
+                    reply_context = None
         is_reply_to_astrix = bool(reply_context and int(reply_context[0]) == int(self.bot.user.id))
         if not natural_chat and self.bot.user not in message.mentions and not is_reply_to_astrix:
             return
