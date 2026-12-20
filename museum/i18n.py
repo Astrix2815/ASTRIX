@@ -39775,3 +39775,41 @@ PHRASES.setdefault("de", {}).update({
     "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Das Museum zeigt ausschließlich Curios. Charaktere und Waffen werden in Index, Freischalten und Inventar verwaltet.",
     "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 ORIGINALE EXPONATE  •  SECHS SAMMLUNGEN  •  GESTALTE DEINE EIGENE AUSSTELLUNG",
 })
+
+# Existing six-locale copy is repeated here because this PR is independently
+# based on main and must remain valid before the parallel Museum PRs merge.
+PHRASES.setdefault("vi", {}).update({
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "Curio nguyên bản của ASTRIX • Khôi phục những khám phá hiếm có và tự thiết kế khu trưng bày",
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — trưng bày và quản lý các Curio ASTRIX đã khôi phục",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum chỉ trưng bày Curio. Quản lý Nhân vật và Armament trong Index, Unlock và Inventory.",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "ASTRIXオリジナルのCurio • 希少な発見を修復し、自分だけの展示を作りましょう",
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — 修復したASTRIX Curioのみを展示・管理",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "MuseumにはCurioのみを展示します。キャラクターとArmamentはIndex、Unlock、Inventoryで管理してください。",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "ASTRIX 原创奇珍 • 修复稀有发现,打造专属展区",
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — 展示并管理已修复的 ASTRIX 奇珍",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum 仅展示 Curio。角色和武装请在 Index、Unlock 与 Inventory 中管理。",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "मूल ASTRIX Curios • दुर्लभ खोजों को पुनर्स्थापित करें और अपनी प्रदर्शनी सजाएँ",
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — पुनर्स्थापित ASTRIX Curios को प्रदर्शित और व्यवस्थित करें",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum में केवल Curios प्रदर्शित होते हैं। Characters और Armaments को Index, Unlock और Inventory में प्रबंधित करें।",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Original ASTRIX Curios • Restore rare discoveries and curate your own display": "ASTRIX 오리지널 Curio • 희귀한 발견을 복원하고 나만의 전시를 꾸며 보세요",
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — 복원한 ASTRIX Curio만 전시하고 관리하세요",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum에는 Curio만 전시됩니다. 캐릭터와 Armament는 Index, Unlock, Inventory에서 관리하세요.",
+})
+PHRASES.setdefault("es", {}).update({
+    "PROGRESSION / ARCHIVE": "PROGRESO / ARCHIVO",
+})
+PHRASES.setdefault("fr", {}).update({
+    "PROGRESSION / ARCHIVE": "PROGRESSION / ARCHIVES",
+    "COLLECTION": "COLLECTION D’OBJETS",
+})
+PHRASES.setdefault("de", {}).update({
+    "PROGRESSION / ARCHIVE": "FORTSCHRITT / ARCHIV",
+})
