@@ -39552,3 +39552,61 @@ _MUSEUM_MORE_ACTIONS_PHRASES = {
 for _locale, _phrases in _MUSEUM_MORE_ACTIONS_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+
+
+# Geode restoration odds: keep the new Character-only progression explicit
+# in every active player locale while leaving other-entry odds visible.
+_GEODE_CHARACTER_UNLOCK_COPY = {
+    "vi": {
+        "Full Character unlock: **{character_chance}** • Other entries: **{item_chance}** • Bonus fragments: **+{fragments}**":
+            "Mở khóa toàn bộ Nhân vật: **{character_chance}** • Mục khác: **{item_chance}** • Mảnh thưởng: **+{fragments}**",
+        "Guaranteed **Rare+** roll • **40%** full Character unlock • **60%** other-entry unlock, else **+1** fragment.":
+            "Bảo đảm nhận mục từ bậc **Rare+** • **40%** mở khóa toàn bộ Nhân vật • **60%** mở khóa toàn bộ mục khác, nếu trượt nhận **+1** mảnh.",
+        "Guaranteed **Epic+** roll • **50%** full Character unlock • **60%** other-entry unlock, else **+2** fragments.":
+            "Bảo đảm nhận mục từ bậc **Epic+** • **50%** mở khóa toàn bộ Nhân vật • **60%** mở khóa toàn bộ mục khác, nếu trượt nhận **+2** mảnh.",
+        "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%** full Character unlock • **60%** other-entry unlock, else **+3** fragments.":
+            "**[Chỉ trong sự kiện]** Bảo đảm nhận mục từ bậc **Legendary+** • **60%** mở khóa toàn bộ Nhân vật • **60%** mở khóa toàn bộ mục khác, nếu trượt nhận **+3** mảnh.",
+    },
+    "ja": {
+        "Full Character unlock: **{character_chance}** • Other entries: **{item_chance}** • Bonus fragments: **+{fragments}**":
+            "キャラクター完全解放: **{character_chance}** • その他の項目: **{item_chance}** • ボーナス欠片: **+{fragments}**",
+        "Guaranteed **Rare+** roll • **40%** full Character unlock • **60%** other-entry unlock, else **+1** fragment.":
+            "**レア以上**が確定 • キャラクター完全解放 **40%** • その他の項目の完全解放 **60%**、失敗時は欠片 **+1**。",
+        "Guaranteed **Epic+** roll • **50%** full Character unlock • **60%** other-entry unlock, else **+2** fragments.":
+            "**エピック以上**が確定 • キャラクター完全解放 **50%** • その他の項目の完全解放 **60%**、失敗時は欠片 **+2**。",
+        "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%** full Character unlock • **60%** other-entry unlock, else **+3** fragments.":
+            "**[イベント限定]** **レジェンダリー以上**が確定 • キャラクター完全解放 **60%** • その他の項目の完全解放 **60%**、失敗時は欠片 **+3**。",
+    },
+    "zh-CN": {
+        "Full Character unlock: **{character_chance}** • Other entries: **{item_chance}** • Bonus fragments: **+{fragments}**":
+            "角色完整解锁：**{character_chance}** • 其他条目：**{item_chance}** • 额外碎片：**+{fragments}**",
+        "Guaranteed **Rare+** roll • **40%** full Character unlock • **60%** other-entry unlock, else **+1** fragment.":
+            "必定获得 **Rare+** 条目 • **40%** 概率完整解锁角色 • 其他条目完整解锁率保持 **60%**，失败则获得 **+1** 个碎片。",
+        "Guaranteed **Epic+** roll • **50%** full Character unlock • **60%** other-entry unlock, else **+2** fragments.":
+            "必定获得 **Epic+** 条目 • **50%** 概率完整解锁角色 • 其他条目完整解锁率保持 **60%**，失败则获得 **+2** 个碎片。",
+        "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%** full Character unlock • **60%** other-entry unlock, else **+3** fragments.":
+            "**[限时活动]** 必定获得 **Legendary+** 条目 • **60%** 概率完整解锁角色 • 其他条目完整解锁率保持 **60%**，失败则获得 **+3** 个碎片。",
+    },
+    "hi": {
+        "Full Character unlock: **{character_chance}** • Other entries: **{item_chance}** • Bonus fragments: **+{fragments}**":
+            "पूरा Character अनलॉक: **{character_chance}** • अन्य आइटम: **{item_chance}** • बोनस फ़्रैगमेंट: **+{fragments}**",
+        "Guaranteed **Rare+** roll • **40%** full Character unlock • **60%** other-entry unlock, else **+1** fragment.":
+            "**Rare+** आइटम की गारंटी • Character पूरा अनलॉक **40%** • अन्य आइटम पूरा अनलॉक **60%**, असफल होने पर **+1** फ़्रैगमेंट।",
+        "Guaranteed **Epic+** roll • **50%** full Character unlock • **60%** other-entry unlock, else **+2** fragments.":
+            "**Epic+** आइटम की गारंटी • Character पूरा अनलॉक **50%** • अन्य आइटम पूरा अनलॉक **60%**, असफल होने पर **+2** फ़्रैगमेंट।",
+        "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%** full Character unlock • **60%** other-entry unlock, else **+3** fragments.":
+            "**[केवल इवेंट में]** **Legendary+** आइटम की गारंटी • Character पूरा अनलॉक **60%** • अन्य आइटम पूरा अनलॉक **60%**, असफल होने पर **+3** फ़्रैगमेंट।",
+    },
+    "ko": {
+        "Full Character unlock: **{character_chance}** • Other entries: **{item_chance}** • Bonus fragments: **+{fragments}**":
+            "캐릭터 완전 해금: **{character_chance}** • 기타 항목: **{item_chance}** • 보너스 조각: **+{fragments}**",
+        "Guaranteed **Rare+** roll • **40%** full Character unlock • **60%** other-entry unlock, else **+1** fragment.":
+            "**Rare+** 항목 확정 • 캐릭터 완전 해금 **40%** • 기타 항목 완전 해금 **60%**, 실패 시 조각 **+1**개.",
+        "Guaranteed **Epic+** roll • **50%** full Character unlock • **60%** other-entry unlock, else **+2** fragments.":
+            "**Epic+** 항목 확정 • 캐릭터 완전 해금 **50%** • 기타 항목 완전 해금 **60%**, 실패 시 조각 **+2**개.",
+        "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%** full Character unlock • **60%** other-entry unlock, else **+3** fragments.":
+            "**[이벤트 한정]** **Legendary+** 항목 확정 • 캐릭터 완전 해금 **60%** • 기타 항목 완전 해금 **60%**, 실패 시 조각 **+3**개.",
+    },
+}
+for _locale, _phrases in _GEODE_CHARACTER_UNLOCK_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
