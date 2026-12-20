@@ -8,7 +8,7 @@ _NUMERIC_CLAIM = re.compile(
     r"(?<![\w.])\d+(?:[,.]\d+)?\s*(?:%|percent(?:age)?|coins?|astral shards?|fragments?|pulls?|days?|hours?|minutes?|seconds?|characters?|armaments?)(?![a-z])",
     re.IGNORECASE,
 )
-_COMMAND = re.compile(r"[\x60](a\s+[a-z][a-z0-9_-]*)[\x60]|\b(?:run|use|try|type|enter|execute|dùng|gõ|nhập)\s+[\x60]?(a\s+[a-z][a-z0-9_-]*)", re.IGNORECASE)
+_COMMAND = re.compile(r"[\x60](a\s+[a-z][a-z0-9_-]*)[\x60]|\b(?:run|use|try|type|enter|execute|dùng|gõ|nhập)\s+(a\s+[a-z][a-z0-9_-]*)(?=\s+(?:to|for|and\s+then|command|để|vào)\b)", re.IGNORECASE)
 _SOURCE_BLOCK = re.compile(r"(?im)^\s*(?:SUBQUESTION\s+\d+|SOURCE\s*#?\d*|VERIFIED SOURCE\s*#?\d*)\s*:")
 _FACT_NUMBER = re.compile(
     r"(?<![\w.])(\d+(?:[,.]\d+)?)\s*(%|percent(?:age)?|coins?|astral shards?|fragments?|pulls?|days?|hours?|minutes?|seconds?|characters?|armaments?)\b",
