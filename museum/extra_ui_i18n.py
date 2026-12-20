@@ -6767,3 +6767,34 @@ for _locale, _value in {
 EXTRA_UI_PHRASES.setdefault("hi", {}).update({
     "ARCHIVE INDEX": "अभिलेख सूची",
 })
+
+
+# Geode balance copy: keep the displayed unlock rate consistent with the live config.
+for _locale, _entries in {
+    "vi": {
+        "Guaranteed **Rare+** roll • **60%** full item unlock, else **+1** fragment.": "Đảm bảo nhận vật phẩm bậc **Hiếm+** • **60%** mở khóa hoàn chỉnh, nếu không nhận **+1** mảnh.",
+        "Guaranteed **Epic+** roll • **60%** full item unlock, else **+2** fragments.": "Đảm bảo nhận vật phẩm bậc **Sử thi+** • **60%** mở khóa hoàn chỉnh, nếu không nhận **+2** mảnh.",
+        "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%** instant unlock!": "**[Chỉ trong sự kiện]** Đảm bảo vật phẩm bậc **Huyền thoại+** • **60%** mở khóa ngay!",
+    },
+    "ja": {
+        "Guaranteed **Rare+** roll • **60%** full item unlock, else **+1** fragment.": "必ず**レア以上**を抽選 • **60%**で完全解放、外れた場合は欠片**+1**。",
+        "Guaranteed **Epic+** roll • **60%** full item unlock, else **+2** fragments.": "必ず**エピック以上**を抽選 • **60%**で完全解放、外れた場合は欠片**+2**。",
+        "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%** instant unlock!": "**[イベント限定]** 必ず**レジェンド以上**を抽選 • **60%**で即時解放！",
+    },
+    "zh-CN": {
+        "Guaranteed **Rare+** roll • **60%** full item unlock, else **+1** fragment.": "必定抽取**稀有及以上**物品 • **60%**完整解锁，否则获得**+1**碎片。",
+        "Guaranteed **Epic+** roll • **60%** full item unlock, else **+2** fragments.": "必定抽取**史诗及以上**物品 • **60%**完整解锁，否则获得**+2**碎片。",
+        "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%** instant unlock!": "**[活动限定]** 必定抽取**传说及以上**物品 • **60%**立即解锁！",
+    },
+    "hi": {
+        "Guaranteed **Rare+** roll • **60%** full item unlock, else **+1** fragment.": "गारंटीकृत **रेयर+** आइटम • **60%** पूर्ण अनलॉक, अन्यथा **+1** टुकड़ा।",
+        "Guaranteed **Epic+** roll • **60%** full item unlock, else **+2** fragments.": "गारंटीकृत **एपिक+** आइटम • **60%** पूर्ण अनलॉक, अन्यथा **+2** टुकड़े।",
+        "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%** instant unlock!": "**[केवल इवेंट में]** गारंटीकृत **लेजेंडरी+** आइटम • **60%** तुरंत अनलॉक!",
+    },
+    "ko": {
+        "Guaranteed **Rare+** roll • **60%** full item unlock, else **+1** fragment.": "**레어 이상** 아이템 확정 추첨 • **60%** 완전 해금, 실패 시 조각 **+1**개.",
+        "Guaranteed **Epic+** roll • **60%** full item unlock, else **+2** fragments.": "**에픽 이상** 아이템 확정 추첨 • **60%** 완전 해금, 실패 시 조각 **+2**개.",
+        "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%** instant unlock!": "**[이벤트 한정]** **레전더리 이상** 아이템 확정 추첨 • **60%** 즉시 해금!",
+    },
+}.items():
+    EXTRA_UI_PHRASES.setdefault(_locale, {}).update(_entries)
