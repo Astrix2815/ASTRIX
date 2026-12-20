@@ -283,5 +283,24 @@ class ReferencedWeaponGroundingTests(unittest.IsolatedAsyncioTestCase):
 
 
 
+    async def test_replied_image_question_does_not_reach_text_provider(self):
+        assistant = LocalContextAssistant()
+        engine = FakeGenerativeEngine("I can see a dragon in the image.")
+        assistant.chat_engine = engine
+        message = make_message("What is this?")
+        reply_context = (
+            44,
+            "[Image attachment: screenshot.png (image/png, 300 KB); image pixels are not available to this text-only assistant]",
+        )
+        answer = await assistant.respond_async(
+            message,
+            language="en",
+            reply_context=reply_context,
+        )
+        self.assertIn("cannot inspect the image pixels", answer)
+        self.assertEqual(engine.calls, [])
+
+
+
 if __name__ == "__main__":
     unittest.main()
