@@ -360,5 +360,21 @@ class CommunityAICapacityTests(unittest.IsolatedAsyncioTestCase):
         await engine.close()
 
 
+    def test_prompt_withholds_unverified_astrix_facts_without_repository_evidence(self):
+        prompt = build_system_instruction("en", grounded_context=None)
+        self.assertIn("When no repository evidence is supplied", prompt)
+        self.assertIn("do not state specific ASTRIX mechanics", prompt)
+        self.assertIn("Clearly say when those facts cannot be verified", prompt)
+
+    def test_prompt_uses_repository_evidence_as_the_only_astrix_fact_authority(self):
+        prompt = build_system_instruction(
+            "en",
+            grounded_context="Verified source: Astral Geode costs 5,000,000 Coins.",
+        )
+        self.assertIn("use it as the only authority for ASTRIX-specific facts", prompt)
+        self.assertIn("separate the verified part from what remains unknown", prompt)
+
+
+
 if __name__ == "__main__":
     unittest.main()
