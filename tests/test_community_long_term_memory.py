@@ -191,5 +191,32 @@ class LongTermMemoryStoreTests(unittest.TestCase):
         )
 
 
+    def test_local_preference_concepts_cache_is_derived_and_invalidated(self):
+        from unittest.mock import patch
+        self.store.enable(1, 10)
+        memory_id = self.store.remember(1, 10, "preference", "Avoid emojis in replies")
+
+        with patch.object(self.store, "_connect", wraps=self.store._connect) as connect:
+            first = self.store.local_preference_concepts(1, 10)
+            second = self.store.local_preference_concepts(1, 10)
+            self.assertEqual(first, second)
+            self.assertIn("avoid_emoji", first)
+            self.assertEqual(connect.call_count, 1)
+
+        cached = next(iter(self.store._preference_cache.values()))[1]
+        self.assertIsInstance(cached, frozenset)
+        self.assertNotIn("Avoid emojis", repr(cached))
+        self.assertNotIn("replies", repr(cached))
+
+        self.assertEqual(self.store.forget(1, 10, memory_id), 1)
+        self.assertNotIn("avoid_emoji", self.store.local_preference_concepts(1, 10))
+
+    def test_disabled_memory_returns_no_local_preference_concepts(self):
+        self.store.enable(1, 10)
+        self.store.remember(1, 10, "preference", "Avoid emojis")
+        self.assertIn("avoid_emoji", self.store.local_preference_concepts(1, 10))
+        self.store.disable(1, 10)
+        self.assertEqual(self.store.local_preference_concepts(1, 10), frozenset())
+
 if __name__ == "__main__":
     unittest.main()
