@@ -32,9 +32,9 @@ _WEAPON_REQUEST_TERMS = (
 )
 _WEAPON_EVALUATION_TERMS = (
     "good", "strong", "best", "worth", "viable", "recommended", "recommend",
-    "should i use", "should i equip", "is it", "how is", "effect", "passive",
+    "should i use", "should i equip", "is it", "is this", "what about", "how about", "what do you think", "effect", "passive",
     "stats", "explain", "about", "ngon", "tot", "manh", "on khong",
-    "dang dung", "nen dung", "co hop", "phu hop", "dung duoc khong",
+    "dang dung", "nen dung", "co hop", "phu hop", "dung duoc khong", "con cai", "cai nay thi sao",
     "danh gia", "hieu ung", "co tot", "xai duoc", "nen equip",
     "bueno", "fuerte", "merece la pena", "recomiendas", "bon", "fort",
     "utile", "recommande", "stark", "lohnt", "좋아", "강해", "쓸만",
