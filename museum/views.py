@@ -1855,17 +1855,17 @@ def build_upgrade_confirmation_embed(language: str, upgrade_type: str, level: in
 
   embed = discord.Embed(
       title=ui_text(locale, title),
-      description=f"**Lv. {int(level)}**  →  **Lv. {target}**",
+      description=_ui_format(locale, "**Lv. {current}**  →  **Lv. {target}**", current=int(level), target=target),
       color=discord.Color.from_rgb(*accent),
   )
   embed.add_field(
       name=ui_text(locale, "Upgrade Cost"),
-      value=f"🪙 **{cost:,} Coins**",
+      value=_ui_format(locale, "🪙 **{cost} Coins**", cost=f"{cost:,}"),
       inline=False,
   )
   embed.add_field(
       name=ui_text(locale, "Balance After"),
-      value=f"**{max(0, int(balance) - cost):,} Coins**",
+      value=_ui_format(locale, "**{balance} Coins**", balance=f"{max(0, int(balance) - cost):,}"),
       inline=False,
   )
   embed.add_field(

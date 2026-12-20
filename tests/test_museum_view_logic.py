@@ -987,5 +987,27 @@ class MuseumUpgradeConfirmationCardTests(unittest.TestCase):
         self.assertIn("9", benefit)
 
 
+  def test_upgrade_level_and_cost_values_are_localized_for_all_supported_locales(self):
+    from museum.i18n import LANGUAGES
+
+    level_source = "**Lv. {current}**  →  **Lv. {target}**"
+    cost_source = "🪙 **{cost} Coins**"
+    balance_source = "**{balance} Coins**"
+    for locale in LANGUAGES:
+      if locale == "en":
+        continue
+      with self.subTest(locale=locale):
+        level = ui_text(locale, level_source.format(current=4, target=5))
+        cost = ui_text(locale, cost_source.format(cost="4,000"))
+        balance = ui_text(locale, balance_source.format(balance="5,000"))
+        self.assertNotEqual(level, level_source.format(current=4, target=5))
+        self.assertNotEqual(cost, cost_source.format(cost="4,000"))
+        self.assertNotEqual(balance, balance_source.format(balance="5,000"))
+        self.assertIn("4", level)
+        self.assertIn("5", level)
+        self.assertIn("4,000", cost)
+        self.assertIn("5,000", balance)
+
+
 if __name__ == "__main__":
   unittest.main()

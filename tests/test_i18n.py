@@ -970,6 +970,23 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         self.assertEqual(sent["content"], "Chỉ chủ sở hữu mới có quyền sử dụng lệnh này.")
         self.assertEqual(fake.assert_context, (True, 123, 456))
 
+    def test_static_scanner_recognizes_museum_ui_format_wrapper(self):
+        import tempfile
+        from pathlib import Path
+        from scripts.audit_ui_localization import scan_python_file
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = (
+                "async def handler(ctx, locale):\\n"
+                "    await ctx.send(_ui_format(locale, 'Upgrade cost: {cost} Coins'))\\n"
+            )
+            path = root / "museum_ui.py"
+            path.write_text(source, encoding="utf-8")
+            findings = scan_python_file(path, root)
+
+        self.assertEqual(findings, [])
+
     def test_static_scanner_ignores_command_identifiers_and_select_values(self):
         import tempfile
         from pathlib import Path
