@@ -1,5 +1,6 @@
 """Cross-locale regression tests for the upgraded offline answer engine."""
 import unittest
+from museum.config import GEODE_STONES
 from museum.community_composer import compose_response
 from museum.community_reasoning import compare_geodes, split_compound_question
 from museum.community_knowledge import answer_game_question
@@ -19,7 +20,7 @@ class MultilingualAnswerEngineV2Tests(unittest.TestCase):
         for language in LANGUAGES:
             with self.subTest(language=language):
                 answer=compare_geodes(language)
-                for value in ("Rough Geode Stone","600","1,800","4,500","museum.config.GEODE_STONES"):
+                for value in ("Rough Geode Stone", f"{GEODE_STONES['rough']['cost']:,}", f"{GEODE_STONES['astral']['cost']:,}", f"{GEODE_STONES['primordial']['cost']:,}", "60% full unlock", "museum.config.GEODE_STONES"):
                     self.assertIn(value,answer)
                 self.assertLess(len(answer),1900)
 
@@ -43,7 +44,7 @@ class MultilingualAnswerEngineV2Tests(unittest.TestCase):
         for language,question in samples.items():
             with self.subTest(language=language):
                 answer=answer_game_question(question,language)
-                self.assertIn("1,800 Coins",answer)
+                self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins",answer)
                 self.assertIn("4,500",answer)
                 self.assertLess(len(answer),1900)
 
