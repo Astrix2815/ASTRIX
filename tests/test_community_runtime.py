@@ -219,5 +219,24 @@ class CommunityAssistantRuntimeTests(unittest.TestCase):
         self.assertNotIn(oldest_key, assistant.last_reply)
 
 
+    def test_local_preference_formatting_uses_derived_cache(self):
+        import os
+        import tempfile
+        from museum.community_long_term_memory import LongTermMemoryStore
+
+        assistant = LocalContextAssistant()
+        with tempfile.TemporaryDirectory() as directory:
+            store = LongTermMemoryStore(os.path.join(directory, "memory.sqlite3"))
+            assistant.long_term_memory = store
+            store.enable(11, 33)
+            store.remember(11, 33, "preference", "Avoid emojis")
+            message = make_message("hello")
+            original = "Hi there! ✦ 😊"
+            self.assertEqual(
+                assistant._apply_local_memory_preferences(message, "hello", original),
+                "Hi there!",
+            )
+            self.assertIn("avoid_emoji", store.local_preference_concepts(11, 33))
+
 if __name__ == "__main__":
     unittest.main()
