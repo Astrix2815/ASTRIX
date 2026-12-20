@@ -39657,12 +39657,12 @@ PHRASES.setdefault("vi", {}).update({
 PHRASES.setdefault("ja", {}).update({
     "MUSEUM LV": "Lv",
     "DISPLAY": "展示中",
-    "30 CURIOS": "30 Curio",
+    "30 CURIOS": "30点",
 })
 PHRASES.setdefault("zh-CN", {}).update({
     "MUSEUM LV": "等级",
     "DISPLAY": "展出",
-    "30 CURIOS": "30 件奇珍",
+    "30 CURIOS": "30件",
 })
 PHRASES.setdefault("hi", {}).update({
     "MUSEUM LV": "स्तर",
@@ -39672,5 +39672,5 @@ PHRASES.setdefault("hi", {}).update({
 PHRASES.setdefault("ko", {}).update({
     "MUSEUM LV": "레벨",
     "DISPLAY": "전시 중",
-    "30 CURIOS": "큐리오 30종",
+    "30 CURIOS": "30종",
 })
