@@ -245,7 +245,7 @@ class CommunityAssistantRuntimeTests(unittest.TestCase):
 
         assistant = LocalContextAssistant()
         message = make_message("Tell me about Firefly")
-        with patch("museum.community.build_context_frame", wraps=build_context_frame) as builder:
+        with patch("museum.community_context.build_context_frame", wraps=build_context_frame) as builder:
             first = assistant.respond(message, "en")
             self.assertTrue(first)
             assistant.remember_dialogue(message, message.content, first)
