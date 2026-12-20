@@ -320,10 +320,13 @@ def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str,
     _text_center(draw, width // 2, 34, f"ASTRIX  ·  {eyebrow.upper()}",
                  eyebrow_size, ui.SECONDARY, True, True)
     _title_strip(draw, width, 54, title, title_size, title_max_width)
-    sub_font = _font(subtitle_size)
-    _text_center(draw, width // 2, 108,
-                 _fit_text(draw, subtitle, sub_font, width - 140, 200),
-                 subtitle_size, ui.ON_MUTED)
+    # Keep localized subtitles intact: CJK and Vietnamese copy can be wider
+    # than the English source, so shrink the font before considering truncation.
+    sub_font = _display_font(subtitle, subtitle_size)
+    while subtitle_size > MIN_TEXT_PX and draw.textlength(subtitle, font=sub_font) > width - 160:
+        subtitle_size -= 1
+        sub_font = _display_font(subtitle, subtitle_size)
+    _text_center_font(draw, width // 2, 108, subtitle, sub_font, ui.ON_MUTED)
     if chips:
         # Keep enlarged Phone Mode chips above CONTENT_TOP (172).
         # The old 140px + 40px row overlapped the first panel by 8px.
@@ -1041,16 +1044,16 @@ def render_museum_banner(
     width, height = 1200, (420 if phone_mode else 360)
     if phone_mode:
         chips = [
-            (f"{_banner_text('MUSEUM LEVEL')}  {player.get('museum_lv', 1)}", ui.PRIMARY),
-            (f"{_banner_text('ON DISPLAY')}  {displayed_count}/{max_slots}", ui.SUCCESS),
+            (f"{_banner_text('MUSEUM LV')}  {player.get('museum_lv', 1)}", ui.PRIMARY),
+            (f"{_banner_text('DISPLAY')}  {displayed_count}/{max_slots}", ui.SUCCESS),
             (f"{_banner_text('SYNERGY')}  {synergy:.2f}", ui.SECONDARY),
         ]
     else:
         chips = [
-            (f"{_banner_text('MUSEUM LEVEL')}  {player.get('museum_lv', 1)}", ui.PRIMARY),
-            (f"{_banner_text('ON DISPLAY')}  {displayed_count}/{max_slots}", ui.SUCCESS),
+            (f"{_banner_text('MUSEUM LV')}  {player.get('museum_lv', 1)}", ui.PRIMARY),
+            (f"{_banner_text('DISPLAY')}  {displayed_count}/{max_slots}", ui.SUCCESS),
             (f"{_banner_text('COLLECTED')}  {collection_count} {_banner_text('CURIOS')}", ui.SECONDARY),
-            (_banner_text("30 ORIGINAL CURIOS"), ui.MYTHIC),
+            (_banner_text("30 CURIOS"), ui.MYTHIC),
         ]
     museum_name = str(player.get("museum_name") or _banner_text("Curator")).upper()
     image = _base(
@@ -1151,12 +1154,9 @@ def render_museum_gallery(
         header_title = f"{museum_name} · {_banner_text('Exhibition')}"
         _text(draw, (48, 58), _fit_text(draw, header_title, _font(34, True), 540, 60),
               34, ui.ON_SURFACE, True)
-        subtitle = _fit_text(
-            draw,
-            _banner_text("Original ASTRIX Curios • Restore rare discoveries and curate your own display"),
-            _font(15), 550, 100,
-        )
-        _text(draw, (48, 108), subtitle, 15, ui.ON_MUTED)
+        subtitle = _banner_text("Original ASTRIX Curios • Restore rare discoveries and curate your own display")
+        subtitle_lines = _wrap(draw, subtitle, _display_font(subtitle, 13), 550, 2)
+        _draw_lines(draw, 48, 104, subtitle_lines, 13, ui.ON_MUTED, leading=16)
         stat_cards = [
             (_banner_text("MUSEUM LEVEL"), f"Lv. {player.get('museum_lv', 1)}", ui.ON_SURFACE),
             (_banner_text("ON DISPLAY"), f"{len(player.get('displayed', []))} / {max_slots}", ui.PRIMARY),
