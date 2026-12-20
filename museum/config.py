@@ -98,12 +98,13 @@ GEODE_STONES = {
         "emoji": "🪨",
         "cost": 1_000_000,
         "min_tier": "Rare",
+        "full_character_chance": 0.40,
         "full_item_chance": 0.60,
         "bonus_fragments": 1,
         "event_only": False,
         "desc": (
-            "Guaranteed **Rare+** roll • **60%** full item unlock, else **+1**"
-            " fragment."
+            "Guaranteed **Rare+** roll • **40%** full Character unlock •"
+            " **60%** other-entry unlock, else **+1** fragment."
         ),
     },
     "astral": {
@@ -111,12 +112,13 @@ GEODE_STONES = {
         "emoji": "💎",
         "cost": 3_000_000,
         "min_tier": "Epic",
+        "full_character_chance": 0.50,
         "full_item_chance": 0.60,
         "bonus_fragments": 2,
         "event_only": False,
         "desc": (
-            "Guaranteed **Epic+** roll • **60%** full item unlock, else **+2**"
-            " fragments."
+            "Guaranteed **Epic+** roll • **50%** full Character unlock •"
+            " **60%** other-entry unlock, else **+2** fragments."
         ),
     },
     "primordial": {
@@ -124,12 +126,14 @@ GEODE_STONES = {
         "emoji": "🌟",
         "cost": 5_000_000,
         "min_tier": "Legendary",
+        "full_character_chance": 0.60,
         "full_item_chance": 0.60,
         "bonus_fragments": 3,
         "event_only": True,
         "desc": (
             "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%**"
-            " instant unlock!"
+            " full Character unlock • **60%** other-entry unlock, else **+3**"
+            " fragments."
         ),
     },
 }

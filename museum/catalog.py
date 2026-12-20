@@ -2479,18 +2479,24 @@ def get_canonical_character_rarity(name: str) -> str | None:
 
 
 def required_fragments_for_entry(name: str, info: dict | None = None) -> int:
-  """Return the stable restoration cost for an entry.
+  """Return a stable rarity- and identity-based restoration cost.
 
-  Characters use rarity- and identity-based costs. Armaments and other
-  collection entries retain the legacy three-fragment requirement.
-  The SHA-256 variation is deterministic, so a character's cost never
-  changes between restarts or deployments.
+  Characters and Armaments use the same rarity bands. Other collection
+  entries (including Curios) retain the legacy three-fragment requirement.
+  Existing partial progress is never rewritten when these thresholds change.
+  Character keys retain their established hash so their current costs remain
+  unchanged; Armaments use a separate namespace to avoid cross-category
+  collisions. Costs are stable across restarts and deployments.
   """
   record = info if isinstance(info, dict) else {}
-  if normalize_section(str(record.get("section") or "Characters")) != "Characters":
+  section = normalize_section(str(record.get("section") or "Characters"))
+  if section not in {"Characters", "Armaments"}:
     return 3
 
-  rarity = str(record.get("rarity") or get_canonical_character_rarity(name) or "Common")
+  canonical_rarity = (
+      get_canonical_character_rarity(name) if section == "Characters" else None
+  )
+  rarity = str(record.get("rarity") or canonical_rarity or "Common")
   ranges = {
       "Common": (15, 25),
       "Uncommon": (20, 30),
@@ -2502,7 +2508,14 @@ def required_fragments_for_entry(name: str, info: dict | None = None) -> int:
   low, high = ranges.get(rarity, ranges["Common"])
   if high <= low:
     return low
-  stable_key = f"{str(record.get('game') or '').upper()}:{norm_key(name) or str(name or '').strip().lower()}"
+
+  game = str(record.get("game") or "").upper()
+  slug = norm_key(name) or str(name or "").strip().lower()
+  stable_key = (
+      f"{game}:{slug}"
+      if section == "Characters"
+      else f"ARMAMENTS:{game}:{slug}"
+  )
   digest = hashlib.sha256(stable_key.encode("utf-8")).digest()
   return low + (int.from_bytes(digest[:4], "big") % (high - low + 1))
 

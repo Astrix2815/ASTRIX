@@ -101,3 +101,28 @@ def geode_drop_weights(event_active: bool) -> tuple[tuple[str, ...], tuple[int, 
   if event_active:
     return ("rough", "astral", "primordial"), (60, 30, 10)
   return ("rough", "astral"), (75, 25)
+
+
+def geode_full_unlock_chance(
+    stone_config: dict,
+    entry_info: dict | None = None,
+    *,
+    has_luck_charm: bool = False,
+) -> float:
+  """Return the effective full-unlock chance for a Geode result.
+
+  Character odds are configured independently from the unchanged odds for
+  Armaments and other entries. The existing Luck Charm bonus applies to both.
+  """
+  stone = stone_config if isinstance(stone_config, dict) else {}
+  info = entry_info if isinstance(entry_info, dict) else {}
+  section = str(info.get("section") or "").strip().lower()
+  is_character = section in {"character", "characters"}
+  key = "full_character_chance" if is_character else "full_item_chance"
+  try:
+    chance = float(stone.get(key, stone.get("full_item_chance", 0.60)))
+  except (TypeError, ValueError):
+    chance = 0.60
+  if has_luck_charm:
+    chance += 0.10
+  return min(0.95, max(0.0, chance))

@@ -45,9 +45,47 @@ class CanonicalCharacterRarityTests(unittest.TestCase):
         required_fragments_for_entry("Acheron", {"section": "Characters", "rarity": "Mythic"}),
     )
 
-  def test_armaments_keep_the_existing_three_fragment_requirement(self):
+  def test_armament_fragment_cost_scales_with_rarity(self):
+    cases = (
+        ("Common", range(15, 26)),
+        ("Uncommon", range(20, 31)),
+        ("Rare", range(30, 46)),
+        ("Epic", range(50, 76)),
+        ("Legendary", range(90, 131)),
+        ("Mythic", range(150, 221)),
+    )
+    for rarity, expected in cases:
+      with self.subTest(rarity=rarity):
+        self.assertIn(
+            required_fragments_for_entry(
+                f"Signature {rarity}", {
+                    "section": "Armaments", "game": "HSR", "rarity": rarity
+                }
+            ),
+            expected,
+        )
+
+  def test_same_rarity_armaments_have_stable_identity_based_costs(self):
+    first = required_fragments_for_entry(
+        "Signature Weapon", {"section": "Armaments", "game": "HSR", "rarity": "Mythic"}
+    )
     self.assertEqual(
-        required_fragments_for_entry("Signature Weapon", {"section": "Armaments", "rarity": "Mythic"}),
+        first,
+        required_fragments_for_entry(
+            "Signature Weapon", {"section": "Armaments", "game": "HSR", "rarity": "Mythic"}
+        ),
+    )
+    costs = {
+        required_fragments_for_entry(
+            name, {"section": "Armaments", "game": "HSR", "rarity": "Mythic"}
+        )
+        for name in ("Signature A", "Signature B", "Signature C", "Signature D", "Signature E")
+    }
+    self.assertGreater(len(costs), 1)
+
+  def test_curios_keep_the_existing_three_fragment_requirement(self):
+    self.assertEqual(
+        required_fragments_for_entry("Archive Curio", {"section": "Curios", "rarity": "Mythic"}),
         3,
     )
 

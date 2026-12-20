@@ -42,7 +42,7 @@ from museum.phone_mode import (
 )
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done, single_flight_view_callback
 from museum.automation import build_best_armament_loadout
-from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments, player_local_date, geode_drop_weights
+from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments, player_local_date, geode_drop_weights, geode_full_unlock_chance
 from museum.quest_periods import weekly_period_key
 from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, CODE_DURATION_DAYS)
 from museum.resonance import (
@@ -4480,10 +4480,6 @@ class MuseumGame(commands.Cog):
     self._add_quest_progress(player, "dig_or_geode", count)
 
     has_charm = self._has_active_item(player, "luck_charm")
-    full_chance = min(
-        0.95, st["full_item_chance"] + (0.10 if has_charm else 0.0)
-    )
-
     b_type, b_val = self._get_title_buff(player)
     luck_mult = (
         1.0
@@ -4510,6 +4506,9 @@ class MuseumGame(commands.Cog):
           luck_mult, min_tier=st["min_tier"], currency="coins"
       )
       info = pool[item_name]
+      full_chance = geode_full_unlock_chance(
+          st, info, has_luck_charm=has_charm
+      )
       # Resolve the original category artwork instead of stale legacy thumbnails
       # stored in local_image (those can be cropped Build assets).
       image_path = find_local_artwork(

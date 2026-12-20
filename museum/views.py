@@ -3972,12 +3972,13 @@ class GeodeView(AstrixView):
         value=ui_text(
             language,
             "{emoji} **{name}**\nMinimum rarity: **{rarity}+**\n"
-            "Direct unlock chance: **{chance}**\nBonus fragments: **+{fragments}**",
+            "Full Character unlock: **{character_chance}** • Other entries: **{item_chance}** • Bonus fragments: **+{fragments}**",
         ).format(
             emoji=selected["emoji"],
             name=selected["name"],
             rarity=ui_text(language, str(selected["min_tier"])),
-            chance=f"{selected['full_item_chance']:.0%}",
+            character_chance=f"{selected['full_character_chance']:.0%}",
+            item_chance=f"{selected['full_item_chance']:.0%}",
             fragments=selected["bonus_fragments"],
         ),
         inline=False,
@@ -4152,7 +4153,7 @@ class GeodeSectionView(AstrixLayoutView):
               self.language,
               "## {emoji} {name}  ·  ×{owned}\n"
               "Minimum rarity: **{rarity}+** · **{cost} Coins**\n"
-              "Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\n"
+              "Full Character unlock: **{character_chance}** • Other entries: **{item_chance}** • Bonus fragments: **+{fragments}**\n"
               "{status}\n\n"
               "Select another stone below to inspect it. Buy and Crack actions stay together here.",
           ).format(
@@ -4161,7 +4162,8 @@ class GeodeSectionView(AstrixLayoutView):
               owned=selected_owned,
               rarity=ui_text(self.language, str(selected_cfg["min_tier"])),
               cost=f"{selected_cfg['cost']:,}",
-              chance=f"{selected_cfg['full_item_chance']:.0%}",
+              character_chance=f"{selected_cfg['full_character_chance']:.0%}",
+              item_chance=f"{selected_cfg['full_item_chance']:.0%}",
               fragments=selected_cfg["bonus_fragments"],
               status=ui_text(self.language, status),
           )
@@ -4182,7 +4184,7 @@ class GeodeSectionView(AstrixLayoutView):
             self.language,
             "**{emoji} {name}** · Owned: **×{owned}**\n"
             "{description}\n"
-            "Minimum rarity: **{rarity}+** · Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\n"
+            "Minimum rarity: **{rarity}+** · Full Character unlock: **{character_chance}** • Other entries: **{item_chance}** • Bonus fragments: **+{fragments}**\n"
             "Price: **{cost} Coins** · {status}",
         ).format(
             emoji=cfg["emoji"],
@@ -4190,7 +4192,8 @@ class GeodeSectionView(AstrixLayoutView):
             owned=owned,
             description=ui_text(self.language, str(cfg["desc"])),
             rarity=ui_text(self.language, str(cfg["min_tier"])),
-            chance=f"{cfg['full_item_chance']:.0%}",
+            character_chance=f"{cfg['full_character_chance']:.0%}",
+            item_chance=f"{cfg['full_item_chance']:.0%}",
             fragments=cfg["bonus_fragments"],
             cost=f"{cfg['cost']:,}",
             status=ui_text(self.language, status),
