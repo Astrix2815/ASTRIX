@@ -1,0 +1,148 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRIX Activities — Game Intro (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">window.tailwind = window.tailwind || {};
+window.tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        surface: {
+          DEFAULT: "#10111B",
+          low: "#191B2B",
+          card: "#191B2B",
+          elevated: "#202238",
+          slot: "#141624",
+        },
+        outline: {
+          DEFAULT: "#2C2F4A",
+          subtle: "#23263D",
+        },
+        primary: {
+          DEFAULT: "#9B7BFF",
+          dim: "rgba(155, 123, 255, 0.14)",
+        },
+        secondary: {
+          DEFAULT: "#55C8E8",
+          dim: "rgba(85, 200, 232, 0.14)",
+        },
+        "on-surface": "#F3F1FF",
+        "on-muted": "#A7A9C2",
+        "on-subtle": "#767996",
+        status: {
+          ok: "#34D399",
+          warn: "#FBBF24",
+          err: "#F87171",
+        },
+      },
+      fontFamily: {
+        display: ["Space Grotesk", "sans-serif"],
+        body: ["Plus Jakarta Sans", "sans-serif"],
+        mono: ["JetBrains Mono", "monospace"],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-full max-w-[1440px] mx-auto min-h-[1024px] bg-surface p-8 flex flex-col justify-center" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="bg-surface-low border border-outline rounded-2xl border-l-4 border-l-primary p-7 flex flex-col gap-6">
+      <header class="flex items-center justify-between pb-5 border-b border-outline-subtle">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl bg-primary-dim border border-primary/40 flex items-center justify-center">
+            <span class="material-symbols-outlined text-primary text-2xl">hub</span>
+          </div>
+          <div>
+            <div class="font-mono text-xs uppercase tracking-widest text-secondary">ASTRIX ACTIVITIES • BRIEFING</div>
+            <h1 class="font-display text-2xl font-bold text-on-surface">Constellation Memory</h1>
+          </div>
+        </div>
+        <button type="button" class="h-10 px-4 rounded-xl bg-surface-elevated border border-outline font-mono text-xs font-semibold text-on-muted hover:text-on-surface flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-sm">arrow_back</span>
+          <span>Back to Hub</span>
+        </button>
+      </header>
+
+      <!-- Two-Column Layout -->
+      <main class="grid grid-cols-12 gap-6 items-start">
+        <!-- Left: Main Description & Instructions (7 cols) -->
+        <section class="col-span-7 bg-surface-elevated border border-outline rounded-2xl p-6 flex flex-col gap-5">
+          <div>
+            <h2 class="font-display text-lg font-bold text-on-surface">Mission Overview</h2>
+            <p class="text-sm text-on-muted leading-relaxed mt-2">
+              An archive star-chart has destabilized into disconnected astral nodes. Study the pattern during observation, then choose the matching answer from the private recall options. The game rotates through eight memory mechanics.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-3 pt-4 border-t border-outline-subtle">
+            <h3 class="font-mono text-xs uppercase tracking-wider text-primary font-bold">How to Play</h3>
+            <ol class="flex flex-col gap-2.5 text-sm text-on-surface">
+              <li class="bg-surface-low border border-outline-subtle rounded-xl p-3 flex items-start gap-3">
+                <span class="w-6 h-6 rounded-lg bg-primary-dim border border-primary/40 font-mono text-xs font-bold text-on-surface flex items-center justify-center shrink-0">1</span>
+                <span><strong class="text-on-surface">Memory Phase:</strong> Observe the highlighted star nodes on the grid before the timer reaches zero.</span>
+              </li>
+              <li class="bg-surface-low border border-outline-subtle rounded-xl p-3 flex items-start gap-3">
+                <span class="w-6 h-6 rounded-lg bg-secondary-dim border border-secondary/40 font-mono text-xs font-bold text-secondary flex items-center justify-center shrink-0">2</span>
+                <span><strong class="text-on-surface">Answer Phase:</strong> Select the matching nodes in the answer grid (order-sensitive on Expert difficulty).</span>
+              </li>
+              <li class="bg-surface-low border border-outline-subtle rounded-xl p-3 flex items-start gap-3">
+                <span class="w-6 h-6 rounded-lg bg-primary-dim border border-primary/40 font-mono text-xs font-bold text-on-surface flex items-center justify-center shrink-0">3</span>
+                <span><strong class="text-on-surface">Clear Rounds:</strong> Complete 3 consecutive rounds to earn full Activity Points for your chosen tier.</span>
+              </li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- Right: Game Info & Reward Details (5 cols) -->
+        <aside class="col-span-5 bg-surface-elevated border border-outline rounded-2xl p-6 flex flex-col gap-5">
+          <div>
+            <h2 class="font-display text-lg font-bold text-on-surface">Challenge Specifications</h2>
+            <div class="grid grid-cols-2 gap-3 mt-3 font-mono text-xs">
+              <div class="bg-surface-low border border-outline-subtle rounded-xl p-3">
+                <span class="text-[10px] text-on-muted uppercase block">Format</span>
+                <strong class="text-sm text-on-surface mt-0.5 block">Solo • 1 Challenge</strong>
+              </div>
+              <div class="bg-surface-low border border-outline-subtle rounded-xl p-3">
+                <span class="text-[10px] text-on-muted uppercase block">Max AP Cap</span>
+                <strong class="text-sm text-primary mt-0.5 block"> 100 AP</strong>
+              </div>
+              <div class="bg-surface-low border border-outline-subtle rounded-xl p-3">
+                <span class="text-[10px] text-on-muted uppercase block">Attempts Left</span>
+                <strong class="text-sm text-secondary mt-0.5 block">4 / 4 Today</strong>
+              </div>
+              <div class="bg-surface-low border border-outline-subtle rounded-xl p-3">
+                <span class="text-[10px] text-on-muted uppercase block">Your Best</span>
+                <strong class="text-sm text-status-ok mt-0.5 block">50 AP (Expert)</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-surface-low border border-outline-subtle rounded-xl p-4 flex flex-col gap-2 font-mono text-xs">
+            <span class="text-[10px] uppercase text-secondary font-bold">Six-Tier AP Reward Scaling</span>
+            <div class="flex justify-between"><span class="text-on-muted">Initiate (50%)</span><strong class="text-on-surface">25 AP</strong></div>
+            <div class="flex justify-between"><span class="text-on-muted">Adept (75%)</span><strong class="text-secondary">38 AP</strong></div>
+            <div class="flex justify-between"><span class="text-on-muted">Expert (100%)</span><strong class="text-primary">50 AP</strong></div>
+            <div class="flex justify-between"><span class="text-on-muted">Master (125%)</span><strong class="text-status-warn">63 AP</strong></div>
+            <div class="flex justify-between"><span class="text-on-muted">Nightmare (150%)</span><strong class="text-status-err">75 AP</strong></div>
+            <div class="flex justify-between"><span class="text-on-muted">Impossible (200%)</span><strong class="text-primary">100 AP</strong></div>
+          </div>
+
+          <button type="button" class="w-full h-12 rounded-xl bg-primary text-surface font-mono text-sm font-bold flex items-center justify-center gap-2">
+            <span>Select Difficulty</span>
+            <span class="material-symbols-outlined text-base">arrow_forward</span>
+          </button>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
