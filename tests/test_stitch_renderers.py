@@ -965,6 +965,13 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
         }
 
         for locale in locales:
+            def localized(phrase):
+                token = R._BANNER_LOCALE.set(locale)
+                try:
+                    return R._banner_text(phrase)
+                finally:
+                    R._BANNER_LOCALE.reset(token)
+
             with self.subTest(locale=locale, surface="desktop gallery"):
                 R._TEXT_LOG = []
                 try:
@@ -975,7 +982,7 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
                     rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
                     self.assertEqual(image.size, (1200, 770))
                     for phrase in gallery_phrases:
-                        translated = ui_text(locale, phrase)
+                        translated = localized(phrase)
                         self.assertNotEqual(translated, phrase)
                         self.assertIn(translated, rendered)
                 finally:
