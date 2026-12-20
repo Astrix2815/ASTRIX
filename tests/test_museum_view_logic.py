@@ -283,10 +283,20 @@ class MuseumViewFilteringTests(unittest.TestCase):
     gallery_buttons = {
         item.label: item
         for item in gallery.children
-        if isinstance(item, discord.ui.Button)
+        if isinstance(item, discord.ui.Button) and isinstance(item.label, str)
     }
     self.assertEqual(gallery_buttons["Upgrades"].row, 3)
-    self.assertEqual(gallery_buttons["Reset"].row, 2)
+    pc_menu = next(
+        item for item in gallery.children
+        if isinstance(item, discord.ui.Select)
+        and item.placeholder == "More Actions"
+    )
+    self.assertEqual(pc_menu.row, 4)
+    self.assertIn("refresh", {option.value for option in pc_menu.options})
+    self.assertFalse(any(
+        isinstance(item, discord.ui.Button) and item.label == "Reset"
+        for item in gallery.children
+    ))
 
     phone_gallery = MuseumView(
         FakeCog(), 123, {**player, "phone_mode": True}, display_name="Tester"
@@ -294,17 +304,32 @@ class MuseumViewFilteringTests(unittest.TestCase):
     phone_gallery_buttons = {
         item.label: item
         for item in phone_gallery.children
-        if isinstance(item, discord.ui.Button)
+        if isinstance(item, discord.ui.Button) and isinstance(item.label, str)
     }
     self.assertEqual(phone_gallery_buttons["Search"].row, 2)
     phone_next = next(
         item for item in phone_gallery.children
-        if isinstance(item, discord.ui.Button) and str(item.emoji).rstrip("\ufe0f") == "▶"
+        if isinstance(item, discord.ui.Button) and str(item.emoji).rstrip("\\ufe0f") == "▶"
     )
     self.assertEqual(phone_next.row, 2)
-    self.assertEqual(phone_gallery_buttons["Reset"].row, 3)
     self.assertEqual(phone_gallery_buttons["Upgrades"].row, 3)
-    self.assertEqual(phone_gallery_buttons["Refresh"].row, 4)
+    phone_menu = next(
+        item for item in phone_gallery.children
+        if isinstance(item, discord.ui.Select)
+        and item.placeholder == "More Actions"
+    )
+    self.assertEqual(phone_menu.row, 4)
+    self.assertIn("refresh", {option.value for option in phone_menu.options})
+    self.assertNotIn("reset_filters", {option.value for option in phone_menu.options})
+
+    phone_gallery.search_query = "star"
+    phone_gallery._rebuild_controls()
+    phone_menu = next(
+        item for item in phone_gallery.children
+        if isinstance(item, discord.ui.Select)
+        and item.placeholder == "More Actions"
+    )
+    self.assertIn("reset_filters", {option.value for option in phone_menu.options})
 
     pc = MuseumProgressionView(FakeCog(), 123, player)
     pc_buttons = {item.label: item for item in pc.children if isinstance(item, discord.ui.Button)}
@@ -866,6 +891,7 @@ class MuseumMoreActionsMenuTests(unittest.TestCase):
     ))
     self.assertFalse(any(
         isinstance(item, discord.ui.Button)
+        and isinstance(item.label, str)
         and item.label.startswith(("Auto-Curate:", "Auto-Upgrade:"))
         for item in view.children
     ))
