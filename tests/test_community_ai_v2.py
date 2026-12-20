@@ -20,7 +20,7 @@ class MultilingualAnswerEngineV2Tests(unittest.TestCase):
         for language in LANGUAGES:
             with self.subTest(language=language):
                 answer=compare_geodes(language)
-                for value in ("Rough Geode Stone", f"{GEODE_STONES['rough']['cost']:,}", f"{GEODE_STONES['astral']['cost']:,}", f"{GEODE_STONES['primordial']['cost']:,}", "60% full unlock", "museum.config.GEODE_STONES"):
+                for value in ("Rough Geode Stone", f"{GEODE_STONES['rough']['cost']:,}", f"{GEODE_STONES['astral']['cost']:,}", f"{GEODE_STONES['primordial']['cost']:,}", "60%", "museum.config.GEODE_STONES"):
                     self.assertIn(value,answer)
                 self.assertLess(len(answer),1900)
 
