@@ -542,8 +542,9 @@ class StitchRendererTests(unittest.TestCase):
             "COIN BUFF", "DROP LUCK", "TEAM SYNERGY", "EXTRA DROP",
             "CURATOR PROFILE", "RESOURCES  /  VAULT", "PROGRESSION  /  ARCHIVE",
             "COLLECTION", "Assign from Team Builder",
-            "The Museum is for restored ASTRIX Curios only.",
-            "Characters and Armaments are managed through Index, Unlock and Inventory.",
+            "`a museum` — curate your restored ASTRIX Curios only",
+            "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.",
+            "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
         )
         for locale in LANGUAGES:
             if locale == "en":
