@@ -238,5 +238,27 @@ class CommunityAssistantRuntimeTests(unittest.TestCase):
             )
             self.assertIn("avoid_emoji", store.local_preference_concepts(11, 33))
 
+    def test_context_frame_is_updated_incrementally_after_first_message(self):
+        import time
+        from unittest.mock import patch
+        from museum.community_context import build_context_frame
+
+        assistant = LocalContextAssistant()
+        message = make_message("Tell me about Firefly")
+        with patch("museum.community.build_context_frame", wraps=build_context_frame) as builder:
+            first = assistant.respond(message, "en")
+            self.assertTrue(first)
+            assistant.remember_dialogue(message, message.content, first)
+            key = assistant._session_key(message)
+            assistant.last_reply[key] = time.monotonic() - assistant.COOLDOWN - 1
+            followup = make_message("design?")
+            second = assistant.respond(followup, "en")
+            self.assertTrue(second)
+            self.assertEqual(builder.call_count, 1)
+            frame = assistant.memory.context_frame_for(key)
+            self.assertEqual(frame.character, "Firefly")
+            self.assertEqual(frame.aspect, "design")
+            self.assertGreaterEqual(frame.turn_count, 2)
+
 if __name__ == "__main__":
     unittest.main()
