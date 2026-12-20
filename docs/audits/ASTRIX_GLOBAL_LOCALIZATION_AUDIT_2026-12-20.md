@@ -197,3 +197,21 @@ This section supersedes earlier statements in this report that said no productio
 ### Merge decision
 
 The code change set passed the latest full CI and performance workflows, has no unresolved PR review threads, and the matching runtime commit is live and healthy on Railway. It is suitable to merge as the consolidated six-locale/Museum/Crack remediation. The live Discord visual acceptance and Neon restore drill remain follow-up operational checks, not test results to imply as passed. Older overlapping PRs must be reviewed individually; do not merge stale/conflicting branches wholesale.
+
+## Operational status refresh — 2026-12-20 08:00 UTC
+
+This section is the current operational snapshot and supersedes older branch/PR/deployment statements in the historical addenda above.
+
+- PR #433 is merged; its merge commit is `2c78d90029e679537ca597cbd19b99460db5e58c`.
+- Current `main` is `5a1372755c2f8edd9f04336cb2a4745638adbff5`. Its required CI and benchmark checks are green.
+- Railway production deployment `b427543f-4c6a-4484-bbae-12d0c26038a1` is `SUCCESS` on that same `5a13727` commit.
+- Six locales remain active for this release: EN, VI, JA, zh-CN, HI and KO. PR #234 remains Draft and is not part of this six-locale release.
+- PR #445 (Museum desktop/phone parity) remains open. Its previous test run failed because the CI sparse checkout omitted `ASTRIX_STITCH_UI` and two legacy size assertions still expected a 560px Museum canvas. Both causes have been corrected on its latest branch head; the new CI run is in progress. Do not merge until all checks pass and the required approval is recorded.
+- PR #446 is a documentation-only status refresh. Its checks passed on the previous documentation head; any subsequent edits require a fresh CI run and review.
+- Live Discord acceptance is still outstanding: verify PC and saved Phone Mode, all six locales, component callbacks, buttons, selects, modals, and real Curio/Geode artwork.
+- Neon recovery remains partially verified: the production branch has one manual snapshot dated 2026-12-16, no automatic snapshot schedule, and the isolated restore drill must still be completed. Do not claim scheduled backups are configured.
+- Groq → Cloudflare Workers AI → Offline Assistant code and fallback tests are present. Railway variable names exist, but provider secret values are not readable through this connection and no Groq/Cloudflare provider log lines were found in the checked 24-hour window. Live provider connectivity is therefore unverified.
+- Runtime WebP derivative delivery is not complete: PR #288's pipeline is merged, but the runtime resolver still does not consume its derivatives. The 500 MB Railway volume is not a destination for the full artwork corpus.
+- Keep the Railway service at one replica until a distributed lock and multi-replica concurrency validation are implemented.
+
+These are explicit remaining release/operations gates, not completed work. Do not infer their completion from unit tests or a healthy Railway deployment.
