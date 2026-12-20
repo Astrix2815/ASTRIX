@@ -428,7 +428,7 @@ class ExtraMuseumCommands(commands.Cog):
         name=ui_text(language, "🏛️ Museum & Team"),
         value=ui_text(
             language,
-            "\`a museum\` — view your Curios and Armaments exhibition\n"
+            "\`a museum\` — curate your restored ASTRIX Curios only\n"
             "\`a team\` — manage your character lineup\n"
             "\`a team equip <character> | <armament>\` — equip a restored Armament\n"
             "\`a team unequip <character>\` — remove its Armament",
@@ -452,7 +452,7 @@ class ExtraMuseumCommands(commands.Cog):
             language,
             "\`a cooldown\` — view cooldowns, events and command rate limits\n"
             "\`a help\` — browse the command list\n"
-            "The Museum is for Curios and Armaments; Characters belong in Index and Team.",
+            "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.",
         ),
         inline=False,
     )
