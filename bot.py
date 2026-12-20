@@ -593,24 +593,26 @@ class RosterSearchModal(AstrixModal):
   """A low-friction, typo-tolerant search for long character rosters."""
 
   def __init__(self, roster_view):
-    super().__init__(title="Find a character", timeout=180)
     self.roster_view = roster_view
+    language = roster_view.language
+    super().__init__(title=ui_text(language, "Find a character"), timeout=180)
     self.query = discord.ui.TextInput(
-        placeholder="e.g. silver wolf, ach, firefly…",
+        placeholder=ui_text(language, "e.g. silver wolf, ach, firefly…"),
         min_length=1,
         max_length=64,
         required=True,
     )
     self.add_item(discord.ui.Label(
-        text="Character name or part of a name", component=self.query
+        text=ui_text(language, "Character name or part of a name"),
+        component=self.query,
     ))
-    localize_modal(self, "en")
+    localize_modal(self, language)
 
   async def on_submit(self, interaction: discord.Interaction):
     view = self.roster_view
     if str(interaction.user.id) != view.uid:
       return await interaction.response.send_message(
-          "Please run the roster command yourself to search your list.",
+          ui_text(view.language, "Please run the roster command yourself to search your list."),
           ephemeral=True,
       )
     raw = str(self.query.value or "").strip()
@@ -643,9 +645,10 @@ class RosterSearchModal(AstrixModal):
 
 class RosterPaginatorView(AstrixView):
 
-  def __init__(self, uid: str, game_code: str, stems: list[str]):
+  def __init__(self, uid: str, game_code: str, stems: list[str], language: str = "en"):
     super().__init__(timeout=600)
     self.uid = uid
+    self.language = normalize_language(language)
     self.game_code = game_code
     self.game_title = GAME_FOLDERS[game_code]
     self.all_stems = list(stems)
@@ -669,7 +672,7 @@ class RosterPaginatorView(AstrixView):
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
       await interaction.response.send_message(
-          "❌ Run the lookup command yourself to browse your own page.",
+          ui_text(self.language, "❌ Run the lookup command yourself to browse your own page."),
           ephemeral=True,
       )
       return False
@@ -679,34 +682,54 @@ class RosterPaginatorView(AstrixView):
     start = self.page * self.per_page
     end = start + self.per_page
     chunk = self.stems[start:end]
+
+    def t(template, **values):
+      return ui_text(self.language, template).format(**values)
+
     body = (
         ", ".join(f"`{name}`" for name in chunk)
         if chunk
         else (
-            f"No close matches for **{self.search_query}**. Try a shorter name."
+            t("No close matches for **{query}**. Try a shorter name.", query=self.search_query)
             if self.search_query
-            else f"No character cards found in `{self.game_code}/`."
+            else t("No character cards found in `{game_code}/`.", game_code=self.game_code)
         )
     )
+    status = (
+        t(
+            "Showing **{start}–{end}** of **{count}**",
+            start=start + 1,
+            end=min(end, len(self.stems)),
+            count=len(self.stems),
+        )
+        if self.stems
+        else t("No close matches. Try a shorter name or spelling.")
+    )
+    description = t(
+        "Use `a {game_code} <name>` or press **Search** to find a character.",
+        game_code=self.game_code,
+    )
+    if self.search_query:
+      description += "\n" + t("Search: **{query}** · ", query=self.search_query) + status
+    else:
+      description += "\n" + status
+    description += " • " + t(
+        "Page **`{page}/{total}`**", page=self.page + 1, total=self.total_pages
+    )
+
     embed = discord.Embed(
-        title=f"📊 {self.game_title} — Character Roster",
-        description=(
-            f"Use `a {self.game_code} <name>` or press **Search** to find a character.\n"
-            + (f"Search: **{self.search_query}** · " if self.search_query else "")
-            + (f"Showing **{start + 1}–{min(end, len(self.stems))}** of **{len(self.stems)}**"
-               if self.stems else "No close matches. Try a shorter name or spelling.")
-            + f" • Page **`{self.page + 1}/{self.total_pages}`**"
-        ),
+        title=t("📊 {game_title} — Character Roster", game_title=self.game_title),
+        description=description,
         color=discord.Color.from_rgb(0, 168, 255),
     )
     if len(body) > 1024:
       body = body[:1021].rsplit(", ", 1)[0] + " …"
     embed.add_field(
-        name=f"📜 Characters (Page {self.page + 1}/{self.total_pages})",
+        name=t("📜 Characters (Page {page}/{total})", page=self.page + 1, total=self.total_pages),
         value=body,
         inline=False,
     )
-    embed.set_footer(text=f"ASTRIX Database • {self.game_title}")
+    embed.set_footer(text=t("ASTRIX Database • {game_title}", game_title=self.game_title))
     return embed
 
   @discord.ui.button(
@@ -792,10 +815,14 @@ async def _send_character_lookup(
     await ctx.defer()
   if not clean_query:
     stems = list(GUIDE_ROSTERS.get(game_key, ()))
-    view = RosterPaginatorView(str(ctx.author.id), game_code, stems)
+    language = await _astrix_locale_for_async(ctx.author.id)
+    ctx._astrix_language = language
+    view = RosterPaginatorView(str(ctx.author.id), game_code, stems, language=language)
     message = await ctx.send(embed=view.build_embed(), view=view)
     view.message = message
     return message
+  language = await _astrix_locale_for_async(ctx.author.id)
+  ctx._astrix_language = language
   guide = resolve_build_guide(clean_query, preferred_game=game_key)
   if not guide:
     names = GUIDE_ROSTERS.get(game_key, ())
@@ -804,23 +831,35 @@ async def _send_character_lookup(
         key in _normalize_key(name) or _normalize_key(name) in key
     )][:8]
     hint = (
-        "\nDid you mean: " + ", ".join("`%s`" % name for name in suggestions)
-        if suggestions else "\nRun `a %s` to browse this game's Build Data roster." % game_code
+        "\\n" + ui_text(language, "Did you mean: {names}").format(
+            names=", ".join("`%s`" % name for name in suggestions)
+        )
+        if suggestions else "\\n" + ui_text(
+            language,
+            "Run `a {game_code}` to browse this game's Build Data roster.",
+        ).format(game_code=game_code)
     )
-    return await ctx.send(
-        f"❌ No Build Data entry found for **{clean_query[:80]}** in **{game_title}**.{hint}"
-    )
+    return await ctx.send(ui_text(
+        language,
+        "❌ No Build Data entry found for **{name}** in **{game_title}**.{hint}"
+    ).format(name=clean_query[:80], game_title=game_title, hint=hint))
   canonical_name = guide["name"]
   # Character art belongs to this game's Build Data presentation only. The
   # Museum's separate `a build` feature resolves its own Build artwork.
   img_path, _ = _find_character_file(game_code, canonical_name)
   embed = discord.Embed(
-      title=f"✦ {canonical_name} — {game_title} Build Data",
-      description=(
-          f"**Equipment:** {guide.get('equipment', 'See source guide')}\n"
-          f"**Reference directory:** [{guide.get('source', 'Build source')}]"
-          f"({guide.get('index_url', '')})\n"
-          "External references are research links; open a source to review the current build."
+      title=ui_text(
+          language, "✦ {character} — {game_title} Build Data"
+      ).format(character=canonical_name, game_title=game_title),
+      description=ui_text(
+          language,
+          "**Equipment:** {equipment}\\n"
+          "**Reference directory:** [{source}]({url})\\n"
+          "External references are research links; open a source to review the current build.",
+      ).format(
+          equipment=guide.get("equipment", "See source guide"),
+          source=guide.get("source", "Build source"),
+          url=guide.get("index_url", ""),
       ),
       color=discord.Color.from_rgb(0, 168, 255),
   )
@@ -830,7 +869,9 @@ async def _send_character_lookup(
     if source_url.startswith("https://"):
       embed.add_field(
           name=source_name,
-          value=f"[Open {canonical_name} research]({source_url})",
+          value=ui_text(
+              language, "[Open {character} research]({url})"
+          ).format(character=canonical_name, url=source_url),
           inline=True,
       )
   if img_path and os.path.isfile(img_path):
@@ -840,8 +881,11 @@ async def _send_character_lookup(
     await ctx.send(embed=embed, file=file_obj)
   else:
     embed.add_field(
-        name="Character artwork",
-        value="No local portrait is available yet; Build Data links are still available above.",
+        name=ui_text(language, "Character artwork"),
+        value=ui_text(
+            language,
+            "No local portrait is available yet; Build Data links are still available above.",
+        ),
         inline=False,
     )
     await ctx.send(embed=embed)
@@ -888,8 +932,9 @@ async def ae_cmd(ctx: commands.Context, *, name: str = ""):
 
 class OwnerSecretView(AstrixView):
 
-  def __init__(self):
+  def __init__(self, language: str = "en"):
     super().__init__(timeout=300)
+    self.language = normalize_language(language)
 
   @discord.ui.button(
       label="Unlock Everything (Self)",
@@ -902,15 +947,15 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ Museum cog is not loaded.", ephemeral=True
+          ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
-    summary = await cog.grant_full_unlock(str(interaction.user.id))
+    summary = await cog.grant_full_unlock(str(interaction.user.id), language=self.language)
     await interaction.followup.send(summary, ephemeral=True)
 
   @discord.ui.button(
@@ -924,12 +969,12 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ Museum cog is not loaded.", ephemeral=True
+          ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
     msg = await cog.set_global_event(
@@ -937,6 +982,7 @@ class OwnerSecretView(AstrixView):
         hours=6.0,
         name="Admin Astral Geode Surge",
         auto_triggered=False,
+        language=self.language,
     )
     await interaction.followup.send(msg, ephemeral=True)
 
@@ -951,15 +997,15 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ Museum cog is not loaded.", ephemeral=True
+          ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
-    msg = await cog.set_global_event(multiplier=1.0, hours=0)
+    msg = await cog.set_global_event(multiplier=1.0, hours=0, language=self.language)
     await interaction.followup.send(msg, ephemeral=True)
 
   @discord.ui.button(
@@ -973,17 +1019,17 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True, thinking=True)
     ok, info = await bot.load_museum_extension()
     if ok:
       await interaction.followup.send(
-          f"✅ Successfully loaded/reloaded `{info}`!", ephemeral=True
+          ui_text(self.language, "✅ Successfully loaded/reloaded `{extension}`!").format(extension=info), ephemeral=True
       )
     else:
       await interaction.followup.send(
-          f"❌ Failed to reload museum extension: `{info}`", ephemeral=True
+          ui_text(self.language, "❌ Failed to reload museum extension: `{error}`").format(error=info), ephemeral=True
       )
 
   @discord.ui.button(
@@ -997,18 +1043,18 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
     try:
       synced = await bot.tree.sync()
       await interaction.followup.send(
-          f"✅ Synced **{len(synced)}** global slash commands!",
+          ui_text(self.language, "✅ Synced **{count}** global slash commands!").format(count=len(synced)),
           ephemeral=True,
       )
     except Exception as e:
       await interaction.followup.send(
-          f"❌ Slash sync error: `{e}`", ephemeral=True
+          ui_text(self.language, "❌ Slash sync error: `{error}`").format(error=e), ephemeral=True
       )
 
   @discord.ui.button(
@@ -1022,15 +1068,15 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ Museum cog is not loaded.", ephemeral=True
+          ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
-    msg = await cog.admin_reset_cooldowns(str(interaction.user.id))
+    msg = await cog.admin_reset_cooldowns(str(interaction.user.id), language=self.language)
     await interaction.followup.send(msg, ephemeral=True)
 
   @discord.ui.button(
@@ -1044,21 +1090,21 @@ class OwnerSecretView(AstrixView):
   ):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message(
-          "❌ Owner only.", ephemeral=True
+          ui_text(self.language, "❌ Owner only."), ephemeral=True
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ Museum cog is not loaded.", ephemeral=True
+          ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
     file = cog.admin_make_backup_file()
     if file is None:
       return await interaction.followup.send(
-          "❌ No local save file found.", ephemeral=True
+          ui_text(self.language, "❌ No local save file found."), ephemeral=True
       )
     await interaction.followup.send(
-        "📦 Museum save backup:", file=file, ephemeral=True
+        ui_text(self.language, "📦 Museum save backup:"), file=file, ephemeral=True
     )
 
   @discord.ui.button(
@@ -1071,44 +1117,68 @@ class OwnerSecretView(AstrixView):
       self, interaction: discord.Interaction, button: discord.ui.Button
   ):
     if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(self.language, "❌ Owner only."), ephemeral=True)
     cog = bot.get_cog("CommunityCog")
     if cog is None:
-      return await interaction.response.send_message("❌ Community AI module is not loaded.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(self.language, "❌ Community AI module is not loaded."), ephemeral=True)
     store = getattr(cog.assistant, "answer_quality", None)
     if store is None or not store.available:
       return await interaction.response.send_message(
-          "AI quality storage is unavailable. Configure ASTRIX_DATA_DIR on a persistent Railway Volume.",
+          ui_text(self.language, "AI quality storage is unavailable. Configure ASTRIX_DATA_DIR on a persistent Railway Volume."),
           ephemeral=True,
       )
     await defer_interaction(interaction, ephemeral=True, thinking=True)
     stats = await asyncio.to_thread(store.summary)
     flagged = await asyncio.to_thread(store.list_flagged, limit=5)
     lines = [
-        "**ASTRIX · AI Answer Quality**",
-        f"Responses tracked: **{stats['total']}**",
-        f"Helpful: **{stats['helpful']}** · Incorrect: **{stats['incorrect']}** · Incomplete: **{stats['incomplete']}** · Awaiting feedback: **{stats['pending']}**",
+        ui_text(self.language, "**ASTRIX · AI Answer Quality**"),
+        ui_text(self.language, "Responses tracked: **{total}**").format(total=stats["total"]),
+        ui_text(
+            self.language,
+            "Helpful: **{helpful}** · Incorrect: **{incorrect}** · Incomplete: **{incomplete}** · Awaiting feedback: **{pending}**",
+        ).format(
+            helpful=stats["helpful"],
+            incorrect=stats["incorrect"],
+            incomplete=stats["incomplete"],
+            pending=stats["pending"],
+        ),
         "",
-        "**Latest reports requiring review:**",
+        ui_text(self.language, "**Latest reports requiring review:**"),
     ]
     if not flagged:
-      lines.append("No high-risk or user-flagged answers are awaiting review.")
+      lines.append(ui_text(
+          self.language,
+          "No high-risk or user-flagged answers are awaiting review.",
+      ))
     for item in flagged:
-      question = discord.utils.escape_markdown(str(item["question"]))[:150]
-      answer = discord.utils.escape_markdown(str(item["answer"]))[:210]
+      question = discord.utils.escape_markdown(str(item.get("question", "")))[:150]
+      answer = discord.utils.escape_markdown(str(item.get("answer", "")))[:210]
       reasons = item.get("risk_reasons", "[]")
       try:
         reasons = json.loads(reasons) if isinstance(reasons, str) else reasons
       except (TypeError, ValueError):
         reasons = []
       reason_text = "; ".join(str(reason) for reason in (reasons or [])[:2])[:180]
-      lines.append(
-          f"• **{str(item.get('risk_level', 'low')).upper()} risk** · score `{item.get('risk_score', 0)}/100` · feedback `{item['vote']}`"
-          f"\nServer `{item['guild_id']}` · response `{item['response_id']}`"
-          f"\nQ: {question}\nA: {answer}\nWhy: {reason_text or 'User feedback'}"
-          f"\nResolve after review: `a ai_quality_resolve {item['guild_id']} {item['response_id']}`"
-      )
-    lines.append("\nReports are signals for manual review, not proof that an answer is false.")
+      lines.append(ui_text(
+          self.language,
+          "• **{risk} risk** · score \`{score}/100\` · feedback \`{vote}\`"
+          "\nServer \`{guild_id}\` · response \`{response_id}\`"
+          "\nQ: {question}\nA: {answer}\nWhy: {reason}"
+          "\nResolve after review: \`a ai_quality_resolve {guild_id} {response_id}\`",
+      ).format(
+          risk=str(item.get("risk_level", "low")).upper(),
+          score=item.get("risk_score", 0),
+          vote=item.get("vote", "unknown"),
+          guild_id=item.get("guild_id", "unknown"),
+          response_id=item.get("response_id", "unknown"),
+          question=question,
+          answer=answer,
+          reason=reason_text or ui_text(self.language, "User feedback"),
+      ))
+    lines.append("\n" + ui_text(
+        self.language,
+        "Reports are signals for manual review, not proof that an answer is false.",
+    ))
     await interaction.followup.send("\n".join(lines)[:1950], ephemeral=True)
 
   @discord.ui.button(
@@ -1119,9 +1189,11 @@ class OwnerSecretView(AstrixView):
   )
   async def runtime_health(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(self.language, "❌ Owner only."), ephemeral=True)
     await defer_interaction(interaction, ephemeral=True, thinking=True)
-    await interaction.followup.send(embed=await _build_owner_health_embed(), ephemeral=True)
+    await interaction.followup.send(
+        embed=await _build_owner_health_embed(self.language), ephemeral=True
+    )
 
   @discord.ui.button(
       label="Knowledge Intelligence",
@@ -1131,9 +1203,11 @@ class OwnerSecretView(AstrixView):
   )
   async def knowledge_intelligence(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(self.language, "❌ Owner only."), ephemeral=True)
     await defer_interaction(interaction, ephemeral=True, thinking=True)
-    await interaction.followup.send(embed=await _build_owner_knowledge_embed(), ephemeral=True)
+    await interaction.followup.send(
+        embed=await _build_owner_knowledge_embed(self.language), ephemeral=True
+    )
 
   @discord.ui.button(
       label="Maintenance Audit",
@@ -1143,30 +1217,39 @@ class OwnerSecretView(AstrixView):
   )
   async def maintenance_audit(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(self.language, "❌ Owner only."), ephemeral=True)
     await defer_interaction(interaction, ephemeral=True, thinking=True)
-    await interaction.followup.send(embed=await _build_owner_maintenance_embed(), ephemeral=True)
+    await interaction.followup.send(
+        embed=await _build_owner_maintenance_embed(language=self.language), ephemeral=True
+    )
 
   async def on_timeout(self):
     await _disable_bot_view_on_timeout(self)
 
-async def _build_owner_health_embed() -> discord.Embed:
+async def _build_owner_health_embed(language: str = "en") -> discord.Embed:
   """Private, metadata-only runtime and persistent-save diagnostics."""
+  def t(template: str, **values) -> str:
+    return ui_text(language, template).format(**values)
+
   embed = discord.Embed(
-      title="🩺 ASTRIX · Runtime Health",
+      title=ui_text(language, "🩺 ASTRIX · Runtime Health"),
       color=discord.Color.green() if bot.is_ready() else discord.Color.orange(),
       timestamp=datetime.now(timezone.utc),
   )
   latency = round(float(bot.latency) * 1000) if bot.latency is not None else None
-  embed.add_field(name="Gateway", value="Online" if bot.is_ready() else "Not ready", inline=True)
-  embed.add_field(name="Latency", value=f"{latency} ms" if latency is not None else "Unknown", inline=True)
-  embed.add_field(name="Servers", value=str(len(bot.guilds)), inline=True)
-  embed.add_field(name="Cached users", value=str(len(bot.users)), inline=True)
-  embed.add_field(name="Prefix commands", value=str(len(bot.commands)), inline=True)
-  embed.add_field(name="Slash commands", value=str(len(bot.tree.get_commands())), inline=True)
+  embed.add_field(name=ui_text(language, "Gateway"), value=ui_text(language, "Online" if bot.is_ready() else "Not ready"), inline=True)
   embed.add_field(
-      name="Loaded modules",
-      value=", ".join(sorted(bot.cogs.keys()))[:900] or "None",
+      name=ui_text(language, "Latency"),
+      value=t("{latency} ms", latency=latency) if latency is not None else ui_text(language, "Unknown"),
+      inline=True,
+  )
+  embed.add_field(name=ui_text(language, "Servers"), value=str(len(bot.guilds)), inline=True)
+  embed.add_field(name=ui_text(language, "Cached users"), value=str(len(bot.users)), inline=True)
+  embed.add_field(name=ui_text(language, "Prefix commands"), value=str(len(bot.commands)), inline=True)
+  embed.add_field(name=ui_text(language, "Slash commands"), value=str(len(bot.tree.get_commands())), inline=True)
+  embed.add_field(
+      name=ui_text(language, "Loaded modules"),
+      value=", ".join(sorted(bot.cogs.keys()))[:900] or ui_text(language, "None"),
       inline=False,
   )
   cog = bot.get_cog("MuseumGame")
@@ -1176,15 +1259,22 @@ async def _build_owner_health_embed() -> discord.Embed:
     exists = os.path.isfile(path)
     size = os.path.getsize(path) if exists else 0
     backup = os.path.isfile(str(getattr(storage, "backup_file", f"{path}.bak")))
+    remote_configured = bool(getattr(storage, "github_repo", "") and getattr(storage, "github_token", ""))
     embed.add_field(
-        name="Persistent Save",
-        value=(
-            f"Path: `{path[:180]}`\n"
-            f"Exists: **{'Yes' if exists else 'No'}** · Size: **{size:,} bytes**\n"
-            f"Local backup: **{'Yes' if backup else 'No'}**\n"
-            f"Private remote configured: **{'Yes' if bool(getattr(storage, 'github_repo', '') and getattr(storage, 'github_token', '')) else 'No'}**\n"
-            f"Push blocked: **{'Yes' if getattr(storage, 'push_blocked', False) else 'No'}** · "
-            f"Remote conflict: **{'Yes' if getattr(storage, 'remote_conflict_detected', False) else 'No'}**"
+        name=ui_text(language, "Persistent Save"),
+        value=t(
+            "Path: {path}\n"
+            "Exists: **{exists}** · Size: **{size} bytes**\n"
+            "Local backup: **{backup}**\n"
+            "Private remote configured: **{remote_configured}**\n"
+            "Push blocked: **{push_blocked}** · Remote conflict: **{remote_conflict}**",
+            path=path[:180],
+            exists="Yes" if exists else "No",
+            size=f"{size:,}",
+            backup="Yes" if backup else "No",
+            remote_configured="Yes" if remote_configured else "No",
+            push_blocked="Yes" if getattr(storage, "push_blocked", False) else "No",
+            remote_conflict="Yes" if getattr(storage, "remote_conflict_detected", False) else "No",
         ),
         inline=False,
     )
@@ -1192,13 +1282,16 @@ async def _build_owner_health_embed() -> discord.Embed:
     postgres_ready = bool(getattr(storage, "postgres_ready", False))
     postgres_error = str(getattr(storage, "postgres_error", "") or "")
     embed.add_field(
-        name="Neon PostgreSQL",
-        value=(
-            f"Configured: **{'Yes' if postgres_configured else 'No'}** · "
-            f"Ready: **{'Yes' if postgres_ready else 'No'}**\n"
-            f"Storage mode: **{'Neon durable store + JSON working snapshot' if postgres_ready else 'Local JSON fallback'}**\n"
-            f"Read source: **Local JSON snapshot** (restored from Neon at startup when database records exist)\n"
-            f"Initialization error: **{discord.utils.escape_markdown(postgres_error[:80]) if postgres_error else 'None'}**"
+        name=ui_text(language, "Neon PostgreSQL"),
+        value=t(
+            "Configured: **{configured}** · Ready: **{ready}**\n"
+            "Storage mode: **{storage_mode}**\n"
+            "Read source: **Local JSON snapshot** (restored from Neon at startup when database records exist)\n"
+            "Initialization error: **{initialization_error}**",
+            configured="Yes" if postgres_configured else "No",
+            ready="Yes" if postgres_ready else "No",
+            storage_mode="Neon durable store + JSON working snapshot" if postgres_ready else "Local JSON fallback",
+            initialization_error=discord.utils.escape_markdown(postgres_error[:80]) if postgres_error else "None",
         ),
         inline=False,
     )
@@ -1211,23 +1304,33 @@ async def _build_owner_health_embed() -> discord.Embed:
         if backup_timestamp else "Not verified in this process yet"
     )
     embed.add_field(
-        name="Private Backup Verification",
-        value=(
-            f"Last status this process: **{discord.utils.escape_markdown(backup_status[:60])}**\n"
-            f"Records in last verified push: **{int(getattr(storage, 'github_last_push_players', 0) or 0):,}**\n"
-            f"SHA-256: **{backup_digest[:12] if backup_digest else 'N/A'}** · "
-            f"Commit: **{backup_commit[:10] if backup_commit else 'N/A'}**\n"
-            f"Verified at: **{backup_time_label}**"
+        name=ui_text(language, "Private Backup Verification"),
+        value=t(
+            "Last status this process: **{status}**\n"
+            "Records in last verified push: **{records}**\n"
+            "SHA-256: **{hash}** · Commit: **{commit}**\n"
+            "Verified at: **{verified_at}**",
+            status=discord.utils.escape_markdown(backup_status[:60]),
+            records=f"{int(getattr(storage, 'github_last_push_players', 0) or 0):,}",
+            hash=backup_digest[:12] if backup_digest else "N/A",
+            commit=backup_commit[:10] if backup_commit else "N/A",
+            verified_at=backup_time_label,
         ),
         inline=False,
     )
   else:
-    embed.add_field(name="Persistent Save", value="MuseumGame storage is not loaded.", inline=False)
-  embed.set_footer(text=f"Python {platform.python_version()} · Read-only diagnostics; no player data exposed")
-  return embed
+    embed.add_field(
+        name=ui_text(language, "Persistent Save"),
+        value=ui_text(language, "MuseumGame storage is not loaded."),
+        inline=False,
+    )
+  embed.set_footer(
+      text=t("Python {version} · Read-only diagnostics; no player data exposed", version=platform.python_version())
+  )
+  return localize_embed(embed, language)
 
 
-async def _build_owner_knowledge_embed() -> discord.Embed:
+async def _build_owner_knowledge_embed(language: str = "en") -> discord.Embed:
   """Aggregate knowledge-system health across guilds without exposing questions or answers."""
   embed = discord.Embed(
       title="📚 ASTRIX · Knowledge Intelligence",
@@ -1238,12 +1341,12 @@ async def _build_owner_knowledge_embed() -> discord.Embed:
   community = bot.get_cog("CommunityCog")
   if community is None:
     embed.description = "Community AI module is not loaded."
-    return embed
+    return localize_embed(embed, language)
   gaps = getattr(getattr(community, "assistant", None), "knowledge_gaps", None)
   evolution = getattr(community, "knowledge_evolution", None)
   if gaps is None or not getattr(gaps, "available", False):
     embed.description = "Knowledge storage is unavailable. Check the persistent data directory and SQLite initialization."
-    return embed
+    return localize_embed(embed, language)
 
   enabled_guilds = 0
   pending_gaps = 0
@@ -1277,7 +1380,7 @@ async def _build_owner_knowledge_embed() -> discord.Embed:
       inline=False,
   )
   embed.set_footer(text="Aggregate counts only · capped at 100 connected guilds")
-  return embed
+  return localize_embed(embed, language)
 
 
 async def _collect_owner_maintenance_report() -> dict:
@@ -1307,62 +1410,90 @@ async def _collect_owner_maintenance_report() -> dict:
   )
 
 
-async def _build_owner_maintenance_embed(report: dict | None = None) -> discord.Embed:
+async def _build_owner_maintenance_embed(
+    report: dict | None = None, language: str = "en"
+) -> discord.Embed:
   report = report or await _collect_owner_maintenance_report()
+
+  def t(template: str, **values) -> str:
+    return ui_text(language, template).format(**values)
+
   colors = {
       "ok": discord.Color.green(),
       "warning": discord.Color.orange(),
       "critical": discord.Color.red(),
   }
+  severity = str(report["severity"]).upper()
   embed = discord.Embed(
-      title="🛠️ ASTRIX · Maintenance Audit",
-      description=(
-          f"Overall status: **{report['severity'].upper()}**\n"
-          "Read-only inspection. No saves, backups, or artwork files were changed."
+      title=ui_text(language, "🛠️ ASTRIX · Maintenance Audit"),
+      description=t(
+          "Overall status: **{severity}**\n"
+          "Read-only inspection. No saves, backups, or artwork files were changed.",
+          severity=ui_text(language, severity),
       ),
       color=colors.get(report["severity"], discord.Color.orange()),
       timestamp=datetime.now(timezone.utc),
   )
   capacity = report.get("estimated_total_players")
   capacity_line = (
-      f"Estimated capacity: **~{capacity:,} players** (conservative; includes one local backup)"
-      if capacity is not None else "Estimated capacity: unavailable"
+      t(
+          "Estimated capacity: **~{capacity} players** (conservative; includes one local backup)",
+          capacity=f"{capacity:,}",
+      )
+      if capacity is not None else ui_text(language, "Estimated capacity: unavailable")
   )
   remote_detail = str(next(
       (item.get("detail", "") for item in report.get("checks", [])
        if item.get("label") == "Remote backup sync"),
-      ""
+      "",
   ) or "not configured")
   embed.add_field(
-      name="Persistent data",
-      value=(
-          f"Primary save records: **{report['save_records']:,}**\n"
-          f"Backup records: **{report['backup_records']:,}**\n"
-          f"Free disk: **{report['disk_free_bytes'] / (1024 * 1024):.1f} MB**\n"
-          f"Save size: **{report.get('save_bytes', 0) / 1024:.1f} KB**\n"
-          f"{capacity_line}\n"
-          f"Remote backup auth: **{remote_detail[:80]}**"
+      name=ui_text(language, "Persistent data"),
+      value=t(
+          "Primary save records: **{save_records}**\n"
+          "Backup records: **{backup_records}**\n"
+          "Free disk: **{free_disk} MB**\n"
+          "Save size: **{save_size} KB**\n"
+          "{capacity_line}\n"
+          "Remote backup auth: **{remote_detail}**",
+          save_records=f"{report['save_records']:,}",
+          backup_records=f"{report['backup_records']:,}",
+          free_disk=f"{report['disk_free_bytes'] / (1024 * 1024):.1f}",
+          save_size=f"{report.get('save_bytes', 0) / 1024:.1f}",
+          capacity_line=capacity_line,
+          remote_detail=remote_detail[:80],
       ),
       inline=True,
   )
   embed.add_field(
-      name="Artwork inventory",
-      value=(
-          f"Image files scanned: **{report['artwork_files']:,}**\n"
-          f"Empty/unreadable: **{report['empty_artwork']:,}**"
+      name=ui_text(language, "Artwork inventory"),
+      value=t(
+          "Image files scanned: **{artwork_files}**\n"
+          "Empty/unreadable: **{empty_artwork}**",
+          artwork_files=f"{report['artwork_files']:,}",
+          empty_artwork=f"{report['empty_artwork']:,}",
       ),
       inline=True,
   )
   if report["issues"]:
     embed.add_field(
-        name="Items requiring attention",
-        value="\n".join(f"• {str(issue)[:220]}" for issue in report["issues"][:8])[:1000],
+        name=ui_text(language, "Items requiring attention"),
+        value="\n".join(
+            f"• {ui_text(language, str(issue)[:220])}"
+            for issue in report["issues"][:8]
+        )[:1000],
         inline=False,
     )
   else:
-    embed.add_field(name="Result", value="All configured checks passed.", inline=False)
-  embed.set_footer(text="Metadata and file-structure checks only · No automatic repair")
-  return embed
+    embed.add_field(
+        name=ui_text(language, "Result"),
+        value=ui_text(language, "All configured checks passed."),
+        inline=False,
+    )
+  embed.set_footer(
+      text=ui_text(language, "Metadata and file-structure checks only · No automatic repair")
+  )
+  return localize_embed(embed, language)
 
 
 _last_maintenance_alert_fingerprint: str | None = None
@@ -1432,9 +1563,13 @@ async def _send_owner_maintenance_alert() -> None:
 
   try:
     owner = bot.get_user(OWNER_ID) or await bot.fetch_user(OWNER_ID)
+    owner_locale = normalize_language(await _astrix_locale_for_async(OWNER_ID))
     await owner.send(
-        "⚠️ **ASTRIX scheduled maintenance check found a new or changed issue.**",
-        embed=await _build_owner_maintenance_embed(report),
+        ui_text(
+            owner_locale,
+            "⚠️ **ASTRIX scheduled maintenance check found a new or changed issue.**",
+        ),
+        embed=await _build_owner_maintenance_embed(report, owner_locale),
     )
     _write_maintenance_alert_fingerprint(fingerprint)
   except (discord.Forbidden, discord.NotFound, discord.HTTPException) as exc:
@@ -1551,20 +1686,27 @@ def _build_owner_secret_embed() -> discord.Embed:
 async def owner_panel_cmd(ctx: commands.Context):
   """Open the private owner panel from either a server channel or DM."""
   if not await _is_bot_owner(ctx.author):
+    language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
     return await ctx.reply(
-        "❌ Owner access denied. Check that Railway's OWNER_ID matches your Discord user ID.",
+        ui_text(
+            language,
+            "❌ Owner access denied. Check that Railway's OWNER_ID matches your Discord user ID.",
+        ),
         mention_author=False,
         delete_after=15,
     )
   try:
     from museum.i18n import localize_embed, localize_view
     owner_locale = _astrix_locale_for(ctx.author.id)
-    owner_view = localize_view(OwnerSecretView(), owner_locale)
+    owner_view = localize_view(OwnerSecretView(owner_locale), owner_locale)
     owner_embed = localize_embed(_build_owner_secret_embed(), owner_locale)
     owner_view.message = await ctx.author.send(embed=owner_embed, view=owner_view)
   except discord.Forbidden:
     return await ctx.reply(
-        "❌ I can't DM you. Enable direct messages from server members, then run `a owner` again.",
+        ui_text(
+            owner_locale,
+            "❌ I can't DM you. Enable direct messages from server members, then run `a owner` again.",
+        ),
         mention_author=False,
         delete_after=15,
     )
@@ -1574,7 +1716,7 @@ async def owner_panel_cmd(ctx: commands.Context):
     pass
   if ctx.guild is not None:
     try:
-      await ctx.send("📬 Owner panel sent to your DMs.", delete_after=8)
+      await ctx.send(ui_text(owner_locale, "📬 Owner panel sent to your DMs."), delete_after=8)
     except discord.HTTPException:
       pass
 
@@ -1584,7 +1726,8 @@ async def admin_health_cmd(ctx: commands.Context):
   """Owner-only read-only runtime and storage health report."""
   if not await _is_bot_owner(ctx.author):
     return
-  await ctx.send(embed=await _build_owner_health_embed())
+  language = normalize_language(_astrix_locale_for(ctx.author.id))
+  await ctx.send(embed=await _build_owner_health_embed(language))
 
 
 @bot.command(name="admin_knowledge", hidden=True)
@@ -1592,7 +1735,8 @@ async def admin_knowledge_cmd(ctx: commands.Context):
   """Owner-only aggregate knowledge intelligence report."""
   if not await _is_bot_owner(ctx.author):
     return
-  await ctx.send(embed=await _build_owner_knowledge_embed())
+  language = normalize_language(_astrix_locale_for(ctx.author.id))
+  await ctx.send(embed=await _build_owner_knowledge_embed(language))
 
 
 @bot.command(name="admin_maintenance", hidden=True)
@@ -1600,7 +1744,8 @@ async def admin_maintenance_cmd(ctx: commands.Context):
   """Owner-only read-only maintenance audit."""
   if not await _is_bot_owner(ctx.author):
     return
-  await ctx.send(embed=await _build_owner_maintenance_embed())
+  language = normalize_language(_astrix_locale_for(ctx.author.id))
+  await ctx.send(embed=await _build_owner_maintenance_embed(language=language))
 
 
 @bot.command(name="admin_activities", hidden=True)
@@ -1608,9 +1753,12 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
   """Owner-only Astral Arcade health, score and player activity report."""
   if not await _is_bot_owner(ctx.author):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
+  def t(template: str, **values) -> str:
+    return ui_text(language, template).format(**values)
   cog = bot.get_cog("MuseumGame")
   if cog is None:
-    return await ctx.send("❌ Museum save system is not loaded.")
+    return await ctx.send(ui_text(language, "❌ Museum save system is not loaded."))
   data = await asyncio.to_thread(cog._load_saves)
   if member is not None:
     player = cog._get_player(str(member.id), data)
@@ -1629,18 +1777,30 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
       game_wins.append(f"{game_key}={wins}")
     exchange_week = player.get("astral_activity_exchange_week")
     exchange_week = exchange_week if isinstance(exchange_week, dict) else {}
-    description = (
-        f"Lifetime AP: **{int(player.get('astral_activity_points', 0) or 0):,}**\n"
-        f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0) or 0):,}**\n"
-        f"Daily AP: **{int(daily.get('points', 0) or 0):,}/100**\n"
-        f"Scored games: **{', '.join(daily.get('played', [])) or 'None'}**\n"
-        f"Daily wins: **{int(daily.get('wins', 0) or 0)}**\n"
-        f"Weekly AP: **{int(weekly.get('points', 0) or 0):,}**\n"
-        f"Arcade wins by game: **{', '.join(game_wins) or 'None'}**\n"
-        f"Weekly exchange: **{exchange_week.get('week', 'None')}**"
+    description = t(
+        "Lifetime AP: **{lifetime}**\n"
+        "Spendable AP: **{spendable}**\n"
+        "Daily AP: **{daily_ap}/100**\n"
+        "Scored games: **{scored_games}**\n"
+        "Daily wins: **{daily_wins}**\n"
+        "Weekly AP: **{weekly_ap}**\n"
+        "Arcade wins by game: **{game_wins}**\n"
+        "Weekly exchange: **{weekly_exchange}**",
+        lifetime=f"{int(player.get('astral_activity_points', 0) or 0):,}",
+        spendable=f"{int(player.get('astral_activity_spendable_ap', 0) or 0):,}",
+        daily_ap=f"{int(daily.get('points', 0) or 0):,}",
+        scored_games=", ".join(daily.get("played", [])) or "None",
+        daily_wins=int(daily.get("wins", 0) or 0),
+        weekly_ap=f"{int(weekly.get('points', 0) or 0):,}",
+        game_wins=", ".join(game_wins) or "None",
+        weekly_exchange=exchange_week.get("week", "None"),
     )
-    embed = discord.Embed(title=f"🎮 Astral Arcade · {member.display_name}", description=description, color=discord.Color.from_rgb(75, 65, 140))
-    embed.set_footer(text=f"Player ID: {member.id} · Read-only report")
+    embed = discord.Embed(
+        title=t("🎮 Astral Arcade · {display_name}", display_name=member.display_name),
+        description=description,
+        color=discord.Color.from_rgb(75, 65, 140),
+    )
+    embed.set_footer(text=t("Player ID: {player_id} · Read-only report", player_id=member.id))
   else:
     participants, today_players, today_points, weekly_points = [], 0, 0, 0
     now = datetime.now(timezone.utc)
@@ -1659,17 +1819,26 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
       if isinstance(weekly, dict) and weekly.get("week") == week_key:
         weekly_points += int(weekly.get("points", 0))
     participants.sort(reverse=True)
-    top = "\n".join(f"**{i}.** <@{uid}> · {score:,} AP" for i, (score, uid) in enumerate(participants[:5], 1)) or "No ranked players yet."
-    description = (
-        f"Ranked players: **{len(participants)}**\n"
-        f"Players active today: **{today_players}**\n"
-        f"Daily AP issued: **{today_points:,}**\n"
-        f"Weekly AP issued: **{weekly_points:,}**\n\n"
-        f"**Hall of Explorers**\n{top}"
+    top = "\n".join(f"**{i}.** <@{uid}> · {score:,} AP" for i, (score, uid) in enumerate(participants[:5], 1)) or ui_text(language, "No ranked players yet.")
+    description = t(
+        "Ranked players: **{ranked}**\n"
+        "Players active today: **{active_today}**\n"
+        "Daily AP issued: **{daily_ap}**\n"
+        "Weekly AP issued: **{weekly_ap}**\n\n"
+        "**Hall of Explorers**\n{top}",
+        ranked=len(participants),
+        active_today=today_players,
+        daily_ap=f"{today_points:,}",
+        weekly_ap=f"{weekly_points:,}",
+        top=top,
     )
-    embed = discord.Embed(title="🎮 ASTRIX · Astral Arcade Operations", description=description, color=discord.Color.from_rgb(75, 65, 140))
-    embed.set_footer(text="100 AP daily combined ceiling · no farmable currency")
-  await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+    embed = discord.Embed(
+        title=ui_text(language, "🎮 ASTRIX · Astral Arcade Operations"),
+        description=description,
+        color=discord.Color.from_rgb(75, 65, 140),
+    )
+    embed.set_footer(text=ui_text(language, "100 AP daily combined ceiling · no farmable currency"))
+  await ctx.send(embed=localize_embed(embed, language), allowed_mentions=discord.AllowedMentions.none())
 
 
 @bot.command(name="admin_activity_reset", hidden=True)
@@ -1677,9 +1846,10 @@ async def admin_activity_reset_cmd(ctx: commands.Context, member: discord.User):
   """Owner-only reset of one player Astral Arcade scores and records."""
   if not await _is_bot_owner(ctx.author):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   cog = bot.get_cog("MuseumGame")
   if cog is None:
-    return await ctx.send("❌ Museum save system is not loaded.")
+    return await ctx.send(ui_text(language, "❌ Museum save system is not loaded."))
   async with cog._user_lock(member.id):
     data = await asyncio.to_thread(cog._load_saves)
     player = cog._get_player(str(member.id), data)
@@ -1694,17 +1864,24 @@ async def admin_activity_reset_cmd(ctx: commands.Context, member: discord.User):
           if not (isinstance(item, str) and item.startswith("arcade_"))
       ]
     await cog._save_data(data)
-  await ctx.send(f"♻️ Reset only Astral Arcade records for {member.mention}. All other Museum progress was preserved.", allowed_mentions=discord.AllowedMentions.none())
+  await ctx.send(
+      ui_text(
+          language,
+          "♻️ Reset only Astral Arcade records for {mention}. All other Museum progress was preserved.",
+      ).format(mention=member.mention),
+      allowed_mentions=discord.AllowedMentions.none(),
+  )
 
 @bot.command(name="reload", hidden=True)
 async def reload_cog_cmd(ctx: commands.Context):
   if not await _is_bot_owner(ctx.author):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   ok, info = await bot.load_museum_extension()
   if ok:
-    await ctx.send(f"✅ Reloaded `{info}`.", delete_after=8)
+    await ctx.send(ui_text(language, "✅ Reloaded `{extension}`.").format(extension=info), delete_after=8)
   else:
-    await ctx.send(f"❌ Reload error: `{info}`", delete_after=12)
+    await ctx.send(ui_text(language, "❌ Reload error: `{error}`").format(error=info), delete_after=12)
 
 
 @bot.command(name="ai_quality_resolve", hidden=True)
@@ -1712,14 +1889,18 @@ async def ai_quality_resolve_cmd(ctx: commands.Context, guild_id: int, response_
   """Resolve an incorrect/incomplete answer after Owner review."""
   if not await _is_bot_owner(ctx.author):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   cog = bot.get_cog("CommunityCog")
   store = getattr(getattr(cog, "assistant", None), "answer_quality", None) if cog else None
   if store is None or not store.available:
-    return await ctx.send("❌ AI quality storage is unavailable.", delete_after=10)
+    return await ctx.send(ui_text(language, "❌ AI quality storage is unavailable."), delete_after=10)
   removed = await asyncio.to_thread(store.resolve, guild_id, response_id)
   await ctx.send(
-      "✅ Review item resolved and removed from the queue."
-      if removed else "⚠️ No matching flagged answer was found.",
+      ui_text(
+          language,
+          "✅ Review item resolved and removed from the queue."
+          if removed else "⚠️ No matching flagged answer was found.",
+      ),
       delete_after=12,
   )
 
@@ -1728,8 +1909,9 @@ async def ai_quality_resolve_cmd(ctx: commands.Context, guild_id: int, response_
 async def sync_tree_cmd(ctx: commands.Context):
   if not await _is_bot_owner(ctx.author):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   synced = await bot.tree.sync()
-  await ctx.send(f"✅ Synced **{len(synced)}** slash commands.", delete_after=8)
+  await ctx.send(ui_text(language, "✅ Synced **{count}** slash commands.").format(count=len(synced)), delete_after=8)
 
 
 def _feedback_category(raw: str) -> str | None:
@@ -2323,10 +2505,11 @@ async def feedback_digest_cmd(ctx: commands.Context):
   if not await _is_bot_owner(ctx.author):
     return
   sent = await _deliver_feedback_digest(force=True)
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   if sent:
-    await ctx.send("Feedback digest sent to your DMs.")
+    await ctx.send(ui_text(language, "Feedback digest sent to your DMs."))
   else:
-    await ctx.send("No new feedback to summarize, or the feedback store is unavailable.")
+    await ctx.send(ui_text(language, "No new feedback to summarize, or the feedback store is unavailable."))
 
 @bot.command(name="admin_instance", aliases=["instance"], hidden=True)
 async def instance_cmd(ctx: commands.Context):
@@ -2410,7 +2593,11 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
   print(f"[ASTRIX] Application command {command_name!r} failed: {type(original).__name__}")
   traceback.print_exception(type(original), original, original.__traceback__)
   try:
-    message = "Something went wrong while running that command. The error was recorded for the server admins."
+    language = normalize_language(await _astrix_locale_for_async(interaction.user.id))
+    message = ui_text(
+        language,
+        "Something went wrong while running that command. The error was recorded for the server admins.",
+    )
     if interaction_is_done(interaction):
       await interaction.followup.send(message, ephemeral=True)
     else:
@@ -2423,21 +2610,27 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
 async def on_command_error(ctx: commands.Context, error):
   if isinstance(error, commands.CommandNotFound):
     return
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   if isinstance(error, commands.NotOwner):
     return await ctx.send(
-        "🔒 This command is restricted to the ASTRIX bot owner. "
-        "If you are the owner, ask the maintainer to verify `OWNER_ID` "
-        "or `BOT_OWNER_ID` in Railway.",
+        ui_text(
+            language,
+            "🔒 This command is restricted to the ASTRIX bot owner. If you are the owner, ask the maintainer to verify `OWNER_ID` or `BOT_OWNER_ID` in Railway."
+        ),
         delete_after=20,
     )
   if isinstance(error, commands.CommandOnCooldown):
     return await ctx.send(
-        f"⏳ Slow down! Try again in **{error.retry_after:.1f}s**.",
+        ui_text(language, "⏳ Slow down! Try again in **{seconds}s**.").format(
+            seconds=f"{error.retry_after:.1f}"
+        ),
         delete_after=5,
     )
   if isinstance(error, commands.MissingRequiredArgument):
     return await ctx.send(
-        f"❌ Missing `{error.param.name}`. See `a help` for the usage.",
+        ui_text(
+            language, "❌ Missing `{parameter}`. See `a help` for the usage."
+        ).format(parameter=error.param.name),
         delete_after=12,
     )
   if isinstance(
@@ -2450,10 +2643,10 @@ async def on_command_error(ctx: commands.Context, error):
       ),
   ):
     return await ctx.send(
-        "❌ Invalid input. See `a help` for the usage.", delete_after=12
+        ui_text(language, "❌ Invalid input. See `a help` for the usage."), delete_after=12
     )
   if isinstance(error, commands.MissingPermissions):
-    return await ctx.send("❌ You don't have permission.", delete_after=10)
+    return await ctx.send(ui_text(language, "❌ You don't have permission."), delete_after=10)
   if isinstance(error, commands.CheckFailure):
     return
 
@@ -2475,7 +2668,10 @@ async def on_command_error(ctx: commands.Context, error):
   except Exception:
     pass
   await ctx.send(
-      f"⚠️ Something went wrong with `{ctx.command}`. Please try again.{detail}",
+      ui_text(
+          language,
+          "⚠️ Something went wrong with `{command}`. Please try again.{detail}",
+      ).format(command=ctx.command, detail=detail),
       delete_after=15,
   )
 

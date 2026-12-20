@@ -1,4 +1,5 @@
 from datetime import datetime
+import asyncio
 from functools import lru_cache
 import re
 import discord
@@ -8,6 +9,7 @@ from museum.views import SectionedTeamView
 from museum.phone_mode import PhoneTextPager
 from museum.config import is_allowed_gameplay_channel
 from museum.ui_policy import interaction_is_done
+from museum.i18n import localize_embed, localize_view, normalize_language, ui_text
 
 CHARACTER_ALIASES: dict[str, str] = {
     "sw999": "Silver Wolf Lv.999",
@@ -48,8 +50,15 @@ class ExtraMuseumCommands(commands.Cog):
     if is_allowed_gameplay_channel(interaction.channel):
       return True
     if not interaction_is_done(interaction):
+      museum = self._get_museum()
+      try:
+        data = await asyncio.to_thread(museum._load_saves) if museum is not None else {}
+        player = museum._get_player(str(interaction.user.id), data) if museum is not None else {}
+        language = normalize_language(player.get("language"))
+      except Exception:
+        language = "en"
       await interaction.response.send_message(
-          "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
+          ui_text(language, "🎮 Gameplay commands are only available in the designated ASTRIX game categories."),
           ephemeral=True,
       )
     return False
@@ -57,7 +66,11 @@ class ExtraMuseumCommands(commands.Cog):
   async def cog_check(self, ctx: commands.Context) -> bool:
     if is_allowed_gameplay_channel(ctx.channel):
       return True
-    await ctx.send("🎮 Gameplay commands are only available in the designated ASTRIX game categories.")
+    await self._send(
+        ctx,
+        self._get_museum(),
+        "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
+    )
     return False
 
   def __init__(self, bot: commands.Bot):
@@ -74,7 +87,33 @@ class ExtraMuseumCommands(commands.Cog):
             "Localized response failed for auxiliary command %s",
             getattr(ctx, "command", None),
         )
-    # A localization/embed-processing failure must never make a command silent.
+    # A localization/embed-processing failure must never make a command silent,
+    # but its fallback still respects the player's saved language.
+    language = "en"
+    if cog is not None:
+      try:
+        snapshot_loader = getattr(cog, "_load_player_snapshot", None)
+        if callable(snapshot_loader):
+          player = await asyncio.to_thread(snapshot_loader, str(ctx.author.id))
+        else:
+          data = await asyncio.to_thread(cog._load_saves)
+          player = cog._get_player(str(ctx.author.id), data)
+        language = normalize_language((player or {}).get("language"))
+      except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning(
+            "Auxiliary command locale fallback failed: %s", type(exc).__name__
+        )
+    if isinstance(content, str):
+      content = ui_text(language, content)
+    if kwargs.get("embed") is not None:
+      kwargs["embed"] = localize_embed(kwargs["embed"], language)
+    if kwargs.get("embeds") is not None:
+      kwargs["embeds"] = [localize_embed(embed, language) for embed in kwargs["embeds"]]
+    view = kwargs.get("view")
+    if view is not None:
+      view.language = language
+      localize_view(view, language)
     return await ctx.send(content, **kwargs)
 
   def _get_museum(self):
@@ -356,82 +395,86 @@ class ExtraMuseumCommands(commands.Cog):
   )
   async def guide_cmd(self, ctx: commands.Context):
     cog = self._get_museum()
-    embed = discord.Embed(
-        title="✦ ASTRIX Field Guide",
-        description=(
-            "Use prefix **`a `** (for example, `a index`) or the matching "
-            "slash command. Start with `a start`, then choose a module."
-        ),
-        color=discord.Color.from_rgb(155, 123, 255),
-    )
-    embed.add_field(
-        name="📚 Index & Collection",
-        value=(
-            "`a index` — browse Characters, Armaments, Curios and Geodes\n"
-            "`a unlock` — view your restored entries and fragments\n"
-            "`a profile` — open your curator dashboard\n"
-            "`a inventory` / `a progress` — inspect items and progress"
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="🏛️ Museum & Team",
-        value=(
-            "`a museum` — view your Curios and Armaments exhibition\n"
-            "`a team` — manage your character lineup\n"
-            "`a team equip <character> | <armament>` — equip a restored Armament\n"
-            "`a team unequip <character>` — remove its Armament"
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="🎲 Gameplay & Rewards",
-        value=(
-            "`a pull [count] [coins|shards]` — open Supply Crates\n"
-            "`a dig` → `a claim` — start and claim an expedition\n"
-            "`a geode` / `a crack` — buy, select and crack Rough, Astral or event-only Primordial stones\n"
-            "`a daily`, `a quest`, `a shop`, `a ach`, `a title`"
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="⚙️ Help & Status",
-        value=(
-            "`a cooldown` — view cooldowns, events and command rate limits\n"
-            "`a help` — browse the command list\n"
-            "The Museum is for Curios and Armaments; Characters belong in Index and Team."
-        ),
-        inline=False,
-    )
-    embed.set_footer(text="ASTRIX • Explore the Multiverse Archive")
+    language = "en"
+    player = {}
     if cog is not None:
       try:
         data = cog._load_saves()
         player = cog._get_player(str(ctx.author.id), data)
-        if player.get("phone_mode"):
-          phone_view = PhoneTextPager(
-              requester_id=ctx.author.id,
-              title="ASTRIX — Field Guide",
-              description="Quick command reference. Use prefix a or the matching slash command.",
-              entries=[
-                  "Index & Collection — a index, a unlock, a profile, a inventory, a progress",
-                  "Museum & Team — a museum, a team, a team equip, a team unequip",
-                  "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title",
-                  "Help & Status — a cooldown, a help, a phone, a language",
-              ],
-              per_page=4,
-          )
-          message = await self._send(
-              ctx, cog, embed=phone_view.build_embed(), view=phone_view
-          )
-          phone_view.message = message
-          return message
+        language = normalize_language(player.get("language"))
       except Exception:
-        import logging
-        logging.getLogger(__name__).exception(
-            "Phone Mode guide fallback for user %s", ctx.author.id
-        )
-    await self._send(ctx, cog, embed=embed)
+        language = "en"
+
+    embed = discord.Embed(
+        title=ui_text(language, "✦ ASTRIX Field Guide"),
+        description=ui_text(
+            language,
+            "Use prefix **\`a \`** (for example, \`a index\`) or the matching slash command. Start with \`a start\`, then choose a module.",
+        ),
+        color=discord.Color.from_rgb(155, 123, 255),
+    )
+    embed.add_field(
+        name=ui_text(language, "📚 Index & Collection"),
+        value=ui_text(
+            language,
+            "\`a index\` — browse Characters, Armaments, Curios and Geodes\n"
+            "\`a unlock\` — view your restored entries and fragments\n"
+            "\`a profile\` — open your curator dashboard\n"
+            "\`a inventory\` / \`a progress\` — inspect items and progress",
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name=ui_text(language, "🏛️ Museum & Team"),
+        value=ui_text(
+            language,
+            "\`a museum\` — view your Curios and Armaments exhibition\n"
+            "\`a team\` — manage your character lineup\n"
+            "\`a team equip <character> | <armament>\` — equip a restored Armament\n"
+            "\`a team unequip <character>\` — remove its Armament",
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name=ui_text(language, "🎲 Gameplay & Rewards"),
+        value=ui_text(
+            language,
+            "\`a pull [count] [coins|shards]\` — open Supply Crates\n"
+            "\`a dig\` → \`a claim\` — start and claim an expedition\n"
+            "\`a geode\` / \`a crack\` — buy, select and crack Rough, Astral or event-only Primordial stones\n"
+            "\`a daily\`, \`a quest\`, \`a shop\`, \`a ach\`, \`a title\`",
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name=ui_text(language, "⚙️ Help & Status"),
+        value=ui_text(
+            language,
+            "\`a cooldown\` — view cooldowns, events and command rate limits\n"
+            "\`a help\` — browse the command list\n"
+            "The Museum is for Curios and Armaments; Characters belong in Index and Team.",
+        ),
+        inline=False,
+    )
+    embed.set_footer(text=ui_text(language, "ASTRIX • Explore the Multiverse Archive"))
+    if player.get("phone_mode"):
+      phone_view = PhoneTextPager(
+          requester_id=ctx.author.id,
+          title=ui_text(language, "ASTRIX — Field Guide"),
+          description=ui_text(language, "Quick command reference. Use prefix a or the matching slash command."),
+          entries=[
+              ui_text(language, "Index & Collection — a index, a unlock, a profile, a inventory, a progress"),
+              ui_text(language, "Museum & Team — a museum, a team, a team equip, a team unequip"),
+              ui_text(language, "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title"),
+              ui_text(language, "Help & Status — a cooldown, a help, a phone, a language"),
+          ],
+          per_page=4,
+          language=language,
+      )
+      message = await self._send(ctx, cog, embed=phone_view.build_embed(), view=phone_view)
+      phone_view.message = message
+      return message
+    return await self._send(ctx, cog, embed=localize_embed(embed, language))
 
   @commands.hybrid_group(
       name="team",

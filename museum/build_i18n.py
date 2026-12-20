@@ -1435,7 +1435,16 @@ def build_text(language, value):
         source = source.replace(_source, _target)
     from museum.arcade_i18n import localize_arcade_prompt
     source = localize_arcade_prompt(locale, source)
-    return ui_text(locale, source)
+    rendered = ui_text(locale, source)
+    # Keep dynamic count formatting readable and stable across scripts/fonts.
+    if locale == "zh-CN":
+        rendered = re.sub(r"(\d+)个事件", r"\1 个事件", rendered)
+    elif locale == "hi":
+        rendered = rendered.replace("मूल: लोड:", "मूल लोड:")
+        rendered = re.sub(r"(\d+): घटनाएँ", r"\1 घटनाएँ", rendered)
+    elif locale == "ko":
+        rendered = re.sub(r"사건:\s*(\d+)개", r"사건 \1개", rendered)
+    return rendered
 
 def build_catalog_text(language, value):
     """Translate generated Build prose, including its dynamic focus-tag list."""
@@ -1785,3 +1794,98 @@ _STITCH_REMAINING_COPY = {
 }
 for _locale, _entries in _STITCH_REMAINING_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Build Archive picker and directory copy for the six active locales.
+for _locale, _entries in {
+    "vi": {
+        "Curated": "Đã biên soạn",
+        "Weapon verified": "Vũ khí đã xác minh",
+        "Research pending": "Đang chờ nghiên cứu",
+        "more entries are available in the character selector.": "mục khác có trong danh sách chọn nhân vật.",
+        "No records match this search. Change the game filter or clear the query.": "Không có nhân vật phù hợp. Hãy đổi bộ lọc trò chơi hoặc xóa nội dung tìm kiếm.",
+        "Character Selection": "Chọn nhân vật",
+        "Filter by game, search by character name, then select an entry. Your filters stay active while paging.": "Lọc theo trò chơi, tìm tên nhân vật rồi chọn mục cần xem. Bộ lọc được giữ nguyên khi chuyển trang.",
+        "Select a character below to open its four-part Build dossier.": "Chọn nhân vật bên dưới để mở hồ sơ Build gồm bốn phần.",
+        "Filter characters by game...": "Lọc nhân vật theo trò chơi...",
+        "Select a character to open its Build Guide...": "Chọn nhân vật để mở hướng dẫn Build...",
+        "ARCHIVE CONTROLS": "ĐIỀU KHIỂN DANH MỤC",
+        "Character Roster": "Danh sách nhân vật",
+        "Build Guide": "Hướng dẫn Build"
+    },
+    "ja": {
+        "Curated": "厳選済み",
+        "Weapon verified": "武器確認済み",
+        "Research pending": "調査待ち",
+        "more entries are available in the character selector.": "件の項目をキャラクター選択メニューで確認できます。",
+        "No records match this search. Change the game filter or clear the query.": "一致するキャラクターがありません。ゲームフィルターを変更するか、検索語を消してください。",
+        "Character Selection": "キャラクター選択",
+        "Filter by game, search by character name, then select an entry. Your filters stay active while paging.": "ゲームで絞り込み、キャラクター名で検索して項目を選択してください。ページ移動後もフィルターは保持されます。",
+        "Select a character below to open its four-part Build dossier.": "下からキャラクターを選択して4部構成のBuild資料を開いてください。",
+        "Filter characters by game...": "ゲームでキャラクターを絞り込む...",
+        "Select a character to open its Build Guide...": "キャラクターを選択してBuildガイドを開く...",
+        "ARCHIVE CONTROLS": "アーカイブ操作",
+        "Character Roster": "キャラクター一覧",
+        "Build Guide": "Buildガイド"
+    },
+    "zh-CN": {
+        "Curated": "已整理",
+        "Weapon verified": "武器已验证",
+        "Research pending": "待研究",
+        "more entries are available in the character selector.": "个条目可在角色选择器中查看。",
+        "No records match this search. Change the game filter or clear the query.": "没有符合条件的角色。请更改游戏筛选或清除搜索内容。",
+        "Character Selection": "角色选择",
+        "Filter by game, search by character name, then select an entry. Your filters stay active while paging.": "按游戏筛选，按角色名称搜索，然后选择条目。翻页时会保留筛选条件。",
+        "Select a character below to open its four-part Build dossier.": "在下方选择角色以打开四部分 Build 档案。",
+        "Filter characters by game...": "按游戏筛选角色...",
+        "Select a character to open its Build Guide...": "选择角色以打开 Build 指南...",
+        "ARCHIVE CONTROLS": "档案控制",
+        "Character Roster": "角色列表",
+        "Build Guide": "Build 指南"
+    },
+    "hi": {
+        "Curated": "संपादित",
+        "Weapon verified": "हथियार सत्यापित",
+        "Research pending": "शोध लंबित",
+        "more entries are available in the character selector.": "अतिरिक्त प्रविष्टियाँ कैरेक्टर चयन सूची में उपलब्ध हैं।",
+        "No records match this search. Change the game filter or clear the query.": "कोई पात्र मेल नहीं खाता। गेम फ़िल्टर बदलें या खोज हटाएँ।",
+        "Character Selection": "पात्र चुनें",
+        "Filter by game, search by character name, then select an entry. Your filters stay active while paging.": "गेम के अनुसार फ़िल्टर करें, पात्र का नाम खोजें और प्रविष्टि चुनें। पेज बदलने पर फ़िल्टर बने रहेंगे।",
+        "Select a character below to open its four-part Build dossier.": "चार-भाग वाले Build दस्तावेज़ को खोलने के लिए नीचे पात्र चुनें।",
+        "Filter characters by game...": "गेम के अनुसार पात्र फ़िल्टर करें...",
+        "Select a character to open its Build Guide...": "Build Guide खोलने के लिए पात्र चुनें...",
+        "ARCHIVE CONTROLS": "अभिलेख नियंत्रण",
+        "Character Roster": "पात्र सूची",
+        "Build Guide": "Build Guide"
+    },
+    "ko": {
+        "Curated": "엄선됨",
+        "Weapon verified": "무기 검증 완료",
+        "Research pending": "조사 대기 중",
+        "more entries are available in the character selector.": "개의 추가 항목을 캐릭터 선택기에서 확인할 수 있습니다.",
+        "No records match this search. Change the game filter or clear the query.": "일치하는 캐릭터가 없습니다. 게임 필터를 바꾸거나 검색어를 지우세요.",
+        "Character Selection": "캐릭터 선택",
+        "Filter by game, search by character name, then select an entry. Your filters stay active while paging.": "게임으로 필터링하고 캐릭터 이름을 검색한 뒤 항목을 선택하세요. 페이지를 이동해도 필터가 유지됩니다.",
+        "Select a character below to open its four-part Build dossier.": "아래에서 캐릭터를 선택해 4개 섹션으로 구성된 Build 자료를 여세요.",
+        "Filter characters by game...": "게임별 캐릭터 필터...",
+        "Select a character to open its Build Guide...": "캐릭터를 선택해 Build 가이드를 여세요...",
+        "ARCHIVE CONTROLS": "아카이브 컨트롤",
+        "Character Roster": "캐릭터 목록",
+        "Build Guide": "Build 가이드"
+    }
+}.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Ensure the Hindi archive navigation uses a fully localized Build Guide label.
+for _locale, _entries in {
+    "hi": {
+        "Build Guide": "बिल्ड गाइड"
+    }
+}.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Canonical title used as an in-world achievement name; keep its official spelling.
+for _locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+    PHRASES.setdefault(_locale, {})["Mythic Chosen"] = "Mythic Chosen"

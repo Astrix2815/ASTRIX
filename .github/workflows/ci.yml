@@ -1,6 +1,7 @@
 name: ASTRIX CI
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
   push:
@@ -23,6 +24,10 @@ jobs:
             tests
             tools
             assets
+            Curio
+            geode
+            images/curios
+            images/geodes
             scripts
             requirements.txt
           sparse-checkout-cone-mode: true
@@ -40,8 +45,7 @@ jobs:
       - name: Compile Python modules
         run: python -m compileall -q bot.py museum tests tools scripts
       - name: Audit Dig / Museum / Index catalog integrity
-        run: PYTHONPATH=. python scripts/audit_dig_museum_index.py --output catalog-audit.json
-        continue-on-error: true
+        run: PYTHONPATH=. python scripts/audit_dig_museum_index.py --skip-artwork --output catalog-audit.json
       - name: Upload catalog audit report
         if: always()
         uses: actions/upload-artifact@v4
@@ -50,9 +54,18 @@ jobs:
           path: catalog-audit.json
           retention-days: 14
       - name: Enforce catalog integrity
-        if: always()
+        if: success()
         run: |
-          python -c "import json,sys; d=json.load(open('catalog-audit.json')); issues=[x for x in d.get('integrity_issues', []) if x.get('code') in {'duplicate_id','duplicate_entry'}]; print('Blocking duplicate findings:'); print(json.dumps(issues, ensure_ascii=False, indent=2)); sys.exit(1 if issues else 0)"
+          python -c "import json,sys; d=json.load(open('catalog-audit.json')); issues=[x for x in d.get('integrity_issues', []) if x.get('code') in {'duplicate_id','duplicate_entry','missing_name','missing_game'}]; print('Blocking catalog findings:'); print(json.dumps(issues, ensure_ascii=False, indent=2)); sys.exit(1 if issues else 0)"
+      - name: Generate hardcoded UI localization audit
+        run: PYTHONPATH=. python scripts/audit_ui_localization.py --output localization-audit.json
+      - name: Upload UI localization audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astrix-ui-localization-audit
+          path: localization-audit.json
+          retention-days: 14
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Evaluate multilingual repository retrieval

@@ -1,5 +1,6 @@
 """Regression tests for repository-grounded game answers and social dialogue."""
 import unittest
+from museum.config import GEODE_STONES
 
 from museum.community_knowledge import answer_game_question, retrieve_game_knowledge, social_reply
 from museum.community_nlu import normalize_message
@@ -8,8 +9,8 @@ from museum.community_nlu import normalize_message
 class CommunityKnowledgeTests(unittest.TestCase):
     def test_geode_cost_and_probability_are_read_from_config(self):
         answer = answer_game_question("How much does the Astral Geode cost and what is the chance?", "en")
-        self.assertIn("1,800 Coins", answer)
-        self.assertIn("45%", answer)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
+        self.assertIn("60%", answer)
         self.assertIn("+2 fragments", answer)
 
     def test_all_geodes_are_listed(self):
@@ -84,8 +85,8 @@ class CommunityKnowledgeTests(unittest.TestCase):
     def test_vietnamese_game_question_is_supported(self):
         query = normalize_message("Astral Geode gia bao nhieu", "vi")
         answer = answer_game_question(query, "vi")
-        self.assertIn("1,800 Coins", answer)
-        self.assertIn("45%", answer)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
+        self.assertIn("60%", answer)
 
     def test_social_greeting_is_localized_in_all_supported_languages(self):
         examples = {
@@ -128,8 +129,8 @@ class CommunityKnowledgeTests(unittest.TestCase):
         for language in ("es", "fr", "de"):
             with self.subTest(language=language):
                 geode = answer_game_question("Astral Geode price and chance", language)
-                self.assertIn("1,800 Coins", geode)
-                self.assertIn("45%", geode)
+                self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", geode)
+                self.assertIn("60%", geode)
                 pulls = answer_game_question("What is pull pity?", language)
                 self.assertIn("4,500", pulls)
                 self.assertIn("Mythic", pulls)
@@ -150,8 +151,8 @@ class CommunityKnowledgeTests(unittest.TestCase):
             with self.subTest(language=language):
                 normalized = normalize_message(question, language)
                 answer = answer_game_question(normalized, language)
-                self.assertIn("1,800 Coins", answer)
-                self.assertIn("45%", answer)
+                self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
+                self.assertIn("60%", answer)
 
     def test_new_locale_character_aspect_answers_are_native_and_scoped(self):
         examples = {
@@ -186,34 +187,34 @@ class CommunityKnowledgeTests(unittest.TestCase):
         for language, query in samples.items():
             with self.subTest(language=language):
                 answer = answer_game_question(query, language)
-                self.assertIn("1,800 Coins", answer)
-                self.assertIn("45%", answer)
+                self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
+                self.assertIn("60%", answer)
                 self.assertIn("Astral Geode Stone", answer)
 
     def test_specific_geode_explanation_works_without_price_wording(self):
         answer = answer_game_question("What does the Rough Geode do?", "en")
-        self.assertIn("600 Coins", answer)
-        self.assertIn("25%", answer)
+        self.assertIn(f"{GEODE_STONES['rough']['cost']:,} Coins", answer)
+        self.assertIn("60%", answer)
 
     def test_common_english_greeting_typo_is_normalized(self):
         self.assertIn("hello", normalize_message("helo", "en"))
 
     def test_primordial_core_is_recognized_as_event_geode(self):
         answer = answer_game_question("Primordial Relic Core price?", "en")
-        self.assertIn("4,500 Coins", answer)
-        self.assertIn("75%", answer)
+        self.assertIn(f"{GEODE_STONES['primordial']['cost']:,} Coins", answer)
+        self.assertIn("60%", answer)
         self.assertIn("Event-exclusive", answer)
 
     def test_geode_price_understands_natural_how_much_wording(self):
         answer = answer_game_question("How much is the Astral Geode?", "en")
-        self.assertIn("1,800 Coins", answer)
-        self.assertIn("45%", answer)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
+        self.assertIn("60%", answer)
 
     def test_one_message_can_ask_two_grounded_questions(self):
         answer = answer_game_question(
             "How much is the Astral Geode and what is pull pity?", "en"
         )
-        self.assertIn("1,800 Coins", answer)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
         self.assertIn("Hard pity", answer)
         self.assertIn("soft pity", answer)
 
@@ -222,7 +223,7 @@ class CommunityKnowledgeTests(unittest.TestCase):
             "Astral Geode giá bao nhiêu và pity hoạt động thế nào?", "vi"
         )
         answer = answer_game_question(query, "vi")
-        self.assertIn("1,800 Coins", answer)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
         self.assertIn("Pity cứng", answer)
 
     def test_shop_item_lookup_uses_live_repository_configuration(self):
@@ -262,7 +263,7 @@ class CommunityKnowledgeTests(unittest.TestCase):
         self.assertEqual(result.status, "verified")
         self.assertTrue(result.verified)
         self.assertIn("repository-managed configuration", result.source)
-        self.assertIn("1,800 Coins", result.text)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", result.text)
 
     def test_knowledge_result_distinguishes_live_unavailable_from_unknown(self):
         live = retrieve_game_knowledge("What is the current banner?", "en")

@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from museum.community import LocalContextAssistant
+from museum.config import GEODE_STONES
 
 
 def make_message(text: str, *, guild_id=11, channel_id=22, user_id=33):
@@ -40,7 +41,7 @@ class CommunityAssistantRuntimeTests(unittest.TestCase):
         # A normal conversational pause should be enough to ask a follow-up.
         with patch("museum.community.time.monotonic", return_value=2.6):
             follow_up_answer = assistant.respond(follow_up, "en")
-        self.assertIn("1,800 Coins", follow_up_answer)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", follow_up_answer)
 
     def test_local_memory_preference_applies_without_provider_sharing(self):
         import os
@@ -80,7 +81,7 @@ class CommunityAssistantRuntimeTests(unittest.TestCase):
         with patch("museum.community.time.monotonic", return_value=assistant.CONTEXT_TTL + 1.0):
             answer = assistant.respond(make_message("price?"), "en")
 
-        self.assertNotIn("1,800 Coins", answer)
+        self.assertNotIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
         self.assertEqual(len(assistant.history[(11, 22, 33)]), 1)
 
     def test_context_does_not_cross_user_channel_or_guild_boundaries(self):
@@ -94,9 +95,9 @@ class CommunityAssistantRuntimeTests(unittest.TestCase):
             other_channel = assistant.respond(make_message("price?", channel_id=23), "en")
             other_guild = assistant.respond(make_message("price?", guild_id=12), "en")
 
-        self.assertNotIn("1,800 Coins", other_user)
-        self.assertNotIn("1,800 Coins", other_channel)
-        self.assertNotIn("1,800 Coins", other_guild)
+        self.assertNotIn(f"{GEODE_STONES['astral']['cost']:,} Coins", other_user)
+        self.assertNotIn(f"{GEODE_STONES['astral']['cost']:,} Coins", other_channel)
+        self.assertNotIn(f"{GEODE_STONES['astral']['cost']:,} Coins", other_guild)
 
     def test_forget_context_clears_only_the_current_session(self):
         assistant = LocalContextAssistant()

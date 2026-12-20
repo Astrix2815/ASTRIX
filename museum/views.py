@@ -1786,11 +1786,11 @@ class PullBannerView(AstrixView):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
-class _MuseumSearchModal(AstrixModal, title="Search your exhibition"):
+class _MuseumSearchModal(AstrixModal, title="Search Curio archive"):
   query = discord.ui.Label(
-      text="Entry name",
+      text="Curio name",
       component=discord.ui.TextInput(
-          placeholder="Search characters, weapons or relics...",
+          placeholder="Search Curios, collections or categories...",
           required=False,
           max_length=80,
       ),
@@ -1798,7 +1798,7 @@ class _MuseumSearchModal(AstrixModal, title="Search your exhibition"):
 
   def __init__(self, view):
     language = normalize_language(getattr(view, "language", "en"))
-    super().__init__(title=ui_text(language, "Search your exhibition"))
+    super().__init__(title=ui_text(language, "Search Curio Archive"))
     localize_modal(self, language)
     self.gallery_view = view
 
@@ -1946,7 +1946,7 @@ class MuseumProgressionView(AstrixView):
     )
     embed.add_field(
         name=ui_text(self.language, "Coin Balance"),
-        value=f"**{balance:,} Coins**",
+        value=ui_text(self.language, f"**{balance:,} Coins**"),
         inline=False,
     )
     if notice:
@@ -2276,7 +2276,10 @@ class MuseumView(AstrixView):
 
   PER_PAGE = 4
 
-  def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
+  def __init__(
+      self, cog, user_id: int, player: dict,
+      display_name: str = "Curator", initial_payload=None,
+  ):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
@@ -2497,7 +2500,7 @@ class MuseumView(AstrixView):
     self.page = max(0, min(self.page, pages - 1))
     chunk = names[self.page*self.PER_PAGE:(self.page+1)*self.PER_PAGE]
     embed = discord.Embed(
-        title=f"🏛️ {self.display_name}'s {ui_text(self.language, 'Multiverse Museum')}",
+        title=ui_text(self.language, "🏛️ {display_name}'s Multiverse Museum").format(display_name=self.display_name),
         description=(
             ui_text(self.language, f"Lv. {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} displayed • ×{synergy:.2f}")
             if self.phone_mode else (
@@ -2915,6 +2918,336 @@ class MuseumView(AstrixView):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
+
+class _SectionedMuseumSearchModal(AstrixModal):
+  def __init__(self, parent):
+    self.parent_view = parent
+    super().__init__(title=ui_text(parent.language, "Search Curio Archive"))
+    self.query_input = discord.ui.TextInput(
+        placeholder=ui_text(parent.language, "Search Curios, collections or categories..."),
+        required=False, max_length=80,
+    )
+    self.add_item(discord.ui.Label(
+        text=ui_text(parent.language, "Curio name or keyword"),
+        component=self.query_input,
+    ))
+    localize_modal(self, parent.language)
+
+  async def on_submit(self, interaction: discord.Interaction):
+    parent = self.parent_view
+    if not await parent._check_owner(interaction):
+      return
+    if not interaction_is_done(interaction):
+      await defer_interaction(interaction)
+    parent.logic.search_query = str(self.query_input.value or "").strip()
+    parent.logic.page = 0
+    payload = await asyncio.to_thread(parent.logic.build_payload, parent.player)
+    parent._render(payload)
+    message = getattr(parent, "message", None) or getattr(interaction, "message", None)
+    if message is None:
+      return await _localized_followup_send(
+          interaction, parent.language,
+          "The original Museum panel is no longer available. Run a museum command again.",
+          ephemeral=True,
+      )
+    await _localized_message_edit(
+        message, parent.language, view=parent, attachments=parent.banner_files
+    )
+    parent.message = message
+
+
+class SectionedMuseumView(AstrixLayoutView):
+  """Components V2 Curio Museum. Reuses the existing Curio renderer and save logic."""
+
+  def __init__(
+      self, cog, user_id: int, player: dict,
+      display_name: str = "Curator", initial_payload=None,
+  ):
+    super().__init__(timeout=43200)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = dict(player or {})
+    self.display_name = display_name
+    self.language = normalize_language(self.player.get("language", "en"))
+    self.phone_mode = is_phone_mode(self.player)
+    self.logic = MuseumView(cog, user_id, self.player, display_name=display_name)
+    self.logic.clear_items()
+    self.logic.message = None
+    self.logic.image_message = None
+    self.banner_files: list[discord.File] = []
+    self.message = None
+    # Initial Pillow/banner rendering is prepared by the async caller in a
+    # worker thread; callbacks may still supply their already-built payload.
+    self._pending_payload = initial_payload
+    self._render()
+
+  def _page_count(self) -> int:
+    names = self.logic._get_displayed(self.player)
+    per_page = max(1, int(self.logic.PER_PAGE))
+    return max(1, (len(names) + per_page - 1) // per_page)
+
+  def _render(self, payload=None):
+    self.clear_items()
+    self.logic.player = self.player
+    self.logic.language = self.language
+    self.logic.phone_mode = self.phone_mode
+    if payload is None:
+      payload = getattr(self, "_pending_payload", None)
+    if payload is None:
+      payload = self.logic.build_payload(self.player)
+    self._pending_payload = None
+    embed, files = payload
+    self.banner_files = list(files or [])
+    if self.banner_files:
+      for file in self.banner_files:
+        file.fp.seek(0)
+      gallery = discord.ui.MediaGallery()
+      gallery.add_item(media=self.banner_files[0])
+      self.add_item(gallery)
+
+    parts = []
+    if embed.title:
+      parts.append(f"# {embed.title}")
+    if embed.description:
+      parts.append(embed.description)
+    if not self.phone_mode:
+      for field in embed.fields:
+        parts.append(f"**{field.name}**\n{field.value}")
+      footer = getattr(embed, "footer", None)
+      if getattr(footer, "text", None):
+        parts.append(f"*{footer.text}*")
+    self.add_item(discord.ui.TextDisplay("\n\n".join(parts)[:3900]))
+    self.add_item(discord.ui.Separator())
+
+    categories = sorted({
+        str(item.get("category") or "Curios")
+        for item in ASTRIX_CURIO_ARCHIVE if item.get("category")
+    }, key=str.casefold)
+    options = [discord.SelectOption(
+        label=ui_text(self.language, "All Curio Collections"),
+        value="All", emoji="🌌", default=self.logic.category_filter == "All",
+    )]
+    options.extend(discord.SelectOption(
+        label=translate_catalog_description(self.language, category)[:100],
+        value=category[:100], emoji="🏛️",
+        default=self.logic.category_filter == category,
+    ) for category in categories)
+    category_select = discord.ui.Select(
+        placeholder=ui_text(self.language, "Choose a Curio collection..."),
+        min_values=1, max_values=1, options=options[:25],
+    )
+    category_select.callback = single_flight_callback(self, self._on_category)
+    self.add_item(discord.ui.ActionRow(category_select))
+
+    sort_select = discord.ui.Select(
+        placeholder=ui_text(self.language, "Sort Curios..."),
+        min_values=1, max_values=1,
+        options=[
+            discord.SelectOption(label=ui_text(self.language, "A–Z"), value="az", emoji="🔤",
+                                 default=self.logic.sort_order == "az"),
+            discord.SelectOption(label=ui_text(self.language, "Z–A"), value="za", emoji="🔠",
+                                 default=self.logic.sort_order == "za"),
+        ],
+    )
+    sort_select.callback = single_flight_callback(self, self._on_sort)
+    self.add_item(discord.ui.ActionRow(sort_select))
+
+    page_count = self._page_count()
+    self.logic.page = max(0, min(int(self.logic.page), page_count - 1))
+    search = discord.ui.Button(label=ui_text(self.language, "Search"), emoji="🔎",
+                               style=discord.ButtonStyle.primary)
+    previous = discord.ui.Button(label=None, emoji="◀️", style=discord.ButtonStyle.secondary,
+                                  disabled=self.logic.page <= 0)
+    previous._astrix_icon_only = True
+    page = discord.ui.Button(label=f"{self.logic.page + 1}/{page_count}",
+                             style=discord.ButtonStyle.secondary, disabled=True)
+    next_button = discord.ui.Button(label=None, emoji="▶️", style=discord.ButtonStyle.secondary,
+                                    disabled=self.logic.page >= page_count - 1)
+    next_button._astrix_icon_only = True
+    reset = discord.ui.Button(label=ui_text(self.language, "Reset"), emoji="🔄",
+                              style=discord.ButtonStyle.secondary,
+                              disabled=(self.logic.category_filter == "All"
+                                        and self.logic.sort_order == "az"
+                                        and not self.logic.search_query))
+    search.callback = single_flight_callback(self, self._search)
+    previous.callback = single_flight_callback(self, self._previous)
+    next_button.callback = single_flight_callback(self, self._next)
+    reset.callback = single_flight_callback(self, self._reset)
+    self.add_item(discord.ui.ActionRow(search, previous, page, next_button, reset))
+
+    owned = set(self.player.get("owned_items") or [])
+    toggles = self.player.get("item_toggles") or {}
+    actions = [
+        discord.ui.Button(label=ui_text(self.language, "Upgrades"), emoji="⬆️",
+                          style=discord.ButtonStyle.primary),
+        discord.ui.Button(label=ui_text(self.language, "Refresh"), emoji="🔄",
+                          style=discord.ButtonStyle.secondary),
+    ]
+    has_curate = (hasattr(self.cog, "_has_active_item")
+                  and self.cog._has_active_item(self.player, "auto_curate"))
+    if has_curate:
+      actions.append(discord.ui.Button(label=ui_text(self.language, "Curate Now"),
+                                       emoji="✨", style=discord.ButtonStyle.success))
+    if "auto_curate" in owned:
+      actions.append(discord.ui.Button(
+          label=ui_text(self.language, "Auto-Curate") + ": " + ui_text(self.language, "ON" if toggles.get("auto_curate", False) else "OFF"),
+          emoji="🖼️", style=discord.ButtonStyle.secondary))
+    if "auto_upgrade" in owned:
+      actions.append(discord.ui.Button(
+          label=ui_text(self.language, "Auto-Upgrade") + ": " + ui_text(self.language, "ON" if toggles.get("auto_upgrade", False) else "OFF"),
+          emoji="⚙️", style=discord.ButtonStyle.secondary))
+    actions[0].callback = single_flight_callback(self, self._open_upgrades)
+    actions[1].callback = single_flight_callback(self, self._refresh_museum)
+    cursor = 2
+    if has_curate:
+      actions[cursor].callback = single_flight_callback(self, self._auto_curate)
+      cursor += 1
+    if "auto_curate" in owned:
+      actions[cursor].callback = single_flight_callback(self, lambda i: self._toggle_automation(i, "auto_curate"))
+      cursor += 1
+    if "auto_upgrade" in owned:
+      actions[cursor].callback = single_flight_callback(self, lambda i: self._toggle_automation(i, "auto_upgrade"))
+    self.add_item(discord.ui.ActionRow(*actions[:5]))
+    localize_view(self, self.language)
+
+  async def _render_and_edit(self, interaction):
+    payload = await asyncio.to_thread(self.logic.build_payload, self.player)
+    self._pending_payload = payload
+    self._render()
+    await interaction.edit_original_response(view=self, attachments=self.banner_files)
+
+  async def _check_owner(self, interaction) -> bool:
+    return await self.logic._check_owner(interaction)
+
+  async def _on_category(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    selected = str((interaction.data or {}).get("values", ["All"])[0])
+    categories = {str(item.get("category") or "Curios") for item in ASTRIX_CURIO_ARCHIVE}
+    if selected == "All" or selected in categories:
+      self.logic.category_filter = selected
+    self.logic.page = 0
+    await self._update(interaction)
+
+  async def _on_sort(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    selected = str((interaction.data or {}).get("values", ["az"])[0])
+    if selected in {"az", "za"}:
+      self.logic.sort_order = selected
+    self.logic.page = 0
+    await self._update(interaction)
+
+  async def _update(self, interaction):
+    await defer_interaction(interaction)
+    payload = await asyncio.to_thread(self.logic.build_payload, self.player)
+    self._pending_payload = payload
+    self._render()
+    await interaction.edit_original_response(view=self, attachments=self.banner_files)
+
+  async def _search(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.send_modal(_SectionedMuseumSearchModal(self))
+
+  async def _previous(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.page = max(0, self.logic.page - 1)
+    await self._update(interaction)
+
+  async def _next(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.page = min(self._page_count() - 1, self.logic.page + 1)
+    await self._update(interaction)
+
+  async def _reset(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.category_filter = "All"
+    self.logic.sort_order = "az"
+    self.logic.search_query = ""
+    self.logic.page = 0
+    await self._update(interaction)
+
+  async def _refresh_museum(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    await defer_interaction(interaction)
+    async with _player_lock(self.cog, self.uid):
+      data = await asyncio.to_thread(self.cog._load_saves)
+      self.player = self.cog._get_player(self.uid, data)
+    self.language = normalize_language(self.player.get("language", "en"))
+    self.phone_mode = is_phone_mode(self.player)
+    self.logic.player = self.player
+    self.logic.language = self.language
+    self.logic.phone_mode = self.phone_mode
+    await self._render_and_edit(interaction)
+
+  async def _auto_curate(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    await defer_interaction(interaction)
+    async with _player_lock(self.cog, self.uid):
+      data = await asyncio.to_thread(self.cog._load_saves)
+      player = self.cog._get_player(self.uid, data)
+      if hasattr(self.cog, "_auto_curate_displays"):
+        self.cog._auto_curate_displays(player)
+      await self.cog._save_data(data)
+    self.player = player
+    self.logic.player = player
+    self.logic.page = 0
+    await self._render_and_edit(interaction)
+
+  async def _toggle_automation(self, interaction, item_id: str):
+    if not await self._check_owner(interaction):
+      return
+    await defer_interaction(interaction)
+    logs = []
+    async with _player_lock(self.cog, self.uid):
+      data = await asyncio.to_thread(self.cog._load_saves)
+      player = self.cog._get_player(self.uid, data)
+      if item_id not in (player.get("owned_items") or []):
+        return await _localized_followup_send(interaction, self.language,
+            "You need to own this pass before toggling it.", ephemeral=True)
+      toggles = player.setdefault("item_toggles", {})
+      current = bool(toggles.get(item_id, self.cog._item_toggle_default(item_id)))
+      toggles[item_id] = not current
+      if not current:
+        if item_id == "auto_curate":
+          self.cog._auto_curate_displays(player)
+        elif item_id == "auto_upgrade":
+          logs.extend(self.cog._run_auto_upgrade(player))
+      await self.cog._save_data(data)
+    self.player = player
+    self.logic.player = player
+    await self._render_and_edit(interaction)
+    message = ui_text(self.language, "Automation setting updated: {item} is now {state}.").format(
+        item=ui_text(self.language, SHOP_ITEMS[item_id]["name"]),
+        state=ui_text(self.language, "ON" if not current else "OFF"),
+    )
+    if logs:
+      message += "\n" + "\n".join(logs)
+    await _localized_followup_send(interaction, self.language, message, ephemeral=True)
+
+  async def _open_upgrades(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
+    data = await asyncio.to_thread(self.cog._load_saves)
+    player = self.cog._get_player(self.uid, data)
+    progression = MuseumProgressionView(self.cog, interaction.user.id, player, parent_view=self.logic)
+    sent = await interaction.followup.send(
+        embed=progression.build_embed(), view=progression, ephemeral=True, wait=True
+    )
+    progression.message = sent
+
+  async def on_timeout(self):
+    await _disable_view_on_timeout(self)
+
+
+
 class _InventorySearchModal(AstrixModal, title="Search Inventory"):
   query_input = discord.ui.Label(
       text="Item name / keyword",
@@ -3079,9 +3412,11 @@ class InventoryView(AstrixView):
         if item_id in owned and not config.get("consumable"):
           if config.get("toggleable"):
             state = "ON" if (self.player.get("item_toggles") or {}).get(item_id, self.cog._item_toggle_default(item_id)) else "OFF"
-            state_label = f"{config.get('category', 'Item')} • {state}"
+            category_label = ui_text(self.language, str(config.get("category") or "Item"))
+            state_label = f"{category_label} • {ui_text(self.language, state)}"
           else:
-            state_label = f"{config.get('category', 'Item')} • Owned"
+            category_label = ui_text(self.language, str(config.get("category") or "Item"))
+            state_label = f"{category_label} • {ui_text(self.language, 'Owned')}"
           entries.append({
               "name": str(config.get("name") or item_id.replace("_", " ").title()),
               "emoji": str(config.get("emoji") or "🎒"),
@@ -3095,7 +3430,7 @@ class InventoryView(AstrixView):
               "emoji": str(config.get("emoji") or "🎒"),
               "rarity": "Common",
               "quantity": quantity,
-              "detail": f"{config.get('category', 'Consumable')} • Consumable",
+              "detail": f"{ui_text(self.language, str(config.get('category') or 'Consumable'))} • {ui_text(self.language, 'Consumable')}",
           })
       for item_id, raw_count in consumables.items():
         if item_id in SHOP_ITEMS:
@@ -3124,6 +3459,7 @@ class InventoryView(AstrixView):
     return entries
 
   def build_embed(self) -> discord.Embed:
+    language = _view_locale(self)
     entries = self._get_category_entries()
     total_pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
     self.page = max(0, min(self.page, total_pages - 1))
@@ -3134,33 +3470,53 @@ class InventoryView(AstrixView):
         ("Inventory", "🎒"),
     )
     shard_key = SHARD_CURRENCY.get("key", "astral_shards")
+    balance = ui_text(
+        language,
+        "💰 Coins: **{coins}** • {shard_emoji} {shard_name}: **{shards}**",
+    ).format(
+        coins=f"{int(self.player.get('coins', 0) or 0):,}",
+        shard_emoji=SHARD_CURRENCY.get("emoji", "💠"),
+        shard_name=ui_text(language, str(SHARD_CURRENCY.get("name", "Astral Shards"))),
+        shards=f"{int(self.player.get(shard_key, 0) or 0):,}",
+    )
     lines = []
     for entry in chunk:
-      quantity_label = f"x{entry['quantity']}"
-      rarity = entry.get("rarity", "Common")
+      rarity = str(entry.get("rarity", "Common"))
       rarity_emoji = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["emoji"]
       lines.append(
-          f"{entry.get('emoji', rarity_emoji)} {rarity_emoji} **{entry['name']}** • {quantity_label}\n"
-          f"   {entry.get('detail', rarity)}"
+          f"{entry.get('emoji', rarity_emoji)} {rarity_emoji} **{entry['name']}** • x{int(entry['quantity'])}\n"
+          f"   {ui_text(language, str(entry.get('detail', rarity)))}"
       )
-    balance = (
-        f"💰 Coins: **{int(self.player.get('coins', 0)):,}** • "
-        f"{SHARD_CURRENCY.get('emoji', '💠')} {SHARD_CURRENCY.get('name', 'Astral Shards')}: "
-        f"**{int(self.player.get(shard_key, 0)):,}**"
+    body = "\n".join(lines) if lines else ui_text(
+        language, "No owned entries found in this category."
     )
-    query_line = f"\nSearch: **{self.search_query}**" if self.search_query else ""
-    body = "\n".join(lines) if lines else "*No owned entries found in this category.*"
+    query_line = ui_text(language, "\nSearch: **{query}**").format(
+        query=self.search_query
+    ) if self.search_query else ""
+    description = ui_text(
+        language,
+        "{balance}\n\n**{category_emoji} {category}** • {count} items{query_line}\n\n"
+        "{body}\n\nPage {page}/{total} • {count} items total",
+    ).format(
+        balance=balance,
+        category_emoji=category_emoji,
+        category=ui_text(language, category_label),
+        count=f"{len(entries):,}",
+        query_line=query_line,
+        body=body,
+        page=self.page + 1,
+        total=total_pages,
+    )
     embed = discord.Embed(
-        title=f"🎒 {self.display_name}'s Inventory",
-        description=(
-            f"{balance}\n\n"
-            f"**{category_emoji} {category_label}** • {len(entries):,} items"
-            f"{query_line}\n\n{body}\n\n"
-            f"Page {self.page + 1}/{total_pages} • {len(entries):,} items total"
+        title=ui_text(language, "🎒 {display_name}'s Inventory").format(
+            display_name=discord.utils.escape_markdown(self.display_name)
         ),
+        description=description,
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
-    embed.set_footer(text="ASTRIX • Your owned items, sorted by rarity")
+    embed.set_footer(
+        text=ui_text(language, "ASTRIX • Your owned items, sorted by rarity")
+    )
     return embed
 
   def _rebuild_controls(self):
@@ -3173,19 +3529,19 @@ class InventoryView(AstrixView):
     if self.phone_mode:
       combined_options = [
           discord.SelectOption(
-              label=f"Category · {label}",
+              label=ui_text(_view_locale(self), "Category · {category}").format(category=ui_text(_view_locale(self), label)),
               value=f"category:{key}",
               emoji=emoji,
           )
           for key, label, emoji in self.CATEGORIES
       ]
       combined_options.extend([
-          discord.SelectOption(label="Sort: A–Z", value="sort:az", emoji="🔤"),
-          discord.SelectOption(label="Sort: Z–A", value="sort:za", emoji="🔠"),
+          discord.SelectOption(label=ui_text(_view_locale(self), "Sort: A–Z"), value="sort:az", emoji="🔤"),
+          discord.SelectOption(label=ui_text(_view_locale(self), "Sort: Z–A"), value="sort:za", emoji="🔠"),
       ])
       if self.search_query:
         combined_options.append(discord.SelectOption(
-            label="Clear Search", value="clear:search", emoji="✖",
+            label=ui_text(_view_locale(self), "Clear Search"), value="clear:search", emoji="✖",
         ))
       combined_select = discord.ui.Select(
           placeholder=ui_text(_view_locale(self), "Choose inventory category..."),
@@ -3215,7 +3571,7 @@ class InventoryView(AstrixView):
     else:
       category_options = [
           discord.SelectOption(
-              label=label,
+              label=ui_text(_view_locale(self), label),
               value=key,
               emoji=emoji,
               default=(self.category == key),
@@ -3223,7 +3579,7 @@ class InventoryView(AstrixView):
           for key, label, emoji in self.CATEGORIES
       ]
       category_select = discord.ui.Select(
-          placeholder="Choose inventory category...",
+          placeholder=ui_text(_view_locale(self), "Choose inventory category..."),
           min_values=1,
           max_values=1,
           options=category_options,
@@ -3246,16 +3602,16 @@ class InventoryView(AstrixView):
 
       sort_options = [
           discord.SelectOption(
-              label="Sort: A–Z", value="az", emoji="🔤",
+              label=ui_text(_view_locale(self), "Sort: A–Z"), value="az", emoji="🔤",
               default=self.sort_order == "az",
           ),
           discord.SelectOption(
-              label="Sort: Z–A", value="za", emoji="🔠",
+              label=ui_text(_view_locale(self), "Sort: Z–A"), value="za", emoji="🔠",
               default=self.sort_order == "za",
           ),
       ]
       sort_select = discord.ui.Select(
-          placeholder="Sort inventory alphabetically...",
+          placeholder=ui_text(_view_locale(self), "Sort inventory alphabetically..."),
           min_values=1,
           max_values=1,
           options=sort_options,
@@ -3280,10 +3636,10 @@ class InventoryView(AstrixView):
     pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
     self.page = max(0, min(self.page, pages - 1))
     search_btn = discord.ui.Button(
-        label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=2
+        label=ui_text(_view_locale(self), "Search"), emoji="🔎", style=discord.ButtonStyle.primary, row=2
     )
     clear_btn = discord.ui.Button(
-        label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
+        label=ui_text(_view_locale(self), "Clear Search"), emoji="✖", style=discord.ButtonStyle.secondary,
         row=2, disabled=not self.search_query,
     )
     prev_btn = discord.ui.Button(
@@ -3413,7 +3769,7 @@ class GeodeCrackResultsView(AstrixView):
     total = len(self.results)
     if not total:
       embed = discord.Embed(
-          title=f"{self.stone_emoji} Crack Results",
+          title=ui_text(self.language, "{stone_emoji} Crack Results").format(stone_emoji=self.stone_emoji),
           description=ui_text(self.language, "No result details are available."),
           color=discord.Color.gold(),
       )
@@ -3421,16 +3777,19 @@ class GeodeCrackResultsView(AstrixView):
 
     self.page = max(0, min(self.page, total - 1))
     result = self.results[self.page]
-    name = str(result.get("name") or "Unknown Relic")
-    game = str(result.get("game") or "Unknown game")
-    rarity = str(result.get("rarity") or "Common")
+    name = str(result.get("name") or ui_text(self.language, "Unknown Entry"))
+    game = str(result.get("game") or ui_text(self.language, "Unknown game"))
+    rarity = ui_text(self.language, str(result.get("rarity") or "Common"))
     embed = discord.Embed(
         title=f"{self.stone_emoji} {name}",
-        description=str(result.get("result") or "Relic discovered."),
+        description=ui_text(self.language, str(result.get("result") or "Entry discovered.")),
         color=discord.Color.gold(),
     )
     embed.set_author(
-        name=f"{ui_text(self.language, 'Crack Result')} {self.page + 1}/{total} • {self.stone_name}"
+        name=ui_text(
+            self.language,
+            "Crack Result {page}/{total} · {stone_name}",
+        ).format(page=self.page + 1, total=total, stone_name=ui_text(self.language, self.stone_name))
     )
     embed.add_field(
         name=ui_text(self.language, "Discovery"),
@@ -3440,10 +3799,14 @@ class GeodeCrackResultsView(AstrixView):
     if self.page == 0 and self.summary:
       embed.add_field(
           name=ui_text(self.language, "Batch Summary"),
-          value=self.summary[:1024],
+          value=ui_text(self.language, self.summary)[:1024],
           inline=False,
       )
-    embed.set_footer(text=f"ASTRIX • {self.page + 1} of {total} results")
+    embed.set_footer(
+        text=ui_text(
+            self.language, "ASTRIX • {page} of {total} results"
+        ).format(page=self.page + 1, total=total)
+    )
 
     files: list[discord.File] = []
     image_path = result.get("image")
@@ -3501,11 +3864,11 @@ class GeodeView(AstrixView):
           label=f"{cfg['name']} · x{count}"[:100], value=key,
           description=f"{cfg['min_tier']}+ • {cfg['cost']:,} Coins"[:100],
           emoji=cfg.get('emoji'), default=(key == self.selected_stone)))
-    select = discord.ui.Select(placeholder='Choose a Geode Stone...', options=options, row=0)
+    select = discord.ui.Select(placeholder=ui_text(self.player.get("language"), "Choose a Geode Stone..."), options=options, row=0)
     select.callback = self._on_stone_select
     self.add_item(select)
     count_select = discord.ui.Select(
-        placeholder='Crack quantity: 1 or 5',
+        placeholder=ui_text(self.player.get("language"), "Crack quantity: 1 or 5"),
         options=[
             discord.SelectOption(label='Crack 1', value='1', emoji='🔹', default=self.crack_count == 1),
             discord.SelectOption(label='Crack 5', value='5', emoji='💠', default=self.crack_count == 5),
@@ -3516,13 +3879,13 @@ class GeodeView(AstrixView):
     owned = int(self.player.get('stones', {}).get(self.selected_stone, 0) or 0)
     event = self.cog._get_active_event(self.cog._load_saves()) if hasattr(self.cog, '_get_active_event') else None
     can_buy = (not cfg.get('event_only') or bool(event)) and int(self.player.get('coins', 0) or 0) >= int(cfg['cost'])
-    buy = discord.ui.Button(label=f"Buy · {cfg['cost']:,} Coins", emoji='🛒',
+    buy = discord.ui.Button(label=ui_text(self.player.get("language"), "Buy · {cost} Coins").format(cost=f"{cfg['cost']:,}"), emoji='🛒',
         style=discord.ButtonStyle.success,
         disabled=(cfg.get('event_only', False) and not event) or not can_buy, row=2)
     buy.callback = self._on_buy
     self.add_item(buy)
     effective_count = min(self.crack_count, owned)
-    crack = discord.ui.Button(label=f'Crack ×{effective_count}', emoji='💥',
+    crack = discord.ui.Button(label=ui_text(self.player.get("language"), "Crack ×{count}").format(count=effective_count), emoji='💥',
         style=discord.ButtonStyle.primary, disabled=owned <= 0, row=2)
     crack.callback = self._on_crack
     self.add_item(crack)
@@ -3530,30 +3893,67 @@ class GeodeView(AstrixView):
 
   def build_embed(self) -> discord.Embed:
     self._refresh_player()
-    event = self.cog._get_active_event(self.cog._load_saves()) if hasattr(self.cog, '_get_active_event') else None
-    stones = self.player.get('stones', {})
+    language = normalize_language(self.player.get("language", "en"))
+    event = self.cog._get_active_event(self.cog._load_saves()) if hasattr(self.cog, "_get_active_event") else None
+    stones = self.player.get("stones", {})
     lines = []
     for key, cfg in GEODE_STONES.items():
       count = int(stones.get(key, 0) or 0)
-      status = 'Event exclusive' if cfg.get('event_only') else 'Available'
-      if cfg.get('event_only') and event:
-        status = 'Event active'
-      lines.append(f"{cfg['emoji']} **{cfg['name']}** · **x{count}**\n{cfg['desc']}\n{cfg['cost']:,} Coins · {status}")
+      status = "Event exclusive" if cfg.get("event_only") else "Available"
+      if cfg.get("event_only") and event:
+        status = "Event active"
+      lines.append(ui_text(
+          language,
+          "{emoji} **{name}** · **x{count}**\n{description}\n{cost} Coins · {status}",
+      ).format(
+          emoji=cfg["emoji"],
+          name=cfg["name"],
+          count=count,
+          description=ui_text(language, str(cfg["desc"])),
+          cost=f"{cfg['cost']:,}",
+          status=ui_text(language, status),
+      ))
     selected = GEODE_STONES[self.selected_stone]
-    balance = int(self.player.get('coins', 0) or 0)
-    embed = discord.Embed(title='💎 ASTRIX  /  GEODE ARCHIVE',
-        description=f"**Wallet:** {balance:,} Coins\nSelect a stone and quantity below, then Buy or Crack.",
-        color=discord.Color.from_rgb(*_ui.PRIMARY))
-    embed.add_field(name='STONE INVENTORY', value='\n\n'.join(lines)[:1024], inline=False)
-    embed.add_field(name='SELECTED', value=(
-        f"{selected['emoji']} **{selected['name']}**\nMinimum rarity: **{selected['min_tier']}+**\n"
-        f"Direct unlock chance: **{selected['full_item_chance']:.0%}**\nBonus fragments: **+{selected['bonus_fragments']}**"), inline=False)
+    balance = int(self.player.get("coins", 0) or 0)
+    embed = discord.Embed(
+        title=ui_text(language, "💎 ASTRIX  /  GEODE ARCHIVE"),
+        description=ui_text(
+            language,
+            "**Wallet:** {coins} Coins\nSelect a stone and quantity below, then Buy or Crack.",
+        ).format(coins=f"{balance:,}"),
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
+    )
+    embed.add_field(
+        name=ui_text(language, "STONE INVENTORY"),
+        value="\n\n".join(lines)[:1024],
+        inline=False,
+    )
+    embed.add_field(
+        name=ui_text(language, "SELECTED"),
+        value=ui_text(
+            language,
+            "{emoji} **{name}**\nMinimum rarity: **{rarity}+**\n"
+            "Direct unlock chance: **{chance}**\nBonus fragments: **+{fragments}**",
+        ).format(
+            emoji=selected["emoji"],
+            name=selected["name"],
+            rarity=ui_text(language, str(selected["min_tier"])),
+            chance=f"{selected['full_item_chance']:.0%}",
+            fragments=selected["bonus_fragments"],
+        ),
+        inline=False,
+    )
     artwork_url = _geode_artwork_url(self.selected_stone)
     if artwork_url:
       # Show the complete stone artwork; thumbnails crop it into a small side panel.
       embed.set_image(url=artwork_url)
-    embed.set_footer(text='ASTRIX • Geode Stones • Purchases and cracks are saved to your profile')
-    return localize_embed(embed, self.player.get('language'))
+    embed.set_footer(
+        text=ui_text(
+            language,
+            "ASTRIX • Geode Stones • Purchases and cracks are saved to your profile",
+        )
+    )
+    return localize_embed(embed, language)
 
   @single_flight_view_callback
   async def _on_stone_select(self, interaction: discord.Interaction):
@@ -3675,9 +4075,12 @@ class GeodeSectionView(AstrixLayoutView):
     data = self._load_player(data)
     coins = int(self.player.get("coins", 0) or 0)
     self.add_item(discord.ui.TextDisplay(
-        f"# 💎 ASTRIX / GEODE ARCHIVE\n"
-        f"**Wallet:** {coins:,} Coins\n"
-        "Choose a stone below. Each Buy button stays beside its item description."
+        ui_text(
+            self.language,
+            "# 💎 ASTRIX / GEODE ARCHIVE\n"
+            "**Wallet:** {coins} Coins\n"
+            "Choose a stone below. Each Buy button stays beside its item description.",
+        ).format(coins=f"{coins:,}")
     ))
     self.add_item(discord.ui.Separator())
     # Keep the Geode archive visual: show the selected stone on phones and all
@@ -3706,13 +4109,25 @@ class GeodeSectionView(AstrixLayoutView):
       if selected_cfg.get("event_only") and event:
         status = "Geode Event active"
       self.add_item(discord.ui.TextDisplay(
-          f"## {selected_cfg['emoji']} {selected_cfg['name']}  ·  ×{selected_owned}\n"
-          f"Minimum rarity: **{selected_cfg['min_tier']}+** · **{selected_cfg['cost']:,} Coins**\n"
-          f"Direct unlock: **{selected_cfg['full_item_chance']:.0%}** · Bonus fragments: **+{selected_cfg['bonus_fragments']}**\n"
-          f"{status}\n\n"
-          "Select another stone below to inspect it. Buy and Crack actions stay together here."
+          ui_text(
+              self.language,
+              "## {emoji} {name}  ·  ×{owned}\n"
+              "Minimum rarity: **{rarity}+** · **{cost} Coins**\n"
+              "Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\n"
+              "{status}\n\n"
+              "Select another stone below to inspect it. Buy and Crack actions stay together here.",
+          ).format(
+              emoji=selected_cfg["emoji"],
+              name=selected_cfg["name"],
+              owned=selected_owned,
+              rarity=ui_text(self.language, str(selected_cfg["min_tier"])),
+              cost=f"{selected_cfg['cost']:,}",
+              chance=f"{selected_cfg['full_item_chance']:.0%}",
+              fragments=selected_cfg["bonus_fragments"],
+              status=ui_text(self.language, status),
+          )
       ))
-      buy = discord.ui.Button(label=f"Buy · {selected_cfg['cost']:,}", emoji="🛒",
+      buy = discord.ui.Button(label=ui_text(self.language, "Buy · {cost}").format(cost=f"{selected_cfg['cost']:,}"), emoji="🛒",
           style=discord.ButtonStyle.success, disabled=not can_buy)
       buy.callback = lambda interaction, stone=self.selected_stone: self._buy(interaction, stone)
       self.add_item(discord.ui.ActionRow(buy))
@@ -3724,21 +4139,33 @@ class GeodeSectionView(AstrixLayoutView):
         status = "Event exclusive — currently unavailable" if event_locked else "Available"
         if cfg.get("event_only") and event:
           status = "Geode Event active"
-        description = (
-            f"**{cfg['emoji']} {cfg['name']}** · Owned: **×{owned}**\n"
-            f"{cfg['desc']}\n"
-            f"Minimum rarity: **{cfg['min_tier']}+** · Direct unlock: **{cfg['full_item_chance']:.0%}** · Bonus fragments: **+{cfg['bonus_fragments']}**\n"
-            f"Price: **{cfg['cost']:,} Coins** · {status}"
+        description = ui_text(
+            self.language,
+            "**{emoji} {name}** · Owned: **×{owned}**\n"
+            "{description}\n"
+            "Minimum rarity: **{rarity}+** · Direct unlock: **{chance}** · Bonus fragments: **+{fragments}**\n"
+            "Price: **{cost} Coins** · {status}",
+        ).format(
+            emoji=cfg["emoji"],
+            name=cfg["name"],
+            owned=owned,
+            description=ui_text(self.language, str(cfg["desc"])),
+            rarity=ui_text(self.language, str(cfg["min_tier"])),
+            chance=f"{cfg['full_item_chance']:.0%}",
+            fragments=cfg["bonus_fragments"],
+            cost=f"{cfg['cost']:,}",
+            status=ui_text(self.language, status),
         )
-        buy = discord.ui.Button(label="Buy", emoji="🛒", style=discord.ButtonStyle.success, disabled=not can_buy)
+        buy = discord.ui.Button(label=ui_text(self.language, "Buy"), emoji="🛒", style=discord.ButtonStyle.success, disabled=not can_buy)
         buy.callback = lambda interaction, stone=key: self._buy(interaction, stone)
         self.add_item(discord.ui.Section(discord.ui.TextDisplay(description), accessory=buy))
         self.add_item(discord.ui.Separator(visible=True))
       selected_cfg = GEODE_STONES[self.selected_stone]
       selected_owned = int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0)
-      selected_details = (
-          f"**Crack stones**\nSelected: **{selected_cfg['name']}** · Owned: **×{selected_owned}**"
-      )
+      selected_details = ui_text(
+          self.language,
+          "**Crack stones**\nSelected: **{name}** · Owned: **×{owned}**",
+      ).format(name=selected_cfg["name"], owned=selected_owned)
       self.add_item(discord.ui.TextDisplay(selected_details))
     stone_options = [
         discord.SelectOption(
@@ -3750,7 +4177,7 @@ class GeodeSectionView(AstrixLayoutView):
         for key, cfg in GEODE_STONES.items()
     ]
     stone_select = discord.ui.Select(
-        placeholder="Choose which stone to crack...",
+        placeholder=ui_text(self.language, "Choose which stone to crack..."),
         options=stone_options,
         min_values=1,
         max_values=1,
@@ -3765,10 +4192,10 @@ class GeodeSectionView(AstrixLayoutView):
     one.callback = lambda interaction: self._crack(interaction, 1)
     five.callback = lambda interaction: self._crack(interaction, 5)
     self.add_item(discord.ui.ActionRow(one, five))
-    self.add_item(discord.ui.TextDisplay(
-        "Purchases and cracks are saved to your Curator profile. "
-        "Only the person who opened this panel can use its controls."
-    ))
+    self.add_item(discord.ui.TextDisplay(ui_text(
+        self.language,
+        "Purchases and cracks are saved to your Curator profile. Only the person who opened this panel can use its controls.",
+    )))
     localize_view(self, self.language)
 
   @single_flight_view_callback
@@ -3793,15 +4220,20 @@ class GeodeSectionView(AstrixLayoutView):
       cfg = GEODE_STONES[stone_key]
       event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
       if cfg.get("event_only") and not event:
-        message = "This stone is only available during an active Geode Event."
+        message = ui_text(self.language, "This stone is only available during an active Geode Event.")
       elif int(player.get("coins", 0) or 0) < int(cfg["cost"]):
-        message = f"Not enough Coins. Need {cfg['cost']:,}; balance: {int(player.get('coins', 0) or 0):,}."
+        message = ui_text(
+            self.language,
+            "Not enough Coins. Need {cost}; balance: {balance}.",
+        ).format(cost=f"{cfg['cost']:,}", balance=f"{int(player.get('coins', 0) or 0):,}")
       else:
         player["coins"] = int(player.get("coins", 0) or 0) - int(cfg["cost"])
         player.setdefault("stones", {})[stone_key] = int(player.get("stones", {}).get(stone_key, 0) or 0) + 1
         await self.cog._save_data(data)
         self.selected_stone = stone_key
-        message = f"Purchased 1x {cfg['name']}."
+        message = ui_text(
+            self.language, "Purchased 1x {name}."
+        ).format(name=cfg["name"])
       self.player = player
     self._render(data)
     await interaction.edit_original_response(view=self)
@@ -3844,28 +4276,31 @@ class GeodeSectionView(AstrixLayoutView):
 class _TeamSlotSectionModal(AstrixModal):
   def __init__(self, parent, slot: int):
     self.parent_view = parent
+    self.language = _view_locale(parent)
     self.slot = slot
     current = parent._team_slots()[slot]
     member = current or ""
     armament = parent._equipped(member) if member else ""
-    super().__init__(title=f"Edit Team Slot {slot + 1}")
+    super().__init__(title=ui_text(
+        self.language, "Edit Team Slot {slot}"
+    ).format(slot=slot + 1))
     self.character = discord.ui.TextInput(
-        placeholder="Enter a restored character name",
+        placeholder=ui_text(self.language, "Enter a restored character name"),
         default=member[:80] if member else None,
         required=False,
         max_length=80,
     )
     self.armament = discord.ui.TextInput(
-        placeholder="Enter a restored Armament name",
+        placeholder=ui_text(self.language, "Enter a restored Armament name"),
         default=armament[:80] if armament else None,
         required=False,
         max_length=80,
     )
     self.add_item(discord.ui.Label(
-        text="Character name (blank clears slot)", component=self.character
+        text=ui_text(self.language, "Character name (blank clears slot)"), component=self.character
     ))
     self.add_item(discord.ui.Label(
-        text="Armament name (blank unequips)", component=self.armament
+        text=ui_text(self.language, "Armament name (blank unequips)"), component=self.armament
     ))
     localize_modal(self, _view_locale(parent))
 
@@ -3874,7 +4309,7 @@ class _TeamSlotSectionModal(AstrixModal):
     parent = self.parent_view
     if str(interaction.user.id) != parent.uid:
       return await interaction.response.send_message(
-          "Only the curator who opened this Team panel can edit it.", ephemeral=True
+          ui_text(self.language, "Only the curator who opened this Team panel can edit it."), ephemeral=True
       )
     char_name = str(self.character.value or "").strip()
     arm_name = str(self.armament.value or "").strip()
@@ -3904,11 +4339,15 @@ class _TeamSlotSectionModal(AstrixModal):
         }
         norm = re.sub(r"[^a-z0-9]", "", canonical.casefold())
         if not info or str(info.get("section") or "").casefold() not in {"characters", "character"} or norm not in completed:
-          error = f"{canonical} is not a restored Character in your collection."
+          error = ui_text(
+              self.language, "{name} is not a restored Character in your collection."
+          ).format(name=canonical)
         else:
           for idx, existing in enumerate(team):
             if idx != self.slot and existing and format_character_display_name(existing).casefold() == canonical.casefold():
-              error = f"{canonical} is already assigned to Slot {idx + 1}."
+              error = ui_text(
+                  self.language, "{name} is already assigned to Slot {slot}."
+              ).format(name=canonical, slot=idx + 1)
               break
           if error is None:
             team[self.slot] = canonical
@@ -3924,7 +4363,9 @@ class _TeamSlotSectionModal(AstrixModal):
                   None,
               )
               if not armament_match:
-                error = f"{arm_name} is not a restored Armament in your collection."
+                error = ui_text(
+                    self.language, "{name} is not a restored Armament in your collection."
+                ).format(name=arm_name)
               else:
                 player.setdefault("equipped_armaments", {})[canonical] = armament_match
             else:
@@ -3946,7 +4387,7 @@ class _TeamSlotSectionModal(AstrixModal):
     else:
       await _localized_followup_send(
           interaction, parent.language,
-          "Team updated. Reopen your Team panel to see the latest lineup.",
+          ui_text(self.language, "Team updated. Reopen your Team panel to see the latest lineup."),
           ephemeral=True,
       )
 
@@ -4002,23 +4443,36 @@ class SectionedTeamView(AstrixLayoutView):
       gallery.add_item(media=banner_files[0])
       self.add_item(gallery)
     synergy = self.cog._compute_synergy(self.player) if hasattr(self.cog, "_compute_synergy") else 1.0
-    bonus_summary = (
-        f"**Team totals:** +{buffs.get('coin_mult', 0.0):.0%} Coins · "
-        f"+{buffs.get('luck_mult', 0.0):.0%} Luck · "
-        f"+{buffs.get('synergy_flat', 0.0):.2f} Synergy · "
-        f"+{int(buffs.get('extra_drop', 0))} bonus fragments · "
-        f"+{buffs.get('geode_chance', 0.0):.1%} Geode chance · "
-        f"+{buffs.get('bonus_fragment_chance', 0.0):.1%} Fragment chance"
+    bonus_template = (
+        "**Team totals:** +{coin_bonus} Coins · +{luck_bonus} Luck · "
+        "+{synergy_bonus} Synergy · +{extra_drop} bonus fragments · "
+        "+{geode_chance} Geode chance · +{fragment_chance} Fragment chance"
     )
+    bonus_values = dict(
+        coin_bonus=f"{buffs.get('coin_mult', 0.0):.0%}",
+        luck_bonus=f"{buffs.get('luck_mult', 0.0):.0%}",
+        synergy_bonus=f"{buffs.get('synergy_flat', 0.0):.2f}",
+        extra_drop=int(buffs.get("extra_drop", 0)),
+        geode_chance=f"{buffs.get('geode_chance', 0.0):.1%}",
+        fragment_chance=f"{buffs.get('bonus_fragment_chance', 0.0):.1%}",
+    )
+    bonus_summary = ui_text(self.language, bonus_template).format(**bonus_values)
     if buffs.get("team_amp") is not None:
-      bonus_summary += f" · ×{1 + float(buffs.get('team_amp', 0) or 0):.2f} Team Amplification"
-    self.add_item(discord.ui.TextDisplay(
-        f"# 👥 {self.display_name}'s Active Team\n"
-        f"**Museum Synergy:** ×{synergy:.2f} · "
-        f"**Slots:** {sum(bool(x) for x in team)}/4\n"
-        + (f"**Page:** {self.slot_page + 1}/2\n" if self.phone_mode else "")
-        + f"{bonus_summary}"
-    ))
+      bonus_summary += ui_text(
+          self.language, " · ×{team_amp} Team Amplification"
+      ).format(team_amp=f"{1 + float(buffs.get('team_amp', 0) or 0):.2f}")
+    header = ui_text(
+        self.language,
+        "# 👥 {display_name}'s Active Team\n"
+        "**Museum Synergy:** ×{synergy} · **Slots:** {slots}/4\n{page}{bonus}",
+    ).format(
+        display_name=discord.utils.escape_markdown(self.display_name),
+        synergy=f"{synergy:.2f}",
+        slots=sum(bool(x) for x in team),
+        page=ui_text(self.language, "**Page:** {page}/2\n").format(page=self.slot_page + 1) if self.phone_mode else "",
+        bonus=bonus_summary,
+    )
+    self.add_item(discord.ui.TextDisplay(header))
     self.add_item(discord.ui.Separator())
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     slot_start = self.slot_page * 2 if self.phone_mode else 0
@@ -4027,19 +4481,27 @@ class SectionedTeamView(AstrixLayoutView):
       member = team[idx] if idx < len(team) else ""
       armament = self._equipped(member)
       ability = get_character_ability(member) if member else {}
-      ability_text = (ability.get("desc") or "No character assigned yet.") if member else "Assign a restored Character to this slot."
+      ability_text = (
+          translate_catalog_description(self.language, str(ability.get("desc") or "No character assigned yet."))
+          if member else ui_text(self.language, "Assign a restored Character to this slot.")
+      )
       info = pool.get(member) or {}
       game = info.get("game", "—") if member else "—"
       rarity = info.get("rarity", "—") if member else "—"
-      body = (
-          f"**Slot {idx + 1} · {member or 'Empty'}**\n"
-          f"{game} · {rarity}\n"
-          f"Armament: **{armament or 'None'}**"
+      body = ui_text(
+          self.language,
+          "**Slot {slot} · {member}**\n{game} · {rarity}\nArmament: **{armament}**",
+      ).format(
+          slot=idx + 1,
+          member=member or ui_text(self.language, "Empty"),
+          game=game,
+          rarity=ui_text(self.language, str(rarity)),
+          armament=armament or ui_text(self.language, "None"),
       )
       if self.show_details:
         body += f"\n{ability_text}"
       edit = discord.ui.Button(
-          label="Edit" if member else "Assign",
+          label=ui_text(self.language, "Edit" if member else "Assign"),
           emoji="✏️" if member else "➕",
           style=discord.ButtonStyle.primary,
       )
@@ -4053,19 +4515,19 @@ class SectionedTeamView(AstrixLayoutView):
     owned_auto = "auto_equip_best" in (self.player.get("owned_items") or [])
     auto_enabled = bool((self.player.get("item_toggles") or {}).get("auto_equip_best"))
     auto_button = discord.ui.Button(
-        label=("ON" if auto_enabled else "OFF") if owned_auto else "Locked",
+        label=ui_text(self.language, ("ON" if auto_enabled else "OFF") if owned_auto else "Locked"),
         emoji="⚔️",
         style=discord.ButtonStyle.success if owned_auto and auto_enabled else discord.ButtonStyle.secondary,
         disabled=not owned_auto,
     )
     auto_button.callback = self._toggle_auto_equip
-    clear = discord.ui.Button(label="Clear Team", emoji="🗑️", style=discord.ButtonStyle.danger)
+    clear = discord.ui.Button(label=ui_text(self.language, "Clear Team"), emoji="🗑️", style=discord.ButtonStyle.danger)
     clear.callback = self._clear_team
-    refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
+    refresh = discord.ui.Button(label=ui_text(self.language, "Refresh"), emoji="🔄", style=discord.ButtonStyle.secondary)
     refresh.callback = single_flight_callback(self, self._refresh_panel)
     if self.phone_mode:
       details_button = discord.ui.Button(
-          label="Hide details" if self.show_details else "Show details",
+          label=ui_text(self.language, "Hide details" if self.show_details else "Show details"),
           emoji="📖",
           style=discord.ButtonStyle.secondary,
       )
@@ -4088,9 +4550,14 @@ class SectionedTeamView(AstrixLayoutView):
     else:
       self.add_item(discord.ui.Section(
           discord.ui.TextDisplay(
-              "**Auto Equip Best**\n"
-              + ("Automatically equip the highest-scoring owned compatible Armament when you run a Team command."
-                 if owned_auto else "Requires the Auto-Equip Best pass.")
+              ui_text(
+                  self.language,
+                  "**Auto Equip Best**\n{description}",
+              ).format(description=ui_text(
+                  self.language,
+                  "Automatically equip the highest-scoring owned compatible Armament when you run a Team command."
+                  if owned_auto else "Requires the Auto-Equip Best pass.",
+              ))
           ),
           accessory=auto_button,
       ))
@@ -4205,7 +4672,7 @@ class _SectionedCatalogSearchModal(AstrixModal):
   async def on_submit(self, interaction: discord.Interaction):
     parent = self.parent_view
     if str(interaction.user.id) != parent.uid:
-      return await interaction.response.send_message("Only the curator who opened this panel can search it.", ephemeral=True)
+      return await interaction.response.send_message(ui_text(parent.language, "Only the curator who opened this panel can search it."), ephemeral=True)
     if not interaction_is_done(interaction):
       await defer_interaction(interaction)
     parent.logic.search_query = str(self.query_input.value or "").strip()
@@ -4383,28 +4850,51 @@ class _SectionedCatalogView(AstrixLayoutView):
 
   def _header(self, items, total_pages):
     if self.kind == "unlock":
-      title = f"🔓 {self.logic.target_user.display_name}'s Unlocked Collection"
-      summary = (
-          f"**{len(self.logic.unlocked_chars)} Characters** · "
-          f"**{len(self.logic.unlocked_arms)} Armaments** · "
-          f"**{len(items):,} matching entries** · Page **{self.logic.page + 1}/{total_pages}**"
+      title = ui_text(
+          self.language,
+          "🔓 {display_name}'s Unlocked Collection",
+      ).format(display_name=self.logic.target_user.display_name)
+      summary = ui_text(
+          self.language,
+          "**{characters} Characters** · **{armaments} Armaments** · "
+          "**{count} matching entries** · Page **{page}/{total}**",
+      ).format(
+          characters=len(self.logic.unlocked_chars),
+          armaments=len(self.logic.unlocked_arms),
+          count=f"{len(items):,}",
+          page=self.logic.page + 1,
+          total=total_pages,
       )
     else:
-      label = next((name for key, name, _ in self.logic.CATEGORY_TABS if key == self.logic.cat_key), self.logic.cat_key.title())
-      title = f"📚 ASTRIX Museum Index / {label}"
-      summary = f"**{len(items):,} matching entries** · Page **{self.logic.page + 1}/{total_pages}**"
+      label = next(
+          (name for key, name, _ in self.logic.CATEGORY_TABS if key == self.logic.cat_key),
+          self.logic.cat_key.title(),
+      )
+      title = ui_text(
+          self.language, "📚 ASTRIX Museum Index / {category}"
+      ).format(category=ui_text(self.language, label))
+      summary = ui_text(
+          self.language, "**{count} matching entries** · Page **{page}/{total}**"
+      ).format(count=f"{len(items):,}", page=self.logic.page + 1, total=total_pages)
+
     filters = []
     if getattr(self.logic, "game_filter", "All") != "All":
-      filters.append(f"Game: {self.logic.game_filter}")
+      filters.append(ui_text(self.language, "Game: {value}").format(value=self.logic.game_filter))
     if self.kind == "unlock":
       if self.logic.type_filter != "All":
-        filters.append(f"Type: {self.logic.type_filter}")
+        filters.append(ui_text(self.language, "Type: {value}").format(
+            value=ui_text(self.language, str(self.logic.type_filter))
+        ))
       if self.logic.status_filter != "All":
-        filters.append(f"Status: {self.logic.status_filter}")
+        filters.append(ui_text(self.language, "Status: {value}").format(
+            value=ui_text(self.language, str(self.logic.status_filter))
+        ))
     elif self.logic.tier_filter != "All":
-      filters.append(f"Rarity: {self.logic.tier_filter}")
+      filters.append(ui_text(self.language, "Rarity: {value}").format(
+          value=ui_text(self.language, str(self.logic.tier_filter))
+      ))
     if self.logic.search_query:
-      filters.append(f"Search: {self.logic.search_query}")
+      filters.append(ui_text(self.language, "Search: {query}").format(query=self.logic.search_query))
     if filters:
       summary += "\n" + " · ".join(filters)
     self.add_item(discord.ui.TextDisplay(f"# {title}\n{summary}"))
@@ -4412,7 +4902,7 @@ class _SectionedCatalogView(AstrixLayoutView):
 
   def _add_select(self, placeholder, options, callback):
     select = discord.ui.Select(
-        placeholder=placeholder,
+        placeholder=ui_text(self.language, placeholder),
         options=options,
         min_values=1,
         max_values=1,
@@ -4433,19 +4923,19 @@ class _SectionedCatalogView(AstrixLayoutView):
     if self.phone_mode:
       # Keep the primary Search action full-width on phones. Reset is a
       # secondary action and lives in the combined filter menu below.
-      search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+      search = discord.ui.Button(label=ui_text(self.language, "Search"), emoji="🔎", style=discord.ButtonStyle.primary)
       search.callback = single_flight_callback(self, self._search)
       self.add_item(discord.ui.ActionRow(search))
     else:
       # Stitch-style action directory: explain each action on the left and put
       # its single, obvious button on the right instead of stacking a button bar.
-      search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+      search = discord.ui.Button(label=ui_text(self.language, "Search"), emoji="🔎", style=discord.ButtonStyle.primary)
       search.callback = single_flight_callback(self, self._search)
       self.add_item(discord.ui.Section(
           discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
           accessory=search,
       ))
-      clear = discord.ui.Button(label="Reset filters", emoji="🔄", style=discord.ButtonStyle.secondary)
+      clear = discord.ui.Button(label=ui_text(self.language, "Reset filters"), emoji="🔄", style=discord.ButtonStyle.secondary)
       clear.callback = single_flight_callback(self, self._clear)
       self.add_item(discord.ui.Section(
           discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
@@ -4457,18 +4947,25 @@ class _SectionedCatalogView(AstrixLayoutView):
       name = str(selected.get("name") or "Unknown")
       details = (
           f"**{name}**\n"
-          f"Game: **{selected.get('game', 'Unknown')}** · "
-          f"Section: **{selected.get('section', 'Entry')}** · "
-          f"Rarity: **{selected.get('rarity', 'Unrated')}**\n"
-          f"{selected.get('subtitle') or ''}\n"
-          f"{selected.get('lore') or ''}"
+          + ui_text(
+              self.language,
+              "Game: **{game}** · Section: **{section}** · Rarity: **{rarity}**",
+          ).format(
+              game=selected.get("game", "Unknown"),
+              section=ui_text(self.language, str(selected.get("section", "Entry"))),
+              rarity=ui_text(self.language, str(selected.get("rarity", "Unrated"))),
+          )
+          + f"\n{translate_catalog_description(self.language, str(selected.get('subtitle') or ''))}\n"
+          + f"{translate_catalog_description(self.language, str(selected.get('lore') or ''))}"
       )
       if self.kind == "unlock":
         fragments = int(self.logic.fragments.get(name, 0) or 0)
         required = required_fragments_for_entry(name, selected)
-        status = "Restored" if selected.get("is_unlocked") else f"{fragments}/{required} Fragments"
-        details += f"\nRestoration: **{status}**"
-      back = discord.ui.Button(label="Back to List", emoji="↩️", style=discord.ButtonStyle.secondary)
+        status = ui_text(self.language, "Restored") if selected.get("is_unlocked") else ui_text(
+            self.language, "{fragments}/{required} Fragments"
+        ).format(fragments=fragments, required=required)
+        details += "\n" + ui_text(self.language, "Restoration: **{status}**").format(status=status)
+      back = discord.ui.Button(label=ui_text(self.language, "Back to List"), emoji="↩️", style=discord.ButtonStyle.secondary)
       back.callback = single_flight_callback(self, self._back_to_list)
       self.add_item(discord.ui.Section(discord.ui.TextDisplay(details), accessory=back))
       image_url = None
@@ -4490,21 +4987,30 @@ class _SectionedCatalogView(AstrixLayoutView):
           self.add_item(gallery)
     else:
       if not chunk:
-        self.add_item(discord.ui.TextDisplay("No matching entries. Try another filter or search term."))
+        self.add_item(discord.ui.TextDisplay(ui_text(self.language, "No matching entries. Try another filter or search term.")))
       for offset, entry in enumerate(chunk):
         name = str(entry.get("name") or "Unknown")
         game = str(entry.get("game") or "Unknown")
         rarity = str(entry.get("rarity") or "Unrated")
         if self.kind == "unlock":
           owned = bool(entry.get("is_unlocked")) or name.casefold() in {x.casefold() for x in self.logic.unlocked_chars + self.logic.unlocked_arms}
-          state = "RESTORED" if owned else "MISSING"
-          sub = f"{game} · {rarity} · {state}"
+          state = ui_text(self.language, "RESTORED" if owned else "MISSING")
+          sub = ui_text(self.language, "{game} · {rarity} · {status}").format(
+              game=game, rarity=ui_text(self.language, rarity), status=state
+          )
         else:
-          sub = f"{game} · {rarity} · {entry.get('section', 'Entry')}"
-        button = discord.ui.Button(label="Details", emoji="↗️", style=discord.ButtonStyle.primary)
+          sub = ui_text(self.language, "{game} · {rarity} · {section}").format(
+              game=game,
+              rarity=ui_text(self.language, rarity),
+              section=ui_text(self.language, str(entry.get("section", "Entry"))),
+          )
+        button = discord.ui.Button(label=ui_text(self.language, "Details"), emoji="↗️", style=discord.ButtonStyle.primary)
         button.callback = single_flight_callback(self, lambda interaction, index=offset: self._show_detail(interaction, index))
+        subtitle_text = translate_catalog_description(
+            self.language, str(entry.get("subtitle") or "")
+        )
         self.add_item(discord.ui.Section(
-            discord.ui.TextDisplay(f"**{name}**\n{sub}\n{entry.get('subtitle') or ''}"),
+            discord.ui.TextDisplay(f"**{name}**\n{sub}\n{subtitle_text}"),
             accessory=button,
         ))
         self.add_item(discord.ui.Separator(visible=True))
@@ -4513,46 +5019,46 @@ class _SectionedCatalogView(AstrixLayoutView):
       filter_options = []
       if self.kind == "unlock":
         filter_options.extend(
-            discord.SelectOption(label=f"Type · {label}", value=f"type:{key}", emoji=emoji)
+            discord.SelectOption(label=ui_text(self.language, "Type · {type}").format(type=ui_text(self.language, label)), value=f"type:{key}", emoji=emoji)
             for key, label, emoji in self.logic.TYPE_FILTERS
         )
         filter_options.extend(
-            discord.SelectOption(label=f"Status · {status}", value=f"status:{status}")
+            discord.SelectOption(label=ui_text(self.language, "Status · {status}").format(status=ui_text(self.language, status)), value=f"status:{status}")
             for status in ("All", "Unlocked", "Missing")
         )
         games = self.logic._available_games()
-        filter_options.append(discord.SelectOption(label="Game: All", value="game:All"))
+        filter_options.append(discord.SelectOption(label=ui_text(self.language, "Game: All"), value="game:All"))
         filter_options.extend(
-            discord.SelectOption(label=f"Game · {game}", value=f"game:{game}")
+            discord.SelectOption(label=ui_text(self.language, "Game · {game}").format(game=game), value=f"game:{game}")
             for game in games[:10]
         )
         filter_options.extend([
-            discord.SelectOption(label="Sort: A–Z", value="sort:az"),
-            discord.SelectOption(label="Sort: Z–A", value="sort:za"),
+            discord.SelectOption(label=ui_text(self.language, "Sort: A–Z"), value="sort:az"),
+            discord.SelectOption(label=ui_text(self.language, "Sort: Z–A"), value="sort:za"),
         ])
-        placeholder = f"Filters · {self.logic.type_filter} · {self.logic.status_filter} · {self.logic.game_filter}"
+        placeholder = ui_text(self.language, "Filters · {type_filter} · {status_filter} · {game_filter}").format(type_filter=ui_text(self.language, str(self.logic.type_filter)), status_filter=ui_text(self.language, str(self.logic.status_filter)), game_filter=self.logic.game_filter)
       else:
         filter_options.extend(
-            discord.SelectOption(label=f"Category · {label}", value=f"category:{key}", emoji=emoji)
+            discord.SelectOption(label=ui_text(self.language, "Category · {category}").format(category=ui_text(self.language, label)), value=f"category:{key}", emoji=emoji)
             for key, label, emoji in self.logic.CATEGORY_TABS
         )
         games = self.logic._available_games(self.logic._category_items())
-        filter_options.append(discord.SelectOption(label="Game: All", value="game:All"))
+        filter_options.append(discord.SelectOption(label=ui_text(self.language, "Game: All"), value="game:All"))
         filter_options.extend(
-            discord.SelectOption(label=f"Game · {game}", value=f"game:{game}")
+            discord.SelectOption(label=ui_text(self.language, "Game · {game}").format(game=game), value=f"game:{game}")
             for game in games[:10]
         )
         filter_options.extend(
-            discord.SelectOption(label=f"Rarity · {tier}", value=f"tier:{tier}")
+            discord.SelectOption(label=ui_text(self.language, "Rarity · {rarity}").format(rarity=ui_text(self.language, tier)), value=f"tier:{tier}")
             for tier in self.logic.TIER_FILTERS
         )
         filter_options.extend([
-            discord.SelectOption(label="Sort: A–Z", value="sort:az"),
-            discord.SelectOption(label="Sort: Z–A", value="sort:za"),
+            discord.SelectOption(label=ui_text(self.language, "Sort: A–Z"), value="sort:az"),
+            discord.SelectOption(label=ui_text(self.language, "Sort: Z–A"), value="sort:za"),
         ])
-        placeholder = f"Filters · {self.logic.cat_key.replace('_', ' ').title()} · {self.logic.game_filter} · {self.logic.tier_filter}"
+        placeholder = ui_text(self.language, "Filters · {category} · {game_filter} · {rarity_filter}").format(category=ui_text(self.language, self.logic.cat_key.replace("_", " ").title()), game_filter=self.logic.game_filter, rarity_filter=ui_text(self.language, str(self.logic.tier_filter)))
       filter_options.append(discord.SelectOption(
-          label="Reset filters", value="reset:all", emoji="🔄",
+          label=ui_text(self.language, "Reset filters"), value="reset:all", emoji="🔄",
       ))
       filter_select = discord.ui.Select(
           placeholder=placeholder[:150],
@@ -4570,15 +5076,15 @@ class _SectionedCatalogView(AstrixLayoutView):
         ]
         self._add_select("Collection type...", type_options, self._on_type)
         status_options = [
-            discord.SelectOption(label="All Entries", value="All", default=self.logic.status_filter == "All"),
-            discord.SelectOption(label="Unlocked", value="Unlocked", default=self.logic.status_filter == "Unlocked"),
-            discord.SelectOption(label="Missing", value="Missing", default=self.logic.status_filter == "Missing"),
-            discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
-            discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
+            discord.SelectOption(label=ui_text(self.language, "All Entries"), value="All", default=self.logic.status_filter == "All"),
+            discord.SelectOption(label=ui_text(self.language, "Unlocked"), value="Unlocked", default=self.logic.status_filter == "Unlocked"),
+            discord.SelectOption(label=ui_text(self.language, "Missing"), value="Missing", default=self.logic.status_filter == "Missing"),
+            discord.SelectOption(label=ui_text(self.language, "Sort A–Z"), value="__SORT_AZ__"),
+            discord.SelectOption(label=ui_text(self.language, "Sort Z–A"), value="__SORT_ZA__"),
         ]
         self._add_select("Status / Sort...", status_options, self._on_status)
         games = self.logic._available_games()
-        game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
+        game_options = [discord.SelectOption(label=ui_text(self.language, "All Games"), value="All", default=self.logic.game_filter == "All")]
         game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
         self._add_select("Filter by Game...", game_options, self._on_game)
       else:
@@ -4588,16 +5094,16 @@ class _SectionedCatalogView(AstrixLayoutView):
         ]
         self._add_select("Index category...", category_options, self._on_category)
         games = self.logic._available_games(self.logic._category_items())
-        game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
+        game_options = [discord.SelectOption(label=ui_text(self.language, "All Games"), value="All", default=self.logic.game_filter == "All")]
         game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
         self._add_select("Filter by Game...", game_options, self._on_game)
         tier_options = [
-            discord.SelectOption(label=f"Rarity: {tier}", value=tier, default=self.logic.tier_filter == tier)
+            discord.SelectOption(label=ui_text(self.language, "Rarity: {rarity}").format(rarity=ui_text(self.language, tier)), value=tier, default=self.logic.tier_filter == tier)
             for tier in self.logic.TIER_FILTERS
         ]
         tier_options.extend([
-            discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
-            discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
+            discord.SelectOption(label=ui_text(self.language, "Sort A–Z"), value="__SORT_AZ__"),
+            discord.SelectOption(label=ui_text(self.language, "Sort Z–A"), value="__SORT_ZA__"),
         ])
         self._add_select("Rarity / Sort...", tier_options, self._on_tier)
 
@@ -5157,6 +5663,7 @@ class MuseumShopView(AstrixView):
         multiplier=2.0,
         hours=2.0,
         name=f"{interaction.user.display_name}'s Geode Fissure",
+        language=_view_locale(self),
     )
     await asyncio.to_thread(self._refresh_player)
     self._rebuild_controls()
@@ -5220,7 +5727,7 @@ class MuseumIndexView(AstrixView):
   CATEGORY_TABS = [
       ("characters", "Characters", "🧙"),
       ("light_cones", "Armaments", "⚔️"),
-      ("relics", "Relics & Curios", "🏺"),
+      ("relics", "ASTRIX Curios", "🏺"),
       ("geodes", "Geodes", "💎"),
   ]
 
@@ -5273,13 +5780,11 @@ class MuseumIndexView(AstrixView):
 
   def _format_section_label(self, raw_section: str | None) -> str:
     sec_low = (raw_section or "").strip().lower()
-    if sec_low in {"curios", "curio"}:
-      return "Curios (Relics)"
+    if self.cat_key == "relics" or sec_low in {"curios", "curio"}:
+      return "ASTRIX Curios"
     if sec_low in {"relics", "relic", "artifacts", "artifact"}:
-      return "Relics & Curios"
-    if self.cat_key == "relics":
-      return "Relics & Curios"
-    return (raw_section or "Relics & Curios").strip()
+      return "Game Relics"
+    return (raw_section or "Entry").strip()
 
   def _merge_auto_characters(
       self, base_items: list[dict], game_filter: str | None = None
@@ -5385,7 +5890,7 @@ class MuseumIndexView(AstrixView):
                 "rarity": "Unrated",
                 "subtitle": "Original ASTRIX Curio",
                 "lore": (
-                    f"Original ASTRIX collectible artifact from the "
+                    f"Original ASTRIX Curio from the "
                     f"{archive_item['category']} archive."
                 ),
             }
@@ -8172,7 +8677,7 @@ class MuseumHubView(AstrixView):
 
   MENU_OPTIONS = [
       ("profile", "Curator Profile", "🪪", "Your collection, stats and showcase"),
-      ("index", "Multiverse Index", "📚", "Browse characters, armaments and relics"),
+      ("index", "Multiverse Index", "📚", "Browse Characters, Armaments, ASTRIX Curios & Geodes"),
       ("collection", "My Collection", "🔓", "Owned entries and missing discoveries"),
       ("pull", "Summon", "🎲", "View rates, pity and summon options"),
       ("museum", "Museum", "🏛️", "Manage your exhibition and upgrades"),
@@ -8298,11 +8803,19 @@ class MuseumHubView(AstrixView):
           embed, files = await asyncio.to_thread(target_view.build_payload)
 
         elif destination == "museum":
-          target_view = MuseumView(
+          museum_logic = MuseumView(
               self.cog, int(self.uid), player,
               display_name=interaction.user.display_name,
           )
-          embed, files = await asyncio.to_thread(target_view.build_payload, player)
+          initial_payload = await asyncio.to_thread(
+              museum_logic.build_payload, player
+          )
+          target_view = SectionedMuseumView(
+              self.cog, int(self.uid), player,
+              display_name=interaction.user.display_name,
+              initial_payload=initial_payload,
+          )
+          embed, files = None, []
 
         elif destination == "shop":
           target_view = MuseumShopView(self.cog, int(self.uid), player)
@@ -8442,7 +8955,7 @@ class MuseumHubView(AstrixView):
     )
     embed.add_field(
         name="💠 Your Resources",
-        value=f"**{int(player.get('coins', 0)):,}** Coins\n**{int(player.get(shard_key, 0)):,}** Astral Shards",
+        value=ui_text(self.language, f"**{int(player.get('coins', 0)):,}** Coins\n**{int(player.get(shard_key, 0)):,}** Astral Shards"),
         inline=True,
     )
     embed.add_field(

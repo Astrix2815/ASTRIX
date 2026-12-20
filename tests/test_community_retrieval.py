@@ -1,4 +1,5 @@
 import unittest
+from museum.config import GEODE_STONES
 
 from museum.community_retrieval import (
     build_knowledge_corpus,
@@ -12,7 +13,7 @@ class RepositoryRetrievalTests(unittest.TestCase):
     def test_retrieves_geode_cost_from_authoritative_config(self):
         result = retrieve_repository_context("How much does Astral Geode Stone cost?", "en")
         self.assertIsNotNone(result)
-        self.assertIn("1,800", result)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,}", result)
         self.assertIn("museum/config.py:GEODE_STONES.astral", result)
 
     def test_retrieves_shop_item_details(self):
