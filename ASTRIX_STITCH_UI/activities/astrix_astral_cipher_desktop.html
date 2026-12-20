@@ -1,0 +1,125 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRIX — Astral Cipher (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">window.tailwind = window.tailwind || {};
+window.tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        surface: {
+          DEFAULT: "#10111B",
+          low: "#191B2B",
+          card: "#191B2B",
+          elevated: "#202238",
+          slot: "#141624",
+        },
+        outline: {
+          DEFAULT: "#2C2F4A",
+          subtle: "#23263D",
+        },
+        primary: {
+          DEFAULT: "#9B7BFF",
+          dim: "rgba(155, 123, 255, 0.14)",
+        },
+        secondary: {
+          DEFAULT: "#55C8E8",
+          dim: "rgba(85, 200, 232, 0.14)",
+        },
+        "on-surface": "#F3F1FF",
+        "on-muted": "#A7A9C2",
+        "on-subtle": "#767996",
+        status: {
+          ok: "#34D399",
+          warn: "#FBBF24",
+          err: "#F87171",
+        },
+      },
+      fontFamily: {
+        display: ["Space Grotesk", "sans-serif"],
+        body: ["Plus Jakarta Sans", "sans-serif"],
+        mono: ["JetBrains Mono", "monospace"],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-full max-w-[1440px] mx-auto min-h-[1024px] bg-surface p-8 flex flex-col justify-center" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="bg-surface-low border border-outline rounded-2xl border-l-4 border-l-secondary p-7 flex flex-col gap-6">
+      <header class="flex items-center justify-between pb-4 border-b border-outline-subtle">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined text-secondary text-2xl">password</span>
+          <div>
+            <div class="font-mono text-xs uppercase tracking-widest text-secondary">ASTRAL CIPHER • EXPERT (50 AP MAX)</div>
+            <h1 class="font-display text-2xl font-bold text-on-surface">Encrypted Archive Transmission</h1>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 font-mono text-xs">
+          <span class="px-3.5 py-2 rounded-xl bg-surface-elevated border border-outline text-on-surface">Attempts: <strong class="text-primary">1 / 1</strong></span>
+          <span class="px-3.5 py-2 rounded-xl bg-surface-elevated border border-secondary/40 text-secondary">Shift + Key Lock</span>
+        </div>
+      </header>
+
+      <main class="grid grid-cols-12 gap-6 items-start">
+        <!-- Left: Encoded Sequence & Input (7 cols) -->
+        <section class="col-span-7 bg-surface-elevated border border-outline rounded-2xl p-6 flex flex-col gap-5">
+          <div>
+            <span class="font-mono text-[10px] uppercase tracking-wider text-on-muted">Encoded Sequence</span>
+            <div class="mt-2 bg-surface-low border border-primary/40 rounded-xl p-5 font-mono text-2xl font-bold tracking-widest text-primary text-center">
+              Z H K B U - 0 7 - R I I W
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label for="cipher-input-desktop" class="font-mono text-xs font-semibold text-on-surface">Decoded Answer</label>
+            <div class="flex items-center gap-3">
+              <input id="cipher-input-desktop" type="text" value="ASTRAL-04-RIFT" placeholder="Enter decoded sequence..." class="flex-1 h-12 px-4 rounded-xl bg-surface-low border border-outline font-mono text-sm text-on-surface placeholder:text-on-subtle focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <button type="button" class="h-12 px-6 rounded-xl bg-primary text-surface font-mono text-xs font-bold flex items-center gap-1.5 shrink-0">
+                <span>Submit Decode</span>
+                <span class="material-symbols-outlined text-sm">send</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-surface-low border border-status-err/40 rounded-xl p-3.5 flex items-center gap-2.5 text-xs">
+            <span class="material-symbols-outlined text-status-err text-lg">error</span>
+            <span class="text-on-surface"><strong class="text-status-err">Previous Attempt (ASTRAL-04-RIFT):</strong> Check the numeric offset clue for the middle segment.</span>
+          </div>
+        </section>
+
+        <!-- Right: Clue Panel (5 cols) -->
+        <aside class="col-span-5 bg-surface-elevated border border-outline rounded-2xl p-6 flex flex-col gap-4">
+          <h2 class="font-display text-base font-bold text-on-surface flex items-center gap-2">
+            <span class="material-symbols-outlined text-secondary text-lg">lightbulb</span>
+            <span>Cryptography Clues</span>
+          </h2>
+          <div class="flex flex-col gap-2.5 text-xs">
+            <div class="bg-surface-low border border-outline-subtle rounded-xl p-3.5">
+              <div class="font-mono text-[10px] text-primary font-bold uppercase">Clue 1 • Letter Shift</div>
+              <p class="text-on-muted mt-1">All letters use a reverse Caesar shift of -3 (e.g. D → A).</p>
+            </div>
+            <div class="bg-surface-low border border-outline-subtle rounded-xl p-3.5">
+              <div class="font-mono text-[10px] text-secondary font-bold uppercase">Clue 2 • Numeric Offset</div>
+              <p class="text-on-muted mt-1">Subtract 2 from the numeric token to reveal the true sector index.</p>
+            </div>
+            <div class="bg-surface-low border border-outline-subtle rounded-xl p-3.5">
+              <div class="font-mono text-[10px] text-on-muted font-bold uppercase">Format Rule</div>
+              <p class="text-on-muted mt-1">Preserve hyphens and uppercase letters when submitting.</p>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
