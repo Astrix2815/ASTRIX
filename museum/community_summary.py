@@ -125,6 +125,52 @@ def _message_record(message):
 
 
 
+def message_context_excerpt(message, *, max_chars: int = 1200) -> str:
+    """Extract text/embeds plus safe attachment metadata; never claim to inspect image pixels."""
+    parts = []
+    content = " ".join(str(getattr(message, "content", "") or "").split()).strip()
+    if content:
+        parts.append(content[:900])
+
+    for embed in list(getattr(message, "embeds", ()) or ())[:2]:
+        fields = []
+        title = str(getattr(embed, "title", "") or "").strip()
+        description = str(getattr(embed, "description", "") or "").strip()
+        author = getattr(embed, "author", None)
+        author_name = str(getattr(author, "name", "") or "").strip()
+        if title:
+            fields.append("title: " + title[:180])
+        if author_name:
+            fields.append("embed author: " + author_name[:100])
+        if description:
+            fields.append("description: " + description[:450])
+        for field in list(getattr(embed, "fields", ()) or ())[:4]:
+            name = str(getattr(field, "name", "") or "").strip()
+            value = str(getattr(field, "value", "") or "").strip()
+            if name or value:
+                fields.append((name + ": " if name else "") + value[:220])
+        if fields:
+            parts.append("[Embed: " + " | ".join(fields) + "]")
+
+    for attachment in list(getattr(message, "attachments", ()) or ())[:4]:
+        filename = str(getattr(attachment, "filename", "") or "unnamed file").strip()
+        content_type = str(getattr(attachment, "content_type", "") or "unknown type").strip()
+        description = str(getattr(attachment, "description", "") or "").strip()
+        size = getattr(attachment, "size", None)
+        size_text = f", {int(size) // 1024} KB" if isinstance(size, int) and size >= 0 else ""
+        if content_type.startswith("image/"):
+            note = f"[Image attachment: {filename} ({content_type}{size_text}); image pixels are not available to this text-only assistant"
+            if description:
+                note += "; alt text: " + description[:300]
+            parts.append(note + "]")
+        else:
+            note = f"[Attachment: {filename} ({content_type}{size_text})"
+            if description:
+                note += "; description: " + description[:300]
+            parts.append(note + "]")
+    return "\n".join(parts)[:max(1, int(max_chars))]
+
+
 def build_channel_context(messages: Iterable, *, bot_user_id: int | None = None, limit: int = 12) -> list[tuple[int, str]]:
     """Return a tiny, ephemeral channel context window for resolving follow-ups.
 
@@ -138,14 +184,14 @@ def build_channel_context(messages: Iterable, *, bot_user_id: int | None = None,
         author_id = getattr(author, "id", None)
         if author_id is None or getattr(author, "bot", False) or author_id == bot_user_id:
             continue
-        content = " ".join(str(getattr(message, "content", "") or "").split())
+        content = message_context_excerpt(message, max_chars=500)
         if not content or getattr(message, "webhook_id", None):
             continue
         if _is_command_message(content):
             continue
         if re.fullmatch(r"<@!?\d+>", content):
             continue
-        records.append((int(author_id), content[:350]))
+        records.append((int(author_id), content[:500]))
     return list(reversed(records[:max(1, min(20, int(limit)))]))
 
 
