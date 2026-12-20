@@ -145,3 +145,22 @@ Command metadata is a separate surface: hybrid command `description=` literals i
 6. Refresh this report with exact run IDs and results before changing the PR from Draft.
 
 Until all gates pass, keep PR #433 Draft and do not merge or deploy.
+
+## Final validation update — 2026-12-20
+
+Validated code HEAD: `48b69d07701cecac1d6063dfc3e8700910ea001f`.
+
+- ASTRIX CI run #4104 (`50577175207`): **success**.
+  - `python -m compileall`: passed.
+  - Catalog integrity enforcement: passed.
+  - UI localization audit generation: passed; artifact reported **0 findings** across the six active locales (EN, VI, JA, zh-CN, HI, KO).
+  - Full unit suite: **1,640 tests passed**, zero failures/errors.
+  - Multilingual repository retrieval evaluation: passed.
+  - Offline community benchmark: passed.
+- Performance Benchmarks run #4149 (`50577175185`): **success**, including player-save and Pillow artwork-renderer benchmarks.
+- Catalog artifact: 463 entries across HSR, GI, WUWA, ZZZ and AE; `integrity_issues=[]`.
+- The catalog audit command intentionally uses `--skip-artwork` because the checkout is sparse. Artwork was nevertheless checked by passing tests: all 30 CUR-### WebP files and all three Geode WebP files are present and decodable, and the PC/Phone Museum renderer tests exercised real Curio artwork.
+- The first post-balance CI run exposed 49 failures and two Museum constructor errors. These were corrected: Community AI/retrieval tests now read live Geode values from `GEODE_STONES`, localized comparisons assert the numeric 60% rate without requiring English wording, and `SectionedMuseumView` accepts its pre-rendered `initial_payload`. The final run above is green after these fixes.
+- The final code HEAD was 219 commits ahead of `main`, zero commits behind, with no merge conflict reported. PR #433 remains Draft/Open and unmerged. No production deployment has been performed.
+
+The audit/PR metadata update following this validation is documentation-only. If code changes are made after this point, rerun CI and Performance Benchmarks before release.
