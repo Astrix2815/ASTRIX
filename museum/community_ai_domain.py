@@ -11,11 +11,11 @@ from collections.abc import Iterable, Mapping
 
 
 _GAME_ALIASES = {
-    "HSR": ("honkai star rail", "star rail", "starrail", "hsr"),
-    "GI": ("genshin impact", "genshin", "gi"),
-    "WUWA": ("wuthering waves", "wuthering", "wuwa"),
-    "ZZZ": ("zenless zone zero", "zenless zone", "zenless", "zzz"),
-    "AE": ("arknights endfield", "endfield", "ae"),
+    "HSR": ("honkai star rail", "star rail", "starrail", "hsr", "崩坏星穹铁道", "崩壊スターレイル"),
+    "GI": ("genshin impact", "genshin", "gi", "原神"),
+    "WUWA": ("wuthering waves", "wuthering", "wuwa", "鸣潮", "鳴潮"),
+    "ZZZ": ("zenless zone zero", "zenless zone", "zenless", "zzz", "绝区零", "ゼンレスゾーンゼロ"),
+    "AE": ("arknights endfield", "endfield", "ae", "终末地"),
 }
 _GAME_NAMES = {
     "HSR": "Honkai: Star Rail",
@@ -40,7 +40,7 @@ _WEAPON_EVALUATION_TERMS = (
     "utile", "recommande", "stark", "lohnt", "좋아", "강해", "쓸만",
     "추천", "效果", "强吗", "值得", "好用",
 )
-_UNLOCK_TERMS = ("unlock", "unlocked", "restored", "collection", "mo khoa", "phuc hoi")
+_UNLOCK_TERMS = ("unlock", "unlocked", "restored", "collection", "mo khoa", "phuc hoi", "解放", "解锁", "已解锁", "해금", "잠금 해제", "अनलॉक", "desbloqueado", "débloqué", "freigeschaltet")
 _UNLOCK_LOCATION_TERMS = (
     "where", "where can", "where do", "where is", "where are",
     "see", "view", "check", "find", "look", "show me", "o dau", "xem",
@@ -54,13 +54,18 @@ def _fold(value: object) -> str:
     raw = unicodedata.normalize("NFKD", str(value or "").casefold())
     raw = "".join(char for char in raw if not unicodedata.combining(char))
     raw = raw.replace("đ", "d")
-    return re.sub(r"[^a-z0-9]+", " ", raw).strip()
+    return re.sub(r"[\W_]+", " ", raw, flags=re.UNICODE).strip()
 
 
 def _contains_phrase(text: str, phrase: str) -> bool:
-    haystack = " " + _fold(text) + " "
-    needle = " " + _fold(phrase) + " "
-    return bool(needle.strip()) and needle in haystack
+    haystack = _fold(text)
+    needle = _fold(phrase)
+    if not needle:
+        return False
+    # CJK and other scripts commonly omit spaces between words.
+    if any(ord(char) > 127 and char.isalpha() for char in needle):
+        return needle in haystack
+    return (" " + needle + " ") in (" " + haystack + " ")
 
 
 def _resolve_game(text: str, preferred_game: str | None = None) -> str | None:
