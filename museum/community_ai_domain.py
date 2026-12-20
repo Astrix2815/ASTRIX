@@ -169,48 +169,48 @@ def answer_unlock_location(
 
     answers = {
         "en": (
-            f"To check characters and Armaments you have already unlocked, open your personal collection with {unlock_command}. "
-            "Use a index for the full Multiverse Codex, including entries you do not own. "
+            f"To check characters and Armaments you have already unlocked, open your personal collection with \\x60{unlock_command}\\x60. "
+            "Use \\x60a index\\x60 for the full Multiverse Codex, including entries you do not own. "
             "I cannot confirm your account's actual unlock state from chat; the Unlock screen reads your saved collection."
         ),
         "vi": (
-            f"Để xem nhân vật và Armament bạn đã mở khóa, mở bộ sưu tập cá nhân bằng {unlock_command}. "
-            "Dùng a index nếu muốn tra cứu toàn bộ Multiverse Codex, kể cả những mục bạn chưa sở hữu. "
+            f"Để xem nhân vật và Armament bạn đã mở khóa, mở bộ sưu tập cá nhân bằng \\x60{unlock_command}\\x60. "
+            "Dùng \\x60a index\\x60 nếu muốn tra cứu toàn bộ Multiverse Codex, kể cả những mục bạn chưa sở hữu. "
             "Mình không tự xác nhận trạng thái save của bạn trong đoạn chat; màn Unlock sẽ hiển thị bộ sưu tập đã lưu."
         ),
         "ja": (
-            f"すでに解放したキャラクターやArmamentは、個人コレクションの {unlock_command} で確認できます。"
-            "a index は未所持の項目も含むMultiverse Codex全体の検索用です。"
+            f"すでに解放したキャラクターやArmamentは、個人コレクションの \\x60{unlock_command}\\x60 で確認できます。"
+            "\\x60a index\\x60 は未所持の項目も含むMultiverse Codex全体の検索用です。"
             "チャットから保存データの解放状態を直接確認することはできません。"
         ),
         "zh-CN": (
-            f"要查看已经解锁的角色和 Armament，请使用 {unlock_command} 打开个人收藏。"
-            "a index 用于查询完整的 Multiverse Codex，也包括尚未拥有的条目。"
+            f"要查看已经解锁的角色和 Armament，请使用 \\x60{unlock_command}\\x60 打开个人收藏。"
+            "\\x60a index\\x60 用于查询完整的 Multiverse Codex，也包括尚未拥有的条目。"
             "我无法在聊天中直接读取你的存档解锁状态；Unlock 页面会显示已保存的收藏。"
         ),
         "ko": (
-            f"이미 해금한 캐릭터와 Armament는 개인 컬렉션 {unlock_command}에서 확인할 수 있어요. "
-            "a index는 보유하지 않은 항목까지 포함한 전체 Multiverse Codex 검색용입니다. "
+            f"이미 해금한 캐릭터와 Armament는 개인 컬렉션 \\x60{unlock_command}\\x60에서 확인할 수 있어요. "
+            "\\x60a index\\x60는 보유하지 않은 항목까지 포함한 전체 Multiverse Codex 검색용입니다. "
             "채팅에서 저장 데이터의 실제 해금 여부를 직접 확인할 수는 없어요."
         ),
         "hi": (
-            f"पहले से अनलॉक किए गए किरदार और Armament देखने के लिए अपनी निजी collection {unlock_command} खोलें। "
-            "a index पूरे Multiverse Codex को दिखाता है, जिसमें वे आइटम भी हैं जो आपके पास नहीं हैं। "
+            f"पहले से अनलॉक किए गए किरदार और Armament देखने के लिए अपनी निजी collection \\x60{unlock_command}\\x60 खोलें। "
+            "\\x60a index\\x60 पूरे Multiverse Codex को दिखाता है, जिसमें वे आइटम भी हैं जो आपके पास नहीं हैं। "
             "मैं चैट से आपके सेव में अनलॉक स्थिति सीधे नहीं पढ़ सकता।"
         ),
         "es": (
-            f"Para ver los personajes y Armaments que ya has desbloqueado, abre tu colección personal con {unlock_command}. "
-            "a index consulta todo el Multiverse Codex, incluso lo que aún no tienes. "
+            f"Para ver los personajes y Armaments que ya has desbloqueado, abre tu colección personal con \\x60{unlock_command}\\x60. "
+            "\\x60a index\\x60 consulta todo el Multiverse Codex, incluso lo que aún no tienes. "
             "No puedo leer desde el chat el estado real de tu partida guardada."
         ),
         "fr": (
-            f"Pour voir les personnages et Armaments déjà débloqués, ouvre ta collection personnelle avec {unlock_command}. "
-            "a index permet de consulter tout le Multiverse Codex, y compris les entrées que tu ne possèdes pas. "
+            f"Pour voir les personnages et Armaments déjà débloqués, ouvre ta collection personnelle avec \\x60{unlock_command}\\x60. "
+            "\\x60a index\\x60 permet de consulter tout le Multiverse Codex, y compris les entrées que tu ne possèdes pas. "
             "Je ne peux pas lire directement l'état de ta sauvegarde depuis le chat."
         ),
         "de": (
-            f"Deine bereits freigeschalteten Charaktere und Armaments findest du in deiner persönlichen Sammlung über {unlock_command}. "
-            "a index durchsucht das vollständige Multiverse Codex, auch Einträge, die du nicht besitzt. "
+            f"Deine bereits freigeschalteten Charaktere und Armaments findest du in deiner persönlichen Sammlung über \\x60{unlock_command}\\x60. "
+            "\\x60a index\\x60 durchsucht das vollständige Multiverse Codex, auch Einträge, die du nicht besitzt. "
             "Deinen tatsächlichen Speicherstand kann ich im Chat nicht direkt auslesen."
         ),
     }
@@ -258,6 +258,13 @@ def answer_weapon_question(
     game_code, weapon_record = records[0]
     weapon_name = str(weapon_record.get("name") or "Unknown weapon")
     game_name = _GAME_NAMES.get(game_code, game_code)
+    description = str(
+        weapon_record.get("short_description")
+        or weapon_record.get("description")
+        or ""
+    ).strip()
+    if len(description) > 480:
+        description = description[:477].rsplit(" ", 1)[0] + "..."
     if str(weapon_record.get("verification_status") or "").casefold() == "unverified":
         return {
             "vi": f"Mục {weapon_name} trong dữ liệu {game_name} đang được đánh dấu chưa xác minh, nên mình chưa thể đánh giá nó như một vũ khí chính thức.",
@@ -289,12 +296,14 @@ def answer_weapon_question(
     if not character_name:
         templates = {
             "vi": (
-                f"Mình nhận diện được {weapon_name} thuộc {game_name}. "
-                "Nhưng chưa thể kết luận vũ khí này mạnh hay yếu nếu chưa biết bạn định dùng cho nhân vật nào. Bạn đang muốn đánh giá nó cho ai?"
+                f"Mình nhận diện được **{weapon_name}** thuộc **{game_name}**. "
+                + (f"Mô tả trong danh mục: {description} " if description else "")
+                + "Nhưng chưa thể kết luận vũ khí này mạnh hay yếu nếu chưa biết bạn định dùng cho nhân vật nào. Bạn đang muốn đánh giá nó cho ai?"
             ),
             "en": (
-                f"I found {weapon_name} in the {game_name} catalog. "
-                "I can't call it good or bad without knowing the character you want to use it on. Which character is it for?"
+                f"I found **{weapon_name}** in the {game_name} catalog. "
+                + (f"Catalog description: {description} " if description else "")
+                + "I can't call it good or bad without knowing the character you want to use it on. Which character is it for?"
             ),
             "ja": f"{weapon_name} は {game_name} のデータにあります。強さや相性を判断するには、誰に装備させるか教えてください。",
             "zh-CN": f"我在 {game_name} 数据中找到了 {weapon_name}。要判断它是否适合，需要知道你打算给哪位角色使用。",
@@ -321,8 +330,9 @@ def answer_weapon_question(
         breakdown = fit.get("components") or {}
         if language == "vi":
             detail = (
-                f"{weapon_name} cho {character_name} ({game_name}): {score_text} theo hệ chấm Astral Resonance của ASTRIX. "
+                f"**{weapon_name}** cho **{character_name}** ({game_name}): **{score_text}** theo hệ chấm Astral Resonance của ASTRIX. "
                 f"{reason} Đây là điểm tương thích nội bộ ASTRIX, không phải xếp hạng meta/DPS của game gốc."
+                + (f" Mô tả trong danh mục game: {description}" if description else "")
             )
             if breakdown:
                 detail += " Phân rã: " + ", ".join(
@@ -334,8 +344,9 @@ def answer_weapon_question(
                 ) + "."
             return detail
         return (
-            f"{weapon_name} for {character_name} ({game_name}): {score_text} under ASTRIX's Astral Resonance compatibility model. "
+            f"**{weapon_name}** for **{character_name}** ({game_name}): **{score_text}** under ASTRIX's Astral Resonance compatibility model. "
             f"{reason} This is an ASTRIX fit score, not the source game's live meta or DPS ranking."
+            + (f" Catalog description: {description}" if description else "")
         )
 
     if str(fit.get("status") or "") == "incompatible":
