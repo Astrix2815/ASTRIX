@@ -1,175 +1,75 @@
-<!DOCTYPE html><html lang="en"><head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ASTRIX — Museum (Phone)</title>
+  <title>ASTRIX — Curio Museum (Phone)</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config">tailwind.config = {
-  theme: {
-    extend: {
-      colors: {
-        surface: '#0B0E14',
-        'surface-low': '#111622',
-        'surface-card': '#161C2C',
-        'surface-elevated': '#1E263B',
-        'surface-slot': '#0D111A',
-        outline: '#273149',
-        'outline-subtle': '#1D2538',
-        primary: '#E6B85C',
-        'primary-dim': 'rgba(230, 184, 92, 0.14)',
-        secondary: '#5CE1E6',
-        'secondary-dim': 'rgba(92, 225, 230, 0.12)',
-        'on-surface': '#F1F5F9',
-        'on-muted': '#94A3B8',
-        'on-subtle': '#8A99B0',
-        'rarity-mythic': '#F5C451',
-        'rarity-legendary': '#F28C52',
-        'rarity-epic': '#A78BFA',
-        'rarity-rare': '#60A5FA',
-        'status-ok': '#34D399',
-      },
-      fontFamily: {
-        display: ['"Space Grotesk"', 'sans-serif'],
-        body: ['"Plus Jakarta Sans"', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'monospace'],
-      },
-    },
-  },
-};
-</script>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
-    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
-    .bg-astral-grid {
-      background-image: radial-gradient(rgba(230, 184, 92, 0.07) 1px, transparent 1px);
-      background-size: 20px 20px;
-    }
+    body { margin:0; background:#0B0E14; color:#F1F5F9; font-family:'Plus Jakarta Sans',sans-serif; }
+    .display { font-family:'Space Grotesk',sans-serif; }
+    .mono { font-family:'JetBrains Mono',monospace; }
+    .muted { color:#94A3B8; }
+    .art { width:100%; height:132px; object-fit:contain; background:#0D111A; border-radius:12px; }
   </style>
 </head>
-<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
-  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface bg-astral-grid relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
-    <div class="h-1 w-full bg-gradient-to-r from-secondary via-primary to-secondary shrink-0"></div>
+<body>
+  <main class="mx-auto w-full max-w-[390px] min-h-screen p-3.5 box-border">
+    <div class="h-1 rounded-full bg-gradient-to-r from-cyan-300 via-amber-300 to-cyan-300 mb-4"></div>
+    <header class="text-center">
+      <div class="mono text-[10px] tracking-[.2em] text-cyan-300">ASTRIX // CURIO EXHIBITION</div>
+      <h1 class="display text-xl font-bold mt-2">Curator's Museum</h1>
+      <p class="text-xs muted mt-1">Your restored ASTRIX Curios</p>
+    </header>
 
-    <main class="flex-1 px-3.5 py-3.5 flex flex-col gap-2.5">
-      <!-- Centered Title -->
-      <header class="flex flex-col items-center text-center gap-1">
-        <span class="font-mono text-[10px] uppercase tracking-widest text-primary">ASTRIX // CURIO EXHIBITION</span>
-        <div class="flex items-center gap-2.5 w-full">
-          <div class="h-px flex-1 bg-primary/40"></div>
-          <span class="text-primary text-xs">◆</span>
-          <h1 class="font-display text-lg font-bold tracking-tight text-on-surface">Silver&#39;s Museum</h1>
-          <span class="text-primary text-xs">◆</span>
-          <div class="h-px flex-1 bg-primary/40"></div>
-        </div>
-      </header>
+    <section class="mt-4 rounded-2xl border border-slate-700 bg-slate-900/80 p-3 flex gap-3 items-center">
+      <img class="w-24 h-24 object-contain rounded-xl bg-slate-950" src="../Curio/CUR-001_the_atlas_of_dying_stars.webp" alt="The Atlas of Dying Stars">
+      <div class="min-w-0">
+        <div class="mono text-[10px] text-amber-300">FEATURED · CUR-001</div>
+        <h2 class="display font-bold text-base mt-1">The Atlas of Dying Stars</h2>
+        <p class="text-[11px] muted mt-1">The Starbound Atlas · Restored Curio</p>
+      </div>
+    </section>
 
-      <!-- Compact Featured Curio Banner -->
-      <section class="bg-surface-low border border-outline rounded-2xl p-3 relative flex items-center gap-3">
-        <div class="w-24 h-20 rounded-xl bg-surface-slot border-2 border-dashed border-rarity-mythic/50 flex flex-col items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-on-subtle text-2xl">museum</span>
-          <span class="font-mono text-[8px] text-on-subtle uppercase mt-0.5">Featured</span>
-        </div>
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="font-mono text-[10px] font-bold text-primary">◆ FEATURED CURIO</span>
-            <span class="font-mono text-[10px] text-rarity-mythic font-bold">MYTHIC</span>
-          </div>
-          <h2 class="font-display text-base font-bold text-on-surface truncate mt-0.5">Aeon ★ Aha</h2>
-          <p class="font-mono text-[10px] text-on-muted mt-0.5">HSR • +22.0% Coin/hr • 3/3 Restored</p>
-        </div>
-      </section>
+    <section class="grid grid-cols-3 gap-2 mt-3 text-center">
+      <div class="rounded-xl border border-slate-700 bg-slate-900 p-2"><div class="mono text-[9px] muted">LEVEL</div><div class="display font-bold mt-1">Lv. 4</div></div>
+      <div class="rounded-xl border border-slate-700 bg-slate-900 p-2"><div class="mono text-[9px] muted">DISPLAY</div><div class="display font-bold text-amber-300 mt-1">1 / 6</div></div>
+      <div class="rounded-xl border border-slate-700 bg-slate-900 p-2"><div class="mono text-[9px] muted">RESTORED</div><div class="display font-bold text-cyan-300 mt-1">4 / 30</div></div>
+    </section>
 
-      <!-- Museum Stats -->
-      <section class="grid grid-cols-3 gap-2 font-mono tabular-nums">
-        <div class="bg-surface-card border border-outline rounded-xl py-2 px-2 text-center">
-          <div class="text-[9px] text-on-muted uppercase">Museum Lv</div>
-          <div class="font-display text-sm font-bold text-on-surface">Lv. 100</div>
-        </div>
-        <div class="bg-surface-card border border-outline rounded-xl py-2 px-2 text-center">
-          <div class="text-[9px] text-on-muted uppercase">On Display</div>
-          <div class="font-display text-sm font-bold text-primary">102 / 102</div>
-        </div>
-        <div class="bg-surface-card border border-outline rounded-xl py-2 px-2 text-center">
-          <div class="text-[9px] text-on-muted uppercase">Synergy</div>
-          <div class="font-display text-sm font-bold text-secondary">×1.60</div>
-        </div>
-      </section>
+    <section class="grid grid-cols-2 gap-2 mt-3">
+      <div class="rounded-xl border border-cyan-300/40 bg-cyan-300/10 text-cyan-200 text-center py-3 mono text-[11px] font-bold">AUTO-CURATE</div>
+      <div class="rounded-xl border border-amber-300/40 bg-amber-300/10 text-amber-200 text-center py-3 mono text-[11px] font-bold">UPGRADES</div>
+    </section>
 
-      <!-- Exhibition Management Controls -->
-      <section class="grid grid-cols-2 gap-2">
-        <button type="button" class="min-h-[44px] rounded-xl bg-secondary-dim border border-secondary/40 text-secondary font-mono text-xs font-bold flex items-center justify-center gap-1.5">
-          <span class="material-symbols-outlined text-base">auto_awesome</span>
-          Auto Curate
-        </button>
-        <button type="button" class="min-h-[44px] rounded-xl bg-primary-dim border border-primary/40 text-primary font-mono text-xs font-bold flex items-center justify-center gap-1.5">
-          <span class="material-symbols-outlined text-base">upgrade</span>
-          Upgrade (+1 Lv)
-        </button>
-      </section>
+    <nav class="flex gap-2 overflow-hidden mt-4 mono text-[10px]">
+      <span class="rounded-lg px-3 py-2 bg-cyan-300/10 border border-cyan-300/40 text-cyan-200">ALL CURIOS</span>
+      <span class="rounded-lg px-3 py-2 bg-slate-900 border border-slate-700 muted">A–Z</span>
+      <span class="rounded-lg px-3 py-2 bg-slate-900 border border-slate-700 muted">Z–A</span>
+    </nav>
 
-      <!-- Compact Filters -->
-      <section class="flex items-center gap-1.5 overflow-x-auto pb-0.5 font-mono text-[10px]">
-        <span class="px-2.5 py-1.5 rounded-lg bg-primary-dim border border-primary/40 text-primary font-semibold shrink-0">All Curios</span>
-        <span class="px-2.5 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">WuWa</span>
-        <span class="px-2.5 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">HSR</span>
-        <span class="px-2.5 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">ZZZ</span>
-        <span class="px-2.5 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">GI</span>
-        <span class="px-2.5 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">AE</span>
-      </section>
+    <section class="mt-3 space-y-3" aria-label="Curio collection">
+      <article class="rounded-2xl border border-slate-700 bg-slate-900 p-3">
+        <div class="flex justify-between mono text-[10px] mb-2"><span class="text-cyan-300">PEDESTAL 01 · CUR-001</span><span class="text-emerald-300">ON DISPLAY</span></div>
+        <img class="art" src="../Curio/CUR-001_the_atlas_of_dying_stars.webp" alt="The Atlas of Dying Stars artwork">
+        <h3 class="display font-bold mt-2">The Atlas of Dying Stars</h3>
+        <p class="mono text-[10px] muted mt-1">THE STARBOUND ATLAS</p>
+      </article>
+      <article class="rounded-2xl border border-slate-700 bg-slate-900 p-3">
+        <div class="flex justify-between mono text-[10px] mb-2"><span class="text-cyan-300">PEDESTAL 02 · CUR-002</span><span class="muted">RESTORED</span></div>
+        <img class="art" src="../Curio/CUR-002_the_celestial_meridian.webp" alt="The Celestial Meridian artwork">
+        <h3 class="display font-bold mt-2">The Celestial Meridian</h3>
+        <p class="mono text-[10px] muted mt-1">THE STARBOUND ATLAS</p>
+      </article>
+    </section>
 
-      <!-- Vertically Stacked Curio Exhibition Slots (Compact & Large Artwork) -->
-      <section class="flex flex-col gap-2.5">
-        <article class="bg-surface-low border border-outline rounded-2xl p-3 flex flex-col gap-2">
-          <div class="h-28 rounded-xl bg-surface-slot border-2 border-dashed border-rarity-mythic/50 flex flex-col items-center justify-center relative">
-            <span class="absolute top-1.5 left-2 font-mono text-[9px] text-on-subtle">PEDESTAL #01</span>
-            <span class="absolute top-1.5 right-2 px-2 py-0.5 rounded bg-rarity-mythic/15 border border-rarity-mythic/40 font-mono text-[9px] font-bold text-rarity-mythic">◆ MYTHIC</span>
-            <span class="material-symbols-outlined text-on-subtle text-2xl">crop_original</span>
-            <span class="font-mono text-[9px] text-on-subtle mt-0.5">CURIO ARTWORK</span>
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="font-display text-sm font-bold text-on-surface">Astral Astrolabe</h3>
-              <p class="font-mono text-[10px] text-on-muted">HSR Curio • Restored 3/3</p>
-            </div>
-            <div class="text-right font-mono tabular-nums">
-              <div class="text-xs font-bold text-primary">+18.5% Coin/hr</div>
-              <div class="text-[10px] text-on-subtle">Lv. 100</div>
-            </div>
-          </div>
-        </article>
-
-        <article class="bg-surface-low border border-outline rounded-2xl p-3 flex flex-col gap-2">
-          <div class="h-28 rounded-xl bg-surface-slot border-2 border-dashed border-rarity-legendary/50 flex flex-col items-center justify-center relative">
-            <span class="absolute top-1.5 left-2 font-mono text-[9px] text-on-subtle">PEDESTAL #02</span>
-            <span class="absolute top-1.5 right-2 px-2 py-0.5 rounded bg-rarity-legendary/15 border border-rarity-legendary/40 font-mono text-[9px] font-bold text-rarity-legendary">◆ LEGENDARY</span>
-            <span class="material-symbols-outlined text-on-subtle text-2xl">crop_original</span>
-            <span class="font-mono text-[9px] text-on-subtle mt-0.5">CURIO ARTWORK</span>
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="font-display text-sm font-bold text-on-surface">Resonance Bell</h3>
-              <p class="font-mono text-[10px] text-on-muted">WuWa Curio • Restored 3/3</p>
-            </div>
-            <div class="text-right font-mono tabular-nums">
-              <div class="text-xs font-bold text-primary">+14.5% Coin/hr</div>
-              <div class="text-[10px] text-on-subtle">Lv. 100</div>
-            </div>
-          </div>
-        </article>
-      </section>
-
-      <!-- Pagination -->
-      <nav aria-label="Museum pages" class="flex items-center justify-between gap-2">
-        <button type="button" class="min-h-[44px] px-4 rounded-xl bg-surface-card border border-outline font-mono text-xs text-on-muted flex items-center gap-1">
-          <span class="material-symbols-outlined text-sm">chevron_left</span> Prev
-        </button>
-        <span class="font-mono text-xs font-semibold text-on-surface tabular-nums">Page <strong class="text-primary">1</strong> / 26</span>
-        <button type="button" class="min-h-[44px] px-4 rounded-xl bg-surface-card border border-outline font-mono text-xs text-on-surface flex items-center gap-1">
-          Next <span class="material-symbols-outlined text-sm">chevron_right</span>
-        </button>
-      </nav>
-    </main>
-  </div>
-
-
-</body></html>
+    <footer class="flex items-center justify-between mt-4 pb-4 mono text-xs">
+      <span class="rounded-lg border border-slate-700 px-4 py-3 muted">PREVIOUS</span>
+      <span class="muted">PAGE 1 / 15</span>
+      <span class="rounded-lg border border-cyan-300/40 px-4 py-3 text-cyan-200">NEXT</span>
+    </footer>
+    <p class="text-center mono text-[9px] muted">SAMPLE LAYOUT · LIVE COUNTS AND CURIO DATA COME FROM YOUR SAVE</p>
+  </main>
+</body>
+</html>
