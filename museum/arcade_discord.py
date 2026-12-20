@@ -1590,7 +1590,6 @@ class ArcadeSessionView(discord.ui.View):
         if engine is None or not getattr(engine, "enabled", False):
             return None
         provider = str(getattr(engine, "provider", "off")).casefold()
-        model = str(getattr(engine, "model", "")).casefold()
         # CommunityAI now permits only the explicitly configured Groq and
         # Cloudflare Workers AI chain; OpenRouter is no longer an eligible provider.
         is_free_provider = provider in {"groq", "cloudflare"}
