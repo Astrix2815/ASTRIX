@@ -2531,7 +2531,7 @@ class MuseumView(AstrixView):
         automation_states.append(f"**{ui_text(self.language, label)}** · {ui_text(self.language, state)}")
       embed.add_field(
           name=ui_text(self.language, "AUTOMATION STATUS"),
-          value="\n".join(automation_states) + "\n" + ui_text(self.language, "Use the switches below or manage all passes in Shop."),
+          value="\n".join(automation_states) + "\n" + ui_text(self.language, "Open More Actions to manage automation passes."),
           inline=False,
       )
   
@@ -2709,15 +2709,6 @@ class MuseumView(AstrixView):
         row=2, disabled=self.page >= pages - 1,
     )
     next_btn._astrix_icon_only = True
-    clear_filters_btn = discord.ui.Button(
-        label=ui_text(self.language, "Reset"), emoji="🔄", style=discord.ButtonStyle.secondary,
-        row=3 if self.phone_mode else 2,
-        disabled=(
-            self.category_filter == "All"
-            and self.sort_order == "az"
-            and not self.search_query
-        ),
-    )
     curate_active = (
         self.cog._has_active_item(self.player, "auto_curate")
         if hasattr(self.cog, "_has_active_item") else False
@@ -2736,30 +2727,63 @@ class MuseumView(AstrixView):
         style=discord.ButtonStyle.primary,
         row=3,
     )
-    refresh_btn = discord.ui.Button(
-        label=ui_text(self.language, "Refresh"),
-        emoji="🔄",
-        style=discord.ButtonStyle.secondary,
-        row=management_row,
-    )
+    # Keep primary actions visible, but consolidate secondary management
+    # controls into one compact menu on both PC and Phone Mode.
     auto_btn = discord.ui.Button(
         label=ui_text(self.language, "Curate Now"),
         emoji="✨",
         style=discord.ButtonStyle.success,
         row=management_row,
-    ) if curate_active else None
-    curate_toggle_btn = discord.ui.Button(
-        label=f"{ui_text(self.language, 'Auto-Curate')}: {'ON' if auto_curate_enabled else 'OFF'}",
-        emoji="🖼️",
-        style=discord.ButtonStyle.secondary,
-        row=management_row,
-    ) if auto_curate_owned else None
-    upgrade_toggle_btn = discord.ui.Button(
-        label=f"{ui_text(self.language, 'Auto-Upgrade')}: {'ON' if auto_upgrade_enabled else 'OFF'}",
-        emoji="⚙️",
-        style=discord.ButtonStyle.secondary,
-        row=management_row,
-    ) if auto_upgrade_owned else None
+    ) if curate_active and not self.phone_mode else None
+
+    more_options = []
+    if auto_curate_owned:
+      more_options.append(discord.SelectOption(
+          label=ui_text(
+              self.language,
+              f"Auto-Curate: {'ON' if auto_curate_enabled else 'OFF'}",
+          ),
+          value="toggle_auto_curate",
+          emoji="🖼️",
+      ))
+    if auto_upgrade_owned:
+      more_options.append(discord.SelectOption(
+          label=ui_text(
+              self.language,
+              f"Auto-Upgrade Engine: {'ON' if auto_upgrade_enabled else 'OFF'}",
+          ),
+          value="toggle_auto_upgrade",
+          emoji="⚙️",
+      ))
+    if self.phone_mode and curate_active:
+      more_options.append(discord.SelectOption(
+          label=ui_text(self.language, "Curate Now"),
+          value="curate",
+          emoji="✨",
+      ))
+    has_active_filters = (
+        self.category_filter != "All"
+        or self.sort_order != "az"
+        or bool(self.search_query)
+    )
+    if has_active_filters:
+      more_options.append(discord.SelectOption(
+          label=ui_text(self.language, "Reset filters"),
+          value="reset_filters",
+          emoji="🔄",
+      ))
+    more_options.append(discord.SelectOption(
+        label=ui_text(self.language, "Refresh"),
+        value="refresh",
+        emoji="🔄",
+    ))
+    more_actions_select = discord.ui.Select(
+        placeholder=ui_text(self.language, "More Actions"),
+        options=more_options[:25],
+        min_values=1,
+        max_values=1,
+        row=4,
+    )
 
     async def search(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2897,25 +2921,35 @@ class MuseumView(AstrixView):
       finally:
         release_view_interaction(self)
 
+    async def choose_more_action(interaction: discord.Interaction):
+      selected = str((interaction.data or {}).get("values", ["refresh"])[0])
+      if selected == "toggle_auto_curate" and auto_curate_owned:
+        return await _toggle_automation_impl(interaction, "auto_curate")
+      if selected == "toggle_auto_upgrade" and auto_upgrade_owned:
+        return await _toggle_automation_impl(interaction, "auto_upgrade")
+      if selected == "curate" and self.phone_mode and curate_active:
+        return await _auto_curate_impl(interaction)
+      if selected == "reset_filters" and has_active_filters:
+        return await clear_filters(interaction)
+      return await refresh(interaction)
+
     search_btn.callback = single_flight_callback(self, search)
     prev_btn.callback = single_flight_callback(self, lambda i: change_page(i, -1))
     next_btn.callback = single_flight_callback(self, lambda i: change_page(i, 1))
     progression_btn.callback = single_flight_callback(self, open_progression)
-    refresh_btn.callback = single_flight_callback(self, refresh)
     if auto_btn is not None:
       auto_btn.callback = auto_curate
-    if curate_toggle_btn is not None:
-      curate_toggle_btn.callback = lambda i: toggle_automation(i, "auto_curate")
-    if upgrade_toggle_btn is not None:
-      upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
-    clear_filters_btn.callback = single_flight_callback(self, clear_filters)
-    gallery_buttons = (search_btn, prev_btn, next_btn, clear_filters_btn,
-                       progression_btn, refresh_btn, auto_btn, curate_toggle_btn,
-                       upgrade_toggle_btn)
+    more_actions_select.callback = single_flight_callback(self, choose_more_action)
+
+    gallery_buttons = (
+        search_btn, prev_btn, next_btn, progression_btn, auto_btn,
+        more_actions_select,
+    )
     if not self.phone_mode:
-      gallery_buttons = (search_btn, prev_btn, page_btn, next_btn, clear_filters_btn,
-                         progression_btn, refresh_btn, auto_btn, curate_toggle_btn,
-                         upgrade_toggle_btn)
+      gallery_buttons = (
+          search_btn, prev_btn, page_btn, next_btn, progression_btn,
+          auto_btn, more_actions_select,
+      )
     for item in gallery_buttons:
       if item is not None:
         self.add_item(item)

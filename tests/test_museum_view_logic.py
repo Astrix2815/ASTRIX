@@ -33,7 +33,10 @@ class MuseumViewFilteringTests(unittest.TestCase):
 
     self.assertEqual(view._get_displayed(), ["A Curio"])
     self.assertEqual(view._get_active_displayed(), ["A Curio"])
-    selectors = [item for item in view.children if hasattr(item, "options")]
+    selectors = [
+        item for item in view.children
+        if hasattr(item, "options") and item.row in {0, 1}
+    ]
     self.assertEqual(len(selectors), 2)
     for selector in selectors:
       self.assertLessEqual(
@@ -280,10 +283,20 @@ class MuseumViewFilteringTests(unittest.TestCase):
     gallery_buttons = {
         item.label: item
         for item in gallery.children
-        if isinstance(item, discord.ui.Button)
+        if isinstance(item, discord.ui.Button) and isinstance(item.label, str)
     }
     self.assertEqual(gallery_buttons["Upgrades"].row, 3)
-    self.assertEqual(gallery_buttons["Reset"].row, 2)
+    pc_menu = next(
+        item for item in gallery.children
+        if isinstance(item, discord.ui.Select)
+        and item.placeholder == "More Actions"
+    )
+    self.assertEqual(pc_menu.row, 4)
+    self.assertIn("refresh", {option.value for option in pc_menu.options})
+    self.assertFalse(any(
+        isinstance(item, discord.ui.Button) and item.label == "Reset"
+        for item in gallery.children
+    ))
 
     phone_gallery = MuseumView(
         FakeCog(), 123, {**player, "phone_mode": True}, display_name="Tester"
@@ -291,17 +304,32 @@ class MuseumViewFilteringTests(unittest.TestCase):
     phone_gallery_buttons = {
         item.label: item
         for item in phone_gallery.children
-        if isinstance(item, discord.ui.Button)
+        if isinstance(item, discord.ui.Button) and isinstance(item.label, str)
     }
     self.assertEqual(phone_gallery_buttons["Search"].row, 2)
     phone_next = next(
         item for item in phone_gallery.children
-        if isinstance(item, discord.ui.Button) and str(item.emoji).rstrip("\ufe0f") == "▶"
+        if isinstance(item, discord.ui.Button) and str(item.emoji).rstrip("\\ufe0f") == "▶"
     )
     self.assertEqual(phone_next.row, 2)
-    self.assertEqual(phone_gallery_buttons["Reset"].row, 3)
     self.assertEqual(phone_gallery_buttons["Upgrades"].row, 3)
-    self.assertEqual(phone_gallery_buttons["Refresh"].row, 4)
+    phone_menu = next(
+        item for item in phone_gallery.children
+        if isinstance(item, discord.ui.Select)
+        and item.placeholder == "More Actions"
+    )
+    self.assertEqual(phone_menu.row, 4)
+    self.assertIn("refresh", {option.value for option in phone_menu.options})
+    self.assertNotIn("reset_filters", {option.value for option in phone_menu.options})
+
+    phone_gallery.search_query = "star"
+    phone_gallery._rebuild_controls()
+    phone_menu = next(
+        item for item in phone_gallery.children
+        if isinstance(item, discord.ui.Select)
+        and item.placeholder == "More Actions"
+    )
+    self.assertIn("reset_filters", {option.value for option in phone_menu.options})
 
     pc = MuseumProgressionView(FakeCog(), 123, player)
     pc_buttons = {item.label: item for item in pc.children if isinstance(item, discord.ui.Button)}
@@ -816,6 +844,104 @@ class PhoneTeamNavigationTests(unittest.TestCase):
          patch.object(TeamView, "build_payload", return_value=(None, [])):
       view = SectionedTeamView(FakeCog(), 123, player, display_name="Tester")
     self.assertFalse(any(isinstance(child, discord.ui.ActionRow) for child in view.children))
+
+
+
+
+class MuseumMoreActionsMenuTests(unittest.TestCase):
+  class FakeCog:
+    artifact_pool = {}
+
+    def _has_active_item(self, player, item_id):
+      return (
+          item_id in player.get("owned_items", [])
+          and bool(player.get("item_toggles", {}).get(item_id, False))
+      )
+
+    def _item_toggle_default(self, item_id):
+      return False
+
+  def _more_actions(self, view):
+    return next(
+        item for item in view.children
+        if isinstance(item, discord.ui.Select)
+        and item.placeholder == ui_text(view.language, "More Actions")
+    )
+
+  def test_pc_keeps_primary_curate_button_and_consolidates_secondary_actions(self):
+    player = {
+        "language": "en",
+        "phone_mode": False,
+        "museum_lv": 1,
+        "owned_items": ["auto_curate", "auto_upgrade"],
+        "item_toggles": {"auto_curate": True, "auto_upgrade": False},
+        "completed": [],
+        "displayed": [],
+    }
+    view = MuseumView(self.FakeCog(), 123, player, display_name="Tester")
+    menu = self._more_actions(view)
+    values = {option.value for option in menu.options}
+    self.assertEqual(values, {
+        "toggle_auto_curate", "toggle_auto_upgrade", "refresh",
+    })
+    self.assertEqual(menu.row, 4)
+    self.assertTrue(any(
+        isinstance(item, discord.ui.Button) and item.label == "Curate Now"
+        for item in view.children
+    ))
+    self.assertFalse(any(
+        isinstance(item, discord.ui.Button)
+        and isinstance(item.label, str)
+        and item.label.startswith(("Auto-Curate:", "Auto-Upgrade:"))
+        for item in view.children
+    ))
+    self.assertTrue(any(
+        isinstance(item, discord.ui.Button) and item.label == "Upgrades"
+        for item in view.children
+    ))
+
+  def test_phone_moves_curate_and_filter_reset_into_more_actions_menu(self):
+    player = {
+        "language": "en",
+        "phone_mode": True,
+        "museum_lv": 1,
+        "owned_items": ["auto_curate", "auto_upgrade"],
+        "item_toggles": {"auto_curate": True, "auto_upgrade": False},
+        "completed": [],
+        "displayed": [],
+    }
+    view = MuseumView(self.FakeCog(), 123, player, display_name="Tester")
+    view.search_query = "star"
+    view._rebuild_controls()
+    menu = self._more_actions(view)
+    values = {option.value for option in menu.options}
+    self.assertEqual(values, {
+        "toggle_auto_curate", "toggle_auto_upgrade", "curate",
+        "reset_filters", "refresh",
+    })
+    self.assertEqual(menu.row, 4)
+    self.assertFalse(any(
+        isinstance(item, discord.ui.Button) and item.label == "Curate Now"
+        for item in view.children
+    ))
+    self.assertTrue(any(
+        isinstance(item, discord.ui.Button) and item.label == "Upgrades"
+        for item in view.children
+    ))
+
+  def test_more_actions_labels_are_localized_in_every_active_non_english_locale(self):
+    phrases = (
+        "More Actions",
+        "Auto-Curate: ON",
+        "Auto-Curate: OFF",
+        "Auto-Upgrade Engine: ON",
+        "Auto-Upgrade Engine: OFF",
+        "Open More Actions to manage automation passes.",
+    )
+    for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+      for phrase in phrases:
+        with self.subTest(locale=locale, phrase=phrase):
+          self.assertNotEqual(ui_text(locale, phrase), phrase)
 
 
 

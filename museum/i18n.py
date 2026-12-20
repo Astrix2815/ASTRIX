@@ -39505,3 +39505,50 @@ _UPGRADE_CONFIRMATION_CARD_PHRASES = {
 for _locale, _phrases in _UPGRADE_CONFIRMATION_CARD_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+
+# Compact Museum secondary-action menu, shown in both desktop and Phone Mode.
+_MUSEUM_MORE_ACTIONS_PHRASES = {
+  "vi": {
+    "More Actions": "Thao tác khác",
+    "Auto-Curate: ON": "Tự trưng bày: BẬT",
+    "Auto-Curate: OFF": "Tự trưng bày: TẮT",
+    "Auto-Upgrade Engine: ON": "Tự động nâng cấp: BẬT",
+    "Auto-Upgrade Engine: OFF": "Tự động nâng cấp: TẮT",
+    "Open More Actions to manage automation passes.": "Mở Thao tác khác để quản lý các lượt tự động.",
+  },
+  "ja": {
+    "More Actions": "その他の操作",
+    "Auto-Curate: ON": "自動展示：ON",
+    "Auto-Curate: OFF": "自動展示：OFF",
+    "Auto-Upgrade Engine: ON": "自動アップグレード：ON",
+    "Auto-Upgrade Engine: OFF": "自動アップグレード：OFF",
+    "Open More Actions to manage automation passes.": "その他の操作から自動化パスを管理できます。",
+  },
+  "zh-CN": {
+    "More Actions": "更多操作",
+    "Auto-Curate: ON": "自动布展：开启",
+    "Auto-Curate: OFF": "自动布展：关闭",
+    "Auto-Upgrade Engine: ON": "自动升级引擎：开启",
+    "Auto-Upgrade Engine: OFF": "自动升级引擎：关闭",
+    "Open More Actions to manage automation passes.": "打开“更多操作”以管理自动化功能。",
+  },
+  "hi": {
+    "More Actions": "अन्य कार्रवाइयाँ",
+    "Auto-Curate: ON": "स्वचालित प्रदर्शन: चालू",
+    "Auto-Curate: OFF": "स्वचालित प्रदर्शन: बंद",
+    "Auto-Upgrade Engine: ON": "स्वचालित अपग्रेड: चालू",
+    "Auto-Upgrade Engine: OFF": "स्वचालित अपग्रेड: बंद",
+    "Open More Actions to manage automation passes.": "स्वचालन पास प्रबंधित करने के लिए अन्य कार्रवाइयाँ खोलें।",
+  },
+  "ko": {
+    "More Actions": "기타 작업",
+    "Auto-Curate: ON": "자동 전시: 켜짐",
+    "Auto-Curate: OFF": "자동 전시: 꺼짐",
+    "Auto-Upgrade Engine: ON": "자동 업그레이드: 켜짐",
+    "Auto-Upgrade Engine: OFF": "자동 업그레이드: 꺼짐",
+    "Open More Actions to manage automation passes.": "기타 작업에서 자동화 패스를 관리하세요.",
+  },
+}
+for _locale, _phrases in _MUSEUM_MORE_ACTIONS_PHRASES.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
