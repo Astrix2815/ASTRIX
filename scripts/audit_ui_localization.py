@@ -311,7 +311,10 @@ def scan_python_file(path: Path, root: Path) -> list[dict[str, Any]]:
             value, dynamic = _source_text(value_node)
             if not value or _is_probably_nonprose(value):
                 continue
-            missing = _untranslated_locales(value) if not dynamic else list(ACTIVE_LOCALES)
+            # Dynamic templates are checked through the same runtime matcher
+            # as literal copy. Marking every f-string missing bypasses the
+            # phrase registry and creates false positives for translated UI.
+            missing = _untranslated_locales(value)
             if not missing:
                 continue
             key = (getattr(value_node, "lineno", node.lineno), dotted_name(node.func), field, value[:500])

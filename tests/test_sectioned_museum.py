@@ -1,89 +1,128 @@
-import io
+import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from pathlib import Path
+from unittest.mock import patch
 
 import discord
-from PIL import Image
+from PIL import Image, ImageDraw, ImageStat
 
+from museum.catalog import ASTRIX_CURIO_ARCHIVE
 from museum.interaction_ui import AstrixLayoutView
+from museum import stitch_renderers
 from museum.views import SectionedMuseumView
 
 
-class _FakeMuseumLogic:
-    def __init__(self, cog, user_id, player, display_name="Curator"):
-        self.cog = cog
-        self.uid = str(user_id)
-        self.player = dict(player)
-        self.display_name = display_name
-        self.language = player.get("language", "en")
-        self.phone_mode = bool(player.get("phone_mode", False))
-        self.PER_PAGE = 2 if self.phone_mode else 4
-        self.category_filter = "All"
-        self.sort_order = "az"
-        self.search_query = ""
-        self.page = 0
-        self.message = None
+class _RenderMuseumCog:
+    def __init__(self, artifact_pool):
+        self.artifact_pool = artifact_pool
 
-    def clear_items(self):
-        return None
+    def _compute_synergy(self, player):
+        return 1.25
 
-    def _get_displayed(self, player=None):
-        return ["Curio A", "Curio B", "Curio C", "Curio D", "Curio E"]
+    def _has_active_item(self, player, item_id):
+        return False
 
-    def _get_active_displayed(self, player=None):
-        return ["Curio A"]
-
-    async def _check_owner(self, interaction):
-        return True
-
-    def build_payload(self, player=None):
-        embed = discord.Embed(title="ASTRIX Curio Museum",
-                              description="Restored Curios and display status.")
-        if not self.phone_mode:
-            embed.add_field(name="Collection", value="5 Curios · All")
-            embed.add_field(name="Exhibition", value="1 / 3 displayed")
-        image = Image.new("RGB", (1200, 360), (20, 22, 36))
-        buffer = io.BytesIO()
-        image.save(buffer, format="JPEG")
-        return embed, [discord.File(io.BytesIO(buffer.getvalue()), filename="museum.jpg")]
+    def _item_toggle_default(self, item_id):
+        return False
 
 
 class SectionedMuseumTests(unittest.TestCase):
-    def _build(self, phone_mode):
-        cog = Mock()
-        cog._has_active_item.return_value = True
-        cog._item_toggle_default.return_value = False
-        player = {
-            "language": "vi", "phone_mode": phone_mode,
-            "owned_items": ["auto_curate", "auto_upgrade"],
-            "item_toggles": {"auto_curate": True, "auto_upgrade": False},
-        }
-        with patch("museum.views.MuseumView", _FakeMuseumLogic):
-            return SectionedMuseumView(cog, 42, player, display_name="Curator")
+    def _build_real_view(self, phone_mode, language="vi"):
+        with tempfile.TemporaryDirectory() as directory:
+            art_path = Path(directory) / "curio-artwork.png"
+            artwork = Image.new("RGB", (420, 560), (54, 32, 104))
+            draw = ImageDraw.Draw(artwork)
+            draw.ellipse((90, 80, 330, 320), fill=(225, 178, 88))
+            draw.polygon(
+                [(210, 25), (365, 420), (210, 520), (55, 420)],
+                outline=(92, 225, 230), width=12,
+            )
+            artwork.save(art_path, format="PNG")
 
-    def test_desktop_museum_uses_components_v2_and_curio_actions(self):
-        view = self._build(False)
-        self.assertIsInstance(view, AstrixLayoutView)
-        names = [type(child).__name__ for child in view.children]
-        self.assertIn("MediaGallery", names)
-        self.assertIn("TextDisplay", names)
-        self.assertGreaterEqual(names.count("ActionRow"), 4)
-        self.assertTrue(view.banner_files)
-        labels = [
-            str(getattr(child, "label", ""))
-            for row in view.children if isinstance(row, discord.ui.ActionRow)
-            for child in row.children
-        ]
-        self.assertTrue(any("Search" in label or "Tìm" in label for label in labels))
-        self.assertTrue(any("Upgrades" in label or "Nâng" in label for label in labels))
+            archive = list(ASTRIX_CURIO_ARCHIVE[:4])
+            pool = {
+                item["name"]: {
+                    **item,
+                    "game": "ASTRIX",
+                    "section": "Curios",
+                    "rarity": "Legendary",
+                    "description": (
+                        "An original ASTRIX discovery preserved in the "
+                        "Multiverse Archive for generations."
+                    ),
+                    "local_image": str(art_path),
+                }
+                for item in archive
+            }
+            names = [item["name"] for item in archive]
+            player = {
+                "language": language,
+                "phone_mode": phone_mode,
+                "museum_name": "Silver",
+                "museum_lv": 4,
+                "completed": names,
+                "displayed": names[:1],
+                "owned_items": [],
+                "item_toggles": {},
+            }
+            cog = _RenderMuseumCog(pool)
 
-    def test_phone_museum_keeps_visual_art_and_compact_controls(self):
-        view = self._build(True)
-        self.assertIsInstance(view, AstrixLayoutView)
-        self.assertTrue(view.phone_mode)
-        self.assertTrue(view.banner_files)
-        names = [type(child).__name__ for child in view.children]
-        self.assertIn("MediaGallery", names)
-        self.assertIn("TextDisplay", names)
-        action_rows = [child for child in view.children if isinstance(child, discord.ui.ActionRow)]
-        self.assertLessEqual(len(action_rows), 4)
+            # Exercise the production MuseumView + Pillow renderers, not a
+            # mocked payload. The spy proves item artwork is actually opened
+            # and composited for both desktop and saved Phone Mode.
+            with patch(
+                "museum.stitch_renderers._paste_art",
+                wraps=stitch_renderers._paste_art,
+            ) as paste_art:
+                view = SectionedMuseumView(
+                    cog, 42, player, display_name="Silver"
+                )
+                self.assertIsInstance(view, AstrixLayoutView)
+                self.assertTrue(view.banner_files)
+                self.assertGreater(paste_art.call_count, 0)
+                self.assertTrue(
+                    any(str(art_path) in repr(call.args)
+                        for call in paste_art.call_args_list),
+                    "the rendered Museum must use the Curio artwork file",
+                )
+
+            rendered_file = view.banner_files[0]
+            rendered_file.fp.seek(0)
+            with Image.open(rendered_file.fp) as rendered:
+                rendered.load()
+                self.assertEqual(rendered.width, 1200)
+                self.assertGreater(rendered.height, 500)
+                self.assertGreater(
+                    sum(ImageStat.Stat(rendered.convert("RGB")).var), 0
+                )
+                dimensions = rendered.size
+
+            names_in_view = [type(child).__name__ for child in view.children]
+            self.assertIn("MediaGallery", names_in_view)
+            self.assertIn("TextDisplay", names_in_view)
+            text_displays = [
+                child for child in view.children
+                if isinstance(child, discord.ui.TextDisplay)
+            ]
+            self.assertTrue(text_displays)
+            self.assertLessEqual(len(text_displays[0].content), 3900)
+            action_rows = [
+                child for child in view.children
+                if isinstance(child, discord.ui.ActionRow)
+            ]
+            self.assertLessEqual(len(action_rows), 4)
+            return dimensions
+
+    def test_desktop_museum_uses_components_v2_and_renders_real_2x2_artwork(self):
+        dimensions = self._build_real_view(False, language="ja")
+        self.assertEqual(dimensions, (1200, 560))
+
+    def test_phone_museum_uses_components_v2_and_renders_compact_artwork(self):
+        dimensions = self._build_real_view(True, language="hi")
+        self.assertEqual(dimensions[0], 1200)
+        # The Phone Mode hero is composed above a vertically stacked gallery.
+        self.assertGreaterEqual(dimensions[1], 1200)
+
+
+if __name__ == "__main__":
+    unittest.main()

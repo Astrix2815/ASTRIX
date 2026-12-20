@@ -1,4 +1,9 @@
 import unittest
+from pathlib import Path
+
+from PIL import Image
+
+from museum.catalog import ASTRIX_CURIO_ARCHIVE, GEODE_ARTWORK_FILES
 from museum.catalog_integrity import canonical_catalog_id, validate_catalog_entries
 
 
@@ -35,6 +40,31 @@ class CatalogIntegrityTests(unittest.TestCase):
         self.assertTrue(any(item["code"] == "duplicate_entry" for item in issues))
         self.assertTrue(any(item["code"] == "missing_game" for item in issues))
 
+
+    def test_all_original_curio_and_geode_artwork_is_present_and_decodable(self):
+        root = Path(__file__).resolve().parents[1]
+        curio_dir = root / "Curio"
+        geode_dir = root / "geode"
+
+        self.assertEqual(len(ASTRIX_CURIO_ARCHIVE), 30)
+        for item in ASTRIX_CURIO_ARCHIVE:
+            with self.subTest(curio=item["id"]):
+                matches = list(curio_dir.glob(f"{item['id']}*.webp"))
+                self.assertEqual(len(matches), 1, f"missing or duplicate art for {item['id']}")
+                with Image.open(matches[0]) as artwork:
+                    self.assertGreater(artwork.width, 0)
+                    self.assertGreater(artwork.height, 0)
+                    artwork.verify()
+
+        self.assertEqual(set(GEODE_ARTWORK_FILES), {"rough", "astral", "primordial"})
+        for stone, filename in GEODE_ARTWORK_FILES.items():
+            with self.subTest(geode=stone):
+                path = geode_dir / filename
+                self.assertTrue(path.is_file(), f"missing artwork: {path}")
+                with Image.open(path) as artwork:
+                    self.assertGreater(artwork.width, 0)
+                    self.assertGreater(artwork.height, 0)
+                    artwork.verify()
 
     def test_sparse_checkout_skips_artwork_without_false_missing_entries(self):
         from unittest.mock import patch

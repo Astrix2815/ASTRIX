@@ -23,6 +23,10 @@ jobs:
             tests
             tools
             assets
+            Curio
+            geode
+            images/curios
+            images/geodes
             scripts
             requirements.txt
           sparse-checkout-cone-mode: true

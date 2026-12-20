@@ -20,10 +20,17 @@ class LocalizationClosureTests(unittest.TestCase):
                 with self.subTest(locale=locale, phrase=phrase):
                     self.assertNotEqual(ui_text(locale, phrase), phrase)
         translated = ui_text("vi", "Special Bond: **{bond}**").format(bond="Example")
-        self.assertEqual(translated, "Bond đặc biệt: **Example**")
+        self.assertEqual(translated, "Liên kết đặc biệt: **Example**")
         self.assertEqual(
             ui_text("vi", "Special Bond: **Astra**"),
             "Liên kết đặc biệt: **Astra**",
+        )
+        # The legacy guild-name template has the same shape but intentionally
+        # stays in English for Japanese. The survey-ID template must still be
+        # tried and translated instead of returning on that no-op match.
+        self.assertEqual(
+            ui_text("ja", "Community Pulse · Q7M2"),
+            "コミュニティパルス · Q7M2",
         )
 
 

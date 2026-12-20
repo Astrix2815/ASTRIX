@@ -699,7 +699,9 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             "@commands.hybrid_command", 1
         )[0]
         self.assertIn('f"#{index} — <@{uid}> — {_collection_count(relics)} — {coins:,} Coins"', command)
-        self.assertIn('f"<@{uid}>"', command)
+        # A Discord mention may be embedded in the full leaderboard row; it
+        # does not need to be a standalone f-string expression.
+        self.assertIn("<@{uid}>", command)
         self.assertNotIn('f"#{index} — {uid} —', command)
 
 

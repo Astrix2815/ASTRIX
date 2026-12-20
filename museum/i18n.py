@@ -11215,8 +11215,10 @@ def ui_text(language: str | None, value: str) -> str:
         }.get(locale, value)
 
     from museum.extra_ui_i18n import EXTRA_UI_PHRASES
-    phrases = dict(PHRASES.get(locale, {}))
-    phrases.update(EXTRA_UI_PHRASES.get(locale, {}))
+    # The core registry is authoritative when a phrase is duplicated. EXTRA_UI
+    # supplies legacy coverage, but must not overwrite a reviewed core correction.
+    phrases = dict(EXTRA_UI_PHRASES.get(locale, {}))
+    phrases.update(PHRASES.get(locale, {}))
     folded = value.strip().casefold()
     for source, translated in phrases.items():
         if folded == source.strip().casefold():
@@ -11256,7 +11258,12 @@ def ui_text(language: str | None, value: str) -> str:
                     captured,
                 )
                 result = result.replace(placeholder, localized_capture, 1)
-            return result
+            # Some legacy templates deliberately keep an English label (for
+            # example, a guild name may be displayed as-is). Do not stop on
+            # such a no-op match: a later template with the same shape may have
+            # a reviewed translation for this exact UI surface.
+            if result != value:
+                return result
 
     # Prefix translations are allowed only when the source phrase itself
     # explicitly ends in punctuation, so ordinary words never match prose.
