@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from museum.community import LocalContextAssistant
+from museum.config import GEODE_STONES
 
 
 def message(text, *, guild=501, channel=502, user=503):
@@ -26,7 +27,7 @@ class ConversationRuntimeGoldenTests(unittest.TestCase):
         with patch("museum.community.time.monotonic", return_value=2.6):
             followup_answer = assistant.respond(followup, "en")
         self.assertIn("Astral Geode Stone", first_answer)
-        self.assertIn("1,800 Coins", followup_answer)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", followup_answer)
 
     def test_input_language_and_saved_reply_language_are_independent(self):
         assistant = LocalContextAssistant()
@@ -57,7 +58,7 @@ class ConversationRuntimeGoldenTests(unittest.TestCase):
         assistant.remember_dialogue(first, first.content, first_answer)
         with patch("museum.community.time.monotonic", return_value=2.6):
             stranger_answer = assistant.respond(stranger, "en")
-        self.assertNotIn("1,800 Coins", stranger_answer)
+        self.assertNotIn(f"{GEODE_STONES['astral']['cost']:,} Coins", stranger_answer)
 
 
 if __name__ == "__main__":
