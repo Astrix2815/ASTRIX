@@ -1011,5 +1011,24 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
                         self.assertNotEqual(translated, phrase)
                         self.assertIn(translated, hero_text)
                     self.assertEqual(phone_hero.size, (1200, 420))
+
+                    R._TEXT_LOG = []
+                    desktop_hero = render_museum_banner(
+                        player, "The Atlas of Dying Stars",
+                        {"id": "CUR-001", "category": "The Starbound Atlas"},
+                        None, 6, 4, 1, phone_mode=False, synergy=1.25, _locale=locale,
+                    )
+                    desktop_hero_text = " ".join(entry[2] for entry in R._TEXT_LOG)
+                    for phrase in (
+                        "THE ASTRIX CURIO ARCHIVE",
+                        "A private exhibition of original ASTRIX discoveries",
+                        "MUSEUM LEVEL", "ON DISPLAY", "COLLECTED", "CURIOS",
+                        "30 ORIGINAL CURIOS", "FEATURED EXHIBIT", "CURIO ARTWORK",
+                        "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
+                    ):
+                        translated = ui_text(locale, phrase)
+                        self.assertNotEqual(translated, phrase)
+                        self.assertIn(translated, desktop_hero_text)
+                    self.assertEqual(desktop_hero.size, (1200, 360))
                 finally:
                     R._TEXT_LOG = None
