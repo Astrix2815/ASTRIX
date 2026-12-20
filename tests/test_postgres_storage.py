@@ -224,6 +224,16 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
                     json.dumps(snapshot), {"123": base}
                 ))
             self.assertEqual(result["123"], {"coins": 125, "museum_lv": 1})
+            player_locks = [
+                (query, params)
+                for query, params in connection.fake_cursor.statements
+                if "pg_advisory_xact_lock" in query
+            ]
+            self.assertEqual(len(player_locks), 1)
+            self.assertEqual(
+                player_locks[0][1],
+                ("astrix_player_saves_v1", "123"),
+            )
             connection.fake_cursor.records["123"] = {
                 "coins": 125, "museum_lv": 1
             }
