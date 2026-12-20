@@ -1,0 +1,352 @@
+"""Focused, repository-grounded domain routing for the ASTRIX chat assistant.
+
+This module deliberately separates ASTRIX-native compatibility scores from
+source-game meta claims. It is read-only and never accesses player saves.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections.abc import Iterable, Mapping
+
+
+_GAME_ALIASES = {
+    "HSR": ("honkai star rail", "star rail", "starrail", "hsr"),
+    "GI": ("genshin impact", "genshin", "gi"),
+    "WUWA": ("wuthering waves", "wuthering", "wuwa"),
+    "ZZZ": ("zenless zone zero", "zenless zone", "zenless", "zzz"),
+    "AE": ("arknights endfield", "endfield", "ae"),
+}
+_GAME_NAMES = {
+    "HSR": "Honkai: Star Rail",
+    "GI": "Genshin Impact",
+    "WUWA": "Wuthering Waves",
+    "ZZZ": "Zenless Zone Zero",
+    "AE": "Arknights: Endfield",
+}
+_WEAPON_REQUEST_TERMS = (
+    "weapon", "weapons", "weapon effect", "light cone", "lightcone",
+    "w-engine", "wengines", "armament", "armaments",
+    "vu khi", "sung", "cung", "kiem", "gay", "vu khi nay",
+    "arma", "armas", "arme", "waffe", "waffen", "무기", "武器", "हथियार",
+)
+_WEAPON_EVALUATION_TERMS = (
+    "good", "strong", "best", "worth", "viable", "recommended", "recommend",
+    "should i use", "should i equip", "is it", "how is", "effect", "passive",
+    "stats", "explain", "about", "ngon", "tot", "manh", "on khong",
+    "dang dung", "nen dung", "co hop", "phu hop", "dung duoc khong",
+    "danh gia", "hieu ung", "co tot", "xai duoc", "nen equip",
+    "bueno", "fuerte", "merece la pena", "recomiendas", "bon", "fort",
+    "utile", "recommande", "stark", "lohnt", "좋아", "강해", "쓸만",
+    "추천", "效果", "强吗", "值得", "好用",
+)
+_UNLOCK_TERMS = ("unlock", "unlocked", "restored", "collection", "mo khoa", "phuc hoi")
+_UNLOCK_LOCATION_TERMS = (
+    "where", "where can", "where do", "where is", "where are",
+    "see", "view", "check", "find", "look", "show me", "o dau", "xem",
+    "kiem tra", "tim", "hien thi", "mo xem", "どこ", "查看", "哪里",
+    "어디", "확인", "कहाँ", "ver", "donde", "voir", "ou", "finden",
+    "ansehen",
+)
+
+
+def _fold(value: object) -> str:
+    raw = unicodedata.normalize("NFKD", str(value or "").casefold())
+    raw = "".join(char for char in raw if not unicodedata.combining(char))
+    raw = raw.replace("đ", "d")
+    return re.sub(r"[^a-z0-9]+", " ", raw).strip()
+
+
+def _contains_phrase(text: str, phrase: str) -> bool:
+    haystack = " " + _fold(text) + " "
+    needle = " " + _fold(phrase) + " "
+    return bool(needle.strip()) and needle in haystack
+
+
+def _resolve_game(text: str, preferred_game: str | None = None) -> str | None:
+    preferred_map = {
+        "hsr": "HSR", "genshin": "GI", "gi": "GI", "wuwa": "WUWA",
+        "zzz": "ZZZ", "endfield": "AE",
+    }
+    preferred = preferred_map.get(
+        str(preferred_game or "").casefold(),
+        str(preferred_game or "").upper(),
+    )
+    folded = " " + _fold(text) + " "
+    for code, aliases in _GAME_ALIASES.items():
+        if any((" " + _fold(alias) + " ") in folded for alias in aliases):
+            return code
+    return preferred if preferred in _GAME_NAMES else None
+
+
+def _find_weapon_records(text: str, preferred_game: str | None = None) -> list[tuple[str, dict]]:
+    """Find exact, longest weapon-name matches in the source-backed local catalog."""
+    try:
+        from museum.catalog import WEAPON_CATALOG_DESCRIPTIONS
+    except (ImportError, AttributeError):
+        return []
+    game = _resolve_game(text, preferred_game)
+    folded = " " + _fold(text) + " "
+    matches: list[tuple[int, str, dict]] = []
+    for code, entries in (WEAPON_CATALOG_DESCRIPTIONS or {}).items():
+        game_code = str(code).upper()
+        if game and game_code != game:
+            continue
+        if not isinstance(entries, Mapping):
+            continue
+        for record in entries.values():
+            if not isinstance(record, Mapping):
+                continue
+            name = str(record.get("name") or "").strip()
+            key = _fold(name)
+            if len(key) < 4 or (" " + key + " ") not in folded:
+                continue
+            matches.append((len(key), game_code, dict(record)))
+    if not matches:
+        return []
+    longest = max(item[0] for item in matches)
+    unique: dict[tuple[str, str], tuple[str, dict]] = {}
+    for length, game_code, record in matches:
+        if length != longest:
+            continue
+        name = str(record.get("name") or "").strip()
+        unique[(game_code, _fold(name))] = (game_code, record)
+    return list(unique.values())
+
+
+def is_unlock_location_question(text: str) -> bool:
+    """Recognize requests to view/check already-unlocked entries, not unlock mechanics."""
+    folded = _fold(text)
+    has_unlock = any(_contains_phrase(folded, term) for term in _UNLOCK_TERMS)
+    if not has_unlock:
+        return False
+    has_location = any(_contains_phrase(folded, term) for term in _UNLOCK_LOCATION_TERMS)
+    has_collection_object = any(
+        _contains_phrase(folded, term)
+        for term in (
+            "character", "characters", "armament", "weapon", "nhan vat",
+            "bo suu tap", "my collection", "personal collection", "da mo khoa",
+        )
+    )
+    return has_location or has_collection_object
+
+
+def answer_unlock_location(
+    text: str,
+    language: str = "en",
+    command_catalog: Iterable[Mapping[str, str]] = (),
+) -> str | None:
+    """Give the real player-facing destination for checking personal unlocks."""
+    if not is_unlock_location_question(text):
+        return None
+    lang = str(language or "en")
+    unlock_row = next(
+        (
+            row for row in (command_catalog or ())
+            if str(row.get("name", "")).casefold().strip() == "unlock"
+            or "unlock" in str(row.get("aliases", "")).casefold().split()
+        ),
+        None,
+    )
+    unlock_command = "a unlock"
+    if unlock_row and str(unlock_row.get("signature", "")).strip():
+        unlock_command += " " + str(unlock_row.get("signature", "")).strip()
+
+    answers = {
+        "en": (
+            f"To check characters and Armaments you have already unlocked, open your personal collection with {unlock_command}. "
+            "Use a index for the full Multiverse Codex, including entries you do not own. "
+            "I cannot confirm your account's actual unlock state from chat; the Unlock screen reads your saved collection."
+        ),
+        "vi": (
+            f"Để xem nhân vật và Armament bạn đã mở khóa, mở bộ sưu tập cá nhân bằng {unlock_command}. "
+            "Dùng a index nếu muốn tra cứu toàn bộ Multiverse Codex, kể cả những mục bạn chưa sở hữu. "
+            "Mình không tự xác nhận trạng thái save của bạn trong đoạn chat; màn Unlock sẽ hiển thị bộ sưu tập đã lưu."
+        ),
+        "ja": (
+            f"すでに解放したキャラクターやArmamentは、個人コレクションの {unlock_command} で確認できます。"
+            "a index は未所持の項目も含むMultiverse Codex全体の検索用です。"
+            "チャットから保存データの解放状態を直接確認することはできません。"
+        ),
+        "zh-CN": (
+            f"要查看已经解锁的角色和 Armament，请使用 {unlock_command} 打开个人收藏。"
+            "a index 用于查询完整的 Multiverse Codex，也包括尚未拥有的条目。"
+            "我无法在聊天中直接读取你的存档解锁状态；Unlock 页面会显示已保存的收藏。"
+        ),
+        "ko": (
+            f"이미 해금한 캐릭터와 Armament는 개인 컬렉션 {unlock_command}에서 확인할 수 있어요. "
+            "a index는 보유하지 않은 항목까지 포함한 전체 Multiverse Codex 검색용입니다. "
+            "채팅에서 저장 데이터의 실제 해금 여부를 직접 확인할 수는 없어요."
+        ),
+        "hi": (
+            f"पहले से अनलॉक किए गए किरदार और Armament देखने के लिए अपनी निजी collection {unlock_command} खोलें। "
+            "a index पूरे Multiverse Codex को दिखाता है, जिसमें वे आइटम भी हैं जो आपके पास नहीं हैं। "
+            "मैं चैट से आपके सेव में अनलॉक स्थिति सीधे नहीं पढ़ सकता।"
+        ),
+        "es": (
+            f"Para ver los personajes y Armaments que ya has desbloqueado, abre tu colección personal con {unlock_command}. "
+            "a index consulta todo el Multiverse Codex, incluso lo que aún no tienes. "
+            "No puedo leer desde el chat el estado real de tu partida guardada."
+        ),
+        "fr": (
+            f"Pour voir les personnages et Armaments déjà débloqués, ouvre ta collection personnelle avec {unlock_command}. "
+            "a index permet de consulter tout le Multiverse Codex, y compris les entrées que tu ne possèdes pas. "
+            "Je ne peux pas lire directement l'état de ta sauvegarde depuis le chat."
+        ),
+        "de": (
+            f"Deine bereits freigeschalteten Charaktere und Armaments findest du in deiner persönlichen Sammlung über {unlock_command}. "
+            "a index durchsucht das vollständige Multiverse Codex, auch Einträge, die du nicht besitzt. "
+            "Deinen tatsächlichen Speicherstand kann ich im Chat nicht direkt auslesen."
+        ),
+    }
+    return answers.get(lang, answers["en"])
+
+
+def answer_weapon_question(
+    text: str,
+    language: str = "en",
+    game: str | None = None,
+    previous_text: str | None = None,
+) -> str | None:
+    """Explain a named in-game weapon and, when possible, score its ASTRIX fit."""
+    current = str(text or "").strip()
+    previous = str(previous_text or "").strip()
+    combined = " ".join(part for part in (previous, current) if part)
+    if not combined:
+        return None
+
+    weapon_terms_present = any(_contains_phrase(combined, term) for term in _WEAPON_REQUEST_TERMS)
+    evaluation_cue = any(_contains_phrase(current, term) for term in _WEAPON_EVALUATION_TERMS)
+    records = _find_weapon_records(combined, game)
+    if not records or not (weapon_terms_present or evaluation_cue):
+        return None
+
+    if len(records) > 1:
+        candidates = sorted({
+            f"{record.get('name')} ({_GAME_NAMES.get(code, code)})"
+            for code, record in records
+        })
+        if len(candidates) > 1:
+            prompts = {
+                "vi": "Mình tìm thấy nhiều vũ khí trùng tên: " + ", ".join(candidates[:4]) + ". Bạn đang hỏi game nào?",
+                "en": "I found weapons with that name in more than one game: " + ", ".join(candidates[:4]) + ". Which game do you mean?",
+                "ja": "同じ名前の武器が複数のゲームにあります。どのゲームの武器ですか？",
+                "zh-CN": "多个游戏中都有同名武器。你指的是哪款游戏？",
+                "ko": "여러 게임에 같은 이름의 무기가 있어요. 어느 게임을 말하나요?",
+                "hi": "इस नाम के हथियार एक से अधिक गेम में हैं। आप किस गेम की बात कर रहे हैं?",
+                "es": "Hay armas con ese nombre en varios juegos. ¿De cuál hablas?",
+                "fr": "Cette arme existe dans plusieurs jeux. De quel jeu parles-tu ?",
+                "de": "Diese Waffe kommt in mehreren Spielen vor. Welches Spiel meinst du?",
+            }
+            return prompts.get(language, prompts["en"])
+
+    game_code, weapon_record = records[0]
+    weapon_name = str(weapon_record.get("name") or "Unknown weapon")
+    game_name = _GAME_NAMES.get(game_code, game_code)
+    if str(weapon_record.get("verification_status") or "").casefold() == "unverified":
+        return {
+            "vi": f"Mục {weapon_name} trong dữ liệu {game_name} đang được đánh dấu chưa xác minh, nên mình chưa thể đánh giá nó như một vũ khí chính thức.",
+            "en": f"{weapon_name} is flagged as unverified in the {game_name} data, so I can't assess it as a confirmed in-game weapon.",
+        }.get(language, f"{weapon_name} is flagged as unverified in the {game_name} data.")
+
+    try:
+        from museum.community_intelligence import understand_message
+        parsed = understand_message(
+            current,
+            language,
+            previous_text=previous or None,
+            channel_game=game,
+        )
+        character_name = parsed.character
+        character_game = parsed.game or _resolve_game(combined, game)
+        if not character_name:
+            combined_parsed = understand_message(
+                combined,
+                language,
+                channel_game=character_game,
+            )
+            character_name = combined_parsed.character
+            character_game = combined_parsed.game or character_game
+    except (ImportError, AttributeError, TypeError, ValueError):
+        character_name = None
+        character_game = _resolve_game(combined, game)
+
+    if not character_name:
+        templates = {
+            "vi": (
+                f"Mình nhận diện được {weapon_name} thuộc {game_name}. "
+                "Nhưng chưa thể kết luận vũ khí này mạnh hay yếu nếu chưa biết bạn định dùng cho nhân vật nào. Bạn đang muốn đánh giá nó cho ai?"
+            ),
+            "en": (
+                f"I found {weapon_name} in the {game_name} catalog. "
+                "I can't call it good or bad without knowing the character you want to use it on. Which character is it for?"
+            ),
+            "ja": f"{weapon_name} は {game_name} のデータにあります。強さや相性を判断するには、誰に装備させるか教えてください。",
+            "zh-CN": f"我在 {game_name} 数据中找到了 {weapon_name}。要判断它是否适合，需要知道你打算给哪位角色使用。",
+            "ko": f"{weapon_name}은(는) {game_name} 데이터에서 찾았어요. 좋은 무기인지 판단하려면 누구에게 장착할지 알려주세요.",
+            "hi": f"{weapon_name} {game_name} के डेटा में मिला है। यह अच्छा है या नहीं बताने के लिए बताइए कि इसे किस किरदार पर इस्तेमाल करेंगे。",
+            "es": f"He encontrado {weapon_name} en los datos de {game_name}. Para valorar si merece la pena, necesito saber para qué personaje.",
+            "fr": f"J'ai trouvé {weapon_name} dans les données de {game_name}. Pour juger si elle vaut le coup, il me faut le personnage concerné.",
+            "de": f"Ich habe {weapon_name} in den {game_name}-Daten gefunden. Um die Waffe zu bewerten, brauche ich den Charakter, für den du sie einsetzen möchtest.",
+        }
+        return templates.get(language, templates["en"])
+
+    character_game_code = _resolve_game(combined, character_game or game) or game_code
+    try:
+        from museum.astral_resonance import evaluate_weapon
+        fit = evaluate_weapon(f"{character_game_code} {character_name}", weapon_name)
+    except (ImportError, AttributeError, KeyError, TypeError, ValueError):
+        fit = {"compatible": False, "status": "scoring_unavailable"}
+
+    if fit.get("compatible"):
+        tier = str(fit.get("tier") or "Compatible")
+        score = fit.get("score")
+        reason = str(fit.get("reason") or "")
+        score_text = f"{tier} ({score}/100)" if score is not None else tier
+        breakdown = fit.get("components") or {}
+        if language == "vi":
+            detail = (
+                f"{weapon_name} cho {character_name} ({game_name}): {score_text} theo hệ chấm Astral Resonance của ASTRIX. "
+                f"{reason} Đây là điểm tương thích nội bộ ASTRIX, không phải xếp hạng meta/DPS của game gốc."
+            )
+            if breakdown:
+                detail += " Phân rã: " + ", ".join(
+                    f"{label} {breakdown.get(key)}"
+                    for key, label in (("stat_fit", "stat"), ("passive_fit", "hiệu ứng"),
+                                       ("condition_uptime", "độ ổn định"), ("role_fit", "vai trò"),
+                                       ("flexibility", "linh hoạt"))
+                    if key in breakdown
+                ) + "."
+            return detail
+        return (
+            f"{weapon_name} for {character_name} ({game_name}): {score_text} under ASTRIX's Astral Resonance compatibility model. "
+            f"{reason} This is an ASTRIX fit score, not the source game's live meta or DPS ranking."
+        )
+
+    if str(fit.get("status") or "") == "incompatible":
+        required = str(fit.get("character_class") or "unknown")
+        actual = str(fit.get("weapon_class") or "unknown")
+        if language == "vi":
+            return (
+                f"{weapon_name} không phù hợp với {character_name} theo dữ liệu tương thích ASTRIX: "
+                f"nhân vật dùng hệ {required}, còn vũ khí thuộc hệ {actual}. "
+                "Đây là kiểm tra loại vũ khí trong ASTRIX, không phải kết luận vũ khí yếu trong game gốc."
+            )
+        return (
+            f"{weapon_name} is not a compatible fit for {character_name} in ASTRIX's verified pairing data: "
+            f"the character uses {required}, while the weapon belongs to {actual}. "
+            "This is an ASTRIX compatibility check, not a claim that the weapon is weak in its source game."
+        )
+
+    if language == "vi":
+        return (
+            f"{weapon_name} thuộc {game_name} và có trong danh mục vũ khí cục bộ, nhưng mình chưa có bản ghi chấm điểm tương thích ASTRIX đã xác minh cho cặp {character_name} + {weapon_name}. "
+            "Mình sẽ không tự gán tier hay điểm."
+        )
+    return (
+        f"{weapon_name} is listed for {game_name}, but there is no verified ASTRIX compatibility score for {character_name} + {weapon_name}. "
+        "I won't invent a tier or score."
+    )
+
+
+__all__ = ["answer_unlock_location", "answer_weapon_question", "is_unlock_location_question"]
