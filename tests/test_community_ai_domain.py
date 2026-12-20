@@ -1,0 +1,80 @@
+"""Regression tests for ASTRIX AI domain routing."""
+import unittest
+
+from museum.community_ai_domain import (
+    answer_unlock_location,
+    answer_weapon_question,
+    is_unlock_location_question,
+)
+
+
+class UnlockRoutingTests(unittest.TestCase):
+    def test_vietnamese_question_about_where_to_see_unlocked_characters(self):
+        answer = answer_unlock_location(
+            "xem nhân vật đã mở khóa ở đâu?",
+            "vi",
+            ({"name": "unlock", "signature": "", "aliases": ""},),
+        )
+        self.assertIsNotNone(answer)
+        self.assertIn("a unlock", answer)
+        self.assertIn("a index", answer)
+        self.assertIn("bộ sưu tập cá nhân", answer)
+
+    def test_english_question_distinguishes_unlock_from_full_index(self):
+        answer = answer_unlock_location(
+            "Where can I see which characters I have unlocked?",
+            "en",
+            ({"name": "unlock", "signature": "", "aliases": ""},),
+        )
+        self.assertIn("a unlock", answer)
+        self.assertIn("a index", answer)
+        self.assertIn("saved collection", answer)
+
+    def test_how_to_unlock_question_is_not_misrouted_to_collection_view(self):
+        self.assertFalse(is_unlock_location_question("How do I unlock new characters?"))
+        self.assertIsNone(answer_unlock_location("How do I unlock new characters?", "en"))
+
+
+class WeaponRoutingTests(unittest.TestCase):
+    def test_known_signature_is_evaluated_for_the_named_character(self):
+        answer = answer_weapon_question(
+            "Is Along the Passing Shore good for Acheron in Honkai Star Rail?",
+            "en",
+            "hsr",
+        )
+        self.assertIsNotNone(answer)
+        self.assertIn("Along the Passing Shore", answer)
+        self.assertIn("Acheron", answer)
+        self.assertIn("Curated Signature", answer)
+        self.assertIn("not the source game's live meta", answer)
+
+    def test_incompatible_light_cone_is_not_called_good_for_acheron(self):
+        answer = answer_weapon_question(
+            "Is Before Dawn good for Acheron in Honkai Star Rail?",
+            "en",
+            "hsr",
+        )
+        self.assertIsNotNone(answer)
+        self.assertIn("not a compatible fit", answer)
+        self.assertIn("Nihility", answer)
+        self.assertIn("Erudition", answer)
+
+    def test_reply_reference_supplies_weapon_and_character_for_short_follow_up(self):
+        answer = answer_weapon_question(
+            "Vũ khí này có ngon không?",
+            "vi",
+            "hsr",
+            previous_text=(
+                "I am considering Along the Passing Shore for Acheron "
+                "in Honkai Star Rail."
+            ),
+        )
+        self.assertIsNotNone(answer)
+        self.assertIn("Along the Passing Shore", answer)
+        self.assertIn("Acheron", answer)
+        self.assertIn("Astral Resonance", answer)
+        self.assertIn("không phải xếp hạng meta/DPS", answer)
+
+
+if __name__ == "__main__":
+    unittest.main()
