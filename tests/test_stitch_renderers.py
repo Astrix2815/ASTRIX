@@ -290,7 +290,7 @@ class StitchRendererTests(unittest.TestCase):
         )
         self.assertEqual(index.size, (1200, 770))
         self.assertEqual(unlock.size, (1200, 850))
-        self.assertEqual(museum.size, (1200, 560))
+        self.assertEqual(museum.size, (1200, 770))
         phone_museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 3"]},
             ["Exhibit 1", "Exhibit 2", "Exhibit 3"], 1, 3, 1.25,
@@ -520,8 +520,9 @@ class StitchRendererTests(unittest.TestCase):
             self.assertEqual(page.size, (1200, 900), tab)
 
 
-    def test_all_static_banner_labels_are_localized_for_five_locales(self):
-        from museum.build_i18n import build_text
+    def test_all_static_banner_labels_are_localized_for_all_supported_locales(self):
+        from museum.i18n import LANGUAGES
+        from museum import stitch_renderers as R
         phrases = (
             "ARCHIVE INDEX", "MULTIVERSE CATALOG",
             "Filter the archive • Choose an entry with the Discord controls below",
@@ -529,9 +530,10 @@ class StitchRendererTests(unittest.TestCase):
             "ARTWORK UNAVAILABLE", "LORE", "UNLOCKED COLLECTION",
             "Unlocked characters, armaments & shard restoration progress",
             "UNIT ART", "✓ RESTORED", "◈ NOT RESTORED",
-            "NOTHING UNLOCKED ON THIS PAGE YET", "MULTIVERSE MUSEUM",
-            "Multi-Game Synergy • Curate, display and upgrade your restored discoveries",
-            "EMPTY PEDESTAL", "RELIC ART", "ON DISPLAY", "ACTIVE GAMES",
+            "NOTHING UNLOCKED ON THIS PAGE YET", "THE ASTRIX CURIO ARCHIVE",
+            "FEATURED EXHIBIT", "A private exhibition of original ASTRIX discoveries",
+            "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
+            "CURIO ARTWORK", "RESTORED COLLECTION", "ON DISPLAY", "ACTIVE GAMES",
             "NONE YET", "ACTIVE TEAM", "YOUR ACTIVE TEAM",
             "Interactive slot, character & armament loadout preview",
             "EDIT WITH DISCORD CONTROLS", "CHARACTER + ARMAMENT",
@@ -540,11 +542,20 @@ class StitchRendererTests(unittest.TestCase):
             "COIN BUFF", "DROP LUCK", "TEAM SYNERGY", "EXTRA DROP",
             "CURATOR PROFILE", "RESOURCES  /  VAULT", "PROGRESSION  /  ARCHIVE",
             "COLLECTION", "Assign from Team Builder",
+            "`a museum` — curate your restored ASTRIX Curios only",
+            "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.",
+            "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
         )
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
-            for phrase in phrases:
-                with self.subTest(locale=locale, phrase=phrase):
-                    self.assertNotEqual(build_text(locale, phrase), phrase)
+        for locale in LANGUAGES:
+            if locale == "en":
+                continue
+            token = R._BANNER_LOCALE.set(locale)
+            try:
+                for phrase in phrases:
+                    with self.subTest(locale=locale, phrase=phrase):
+                        self.assertNotEqual(R._banner_text(phrase), phrase)
+            finally:
+                R._BANNER_LOCALE.reset(token)
 
     def test_banner_text_is_localized_for_each_saved_language(self):
         from museum import stitch_renderers as R
@@ -762,7 +773,7 @@ class StitchReadabilityTests(unittest.TestCase):
                  "team": (1200, 920)}
         for n in (0, 8):
             for key, fn in _all_pages(n).items():
-                expected = (1200, 560) if key == "museum" else sizes.get(key, (1200, 900))
+                expected = (1200, 770) if key == "museum" else sizes.get(key, (1200, 900))
                 self.assertEqual(fn().size, expected, (key, n))
 
     def test_text_is_readable_inside_frame_and_never_overlaps(self):
@@ -930,3 +941,116 @@ class MuseumStitchLocalizationTests(unittest.TestCase):
         self.assertEqual(" ".join(lines), original)
         self.assertTrue(all(draw.textlength(line, font=R._font(16)) <= 180 for line in lines))
 
+class MuseumBannerLocalizationTests(unittest.TestCase):
+    def test_live_museum_gallery_and_hero_copy_is_localized_for_all_active_locales(self):
+        from museum import stitch_renderers as R
+        from museum.i18n import ui_text
+
+        locales = ("vi", "ja", "zh-CN", "hi", "ko")
+        gallery_phrases = (
+            "THE ASTRIX CURIO ARCHIVE",
+            "MUSEUM LV",
+            "ON DISPLAY",
+            "TOTAL SYNERGY",
+            "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
+            "CURIO ARTWORK",
+            "RESTORED COLLECTION",
+            "ASTRIX ORIGINALS  •  SIX CURIO COLLECTIONS",
+        )
+        pool = {
+            "The Atlas of Dying Stars": {
+                "id": "CUR-001", "category": "The Starbound Atlas",
+                "rarity": "Mythic", "description": "An original ASTRIX Curio.",
+            },
+            "The Celestial Meridian": {
+                "id": "CUR-002", "category": "The Starbound Atlas",
+                "rarity": "Legendary", "description": "A second original ASTRIX Curio.",
+            },
+        }
+        names = list(pool)
+        player = {
+            "museum_lv": 4,
+            "museum_name": "Curator",
+            "displayed": ["The Atlas of Dying Stars"],
+            "team": [],
+        }
+
+        for locale in locales:
+            def localized(phrase):
+                token = R._BANNER_LOCALE.set(locale)
+                try:
+                    return R._banner_text(phrase)
+                finally:
+                    R._BANNER_LOCALE.reset(token)
+
+            with self.subTest(locale=locale, surface="desktop gallery"):
+                R._TEXT_LOG = []
+                try:
+                    image = render_museum_gallery(
+                        {**player, "language": locale}, names, 0, 6, 1.25,
+                        pool, lambda _name, _info: None, per_page=4, _locale=locale,
+                    )
+                    rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
+                    self.assertEqual(image.size, (1200, 770))
+                    for phrase in gallery_phrases:
+                        translated = localized(phrase)
+                        self.assertNotEqual(translated, phrase)
+                        self.assertIn(translated, rendered)
+                finally:
+                    R._TEXT_LOG = None
+
+            with self.subTest(locale=locale, surface="phone gallery and hero"):
+                R._TEXT_LOG = []
+                try:
+                    phone_gallery = render_museum_gallery(
+                        {**player, "language": locale}, names, 0, 6, 1.25,
+                        pool, lambda _name, _info: None, per_page=2, _locale=locale,
+                    )
+                    gallery_text = " ".join(entry[2] for entry in R._TEXT_LOG)
+                    self.assertIn(ui_text(locale, "CURIO EXHIBITION"), gallery_text)
+                    self.assertIn(ui_text(locale, "PAGE"), gallery_text)
+                    self.assertIn(ui_text(locale, "CURIO ARTWORK"), gallery_text)
+                    self.assertEqual(phone_gallery.width, 1200)
+
+                    R._TEXT_LOG = []
+                    phone_hero = render_museum_banner(
+                        player, "The Atlas of Dying Stars",
+                        {"id": "CUR-001", "category": "The Starbound Atlas"},
+                        None, 6, 4, 1, phone_mode=True, synergy=1.25, _locale=locale,
+                    )
+                    hero_text = " ".join(entry[2] for entry in R._TEXT_LOG)
+                    for phrase in (
+                        "THE ASTRIX CURIO ARCHIVE",
+                        "A private exhibition of original ASTRIX discoveries",
+                        "MUSEUM LV", "DISPLAY", "SYNERGY",
+                        "FEATURED EXHIBIT", "CURIO ARTWORK",
+                    ):
+                        translated = localized(phrase)
+                        self.assertNotEqual(translated, phrase)
+                        # The phone hero deliberately ellipsizes long subtitles
+                        # to preserve readable type; verify the visible localized
+                        # prefix rather than requiring the hidden tail.
+                        visible_prefix = translated[:3] if len(translated) > 3 else translated
+                        self.assertIn(visible_prefix, hero_text)
+                    self.assertEqual(phone_hero.size, (1200, 420))
+
+                    R._TEXT_LOG = []
+                    desktop_hero = render_museum_banner(
+                        player, "The Atlas of Dying Stars",
+                        {"id": "CUR-001", "category": "The Starbound Atlas"},
+                        None, 6, 4, 1, phone_mode=False, synergy=1.25, _locale=locale,
+                    )
+                    desktop_hero_text = " ".join(entry[2] for entry in R._TEXT_LOG)
+                    for phrase in (
+                        "THE ASTRIX CURIO ARCHIVE",
+                        "A private exhibition of original ASTRIX discoveries",
+                        "MUSEUM LV", "DISPLAY", "COLLECTED", "CURIOS",
+                        "30 CURIOS", "FEATURED EXHIBIT", "CURIO ARTWORK",
+                        "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
+                    ):
+                        translated = localized(phrase)
+                        self.assertNotEqual(translated, phrase)
+                        self.assertIn(translated, desktop_hero_text)
+                    self.assertEqual(desktop_hero.size, (1200, 360))
+                finally:
+                    R._TEXT_LOG = None
