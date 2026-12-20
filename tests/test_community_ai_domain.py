@@ -73,6 +73,18 @@ class WeaponRoutingTests(unittest.TestCase):
         self.assertIn("Erudition", answer)
 
     def test_reply_reference_supplies_weapon_and_character_for_short_follow_up(self):
+        from museum.community_intelligence import understand_message
+        parsed = understand_message(
+            "Vũ khí này có ngon không?",
+            "vi",
+            previous_text=(
+                "I am considering Along the Passing Shore for Acheron "
+                "in Honkai Star Rail."
+            ),
+        )
+        self.assertTrue(parsed.is_follow_up)
+        self.assertEqual(parsed.character, "Acheron")
+        self.assertEqual(parsed.game, "hsr")
         answer = answer_weapon_question(
             "Vũ khí này có ngon không?",
             "vi",
