@@ -1124,8 +1124,11 @@ def render_museum_gallery(
         image_height = 620 if empty_state else content_top + len(shown) * card_h + max(0, len(shown)-1) * 14 + 66
     else:
         content_top = 172
-        card_h = 320 if len(shown) <= 2 else 155
-        image_height = 560
+        # Desktop Museum uses a wide 1200×770 exhibition canvas. Four Curios
+        # remain in a 2×2 grid, but each card is tall enough for real artwork,
+        # readable descriptions, and an unclipped status line.
+        card_h = 320 if len(shown) <= 2 else 260
+        image_height = 770
 
     image = Image.new("RGBA", (width, image_height), (*ui.SURFACE, 255))
     draw = ImageDraw.Draw(image, "RGBA")
@@ -1251,7 +1254,7 @@ def render_museum_gallery(
                 if len(shown) <= 2:
                     art_width = 280 if len(shown) == 1 else 180
                 else:
-                    art_width = 136
+                    art_width = 204
                 art_box = (x + 10, y + 10, x + 10 + art_width, y + card_h - 10)
                 if not _paste_art(image, image_resolver(name, info), art_box):
                     _placeholder(draw, art_box, "CURIO ARTWORK", accent)
@@ -1260,7 +1263,7 @@ def render_museum_gallery(
                 _section_title(draw, tx, y + 16,
                                f"{curio_id}  /  {category.upper()[:34]}",
                                ui.ON_SUBTLE, 14)
-                name_size = 24 if len(shown) <= 2 else 20
+                name_size = 24 if len(shown) <= 2 else 22
                 _draw_lines(draw, tx, y + 48,
                             _wrap(draw, name, _font(name_size, True), tw, 1 if len(shown) > 2 else 2),
                             name_size, ui.ON_SURFACE, True, leading=name_size + 4)
@@ -1268,8 +1271,8 @@ def render_museum_gallery(
                     info.get("description") or info.get("lore")
                     or "A restored Curio preserved in the ASTRIX Multiverse Archive."
                 )
-                description_y = y + 112 if len(shown) <= 2 else y + 92
-                description_size = 16 if len(shown) <= 2 else 14
+                description_y = y + 112 if len(shown) <= 2 else y + 104
+                description_size = 16
                 description_lines = 3 if len(shown) <= 2 else 2
                 _draw_lines(draw, tx, description_y,
                             _wrap(draw, description, _font(description_size), tw, description_lines),
