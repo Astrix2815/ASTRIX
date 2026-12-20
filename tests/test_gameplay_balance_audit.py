@@ -19,12 +19,12 @@ POOL = {
 
 
 class GameplayBalanceAuditTests(unittest.TestCase):
-    def test_excavation_compares_24h_and_36h_radar_caps(self):
+    def test_excavation_compares_24h_and_36h_radar_caps_with_one_hour_recovery(self):
         report = build_excavation_scenario_report(excavation_level=10)
         self.assertEqual(report["standard_24h"]["base_coins"], 10_150)
         self.assertEqual(report["radar_36h"]["base_coins"], 15_190)
         self.assertEqual(report["radar_36h"]["coins_with_configured_multiplier"], 18_228)
-        self.assertEqual(report["standard_24h"]["cycle_hours_including_rest"], 36.0)
+        self.assertEqual(report["standard_24h"]["cycle_hours_including_rest"], 25.0)
 
     def test_economy_report_has_configured_sources_and_sinks(self):
         report = build_economy_sources_sinks_report()
