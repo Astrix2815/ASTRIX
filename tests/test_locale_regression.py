@@ -34,6 +34,40 @@ class LocalizationClosureTests(unittest.TestCase):
         )
 
 
+    def test_resonance_and_resource_templates_are_localized(self):
+        expected = {
+            "vi": ("Cộng hưởng Astral", "Xu", "Mảnh Astral"),
+            "ja": ("星界共鳴", "コイン", "アストラルシャード"),
+            "zh-CN": ("星界共鸣", "金币", "星界碎片"),
+            "hi": ("एस्ट्रल अनुनाद", "सिक्के", "तारकीय शार्ड"),
+            "ko": ("별의 공명", "코인", "아스트랄 파편"),
+        }
+        for locale, (resonance, coins, shards) in expected.items():
+            with self.subTest(locale=locale):
+                title = ui_text(locale, "✦ {name} — Astral Resonance").format(name="Astra")
+                self.assertIn(resonance, title)
+                self.assertEqual(ui_text(locale, "**{balance} Coins**").format(balance="2,500"),
+                                 f"**2,500 {coins}**")
+                self.assertEqual(
+                    ui_text(locale, "**{int}** Coins\\n**{int}** Astral Shards").format(int=120),
+                    f"**120** {coins}\\n**120** {shards}",
+                )
+
+    def test_redeem_private_copy_templates_cover_all_active_locales(self):
+        phrase = "Your redeem code:\\n```{value}```\\nUse `/redeem {value}` or `a redeem {value}`."
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                translated = ui_text(locale, phrase).format(value="ASTRIX100")
+                self.assertNotIn("Your redeem code", translated)
+                self.assertIn("ASTRIX100", translated)
+
+    def test_inventory_status_labels_translate_each_component(self):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(ui_text(locale, "Automation"), "Automation")
+                self.assertNotEqual(ui_text(locale, "ON"), "ON")
+                self.assertNotEqual(ui_text(locale, "Owned"), "Owned")
+                self.assertNotEqual(ui_text(locale, "Consumable"), "Consumable")
     def test_collection_count_and_crack_fallback_are_localized(self):
         for locale, expected in (
             ("vi", "12 mục trong bộ sưu tập"),

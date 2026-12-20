@@ -1946,7 +1946,7 @@ class MuseumProgressionView(AstrixView):
     )
     embed.add_field(
         name=ui_text(self.language, "Coin Balance"),
-        value=f"**{balance:,} Coins**",
+        value=ui_text(self.language, f"**{balance:,} Coins**"),
         inline=False,
     )
     if notice:
@@ -3403,9 +3403,11 @@ class InventoryView(AstrixView):
         if item_id in owned and not config.get("consumable"):
           if config.get("toggleable"):
             state = "ON" if (self.player.get("item_toggles") or {}).get(item_id, self.cog._item_toggle_default(item_id)) else "OFF"
-            state_label = f"{config.get('category', 'Item')} • {state}"
+            category_label = ui_text(self.language, str(config.get("category") or "Item"))
+            state_label = f"{category_label} • {ui_text(self.language, state)}"
           else:
-            state_label = f"{config.get('category', 'Item')} • Owned"
+            category_label = ui_text(self.language, str(config.get("category") or "Item"))
+            state_label = f"{category_label} • {ui_text(self.language, 'Owned')}"
           entries.append({
               "name": str(config.get("name") or item_id.replace("_", " ").title()),
               "emoji": str(config.get("emoji") or "🎒"),
@@ -3419,7 +3421,7 @@ class InventoryView(AstrixView):
               "emoji": str(config.get("emoji") or "🎒"),
               "rarity": "Common",
               "quantity": quantity,
-              "detail": f"{config.get('category', 'Consumable')} • Consumable",
+              "detail": f"{ui_text(self.language, str(config.get('category') or 'Consumable'))} • {ui_text(self.language, 'Consumable')}",
           })
       for item_id, raw_count in consumables.items():
         if item_id in SHOP_ITEMS:
@@ -8936,7 +8938,7 @@ class MuseumHubView(AstrixView):
     )
     embed.add_field(
         name="💠 Your Resources",
-        value=f"**{int(player.get('coins', 0)):,}** Coins\n**{int(player.get(shard_key, 0)):,}** Astral Shards",
+        value=ui_text(self.language, f"**{int(player.get('coins', 0)):,}** Coins\n**{int(player.get(shard_key, 0)):,}** Astral Shards"),
         inline=True,
     )
     embed.add_field(

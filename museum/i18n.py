@@ -39430,3 +39430,35 @@ for _locale, _phrases in {
     }
 }.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Resource labels and the dynamic Resonance title used by player-facing embeds.
+_RESOURCE_AND_RESONANCE_COPY = {
+    "vi": {
+        "✦ {name} — Astral Resonance": "✦ {name} — Cộng hưởng Astral",
+        "**{balance} Coins**": "**{balance} Xu**",
+        "**{int}** Coins\n**{int}** Astral Shards": "**{int}** Xu\n**{int}** Mảnh Astral",
+    },
+    "ja": {
+        "✦ {name} — Astral Resonance": "✦ {name} — 星界共鳴",
+        "**{balance} Coins**": "**{balance} コイン**",
+        "**{int}** Coins\n**{int}** Astral Shards": "**{int}** コイン\n**{int}** アストラルシャード",
+    },
+    "zh-CN": {
+        "✦ {name} — Astral Resonance": "✦ {name} — 星界共鸣",
+        "**{balance} Coins**": "**{balance} 金币**",
+        "**{int}** Coins\n**{int}** Astral Shards": "**{int}** 金币\n**{int}** 星界碎片",
+    },
+    "hi": {
+        "✦ {name} — Astral Resonance": "✦ {name} — एस्ट्रल अनुनाद",
+        "**{balance} Coins**": "**{balance} सिक्के**",
+        "**{int}** Coins\n**{int}** Astral Shards": "**{int}** सिक्के\n**{int}** तारकीय शार्ड",
+    },
+    "ko": {
+        "✦ {name} — Astral Resonance": "✦ {name} — 별의 공명",
+        "**{balance} Coins**": "**{balance} 코인**",
+        "**{int}** Coins\n**{int}** Astral Shards": "**{int}** 코인\n**{int}** 아스트랄 파편",
+    },
+}
+for _locale, _entries in _RESOURCE_AND_RESONANCE_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)

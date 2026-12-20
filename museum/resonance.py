@@ -170,8 +170,9 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None, la
     if not data:
         return None
     game = data["game"]
+    from museum.i18n import ui_text
     embed = discord.Embed(
-        title=f"✦ {data['name']} — Astral Resonance",
+        title=ui_text(language, "✦ {name} — Astral Resonance").format(name=data["name"]),
         description=(
             f"**{data.get('game_name', game)}** · **{data.get('role', 'Unassigned Role')}**\n"
             "ASTRIX-native weapon fit. External game guides are references only."

@@ -195,7 +195,11 @@ def _is_probably_nonprose(value: str) -> bool:
     anchor = _static_template_anchor(text)
     if len(anchor) < 3 or sum(char.isalpha() for char in anchor) < 3:
         return True
-    if re.fullmatch(r"(?:<t:\{[A-Za-z_][A-Za-z0-9_]*\}:[tTdDfFR]>\s*)+", text):
+    timestamp_lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if timestamp_lines and all(
+        re.fullmatch(r"<t:\{[A-Za-z_][A-Za-z0-9_]*\}:[tTdDfFR]>", line)
+        for line in timestamp_lines
+    ):
         return True
     if text.startswith(("http://", "https://", "discord://")):
         return True
