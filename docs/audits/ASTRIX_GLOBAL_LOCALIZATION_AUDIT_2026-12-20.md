@@ -4,10 +4,10 @@
 
 - Repository: `Astrix2815/ASTRIX`
 - Default branch: `main`
-- Baseline commit: `ccce6748ef11e75ad6d33ab7264992f1ff036257`
-- Audit branch: `audit/global-localization-remediation-20261220`
-- Audit PR: #433 (draft; intentionally not mergeable/release-ready)
-- The audit branch is based directly on the current `main`, with no behind commits.
+- Current repository HEAD at this refresh: `5a1372755c2f8edd9f04336cb2a4745638adbff5` (`main`).
+- Audit branch: `audit/global-localization-remediation-20261220` (historical; PR merged).
+- Audit PR: #433 merged on 2026-12-20 at `2c78d90029e679537ca597cbd19b99460db5e58c`.
+- This document began as a branch audit; original baseline and pre-merge findings below are historical unless explicitly refreshed.
 
 ## Locale policy
 
@@ -34,7 +34,7 @@ Active player-facing locales for this release: `en`, `vi`, `ja`, `zh-CN`, `hi`, 
 
 ## Open PRs requiring scope-aware triage
 
-- #433 — this audit foundation; draft, not complete.
+- #433 — localization audit foundation; merged. The merge does not by itself prove every runtime screen and callback has complete six-locale parity.
 - #234 — adds Spanish/French/German Stitch UI translations and expands tests to all nine languages. Keep isolated from this release; do not merge as part of the six-locale audit.
 - #377 — Arcade answer-first and nine-language coverage; its locale scope includes the three future locales. Review/rebase only after separating six-locale release work from future locale work.
 - #392 — semantic answer validation for Cipher/Raid and all locales; stacked on the Arcade semantic-answer branch. Do not merge this stack as part of localization until its locale scope and full CI are independently verified.
@@ -60,7 +60,7 @@ Active player-facing locales for this release: `en`, `vi`, `ja`, `zh-CN`, `hi`, 
 
 ## Current change set (refreshed 2026-12-20)
 
-The PR currently changes 16 files across core command responses, Museum views, Phone Mode, Build UI, Community UI, translation packs, the static scanner, tests and CI artifact reporting. It is 178 commits ahead of its original base at the time of this refresh; this is not a small guardrail-only change.
+PR #433 is merged. GitHub reports 34 changed files (10,519 additions and 1,050 deletions) in the merged pull request. The original audit branch was a broad remediation change set, not a small guardrail-only change.
 
 Recent remediation commits on this branch:
 - Add saved-locale handling to inventory/team/build/phone/community and command error paths.
@@ -72,14 +72,14 @@ Recent remediation commits on this branch:
 
 ## Latest observed validation
 
-The last available full CI run before the newest remediation commits ran 1,627 unit tests and failed with 37 failures. The failure groups included:
+A historical pre-remediation CI run ran 1,627 unit tests and failed with 37 failures. Those results are not the current main-branch status. The latest observed main CI run (#4148, head `5a1372755c2f8edd9f04336cb2a4745638adbff5`) completed successfully on 2026-12-20; the latest performance benchmark run for that head also succeeded. This confirms the current required CI gates, not complete manual runtime parity in every locale. The historical failure groups included:
 - Inventory category wording and wallet/state dynamic templates.
 - The canonical `Mythic Chosen` title in UI and Build banner text.
 - Static scanner coverage for visible component text, footer/author metadata and command/option metadata.
 - Hindi/Chinese/Korean Arcade dynamic count and phase diagnostic formatting.
 - Hindi rasterized Index banner heading.
 
-Performance Benchmarks passed on that same earlier head. This does not validate the newer commits. GitHub has not reported a workflow run or status check for the newest branch head yet; no passing CI claim is made.
+The historical performance benchmark passed on that earlier head. The newer main-branch success above supersedes the old 'no workflow run' status, but manual locale-by-locale Discord UI checks remain outstanding.
 
 ## Remaining release gates
 
@@ -90,7 +90,7 @@ Performance Benchmarks passed on that same earlier head. This does not validate 
 5. Run full ASTRIX CI and Performance Benchmarks on the exact final HEAD.
 6. Update this report with the final audit findings and evidence, then request review. Merge and production deployment remain separate release decisions.
 
-The PR remains a draft and is not release-ready. No production deployment has been performed.
+PR #433 is merged and its code is included in the current main baseline. This audit is still not a declaration that every locale is fully verified in Discord; keep the remaining runtime and visual gates open. The latest Railway deployment observed for main was successful, but this document does not authorize a new production deployment.
 ## Historical localization work and outstanding branch hygiene
 
 - #239 (Help Center and six active locales) is already merged; do not duplicate its changes.
@@ -99,7 +99,7 @@ The PR remains a draft and is not release-ready. No production deployment has be
 - `fix/full-localization-audit` is 1 commit ahead / 30 behind `main`; inspect its single remaining commit before any selective reuse.
 - `feature/astrix-full-upgrade-2026-12` is 29 commits ahead / 1,896 behind and touches core gameplay/UI plus `museum_saves.json`. It is not safe to merge wholesale; preserve it and cherry-pick only independently verified work if still needed.
 - `feat/neon-postgres-player-storage` is 7 ahead / 567 behind. The storage migration remains a separate release gate; do not merge without reconciling schema, save compatibility, backup/restore and concurrency work against current `main`.
-- `chore/artwork-webp-optimization-pipeline` is 7 ahead / 296 behind. Keep it separate; verify artwork paths, output size, tests and current asset pipeline before integration.
+- PR #288 (artwork WebP optimization pipeline) is merged. It currently produces review artifacts and a manifest; the bot's runtime artwork resolver has not been migrated to consume those derivatives. Do not claim runtime storage or bandwidth savings until that migration and artifact delivery path are implemented and verified.
 - `chore/release-process-main-2026-12-16` is 297 commits behind with no unique commits ahead; treat as stale and do not merge.
 - `website/hardening-accessibility` is 41 ahead / 5 behind. It is a separate website workstream; retain it for dedicated rebase, CI and deployment review rather than mixing it into bot localization.
 
