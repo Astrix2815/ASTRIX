@@ -59,6 +59,7 @@ class WeaponRoutingTests(unittest.TestCase):
         self.assertIn("Along the Passing Shore", answer)
         self.assertIn("Acheron", answer)
         self.assertIn("Curated Signature", answer)
+        self.assertIn("CRIT DMG", answer)
         self.assertIn("not the source game's live meta", answer)
 
     def test_incompatible_light_cone_is_not_called_good_for_acheron(self):
@@ -71,6 +72,7 @@ class WeaponRoutingTests(unittest.TestCase):
         self.assertIn("not a compatible fit", answer)
         self.assertIn("Nihility", answer)
         self.assertIn("Erudition", answer)
+        self.assertIn("CRIT DMG", answer)
 
     def test_reply_reference_supplies_weapon_and_character_for_short_follow_up(self):
         from museum.community_intelligence import understand_message
