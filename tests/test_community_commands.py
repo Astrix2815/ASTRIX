@@ -1,5 +1,6 @@
 """Tests for runtime-derived command help retrieval."""
 import unittest
+from museum.config import GEODE_STONES
 from types import SimpleNamespace
 from museum.community_commands import answer_command_question,build_command_catalog
 
@@ -62,7 +63,7 @@ class CommunityCommandKnowledgeTests(unittest.TestCase):
         answer=LocalContextAssistant._conversation_reply(
             "What does the Astral Geode do?",None,deque(),"en",(),self.catalog
         )
-        self.assertIn("1,800 Coins",answer)
-        self.assertIn("45%",answer)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins",answer)
+        self.assertIn("60%",answer)
 
 if __name__=="__main__": unittest.main()
