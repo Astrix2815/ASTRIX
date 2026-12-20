@@ -337,21 +337,27 @@ class MuseumViewFilteringTests(unittest.TestCase):
 
   def test_upgrade_confirmation_embed_shows_cost_balance_and_no_charge(self):
     museum = build_upgrade_confirmation_embed("en", "museum", 4, 9000)
-    self.assertIn("4,000 Coins", museum.description)
-    self.assertIn("9,000 → 5,000 Coins", museum.description)
+    self.assertEqual(museum.fields[0].name, "Upgrade Cost")
+    self.assertEqual(museum.fields[0].value, "🪙 **4,000 Coins**")
+    self.assertEqual(museum.fields[1].name, "Balance After")
+    self.assertEqual(museum.fields[1].value, "**5,000 Coins**")
+    self.assertEqual(museum.fields[2].name, "Upgrade Benefit")
+    self.assertIn("6 → 7 Curios", museum.fields[2].value)
     self.assertIn("No Coins are spent until you confirm.", museum.footer.text)
 
     excavation = build_upgrade_confirmation_embed(
         "en", "excavation", 2, 6000
     )
-    self.assertIn("1,600 Coins", excavation.description)
-    self.assertIn("6,000 → 4,400 Coins", excavation.description)
+    self.assertEqual(excavation.fields[0].value, "🪙 **1,600 Coins**")
+    self.assertEqual(excavation.fields[1].value, "**4,400 Coins**")
+    self.assertIn("expedition", excavation.fields[2].value.lower())
 
     bulk = build_upgrade_confirmation_embed(
         "en", "museum", 2, 20000, target_level=5
     )
-    self.assertIn("9,000 Coins", bulk.description)
-    self.assertIn("11,000", bulk.description)
+    self.assertEqual(bulk.fields[0].value, "🪙 **9,000 Coins**")
+    self.assertEqual(bulk.fields[1].value, "**11,000 Coins**")
+    self.assertIn("4 → 7 Curios", bulk.fields[2].value)
 
   def test_upgrade_action_labels_are_localized_and_compact(self):
     source = "Upgrade Excavation · 79,200 Coins"
@@ -810,6 +816,50 @@ class PhoneTeamNavigationTests(unittest.TestCase):
          patch.object(TeamView, "build_payload", return_value=(None, [])):
       view = SectionedTeamView(FakeCog(), 123, player, display_name="Tester")
     self.assertFalse(any(isinstance(child, discord.ui.ActionRow) for child in view.children))
+
+
+
+class MuseumUpgradeConfirmationCardTests(unittest.TestCase):
+  def test_museum_upgrade_confirmation_has_separate_cost_balance_and_benefit(self):
+    embed = build_upgrade_confirmation_embed("en", "museum", 4, 50000)
+    self.assertEqual(embed.title, "Confirm Museum Upgrade")
+    self.assertEqual([field.name for field in embed.fields], [
+        "Upgrade Cost", "Balance After", "Upgrade Benefit",
+    ])
+    self.assertEqual(embed.fields[0].value, "🪙 **4,000 Coins**")
+    self.assertEqual(embed.fields[1].value, "**46,000 Coins**")
+    self.assertIn("6 → 7 Curios", embed.fields[2].value)
+    self.assertTrue(all(not field.inline for field in embed.fields))
+    self.assertIn("No Coins are spent", embed.footer.text)
+
+  def test_bulk_museum_upgrade_shows_total_cost_and_new_capacity(self):
+    embed = build_upgrade_confirmation_embed(
+        "en", "museum", 4, 50000, target_level=7
+    )
+    self.assertEqual(embed.title, "Confirm Bulk Museum Upgrade")
+    self.assertEqual(embed.fields[0].value, "🪙 **15,000 Coins**")
+    self.assertEqual(embed.fields[1].value, "**35,000 Coins**")
+    self.assertIn("6 → 9 Curios", embed.fields[2].value)
+
+  def test_excavation_upgrade_uses_its_own_price_and_benefit(self):
+    embed = build_upgrade_confirmation_embed("en", "excavation", 1, 1200)
+    self.assertEqual(embed.title, "Confirm Excavation Upgrade")
+    self.assertEqual(embed.fields[0].value, "🪙 **800 Coins**")
+    self.assertEqual(embed.fields[1].value, "**400 Coins**")
+    self.assertIn("expedition", embed.fields[2].value.lower())
+    self.assertEqual(embed.color.value, 0x5CE1E6)
+
+  def test_upgrade_card_labels_and_dynamic_benefits_are_localized(self):
+    template = "Museum display capacity: {current} → {next} Curios."
+    for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+      with self.subTest(locale=locale):
+        for label in ("Upgrade Cost", "Balance After", "Upgrade Benefit"):
+          self.assertNotEqual(ui_text(locale, label), label)
+        benefit = ui_text(locale, template).format(current=6, next=9)
+        self.assertNotEqual(benefit, template.format(current=6, next=9))
+        self.assertIn("6", benefit)
+        self.assertIn("9", benefit)
+
 
 if __name__ == "__main__":
   unittest.main()

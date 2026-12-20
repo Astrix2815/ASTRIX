@@ -39462,3 +39462,46 @@ _RESOURCE_AND_RESONANCE_COPY = {
 }
 for _locale, _entries in _RESOURCE_AND_RESONANCE_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Compact, structured Museum/Excavation upgrade confirmation card.
+_UPGRADE_CONFIRMATION_CARD_PHRASES = {
+  "vi": {
+    "Upgrade Cost": "Chi phí nâng cấp",
+    "Balance After": "Số dư sau nâng cấp",
+    "Upgrade Benefit": "Lợi ích nâng cấp",
+    "Museum display capacity: {current} → {next} Curios.": "Sức chứa trưng bày Museum: {current} → {next} Curio.",
+    "Expedition Coin rewards improve with each level.": "Phần thưởng Coin từ thám hiểm tăng theo từng cấp.",
+  },
+  "ja": {
+    "Upgrade Cost": "アップグレード費用",
+    "Balance After": "アップグレード後の残高",
+    "Upgrade Benefit": "アップグレード効果",
+    "Museum display capacity: {current} → {next} Curios.": "Museumの展示枠：{current} → {next} Curios。",
+    "Expedition Coin rewards improve with each level.": "遠征のCoin報酬はレベルごとに増加します。",
+  },
+  "zh-CN": {
+    "Upgrade Cost": "升级费用",
+    "Balance After": "升级后余额",
+    "Upgrade Benefit": "升级效果",
+    "Museum display capacity: {current} → {next} Curios.": "Museum 展示容量：{current} → {next} 件 Curio。",
+    "Expedition Coin rewards improve with each level.": "远征 Coin 奖励会随等级提升。",
+  },
+  "hi": {
+    "Upgrade Cost": "अपग्रेड लागत",
+    "Balance After": "अपग्रेड के बाद शेष राशि",
+    "Upgrade Benefit": "अपग्रेड का लाभ",
+    "Museum display capacity: {current} → {next} Curios.": "Museum प्रदर्शन क्षमता: {current} → {next} Curios।",
+    "Expedition Coin rewards improve with each level.": "हर स्तर के साथ अभियान के Coin पुरस्कार बढ़ते हैं।",
+  },
+  "ko": {
+    "Upgrade Cost": "업그레이드 비용",
+    "Balance After": "업그레이드 후 잔액",
+    "Upgrade Benefit": "업그레이드 효과",
+    "Museum display capacity: {current} → {next} Curios.": "Museum 전시 수용량: {current} → {next}개 Curios。",
+    "Expedition Coin rewards improve with each level.": "원정 Coin 보상은 레벨마다 증가합니다。",
+  },
+}
+for _locale, _phrases in _UPGRADE_CONFIRMATION_CARD_PHRASES.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+

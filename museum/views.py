@@ -1830,43 +1830,48 @@ class _MuseumSearchModal(AstrixModal, title="Search Curio archive"):
     return
 
 def build_upgrade_confirmation_embed(language: str, upgrade_type: str, level: int, balance: int, target_level: int | None = None) -> discord.Embed:
-  """Build the same ASTRIX-styled purchase preview for every upgrade entry point."""
+  """Build a readable, localized purchase card shared by all upgrade entry points."""
   locale = normalize_language(language)
-  is_excavation = upgrade_type == "excavation"
+  is_excavation = str(upgrade_type or "").lower() == "excavation"
   unit_cost = 800 if is_excavation else 1000
-  target = min(100, max(level + 1, int(target_level or (level + 1))))
-  cost = sum(range(level, target)) * unit_cost
+  target = min(100, max(int(level) + 1, int(target_level or (int(level) + 1))))
+  cost = sum(range(int(level), target)) * unit_cost
+
   if is_excavation:
     title = "Confirm Excavation Upgrade"
-    description = (
-        f"**Excavation Level:** {level} → **{target}**\n"
-        f"**Cost:** {cost:,} Coins\n"
-        f"**Your balance:** {balance:,} → {balance - cost:,} Coins\n\n"
-        "**Benefit:** Improves Coin rewards from expeditions."
-    )
-  elif target > level + 1:
-    title = "Confirm Bulk Museum Upgrade"
-    description = (
-        f"**Museum Level:** {level} → **{target}** "
-        f"(+{target - level} levels)\n"
-        f"**Total cost:** {cost:,} Coins\n"
-        f"**Remaining balance:** {balance - cost:,} Coins\n\n"
-        f"**Benefit:** Display capacity increases from **{level + 2}** "
-        f"to **{target + 2}** Curios."
-    )
+    benefit = ui_text(locale, "Expedition Coin rewards improve with each level.")
+    accent = (92, 225, 230)
   else:
-    title = "Confirm Museum Upgrade"
-    description = (
-        f"**Museum Level:** {level} → **{target}**\n"
-        f"**Cost:** {cost:,} Coins\n"
-        f"**Your balance:** {balance:,} → {balance - cost:,} Coins\n\n"
-        f"**Benefit:** Display capacity increases from **{level + 2}** "
-        f"to **{target + 2}** Curios."
+    title = (
+        "Confirm Bulk Museum Upgrade"
+        if target > int(level) + 1
+        else "Confirm Museum Upgrade"
     )
+    benefit = ui_text(
+        locale,
+        "Museum display capacity: {current} → {next} Curios.",
+    ).format(current=int(level) + 2, next=target + 2)
+    accent = (230, 184, 92)
+
   embed = discord.Embed(
       title=ui_text(locale, title),
-      description=ui_text(locale, description),
-      color=discord.Color.from_rgb(*_ui.PRIMARY),
+      description=f"**Lv. {int(level)}**  →  **Lv. {target}**",
+      color=discord.Color.from_rgb(*accent),
+  )
+  embed.add_field(
+      name=ui_text(locale, "Upgrade Cost"),
+      value=f"🪙 **{cost:,} Coins**",
+      inline=False,
+  )
+  embed.add_field(
+      name=ui_text(locale, "Balance After"),
+      value=f"**{max(0, int(balance) - cost):,} Coins**",
+      inline=False,
+  )
+  embed.add_field(
+      name=ui_text(locale, "Upgrade Benefit"),
+      value=benefit,
+      inline=False,
   )
   embed.set_footer(text=ui_text(locale, "No Coins are spent until you confirm."))
   return embed
