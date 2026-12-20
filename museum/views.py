@@ -8800,9 +8800,17 @@ class MuseumHubView(AstrixView):
           embed, files = await asyncio.to_thread(target_view.build_payload)
 
         elif destination == "museum":
+          museum_logic = MuseumView(
+              self.cog, int(self.uid), player,
+              display_name=interaction.user.display_name,
+          )
+          initial_payload = await asyncio.to_thread(
+              museum_logic.build_payload, player
+          )
           target_view = SectionedMuseumView(
               self.cog, int(self.uid), player,
               display_name=interaction.user.display_name,
+              initial_payload=initial_payload,
           )
           embed, files = None, []
 
