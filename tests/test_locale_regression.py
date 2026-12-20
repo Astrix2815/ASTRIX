@@ -25,6 +25,19 @@ class LocalizationClosureTests(unittest.TestCase):
             ui_text("vi", "Special Bond: **Astra**"),
             "Liên kết đặc biệt: **Astra**",
         )
+        expected_bonds = {
+            "vi": "Liên kết đặc biệt: **Astra**",
+            "ja": "特別な絆：**Astra**",
+            "zh-CN": "特殊羁绊：**Astra**",
+            "hi": "विशेष बंधन: **Astra**",
+            "ko": "특별한 유대: **Astra**",
+        }
+        for locale, expected in expected_bonds.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(
+                    ui_text(locale, "Special Bond: **{bond}**").format(bond="Astra"),
+                    expected,
+                )
         # The legacy guild-name template has the same shape but intentionally
         # stays in English for Japanese. The survey-ID template must still be
         # tried and translated instead of returning on that no-op match.
@@ -33,6 +46,19 @@ class LocalizationClosureTests(unittest.TestCase):
             "コミュニティパルス · Q7M2",
         )
 
+
+    def test_geode_rates_and_descriptions_are_localized(self):
+        phrases = (
+            "Guaranteed **Rare+** roll • **60%** full item unlock, else **+1** fragment.",
+            "Guaranteed **Epic+** roll • **60%** full item unlock, else **+2** fragments.",
+            "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%** instant unlock!",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    translated = ui_text(locale, phrase)
+                    self.assertNotEqual(translated, phrase)
+                    self.assertIn("60%", translated)
 
     def test_resonance_and_resource_templates_are_localized(self):
         expected = {
