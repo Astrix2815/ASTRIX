@@ -17,6 +17,7 @@ import platform
 import resource
 import sys
 import time
+import tempfile
 import tracemalloc
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -68,7 +69,7 @@ async def _lag_monitor(stop: asyncio.Event, samples: list[float]) -> None:
         await asyncio.sleep(interval)
         samples.append(max(0.0, (time.perf_counter() - started - interval) * 1000))
 
-async def run_batch(assistant, users: int, rounds: int, *, start_id: int = 100000) -> dict:
+async def run_batch(assistant, users: int, rounds: int, *, start_id: int = 100000, profile_memory: bool = False) -> dict:
     if users < 1 or rounds < 1:
         raise ValueError("users and rounds must be positive")
     latencies: list[float] = []
@@ -76,7 +77,8 @@ async def run_batch(assistant, users: int, rounds: int, *, start_id: int = 10000
     errors = 0
     stop = asyncio.Event()
     monitor = asyncio.create_task(_lag_monitor(stop, lag_samples))
-    tracemalloc.start()
+    if profile_memory:
+        tracemalloc.start()
     wall_started = time.perf_counter()
 
     async def one_request(user_id: int, query: str) -> None:
@@ -104,8 +106,10 @@ async def run_batch(assistant, users: int, rounds: int, *, start_id: int = 10000
         wall_seconds = time.perf_counter() - wall_started
         stop.set()
         await monitor
-        _, py_peak = tracemalloc.get_traced_memory()
-        tracemalloc.stop()
+        py_peak = None
+        if profile_memory:
+            _, py_peak = tracemalloc.get_traced_memory()
+            tracemalloc.stop()
 
     request_count = users * rounds
     stats = assistant.operational_stats()
@@ -124,19 +128,35 @@ async def run_batch(assistant, users: int, rounds: int, *, start_id: int = 10000
             "max": round(max(lag_samples, default=0.0), 3),
         },
         "memory": {
-            "python_peak_mb": round(py_peak / (1024 * 1024), 3),
+            "python_peak_mb": round(py_peak / (1024 * 1024), 3) if py_peak is not None else None,
             "process_rss_peak_mb": round(rss_peak_mb(), 2),
             "active_sessions": stats.get("memory", {}).get("sessions", 0),
         },
     }
 
-async def run_suite(users: list[int], rounds: int) -> dict:
+async def run_suite(
+    users: list[int], rounds: int, *,
+    profile_memory: bool = False,
+    sqlite_memory: bool = False,
+) -> dict:
     from museum.community import LocalContextAssistant
     assistant = LocalContextAssistant()
+    memory_directory = None
+    if sqlite_memory:
+        from museum.community_long_term_memory import LongTermMemoryStore
+        memory_directory = tempfile.TemporaryDirectory(prefix="astrix-ai-bench-")
+        assistant.long_term_memory = LongTermMemoryStore(
+            os.path.join(memory_directory.name, "memory.sqlite3")
+        )
     results = []
-    await run_batch(assistant, 1, 1, start_id=90000)
+    await run_batch(
+        assistant, 1, 1, start_id=90000, profile_memory=profile_memory
+    )
     for index, count in enumerate(users):
-        results.append(await run_batch(assistant, count, rounds, start_id=100000 + index * 100000))
+        results.append(await run_batch(
+            assistant, count, rounds, start_id=100000 + index * 100000,
+            profile_memory=profile_memory,
+        ))
     # Exercise session churn separately from latency bursts. All data remains
     # in memory and is discarded with this benchmark process.
     memory = assistant.memory
@@ -159,8 +179,10 @@ async def run_suite(users: list[int], rounds: int) -> dict:
         "message_cap_respected": memory_stats["user_messages"] <= session_cap * memory.max_user_messages,
         "dialogue_cap_respected": memory_stats["dialogue_turns"] <= session_cap * memory.max_dialogue_turns,
     }
-    return {
+    report = {
         "benchmark": "ASTRIX offline community assistant (in-process)",
+        "sqlite_memory_enabled": bool(sqlite_memory),
+        "memory_tracing_enabled": bool(profile_memory),
         "memory_churn": memory_churn,
         "python": platform.python_version(), "platform": platform.platform(),
         "cpu_count": os.cpu_count(), "network_calls": 0, "persistent_writes": 0,
@@ -172,6 +194,9 @@ async def run_suite(users: list[int], rounds: int) -> dict:
             "Throughput is a local code-path measurement, not a production requests-per-second guarantee.",
         ],
     }
+    if memory_directory is not None:
+        memory_directory.cleanup()
+    return report
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -179,20 +204,24 @@ def main() -> int:
                         help="comma-separated simultaneous synthetic users per burst")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--json", dest="json_path")
+    parser.add_argument("--profile-memory", action="store_true", help="enable tracemalloc; use a separate run because it adds CPU overhead")
+    parser.add_argument("--sqlite-memory", action="store_true", help="use a temporary SQLite memory DB to model configured production storage")
     args = parser.parse_args()
     users = [int(item.strip()) for item in args.users.split(",") if item.strip()]
     if not users or any(value < 1 for value in users) or args.rounds < 1:
         parser.error("users and rounds must be positive integers")
-    report = asyncio.run(run_suite(users, args.rounds))
+    report = asyncio.run(run_suite(users, args.rounds, profile_memory=args.profile_memory, sqlite_memory=args.sqlite_memory))
     print(f"{'burst users':>12} {'reqs':>7} {'RPS':>9} {'p50 ms':>9} {'p95 ms':>9} "
           f"{'p99 ms':>9} {'loop p95':>9} {'py peak MB':>10} {'max ms':>9} "
           f"{'errors':>8} {'RSS MB':>9}")
     for row in report["results"]:
         lat = row["latency_ms"]
+        py_peak = row["memory"]["python_peak_mb"]
+        py_peak_display = "-" if py_peak is None else f"{py_peak:.3f}"
         print(f"{row['users_per_burst']:>12} {row['requests']:>7} "
               f"{row['throughput_rps']:>9.2f} {lat['p50']:>9.3f} {lat['p95']:>9.3f} "
               f"{lat['p99']:>9.3f} {row['event_loop_lag_ms']['p95']:>9.3f} "
-              f"{row['memory']['python_peak_mb']:>10.3f} {lat['max']:>9.3f} "
+              f"{py_peak_display:>10} {lat['max']:>9.3f} "
               f"{row['errors']:>8} {row['memory']['process_rss_peak_mb']:>9.2f}")
     churn = report["memory_churn"]
     print(

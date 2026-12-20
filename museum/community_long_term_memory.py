@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from contextlib import contextmanager
+from collections import OrderedDict
 import re
 import sqlite3
 import threading
@@ -55,6 +56,10 @@ class LongTermMemoryStore:
         self.max_entry_chars = int(max_entry_chars)
         self.max_context_chars = int(max_context_chars)
         self._lock = threading.RLock()
+        # Cache derived preference IDs only; raw memory text never enters this cache.
+        self._preference_cache: OrderedDict[tuple[int, int], tuple[float, frozenset[str]]] = OrderedDict()
+        self._preference_cache_ttl_seconds = 15.0
+        self._preference_cache_max_entries = 2048
         if self.available:
             path = Path(self.db_path)
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -135,7 +140,9 @@ class LongTermMemoryStore:
         if not self.available:
             return {"available": False, "enabled": False, "provider_share": False}
         guild, user = self._owner(guild_id, user_id)
-        with self._lock, self._connection() as connection:
+        # WAL readers use independent connections; do not queue them behind
+        # the process-wide writer lock.
+        with self._connection() as connection:
             row = connection.execute(
                 "SELECT enabled, provider_share FROM memory_consent "
                 "WHERE guild_id=? AND user_id=?", (guild, user)
@@ -145,6 +152,53 @@ class LongTermMemoryStore:
             "enabled": bool(row["enabled"]) if row else False,
             "provider_share": bool(row["provider_share"]) if row else False,
         }
+
+    def _invalidate_preference_cache(self, owner: tuple[int, int]) -> None:
+        with self._lock:
+            self._preference_cache.pop(owner, None)
+
+    def local_preference_concepts(self, guild_id: int, user_id: int) -> frozenset[str]:
+        """Return consented local preference concepts without retaining raw note text."""
+        if not self.available:
+            return frozenset()
+        owner = self._owner(guild_id, user_id)
+        now = time.monotonic()
+        with self._lock:
+            cached = self._preference_cache.get(owner)
+            if cached and cached[0] > now:
+                self._preference_cache.move_to_end(owner)
+                return cached[1]
+            if cached:
+                self._preference_cache.pop(owner, None)
+
+        with self._connection() as connection:
+            rows = connection.execute(
+                "SELECT consent.enabled, entry.kind, entry.content "
+                "FROM memory_consent AS consent "
+                "LEFT JOIN memory_entries AS entry "
+                "ON entry.guild_id=consent.guild_id AND entry.user_id=consent.user_id "
+                "WHERE consent.guild_id=? AND consent.user_id=? "
+                "ORDER BY entry.created_at DESC, entry.id DESC LIMIT ?",
+                (owner[0], owner[1], self.max_entries),
+            ).fetchall()
+
+        concepts: set[str] = set()
+        if rows and bool(rows[0]["enabled"]):
+            from museum.community_semantic_memory import semantic_memory_concepts
+            for row in rows:
+                if str(row["kind"] or "").casefold() == "preference":
+                    concepts.update(semantic_memory_concepts(str(row["content"] or "")))
+
+        derived = frozenset(concepts)
+        with self._lock:
+            self._preference_cache[owner] = (
+                time.monotonic() + self._preference_cache_ttl_seconds,
+                derived,
+            )
+            self._preference_cache.move_to_end(owner)
+            while len(self._preference_cache) > self._preference_cache_max_entries:
+                self._preference_cache.popitem(last=False)
+        return derived
 
     def enable(self, guild_id: int, user_id: int) -> bool:
         if not self.available:
@@ -158,6 +212,7 @@ class LongTermMemoryStore:
                 "enabled=1, provider_share=0, updated_at=excluded.updated_at",
                 (guild, user, now),
             )
+        self._invalidate_preference_cache((guild, user))
         return True
 
     def disable(self, guild_id: int, user_id: int) -> bool:
@@ -178,6 +233,7 @@ class LongTermMemoryStore:
                 (guild, user),
             )
         self._checkpoint_after_delete()
+        self._invalidate_preference_cache((guild, user))
         return True
 
     def set_provider_sharing(self, guild_id: int, user_id: int, enabled: bool) -> bool:
@@ -228,7 +284,8 @@ class LongTermMemoryStore:
                 "ORDER BY created_at DESC, id DESC LIMIT ?)",
                 (guild, user, guild, user, self.max_entries),
             )
-            return memory_id
+        self._invalidate_preference_cache((guild, user))
+        return memory_id
 
     def update(
         self, guild_id: int, user_id: int, memory_id: int, kind: str, content: str
@@ -259,7 +316,10 @@ class LongTermMemoryStore:
                 "WHERE guild_id=? AND user_id=? AND id=?",
                 (normalized_kind, value, time.time(), guild, user, int(memory_id)),
             )
-            return cursor.rowcount == 1
+            updated = cursor.rowcount == 1
+        if updated:
+            self._invalidate_preference_cache((guild, user))
+        return updated
 
     def list_memories(
         self, guild_id: int, user_id: int, *, limit: int = 20
@@ -267,7 +327,7 @@ class LongTermMemoryStore:
         if not self.available:
             return []
         guild, user = self._owner(guild_id, user_id)
-        with self._lock, self._connection() as connection:
+        with self._connection() as connection:
             consent = connection.execute(
                 "SELECT enabled FROM memory_consent WHERE guild_id=? AND user_id=?",
                 (guild, user),
@@ -299,6 +359,7 @@ class LongTermMemoryStore:
             deleted = max(0, int(cursor.rowcount))
         if deleted:
             self._checkpoint_after_delete()
+            self._invalidate_preference_cache((guild, user))
         return deleted
 
     def retrieve(
@@ -398,7 +459,7 @@ class LongTermMemoryStore:
         """Aggregate operational counters; never return user IDs or memory content."""
         if not self.available:
             return {"available": False, "users_enabled": 0, "entries": 0}
-        with self._lock, self._connection() as connection:
+        with self._connection() as connection:
             users = connection.execute(
                 "SELECT COUNT(*) FROM memory_consent WHERE enabled=1"
             ).fetchone()[0]
