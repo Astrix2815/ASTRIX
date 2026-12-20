@@ -39705,13 +39705,13 @@ PHRASES.setdefault("ko", {}).update({
 
 # Complete localized Museum hero chips for Japanese and Simplified Chinese.
 PHRASES.setdefault("ja", {}).update({
-    "MUSEUM LV": "博物館レベル",
+    "MUSEUM LV": "Lv",
     "CURIOS": "奇物",
     "COLLECTED": "収集済み",
     "SYNERGY": "シナジー",
 })
 PHRASES.setdefault("zh-CN", {}).update({
-    "MUSEUM LV": "博物馆等级",
+    "MUSEUM LV": "等级",
     "CURIOS": "奇珍",
     "COLLECTED": "已收集",
     "SYNERGY": "协同",
