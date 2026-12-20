@@ -287,6 +287,7 @@ class ProviderConfigurationTests(unittest.TestCase):
             "ASTRIX_AI_GROQ_MODEL": "openai/gpt-oss-20b",
             "ASTRIX_AI_PROVIDER": "openai_compatible",
             "ASTRIX_AI_MODEL": "wrong-legacy-model",
+            "ASTRIX_OPENROUTER_API_KEY": "legacy-openrouter-key",
         })
         self.assertTrue(engine.enabled)
         self.assertEqual(engine.provider, "groq")
