@@ -426,13 +426,12 @@ class ExtraMuseumCommands(commands.Cog):
     )
     embed.add_field(
         name=ui_text(language, "🏛️ Museum & Team"),
-        value=ui_text(
-            language,
-            "\`a museum\` — curate your restored ASTRIX Curios only\n"
-            "\`a team\` — manage your character lineup\n"
-            "\`a team equip <character> | <armament>\` — equip a restored Armament\n"
-            "\`a team unequip <character>\` — remove its Armament",
-        ),
+        value="\n".join((
+            ui_text(language, "`a museum` — curate your restored ASTRIX Curios only"),
+            ui_text(language, "`a team` — manage your character lineup"),
+            ui_text(language, "`a team equip <character> | <armament>` — equip a restored Armament"),
+            ui_text(language, "`a team unequip <character>` — remove its Armament"),
+        )),
         inline=False,
     )
     embed.add_field(
@@ -448,12 +447,11 @@ class ExtraMuseumCommands(commands.Cog):
     )
     embed.add_field(
         name=ui_text(language, "⚙️ Help & Status"),
-        value=ui_text(
-            language,
-            "\`a cooldown\` — view cooldowns, events and command rate limits\n"
-            "\`a help\` — browse the command list\n"
-            "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.",
-        ),
+        value="\n".join((
+            ui_text(language, "`a cooldown` — view cooldowns, events and command rate limits"),
+            ui_text(language, "`a help` — browse the command list"),
+            ui_text(language, "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory."),
+        )),
         inline=False,
     )
     embed.set_footer(text=ui_text(language, "ASTRIX • Explore the Multiverse Archive"))
