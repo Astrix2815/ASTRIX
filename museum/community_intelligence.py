@@ -71,9 +71,12 @@ _INTENT_PHRASES = {
 
 _FOLLOW_UP_PHRASES = (
     "what about", "how about", "and what about", "that one", "this one",
-    "their", "her", "his", "them", "it", "that", "this", "they",
-    "cái đó", "nó", "nhân vật đó", "còn cái", "còn về", "vậy còn",
-    "thế còn", "tiếp theo", "còn nó", "その", "それ", "那个", "它", "그거", "그 캐릭터",
+    "this weapon", "this item", "this character", "their", "her", "his",
+    "them", "it", "that", "this", "they",
+    "cái đó", "cái này", "này", "vũ khí này", "vật phẩm này",
+    "nhân vật này", "nó", "nhân vật đó", "còn cái", "còn về", "vậy còn",
+    "thế còn", "tiếp theo", "còn nó", "その", "それ", "この", "この武器",
+    "那个", "这个", "它", "그거", "이 무기", "그 캐릭터", "이 캐릭터",
 )
 
 _INTENT_ANCHORS = {
