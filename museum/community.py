@@ -1011,7 +1011,9 @@ class LocalContextAssistant:
         if command_answer:
             return command_answer
         from museum.community_ai_domain import answer_unlock_location, answer_weapon_question
-        unlock_answer = answer_unlock_location(text, lang, command_catalog)
+        unlock_answer = answer_unlock_location(
+            text + " " + str(previous_text or ""), lang, command_catalog
+        )
         if unlock_answer:
             return unlock_answer
         weapon_answer = answer_weapon_question(
@@ -1433,7 +1435,7 @@ class LocalContextAssistant:
             )
             from museum.community_ai_domain import answer_unlock_location, answer_weapon_question
             unlock_answer = answer_unlock_location(
-                clean, language, self._command_catalog or ()
+                clean + " " + str(previous or ""), language, self._command_catalog or ()
             )
             if unlock_answer:
                 return unlock_answer
