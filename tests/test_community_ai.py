@@ -382,11 +382,16 @@ class CommunityAIProviderFallbackTests(unittest.IsolatedAsyncioTestCase):
         with patch(
             "museum.community_ai.audit_generated_answer",
             return_value={"risk_level": "low", "verification_status": "ok", "risk_score": 0},
-        ):
-            answer = await engine._generate("hello", "en", None, (), None, None)
+        ), self.assertLogs("astrix.community_ai", level="INFO") as captured:
+            answer = await engine._generate("private prompt text", "en", None, (), None, None)
         self.assertEqual(attempted, ["groq", "cloudflare"])
         self.assertEqual(answer, "A helpful reply.")
         self.assertEqual(engine.metrics_snapshot()["provider_fallbacks"], 1)
+        success_logs = [line for line in captured.output if "AI provider success:" in line]
+        self.assertEqual(len(success_logs), 1)
+        self.assertIn("provider=cloudflare", success_logs[0])
+        self.assertNotIn("private prompt text", success_logs[0])
+        self.assertNotIn("A helpful reply.", success_logs[0])
         await engine.close()
 
 
