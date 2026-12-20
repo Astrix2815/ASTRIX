@@ -39758,3 +39758,20 @@ PHRASES.setdefault("de", {}).update({
     "The Museum is for restored ASTRIX Curios only.": "Das Museum ist ausschließlich für restaurierte ASTRIX-Curios.",
     "Characters and Armaments are managed through Index, Unlock and Inventory.": "Charaktere und Waffen werden über Index, Freischalten und Inventar verwaltet.",
 })
+
+# Exact Field Guide copy used by the current Curio-only Museum scope.
+PHRASES.setdefault("es", {}).update({
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — organiza y exhibe únicamente tus Curios ASTRIX restaurados",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "El Museo solo exhibe Curios. Los personajes y armamentos se gestionan en Índice, Desbloqueo e Inventario.",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 PIEZAS ORIGINALES  •  SEIS COLECCIONES  •  CREA TU PROPIA EXPOSICIÓN",
+})
+PHRASES.setdefault("fr", {}).update({
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — organisez et exposez uniquement vos Curios ASTRIX restaurés",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Le Musée expose uniquement des Curios. Les personnages et armements se gèrent dans Index, Déblocage et Inventaire.",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 PIÈCES ORIGINALES  •  SIX COLLECTIONS  •  CRÉEZ VOTRE EXPOSITION",
+})
+PHRASES.setdefault("de", {}).update({
+    "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — stelle ausschließlich deine restaurierten ASTRIX-Curios zusammen und aus",
+    "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Das Museum zeigt ausschließlich Curios. Charaktere und Waffen werden in Index, Freischalten und Inventar verwaltet.",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 ORIGINALE EXPONATE  •  SECHS SAMMLUNGEN  •  GESTALTE DEINE EIGENE AUSSTELLUNG",
+})
