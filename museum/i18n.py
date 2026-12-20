@@ -39929,32 +39929,40 @@ PHRASES.setdefault("de", {}).update({
 PHRASES.setdefault("vi", {}).update({
     "**Lv. {current}**  →  **Lv. {target}**": "**Cấp {current}**  →  **Cấp {target}**",
     "🪙 **{cost} Coins**": "🪙 **{cost} Xu**",
+    "**{balance} Coins**": "**{balance} Xu**",
 })
 PHRASES.setdefault("ja", {}).update({
     "**Lv. {current}**  →  **Lv. {target}**": "**レベル {current}**  →  **レベル {target}**",
     "🪙 **{cost} Coins**": "🪙 **{cost} コイン**",
+    "**{balance} Coins**": "**{balance} コイン**",
 })
 PHRASES.setdefault("zh-CN", {}).update({
     "**Lv. {current}**  →  **Lv. {target}**": "**等级 {current}**  →  **等级 {target}**",
     "🪙 **{cost} Coins**": "🪙 **{cost} 金币**",
+    "**{balance} Coins**": "**{balance} 金币**",
 })
 PHRASES.setdefault("hi", {}).update({
     "**Lv. {current}**  →  **Lv. {target}**": "**स्तर {current}**  →  **स्तर {target}**",
     "🪙 **{cost} Coins**": "🪙 **{cost} सिक्के**",
+    "**{balance} Coins**": "**{balance} सिक्के**",
 })
 PHRASES.setdefault("ko", {}).update({
     "**Lv. {current}**  →  **Lv. {target}**": "**레벨 {current}**  →  **레벨 {target}**",
     "🪙 **{cost} Coins**": "🪙 **{cost} 코인**",
+    "**{balance} Coins**": "**{balance} 코인**",
 })
 PHRASES.setdefault("es", {}).update({
     "**Lv. {current}**  →  **Lv. {target}**": "**Niv. {current}**  →  **Niv. {target}**",
     "🪙 **{cost} Coins**": "🪙 **{cost} monedas**",
+    "**{balance} Coins**": "**{balance} monedas**",
 })
 PHRASES.setdefault("fr", {}).update({
     "**Lv. {current}**  →  **Lv. {target}**": "**Niv. {current}**  →  **Niv. {target}**",
     "🪙 **{cost} Coins**": "🪙 **{cost} pièces**",
+    "**{balance} Coins**": "**{balance} pièces**",
 })
 PHRASES.setdefault("de", {}).update({
     "**Lv. {current}**  →  **Lv. {target}**": "**Stufe {current}**  →  **Stufe {target}**",
     "🪙 **{cost} Coins**": "🪙 **{cost} Münzen**",
+    "**{balance} Coins**": "**{balance} Münzen**",
 })
