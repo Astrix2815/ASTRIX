@@ -119,3 +119,29 @@ These are audit candidates, not yet all proven user-visible in every invocation 
 - `museum/stitch_renderers.py:919, 1444, 1751, 1845-1893, 2027, 2228, 3050` — renderer fallback labels/default headings need review for localization versus intentional canonical names/data.
 
 Command metadata is a separate surface: hybrid command `description=` literals in `museum/cog.py` and `museum/activities.py` must be audited independently from runtime embed localization.
+
+---
+
+## Latest remediation update — 2026-12-20
+
+- Latest branch HEAD: `a55996a0574201df43f687a09feea682fcb7fa6f`.
+- PR #433 remains Draft/Open, targeting `main`; no merge or production deployment has been performed.
+- The latest completed CI run available for this branch was on predecessor HEAD `46f807eb8e9d8aff07e127309fb8647eb8a80782`: 1,637 unit tests ran and exactly two assertions failed. Both failures were the untranslated `Automation` label in zh-CN and Hindi. The two locale entries have since been added on the current HEAD; this fix has not yet been validated by a new CI run.
+- The predecessor run passed Python compilation, catalog integrity enforcement, localization audit generation and the artwork checks reached by the unit-test suite. Performance Benchmarks passed on that predecessor HEAD only; do not treat it as proof for the current HEAD.
+- Fixed the Special Bond phrase override in all five non-English active locales and the Japanese Community Pulse guild-name template collision.
+- The AST scanner now checks dynamic templates against the merged phrase registries rather than treating every f-string as missing in every locale. The leaderboard regression now checks for a Discord mention embedded in the rendered row.
+- Fixed the duplicate assignment that overwrote the localized Astral Shards name during Crack result generation.
+- Geode balance now uses a 60% base full-item unlock chance for each stone and purchase prices of 1,000,000 / 3,000,000 / 5,000,000 Coins for Rough / Astral / Primordial. Luck Charm can still apply its existing bonus. Added focused economy tests and six-locale rate-description coverage.
+- The initial Museum banner payload is now built with `asyncio.to_thread` before constructing the Components V2 view, including the command and Museum hub navigation entry paths.
+- The latest commits were written to the PR branch, but the GitHub Actions connector has not returned a workflow run for the exact current HEAD. Therefore the current changes remain unverified by full CI and Performance Benchmarks.
+
+### Current release gates
+
+1. Trigger and pass the full CI suite on exact HEAD `a55996a0574201df43f687a09feea682fcb7fa6f` (or a newer commit).
+2. Confirm the new Geode balance and locale regression tests pass, along with the complete suite.
+3. Regenerate and review the localization audit artifact; verify no remaining player-facing findings are incorrectly classified.
+4. Run Performance Benchmarks on the same final HEAD.
+5. Inspect PC and Phone Museum output and actual Curio/Geode artwork on a deployed preview before merge.
+6. Refresh this report with exact run IDs and results before changing the PR from Draft.
+
+Until all gates pass, keep PR #433 Draft and do not merge or deploy.
