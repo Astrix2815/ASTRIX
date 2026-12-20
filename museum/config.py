@@ -96,39 +96,39 @@ GEODE_STONES = {
     "rough": {
         "name": "Rough Geode Stone",
         "emoji": "🪨",
-        "cost": 600,
+        "cost": 1_000_000,
         "min_tier": "Rare",
-        "full_item_chance": 0.25,
+        "full_item_chance": 0.60,
         "bonus_fragments": 1,
         "event_only": False,
         "desc": (
-            "Guaranteed **Rare+** roll • **25%** full item unlock, else **+1**"
+            "Guaranteed **Rare+** roll • **60%** full item unlock, else **+1**"
             " fragment."
         ),
     },
     "astral": {
         "name": "Astral Geode Stone",
         "emoji": "💎",
-        "cost": 1800,
+        "cost": 3_000_000,
         "min_tier": "Epic",
-        "full_item_chance": 0.45,
+        "full_item_chance": 0.60,
         "bonus_fragments": 2,
         "event_only": False,
         "desc": (
-            "Guaranteed **Epic+** roll • **45%** full item unlock, else **+2**"
+            "Guaranteed **Epic+** roll • **60%** full item unlock, else **+2**"
             " fragments."
         ),
     },
     "primordial": {
         "name": "Primordial Relic Core",
         "emoji": "🌟",
-        "cost": 4500,
+        "cost": 5_000_000,
         "min_tier": "Legendary",
-        "full_item_chance": 0.75,
+        "full_item_chance": 0.60,
         "bonus_fragments": 3,
         "event_only": True,
         "desc": (
-            "**[Event Exclusive]** Guaranteed **Legendary+** roll • **75%**"
+            "**[Event Exclusive]** Guaranteed **Legendary+** roll • **60%**"
             " instant unlock!"
         ),
     },
