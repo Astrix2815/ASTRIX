@@ -298,7 +298,7 @@ class CommunityAI:
             or "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
         ).strip()
         self.cloudflare_max_daily_calls = self._bounded_int(
-            env.get("ASTRIX_CLOUDFLARE_MAX_DAILY_CALLS"), 10, 0, 1000
+            env.get("ASTRIX_CLOUDFLARE_MAX_DAILY_CALLS"), 25, 0, 1000
         )
         self._cloudflare_daily_date = datetime.now(timezone.utc).date()
         self._cloudflare_daily_calls = 0
