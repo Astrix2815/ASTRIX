@@ -88,6 +88,7 @@ def _find_weapon_records(text: str, preferred_game: str | None = None) -> list[t
     game = _resolve_game(text, preferred_game)
     folded = " " + _fold(text) + " "
     matches: list[tuple[int, str, dict]] = []
+    indexed: dict[tuple[str, str], dict] = {}
     for code, entries in (WEAPON_CATALOG_DESCRIPTIONS or {}).items():
         game_code = str(code).upper()
         if game and game_code != game:
@@ -101,7 +102,28 @@ def _find_weapon_records(text: str, preferred_game: str | None = None) -> list[t
             key = _fold(name)
             if len(key) < 4 or (" " + key + " ") not in folded:
                 continue
-            matches.append((len(key), game_code, dict(record)))
+            indexed[(game_code, key)] = dict(record)
+
+    # Astral Resonance also contains verified compatibility entries whose
+    # full source-game description may not be present in the text catalog.
+    try:
+        from museum.astral_resonance import WEAPON_DIRECTORY
+        for item in WEAPON_DIRECTORY.values():
+            if not isinstance(item, Mapping):
+                continue
+            game_code = str(item.get("game") or "").upper()
+            if game and game_code != game:
+                continue
+            name = str(item.get("name") or "").strip()
+            key = _fold(name)
+            if len(key) < 4 or (" " + key + " ") not in folded:
+                continue
+            indexed.setdefault((game_code, key), dict(item))
+    except (ImportError, AttributeError, TypeError):
+        pass
+
+    for (game_code, key), record in indexed.items():
+        matches.append((len(key), game_code, record))
     if not matches:
         return []
     longest = max(item[0] for item in matches)
@@ -121,14 +143,7 @@ def is_unlock_location_question(text: str) -> bool:
     if not has_unlock:
         return False
     has_location = any(_contains_phrase(folded, term) for term in _UNLOCK_LOCATION_TERMS)
-    has_collection_object = any(
-        _contains_phrase(folded, term)
-        for term in (
-            "character", "characters", "armament", "weapon", "nhan vat",
-            "bo suu tap", "my collection", "personal collection", "da mo khoa",
-        )
-    )
-    return has_location or has_collection_object
+    return has_location
 
 
 def answer_unlock_location(
