@@ -1004,7 +1004,7 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
                     for phrase in (
                         "THE ASTRIX CURIO ARCHIVE",
                         "A private exhibition of original ASTRIX discoveries",
-                        "MUSEUM LEVEL", "ON DISPLAY", "SYNERGY",
+                        "MUSEUM LV", "DISPLAY", "SYNERGY",
                         "FEATURED EXHIBIT", "CURIO ARTWORK",
                     ):
                         translated = ui_text(locale, phrase)
@@ -1022,8 +1022,8 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
                     for phrase in (
                         "THE ASTRIX CURIO ARCHIVE",
                         "A private exhibition of original ASTRIX discoveries",
-                        "MUSEUM LEVEL", "ON DISPLAY", "COLLECTED", "CURIOS",
-                        "30 ORIGINAL CURIOS", "FEATURED EXHIBIT", "CURIO ARTWORK",
+                        "MUSEUM LV", "DISPLAY", "COLLECTED", "CURIOS",
+                        "30 CURIOS", "FEATURED EXHIBIT", "CURIO ARTWORK",
                         "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
                     ):
                         translated = ui_text(locale, phrase)
