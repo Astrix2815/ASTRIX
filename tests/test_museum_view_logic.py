@@ -337,21 +337,27 @@ class MuseumViewFilteringTests(unittest.TestCase):
 
   def test_upgrade_confirmation_embed_shows_cost_balance_and_no_charge(self):
     museum = build_upgrade_confirmation_embed("en", "museum", 4, 9000)
-    self.assertIn("4,000 Coins", museum.description)
-    self.assertIn("9,000 → 5,000 Coins", museum.description)
+    self.assertEqual(museum.fields[0].name, "Upgrade Cost")
+    self.assertEqual(museum.fields[0].value, "🪙 **4,000 Coins**")
+    self.assertEqual(museum.fields[1].name, "Balance After")
+    self.assertEqual(museum.fields[1].value, "**5,000 Coins**")
+    self.assertEqual(museum.fields[2].name, "Upgrade Benefit")
+    self.assertIn("6 → 7 Curios", museum.fields[2].value)
     self.assertIn("No Coins are spent until you confirm.", museum.footer.text)
 
     excavation = build_upgrade_confirmation_embed(
         "en", "excavation", 2, 6000
     )
-    self.assertIn("1,600 Coins", excavation.description)
-    self.assertIn("6,000 → 4,400 Coins", excavation.description)
+    self.assertEqual(excavation.fields[0].value, "🪙 **1,600 Coins**")
+    self.assertEqual(excavation.fields[1].value, "**4,400 Coins**")
+    self.assertIn("expedition", excavation.fields[2].value.lower())
 
     bulk = build_upgrade_confirmation_embed(
         "en", "museum", 2, 20000, target_level=5
     )
-    self.assertIn("9,000 Coins", bulk.description)
-    self.assertIn("11,000", bulk.description)
+    self.assertEqual(bulk.fields[0].value, "🪙 **9,000 Coins**")
+    self.assertEqual(bulk.fields[1].value, "**11,000 Coins**")
+    self.assertIn("4 → 7 Curios", bulk.fields[2].value)
 
   def test_upgrade_action_labels_are_localized_and_compact(self):
     source = "Upgrade Excavation · 79,200 Coins"
