@@ -479,11 +479,13 @@ def answer_weapon_question(
                 f"{weapon_name} không phù hợp với {character_name} theo dữ liệu tương thích ASTRIX: "
                 f"nhân vật dùng hệ {required}, còn vũ khí thuộc hệ {actual}. "
                 "Đây là kiểm tra loại vũ khí trong ASTRIX, không phải kết luận vũ khí yếu trong game gốc."
+                + (f" Hiệu ứng/mô tả trong dữ liệu game: {description}" if description else "")
             )
         return (
             f"{weapon_name} is not a compatible fit for {character_name} in ASTRIX's verified pairing data: "
             f"the character uses {required}, while the weapon belongs to {actual}. "
             "This is an ASTRIX compatibility check, not a claim that the weapon is weak in its source game."
+            + (f" Game-catalog effect/description: {description}" if description else "")
         )
 
     if language == "vi":
