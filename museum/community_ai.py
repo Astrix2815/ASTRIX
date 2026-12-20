@@ -809,6 +809,17 @@ class CommunityAI:
                 self._provider_consecutive_failures[name] = 0
                 self._provider_cooldowns.pop(name, None)
                 self._metrics["provider_success"] += 1
+                success_count = self._metrics["provider_success"]
+                # Emit a low-volume, content-free heartbeat so production
+                # connectivity can be verified without logging prompts,
+                # completions, user IDs, API keys, or request payloads.
+                if success_count == 1 or success_count % 25 == 0:
+                    latency_ms = (time.perf_counter() - started_at) * 1000.0
+                    _LOG.info(
+                        "AI provider success: provider=%s model=%s success_count=%d latency_ms=%.1f",
+                        name, str(provider.get("model") or "unknown"),
+                        success_count, latency_ms,
+                    )
                 if len(answer) > 1850:
                     answer = answer[:1847].rsplit("\n", 1)[0].rstrip() + "…"
                 return answer or None
