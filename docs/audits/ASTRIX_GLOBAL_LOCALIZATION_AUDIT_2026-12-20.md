@@ -32,21 +32,19 @@ Active player-facing locales for this release: `en`, `vi`, `ja`, `zh-CN`, `hi`, 
 - Artwork/rendering: `museum/stitch_renderers.py`, `museum/stitch_ui.py`, `museum/extra_ui_i18n.py`; audit text painted into banners independently of Discord embeds/components.
 - Discord controls: buttons, select options and descriptions, modal titles/labels/placeholders, disabled states, permission/storage errors, notifications and announcement copy.
 
-## Open PRs requiring scope-aware triage
+## PR and branch triage — refreshed 2026-12-20
 
-- #433 — localization audit foundation; merged. The merge does not by itself prove every runtime screen and callback has complete six-locale parity.
-- #234 — adds Spanish/French/German Stitch UI translations and expands tests to all nine languages. Keep isolated from this release; do not merge as part of the six-locale audit.
-- #377 — Arcade answer-first and nine-language coverage; its locale scope includes the three future locales. Review/rebase only after separating six-locale release work from future locale work.
-- #392 — semantic answer validation for Cipher/Raid and all locales; stacked on the Arcade semantic-answer branch. Do not merge this stack as part of localization until its locale scope and full CI are independently verified.
-- #267 — synchronization into the Stitch UI branch. Explicitly out of scope for this audit; leave branch and PR untouched.
-- #265 — Stitch UI rebuild; preserve its work and evaluate independently of localization.
-- #306 — Museum upgrade UX; separate UI work, not part of this localization PR.
-- #237 — Museum Build command separation; separate command-routing work.
-- #290 — AI grounding/factual command verification; separate AI reliability work.
-- #296 — Activities Hard/Impossible; separate gameplay balance work.
-- #328 — owner-only command feedback; separate error-routing work.
-- #256 and #255 — mini-game audit/operations and documentation proposal; separate review tracks.
-- #219 — pre-release audit document refresh; verify against current production before relying on its historical deployment statements.
+- #433 — merged; this is the six-locale localization audit foundation in the current main baseline.
+- #234 — still open as Draft. It adds Spanish/French/German UI translations; keep it isolated from the active six-locale release until the user explicitly approves expanding supported locales.
+- #377, #392, #267, #265, #306, #237, #290, #296, #328, #256, #255 and #219 — all closed without merge on 2026-12-20. They are historical workstreams, not open PRs. Their branches must not be merged wholesale; inspect individual commits against current main only if a concrete missing feature is identified.
+- #239 — merged (Help Center / six-locale localization baseline).
+- #360 — merged (Summon, pity and Stitch/banner localization baseline).
+- #288 — merged (WebP optimization pipeline); runtime derivative delivery is still a separate unfinished task.
+- #445 — current Museum desktop/phone UI parity PR; all three required checks are green on its latest head, but one approving review is still required.
+- #446 — current documentation-only localization status refresh; checks must be green on its latest head and one approving review is still required.
+- #447 — current Field Guide correction: Museum is Curios-only, with six-locale player-facing scope; CI is running on its latest head.
+
+Do not delete historical branches automatically. Some closed branches are hundreds of commits behind or based on obsolete stacks; branch cleanup requires checking unique commits and confirming that no still-needed work exists.
 
 ## Remaining audit gates
 
