@@ -129,6 +129,25 @@ class SectionedMuseumTests(unittest.TestCase):
         # The Phone Mode hero is composed above a vertically stacked gallery.
         self.assertGreaterEqual(dimensions[1], 1200)
 
+    def test_stitch_museum_references_are_curio_only_and_use_archive_art(self):
+        root = Path(__file__).resolve().parents[1]
+        desktop = (root / "ASTRIX_STITCH_UI" / "museum.html").read_text(encoding="utf-8")
+        phone = (root / "ASTRIX_STITCH_UI" / "museum_phone.html").read_text(encoding="utf-8")
+
+        for reference in (desktop, phone):
+            self.assertIn("CUR-001", reference)
+            self.assertIn("The Atlas of Dying Stars", reference)
+            self.assertIn("CUR-002", reference)
+            self.assertIn("The Celestial Meridian", reference)
+            self.assertNotIn("Acheron", reference)
+            self.assertNotIn("Jinhsi", reference)
+            self.assertNotIn("Zhongli", reference)
+            self.assertNotIn("102 / 102", reference)
+
+        self.assertIn("width:1200px; height:770px", desktop)
+        self.assertIn("../Curio/CUR-001_the_atlas_of_dying_stars.webp", desktop)
+        self.assertIn("../Curio/CUR-001_the_atlas_of_dying_stars.webp", phone)
+
 
 if __name__ == "__main__":
     unittest.main()
