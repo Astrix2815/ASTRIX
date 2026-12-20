@@ -1047,8 +1047,8 @@ def render_museum_banner(
         ]
     else:
         chips = [
-            (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
-            (f"ON DISPLAY  {displayed_count}/{max_slots}", ui.SUCCESS),
+            (f"{_banner_text('MUSEUM LEVEL')}  {player.get('museum_lv', 1)}", ui.PRIMARY),
+            (f"{_banner_text('ON DISPLAY')}  {displayed_count}/{max_slots}", ui.SUCCESS),
             (f"{_banner_text('COLLECTED')}  {collection_count} {_banner_text('CURIOS')}", ui.SECONDARY),
             (_banner_text("30 ORIGINAL CURIOS"), ui.MYTHIC),
         ]
