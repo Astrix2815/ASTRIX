@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 import re
 import threading
 import unicodedata
@@ -594,23 +595,13 @@ class LocalContextAssistant:
         return " ".join(text.split()).strip(" ,.!?")
 
     def _apply_local_memory_preferences(self, message: discord.Message, query: str, answer: str) -> str:
-        """Apply safe local formatting preferences without provider disclosure."""
-        if not answer:
+        """Apply consented formatting preferences from a bounded derived-only cache."""
+        if not answer or not self.long_term_memory.available:
             return answer
         try:
             guild_id = int(message.guild.id) if message.guild else 0
             user_id = int(message.author.id)
-            status = self.long_term_memory.status(guild_id, user_id)
-            if not status["enabled"]:
-                return answer
-            # Preferences are durable defaults, so retrieve the user's bounded
-            # preference set rather than requiring each message to repeat its intent.
-            entries = self.long_term_memory.list_memories(guild_id, user_id, limit=40)
-            concepts = set()
-            from museum.community_semantic_memory import semantic_memory_concepts
-            for entry in entries:
-                if str(entry.get("kind", "")).casefold() == "preference":
-                    concepts.update(semantic_memory_concepts(str(entry.get("content", ""))))
+            concepts = self.long_term_memory.local_preference_concepts(guild_id, user_id)
             if "avoid_emoji" not in concepts:
                 return answer
             emoji_pattern = re.compile(
@@ -626,6 +617,7 @@ class LocalContextAssistant:
             return re.sub(r" {2,}", " ", cleaned).strip()
         except Exception:
             return answer
+
     @staticmethod
     def _game_context(channel) -> str | None:
         try:
@@ -1538,7 +1530,12 @@ class LocalContextAssistant:
         """Synchronous response path, protected for safe use by worker threads."""
         key = self._session_key(message)
         lock = self._session_locks[hash(key) % len(self._session_locks)]
+        lock_started = time.perf_counter()
         with lock:
+            self.metrics.record_stage(
+                "session_lock_wait",
+                elapsed_seconds=time.perf_counter() - lock_started,
+            )
             return self._respond_locked(message, language, channel_context, reply_context)
 
     def _respond_locked(
@@ -1585,23 +1582,50 @@ class LocalContextAssistant:
                 from museum.community_commands import build_command_catalog
                 self._command_catalog = build_command_catalog(self.bot)
                 self._command_catalog_at = now
+            context_started = time.perf_counter()
             from museum.community_context import build_context_frame
             from museum.community_nlu import detect_language
             input_language = detect_language(clean, fallback=language)
-            context_frame = build_context_frame(
-                dialogue_history,
-                clean,
-                language=input_language,
-                channel_game=game,
-                now=now,
-            )
+            previous_frame = self.memory.context_frame_for(key)
+            if previous_frame is None:
+                context_frame = build_context_frame(
+                    dialogue_history,
+                    clean,
+                    language=input_language,
+                    channel_game=game,
+                    now=now,
+                )
+            else:
+                # The stored frame already represents the completed dialogue.
+                # Update only this turn instead of reparsing up to six old turns.
+                context_frame = copy.deepcopy(previous_frame)
+                context_frame.update(
+                    clean,
+                    language=input_language,
+                    channel_game=game,
+                    now=now,
+                )
             self.memory.set_context_frame(key, context_frame)
+            self.metrics.record_stage(
+                "context_build",
+                elapsed_seconds=time.perf_counter() - context_started,
+            )
+            route_started = time.perf_counter()
             answer = self._conversation_reply(
                 clean, game, reasoning_history, language, dialogue_history,
                 self._command_catalog or (),
                 context_frame=context_frame,
             )
+            self.metrics.record_stage(
+                "offline_route",
+                elapsed_seconds=time.perf_counter() - route_started,
+            )
+            memory_started = time.perf_counter()
             answer = self._apply_local_memory_preferences(message, clean, answer)
+            self.metrics.record_stage(
+                "local_memory",
+                elapsed_seconds=time.perf_counter() - memory_started,
+            )
             answer = compose_response(answer, language, status="social" if answer else "unsupported")
             with self.memory._lock:
                 self.memory.remember_user_message(key, message.author.id, clean, now)
@@ -1636,9 +1660,16 @@ class LocalContextAssistant:
         grounding are sent to a configured provider. Ephemeral channel context,
         other members' messages, and player save data are never sent.
         """
-        offline_answer = await asyncio.to_thread(
-            self.respond, message, language, channel_context, reply_context
-        )
+        submitted_at = time.perf_counter()
+
+        def run_offline_response():
+            self.metrics.record_stage(
+                "executor_queue_wait",
+                elapsed_seconds=time.perf_counter() - submitted_at,
+            )
+            return self.respond(message, language, channel_context, reply_context)
+
+        offline_answer = await asyncio.to_thread(run_offline_response)
         if not offline_answer:
             return offline_answer
         # In offline-only mode, the grounded route above is the complete answer.
