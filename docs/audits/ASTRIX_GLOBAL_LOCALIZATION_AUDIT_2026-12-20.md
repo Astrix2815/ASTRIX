@@ -124,7 +124,7 @@ Command metadata is a separate surface: hybrid command `description=` literals i
 
 ## Latest remediation update — 2026-12-20
 
-- Latest branch HEAD: `a55996a0574201df43f687a09feea682fcb7fa6f`.
+- Latest code HEAD at the time this addendum was written: `a55996a0574201df43f687a09feea682fcb7fa6f`; the subsequent report/PR metadata updates are separate documentation commits.
 - PR #433 remains Draft/Open, targeting `main`; no merge or production deployment has been performed.
 - The latest completed CI run available for this branch was on predecessor HEAD `46f807eb8e9d8aff07e127309fb8647eb8a80782`: 1,637 unit tests ran and exactly two assertions failed. Both failures were the untranslated `Automation` label in zh-CN and Hindi. The two locale entries have since been added on the current HEAD; this fix has not yet been validated by a new CI run.
 - The predecessor run passed Python compilation, catalog integrity enforcement, localization audit generation and the artwork checks reached by the unit-test suite. Performance Benchmarks passed on that predecessor HEAD only; do not treat it as proof for the current HEAD.
