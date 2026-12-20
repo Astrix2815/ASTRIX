@@ -1041,23 +1041,23 @@ def render_museum_banner(
     width, height = 1200, (420 if phone_mode else 360)
     if phone_mode:
         chips = [
-            (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
-            (f"ON DISPLAY  {displayed_count}/{max_slots}", ui.SUCCESS),
-            (f"SYNERGY  {synergy:.2f}", ui.SECONDARY),
+            (f"{_banner_text('MUSEUM LEVEL')}  {player.get('museum_lv', 1)}", ui.PRIMARY),
+            (f"{_banner_text('ON DISPLAY')}  {displayed_count}/{max_slots}", ui.SUCCESS),
+            (f"{_banner_text('SYNERGY')}  {synergy:.2f}", ui.SECONDARY),
         ]
     else:
         chips = [
             (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
             (f"ON DISPLAY  {displayed_count}/{max_slots}", ui.SUCCESS),
-            (f"COLLECTED  {collection_count} CURIOS", ui.SECONDARY),
-            ("30 ORIGINAL CURIOS", ui.MYTHIC),
+            (f"{_banner_text('COLLECTED')}  {collection_count} {_banner_text('CURIOS')}", ui.SECONDARY),
+            (_banner_text("30 ORIGINAL CURIOS"), ui.MYTHIC),
         ]
     museum_name = str(player.get("museum_name") or _banner_text("Curator")).upper()
     image = _base(
         width, height,
         "THE ASTRIX CURIO ARCHIVE",
         f"{museum_name} · {_banner_text('Museum')}",
-        "A private exhibition of original ASTRIX discoveries",
+        _banner_text("A private exhibition of original ASTRIX discoveries"),
         chips=chips,
         phone_mode=phone_mode,
     )
@@ -1068,7 +1068,7 @@ def render_museum_banner(
     ui.corner_frame(draw, box, accent=ui.PRIMARY, fill=ui.SURFACE_LOW, corner=18)
     art_box = (52, content_top + 12, 390, height - 38)
     if not _paste_art(image, image_path, art_box):
-        _placeholder(draw, art_box, "ASTRIX CURIO ARTWORK")
+        _placeholder(draw, art_box, _banner_text("CURIO ARTWORK"))
     tx = 420
     tw = width - 470
     info = featured_info if isinstance(featured_info, dict) else {}
@@ -1078,7 +1078,7 @@ def render_museum_banner(
     title_size = 31
     body_size = 17
     _section_title(draw, tx, content_top + 18,
-                   f"FEATURED EXHIBIT  /  {curio_id}  /  {_catalog_banner_text(category)}",
+                   f"{_banner_text('FEATURED EXHIBIT')}  /  {curio_id}  /  {_catalog_banner_text(category)}",
                    ui.SECONDARY, text_size)
     name = str(featured_name or "The Atlas of Dying Stars")
     name_y = _draw_lines(
@@ -1088,7 +1088,7 @@ def render_museum_banner(
     )
     description = _catalog_banner_text(
         info.get("description") or info.get("lore")
-        or "The ASTRIX Curio Archive preserves rare discoveries from across the multiverse."
+        or _banner_text("The ASTRIX Curio Archive preserves rare discoveries from across the multiverse.")
     )
     if phone_mode:
         description = _fit_text(draw, description, _font(body_size), tw)
@@ -1099,7 +1099,7 @@ def render_museum_banner(
                     body_size, ui.ON_MUTED, leading=body_size + 5)
     if not phone_mode:
         _text(draw, (tx, height - 48),
-              "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
+              _banner_text("30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY"),
               14, ui.SECONDARY, True, True)
     return image.convert("RGB")
 
@@ -1235,14 +1235,14 @@ def render_museum_gallery(
                                f"{_banner_text('Pedestal')}  #{page * per_page + index + 1:02d}",
                                ui.SECONDARY, 23)
                 _text_right(draw, x + card_w - 18, y + 12,
-                            rarity.upper(), 24, accent, True, True)
+                            _banner_text(rarity.upper()), 24, accent, True, True)
                 art_box = (x + 12, y + 42, x + card_w - 12, y + 246)
                 if not _paste_art(image, image_resolver(name, info), art_box):
                     _placeholder(draw, art_box, _banner_text("CURIO ARTWORK"), accent)
                 _draw_lines(draw, x + 22, y + 258,
                             _wrap(draw, name, _font(33, True), card_w - 44, 1),
                             33, ui.ON_SURFACE, True, leading=38)
-                meta = f"{rarity.upper()}  •  {category.upper()[:30]}"
+                meta = f"{_banner_text(rarity.upper())}  •  {category.upper()[:30]}"
                 _text(draw, (x + 22, y + 303),
                       _fit_text(draw, meta, _font(17, True), card_w - 44),
                       17, accent, True, True)
@@ -1257,7 +1257,7 @@ def render_museum_gallery(
                     art_width = 204
                 art_box = (x + 10, y + 10, x + 10 + art_width, y + card_h - 10)
                 if not _paste_art(image, image_resolver(name, info), art_box):
-                    _placeholder(draw, art_box, "CURIO ARTWORK", accent)
+                    _placeholder(draw, art_box, _banner_text("CURIO ARTWORK"), accent)
                 tx = art_box[2] + 18
                 tw = x + card_w - 22 - tx
                 _section_title(draw, tx, y + 16,
@@ -1269,7 +1269,7 @@ def render_museum_gallery(
                             name_size, ui.ON_SURFACE, True, leading=name_size + 4)
                 description = _catalog_banner_text(
                     info.get("description") or info.get("lore")
-                    or "A restored Curio preserved in the ASTRIX Multiverse Archive."
+                    or _banner_text("A restored Curio preserved in the ASTRIX Multiverse Archive.")
                 )
                 description_y = y + 112 if len(shown) <= 2 else y + 104
                 description_size = 16
