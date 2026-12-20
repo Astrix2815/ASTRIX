@@ -34,6 +34,19 @@ class UnlockRoutingTests(unittest.TestCase):
         self.assertFalse(is_unlock_location_question("How do I unlock new characters?"))
         self.assertIsNone(answer_unlock_location("How do I unlock new characters?", "en"))
 
+    def test_short_where_follow_up_uses_previous_unlock_topic(self):
+        answer = answer_unlock_location(
+            "Where can I see them? The previous message was about already unlocked characters.",
+            "en",
+        )
+        self.assertIn("a unlock", answer)
+        self.assertIn("a index", answer)
+
+    def test_japanese_unlock_location_question_is_recognized(self):
+        answer = answer_unlock_location("解放したキャラクターはどこで見られる？", "ja")
+        self.assertIsNotNone(answer)
+        self.assertIn("a unlock", answer)
+
 
 class WeaponRoutingTests(unittest.TestCase):
     def test_known_signature_is_evaluated_for_the_named_character(self):
