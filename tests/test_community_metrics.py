@@ -46,5 +46,16 @@ class AssistantMetricsTests(unittest.TestCase):
         self.assertEqual(sum(snapshot["latency_buckets"].values()), 2000)
 
 
+    def test_stage_latency_metrics_are_bounded_and_content_free(self):
+        metrics = AssistantMetrics()
+        metrics.record_stage("context_build", elapsed_seconds=0.012)
+        metrics.record_stage("context_build", elapsed_seconds=0.024)
+        metrics.record_stage("user_text_secret", elapsed_seconds=99)
+        snapshot = metrics.snapshot()
+        self.assertEqual(snapshot["stage_latency_ms"]["context_build"]["samples"], 2)
+        self.assertEqual(snapshot["stage_latency_ms"]["context_build"]["p50"], 12.0)
+        self.assertNotIn("user_text_secret", repr(snapshot))
+        self.assertNotIn("private phrase", repr(snapshot))
+
 if __name__ == "__main__":
     unittest.main()
