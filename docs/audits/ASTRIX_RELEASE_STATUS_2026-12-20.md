@@ -1,7 +1,7 @@
 # ASTRIX Release and Operations Status — 2026-12-20
 
 **Repository:** `Astrix2815/ASTRIX`  
-**Audited main HEAD:** `d8cbcf3c69802cce1075f53eef418a8bbb670efc`  
+**Audited main HEAD:** `761b19a8672cd9936efaceee3754e572d474c0a6`  
 **Scope:** merged code, current CI, Railway production state, remaining operational release gates.
 
 ## Changes now on main
@@ -19,19 +19,26 @@ Older PRs #255, #267, #290, #306 and #265 were closed after their useful, non-co
 
 ## Validation
 
-- Mainline ASTRIX CI run #4134 (`50582816421`): **success** — tests and community benchmark jobs passed.
+- Mainline ASTRIX CI run #4134 (`50582816421`): **success** — tests and community benchmark jobs passed on runtime commit `d8cbcf3`.
 - Mainline Performance Benchmarks run #4179 (`50582816435`): **success**.
 - Museum More Actions PR #439 exact-head CI: **1,666 tests passed**, community benchmark passed, Performance Benchmarks passed.
 - AI no-offline-draft PR #440 exact-head CI and Performance Benchmarks passed.
+- Activities Stitch reference PR #441 exact-head CI and Performance Benchmarks passed; the merged commit is documentation-only and did not alter the deployed runtime.
 - The current active player-setting localization set remains EN, VI, JA, zh-CN, HI and KO. The nine-language expansion PR #234 remains Draft and is not part of this release scope.
 
 ## Production deployment
 
-- Previous active Railway deployment: `bab61520-2e3f-4333-85ea-5c0b00e2e5fa`, commit `b461c54cf6d6b5de406179b03c244ca035bc8f74`, **SUCCESS**.
-- Deployment of current main HEAD `d8cbcf3c69802cce1075f53eef418a8bbb670efc`: `db3e4bc4-0a6e-4471-a0be-ade649d4adb6`.
-- At the time this audit was written, the new deployment was still **BUILDING / applying**; it had not yet been reported as success or failure. The previous successful deployment remained available, ASTRIX had no Railway warning/critical issues, and the separate website service remained Online.
-- The ASTRIX service still has the persistent `/data` volume mounted at `/data` (500 MB). Neon is an external database.
-- Do not call the new release live until the deployment reaches SUCCESS and the startup/runtime checks pass.
+- Previous successful Railway release was superseded by current runtime deployment: `db3e4bc4-0a6e-4471-a0be-ade649d4adb6`, commit `d8cbcf3c69802cce1075f53eef418a8bbb670efc`: **SUCCESS**.
+- Railway environment after deployment: ASTRIX **Online**, 0 active warning/critical notifications, 0 recent failures; the separate ASTRIX Website service also remains Online.
+- Startup logs confirm:
+  - `/data` volume mounted; save JSON valid (310,406 bytes), six local player records and backup file present.
+  - Private GitHub backup repository access verified; 12 save entries read from the private backup.
+  - Neon connected and restored 12 records; PostgreSQL readiness reported true.
+  - Museum, Activities, Community Reports, Community and extra Museum extensions loaded.
+  - Discord Gateway connected; **53 slash commands synchronized**.
+- Runtime verifier `e8ebb14b-8eaf-443d-b171-745cb8e776d3` remains **ACTIVE** in Railway's verifier interface at the time of this audit; it has not yet reported a final VERIFIED result. A manual scan of 22 retrieved startup/runtime log rows showed no Traceback, ModuleNotFoundError, ImportError or CommandInvokeError entries. Do not represent the verifier itself as passed until it resolves.
+- Production remains configured for a single bot replica with the existing 500 MB `/data` volume mounted at `/data`. The website deployment is separate and was not changed.
+- The newer release is live, but the outstanding Neon restore drill and live Discord PC/Phone acceptance remain separate gates.
 
 ## Operational release gates still open
 
@@ -59,7 +66,7 @@ No broad branch deletion was performed. Remove only branches whose merged or obs
 ## Open pull requests kept intentionally
 
 - **#234** — nine-language localization expansion. Kept Draft because current release gates six active player-setting locales; expanding active language support requires an explicit scope and exact-head validation.
-- **#441** — 18 static Stitch Activities desktop/phone design references refreshed to the current six-tier / 400 AP rules. These are design references only and are not loaded as live Discord pages.
+- **#441** — merged; 18 static Stitch Activities desktop/phone design references now reside in main. They are visual references only and are not loaded as live Discord pages.
 
 ## Important distinction
 
