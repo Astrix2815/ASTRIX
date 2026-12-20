@@ -49,12 +49,12 @@ class LocalizationClosureTests(unittest.TestCase):
                 self.assertEqual(ui_text(locale, "**{balance} Coins**").format(balance="2,500"),
                                  f"**2,500 {coins}**")
                 self.assertEqual(
-                    ui_text(locale, "**{int}** Coins\\n**{int}** Astral Shards").format(int=120),
-                    f"**120** {coins}\\n**120** {shards}",
+                    ui_text(locale, "**{int}** Coins\n**{int}** Astral Shards").format(int=120),
+                    f"**120** {coins}\n**120** {shards}",
                 )
 
     def test_redeem_private_copy_templates_cover_all_active_locales(self):
-        phrase = "Your redeem code:\\n```{value}```\\nUse `/redeem {value}` or `a redeem {value}`."
+        phrase = "Your redeem code:\n```{value}```\nUse `/redeem {value}` or `a redeem {value}`."
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 translated = ui_text(locale, phrase).format(value="ASTRIX100")
