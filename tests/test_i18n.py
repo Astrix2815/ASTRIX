@@ -2751,3 +2751,22 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         self.assertIn('ui_text(self.language, "{action} {role}")', init_source)
         self.assertIn('ui_text(language, "Added: {role}")', callback_source)
         self.assertIn('ui_text(language, "Removed: {role}")', callback_source)
+
+class FieldGuideMuseumScopeTests(unittest.TestCase):
+    def test_field_guide_describes_a_curio_only_museum_in_all_active_locales(self):
+        source = Path("museum/extra_cog.py").read_text(encoding="utf-8")
+        self.assertIn("curate your restored ASTRIX Curios only", source)
+        self.assertIn(
+            "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.",
+            source,
+        )
+        self.assertNotIn("view your Curios and Armaments exhibition", source)
+        self.assertNotIn("Museum is for Curios and Armaments", source)
+
+        phrase = (
+            "The Museum displays Curios only. Characters and Armaments are managed "
+            "in Index, Unlock and Inventory."
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(ui_text(locale, phrase), phrase)

@@ -39610,3 +39610,29 @@ _GEODE_CHARACTER_UNLOCK_COPY = {
 }
 for _locale, _phrases in _GEODE_CHARACTER_UNLOCK_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+# Field Guide clarification: the Museum is a Curio-only collection space.
+_FIELD_GUIDE_MUSEUM_SCOPE = {
+    "vi": {
+        "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — trưng bày và quản lý các Curio ASTRIX đã khôi phục",
+        "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum chỉ trưng bày Curio. Quản lý Nhân vật và Armament trong Index, Unlock và Inventory.",
+    },
+    "ja": {
+        "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — 修復したASTRIX Curioのみを展示・管理",
+        "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "MuseumにはCurioのみを展示します。キャラクターとArmamentはIndex、Unlock、Inventoryで管理してください。",
+    },
+    "zh-CN": {
+        "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — 展示并管理已修复的 ASTRIX 奇珍",
+        "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum 仅展示 Curio。角色和武装请在 Index、Unlock 与 Inventory 中管理。",
+    },
+    "hi": {
+        "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — पुनर्स्थापित ASTRIX Curios को प्रदर्शित और व्यवस्थित करें",
+        "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum में केवल Curios प्रदर्शित होते हैं। Characters और Armaments को Index, Unlock और Inventory में प्रबंधित करें।",
+    },
+    "ko": {
+        "`a museum` — curate your restored ASTRIX Curios only": "`a museum` — 복원한 ASTRIX Curio만 전시하고 관리하세요",
+        "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.": "Museum에는 Curio만 전시됩니다. 캐릭터와 Armament는 Index, Unlock, Inventory에서 관리하세요.",
+    },
+}
+for _locale, _phrases in _FIELD_GUIDE_MUSEUM_SCOPE.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
