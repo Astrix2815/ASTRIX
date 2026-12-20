@@ -1865,7 +1865,7 @@ def build_upgrade_confirmation_embed(language: str, upgrade_type: str, level: in
   )
   embed.add_field(
       name=ui_text(locale, "Balance After"),
-      value=f"**{max(0, int(balance) - cost):,} Coins**",
+      value=_ui_format(locale, "**{balance} Coins**", balance=f"{max(0, int(balance) - cost):,}"),
       inline=False,
   )
   embed.add_field(
