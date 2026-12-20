@@ -13,6 +13,7 @@ import logging
 import os
 import re
 import time
+from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from collections import OrderedDict, deque
 import math
@@ -242,9 +243,59 @@ class CommunityAI:
             or env.get("CLOUDFLARE_API_TOKEN")
             or ""
         ).strip()
+
+        # Preserve the previous Cloudflare setup when its old generic base URL
+        # and API key are still present. Only trust the official HTTPS Cloudflare
+        # API host and Workers AI account path; never revive arbitrary endpoints.
+        legacy_cloudflare_base_url = str(
+            env.get("ASTRIX_AI_BASE_URL") or ""
+        ).strip().rstrip("/")
+        legacy_cloudflare_valid = False
+        if legacy_cloudflare_base_url:
+            try:
+                parsed_legacy_url = urlsplit(legacy_cloudflare_base_url)
+                legacy_path = parsed_legacy_url.path.rstrip("/")
+                if legacy_path.endswith("/chat/completions"):
+                    legacy_path = legacy_path[:-len("/chat/completions")]
+                legacy_cloudflare_valid = (
+                    parsed_legacy_url.scheme == "https"
+                    and parsed_legacy_url.hostname == "api.cloudflare.com"
+                    and bool(re.fullmatch(
+                        r"/client/v4/accounts/[^/]+/ai/v1",
+                        legacy_path,
+                    ))
+                    and parsed_legacy_url.query == ""
+                    and parsed_legacy_url.fragment == ""
+                )
+                if legacy_cloudflare_valid:
+                    legacy_cloudflare_base_url = (
+                        "https://api.cloudflare.com" + legacy_path
+                    )
+            except ValueError:
+                legacy_cloudflare_valid = False
+
+        if not self.cloudflare_api_token and legacy_cloudflare_valid:
+            self.cloudflare_api_token = str(
+                env.get("ASTRIX_AI_API_KEY") or ""
+            ).strip()
+
+        self.cloudflare_base_url = ""
+        if self.cloudflare_account_id:
+            self.cloudflare_base_url = (
+                "https://api.cloudflare.com/client/v4/accounts/"
+                + self.cloudflare_account_id
+                + "/ai/v1"
+            )
+        elif legacy_cloudflare_valid:
+            self.cloudflare_base_url = legacy_cloudflare_base_url
+
+        legacy_cloudflare_model = (
+            env.get("ASTRIX_AI_MODEL") if legacy_cloudflare_valid else None
+        )
         self.cloudflare_model = str(
             env.get("ASTRIX_CLOUDFLARE_MODEL")
-            or "@cf/meta/llama-3.1-8b-instruct"
+            or legacy_cloudflare_model
+            or "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
         ).strip()
         self.cloudflare_max_daily_calls = self._bounded_int(
             env.get("ASTRIX_CLOUDFLARE_MAX_DAILY_CALLS"), 10, 0, 1000
@@ -261,17 +312,13 @@ class CommunityAI:
                 "model": self.groq_model,
             })
         if (
-            self.cloudflare_account_id
+            self.cloudflare_base_url
             and self.cloudflare_api_token
             and self.cloudflare_max_daily_calls > 0
         ):
             self.providers.append({
                 "name": "cloudflare",
-                "base_url": (
-                    "https://api.cloudflare.com/client/v4/accounts/"
-                    + self.cloudflare_account_id
-                    + "/ai/v1"
-                ),
+                "base_url": self.cloudflare_base_url,
                 "api_key": self.cloudflare_api_token,
                 "model": self.cloudflare_model,
             })
