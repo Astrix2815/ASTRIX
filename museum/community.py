@@ -906,6 +906,22 @@ class LocalContextAssistant:
             else None if (topic_reset or corrected_turn)
             else find_previous_context(history, input_lang, channel_game=game)
         )
+        if not previous_text and not topic_reset and not corrected_turn:
+            # A direct mention/reply can refer to ordinary prose that has no
+            # game entity or command keyword; keep the immediately preceding
+            # human message available for local interpretation in that case.
+            reference_markers = (
+                "this", "that", "it", "this one", "that one", "what about",
+                "cái này", "cái đó", "nó", "tin này", "bài này", "thế còn",
+                "vậy còn", "còn cái", "này thì sao", "この", "それ", "这个",
+                "那个", "그거", "यह",
+            )
+            if any(marker in normalized_daily_input for marker in reference_markers):
+                for entry in reversed(list(history or ())[-8:]):
+                    candidate = entry[1] if isinstance(entry, (tuple, list)) and len(entry) > 1 else ""
+                    if str(candidate or "").strip():
+                        previous_text = str(candidate)[:1200]
+                        break
         parsed = understand_message(
             daily_input,
             input_lang,
