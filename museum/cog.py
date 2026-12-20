@@ -4032,8 +4032,13 @@ class MuseumGame(commands.Cog):
         player["displayed"] = eligible_completed[:max_slots]
         await self._save_data(data)
 
-      view = SectionedMuseumView(
+      museum_logic = MuseumView(
           self, ctx.author.id, player, display_name=ctx.author.display_name
+      )
+      initial_payload = await asyncio.to_thread(museum_logic.build_payload, player)
+      view = SectionedMuseumView(
+          self, ctx.author.id, player, display_name=ctx.author.display_name,
+          initial_payload=initial_payload,
       )
       view.message = await self._send_localized(
           ctx, files=view.banner_files, view=view,
