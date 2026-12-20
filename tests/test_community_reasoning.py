@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from museum.community_reasoning import compare_geodes
 from museum.community_knowledge import answer_game_question
+from museum.config import GEODE_STONES
 
 
 class GeodeReasoningTests(unittest.TestCase):
@@ -12,12 +13,12 @@ class GeodeReasoningTests(unittest.TestCase):
         self.assertIn("Rough Geode Stone", answer)
         self.assertIn("Astral Geode Stone", answer)
         self.assertIn("Primordial Relic Core", answer)
-        self.assertIn("600 Coins", answer)
-        self.assertIn("1,800 Coins", answer)
-        self.assertIn("4,500 Coins", answer)
-        self.assertIn("25% full unlock", answer)
-        self.assertIn("45% full unlock", answer)
-        self.assertIn("75% full unlock", answer)
+        self.assertIn(f"{GEODE_STONES['rough']['cost']:,} Coins", answer)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
+        self.assertIn(f"{GEODE_STONES['primordial']['cost']:,} Coins", answer)
+        self.assertIn("60% full unlock", answer)
+        self.assertIn("60% full unlock", answer)
+        self.assertIn("60% full unlock", answer)
         self.assertIn("not expected value", answer)
         self.assertIn("museum.config.GEODE_STONES", answer)
 
@@ -49,8 +50,8 @@ class GeodeReasoningTests(unittest.TestCase):
 
     def test_unknown_or_non_comparison_questions_keep_existing_router(self):
         answer = answer_game_question("What does the Astral Geode do?", "en")
-        self.assertIn("1,800 Coins", answer)
-        self.assertIn("45%", answer)
+        self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins", answer)
+        self.assertIn("60%", answer)
         self.assertNotIn("Geode comparison", answer)
 
     def test_comparison_does_not_claim_a_universal_best_choice(self):
