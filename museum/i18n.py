@@ -39922,3 +39922,39 @@ PHRASES.setdefault("fr", {}).update({
 PHRASES.setdefault("de", {}).update({
     "PROGRESSION / ARCHIVE": "FORTSCHRITT / ARCHIV",
 })
+
+
+# Dynamic Museum upgrade confirmation labels.
+# Keep formatted values intact while translating the surrounding UI text.
+PHRASES.setdefault("vi", {}).update({
+    "**Lv. {current}**  →  **Lv. {target}**": "**Cấp {current}**  →  **Cấp {target}**",
+    "🪙 **{cost} Coins**": "🪙 **{cost} Xu**",
+})
+PHRASES.setdefault("ja", {}).update({
+    "**Lv. {current}**  →  **Lv. {target}**": "**レベル {current}**  →  **レベル {target}**",
+    "🪙 **{cost} Coins**": "🪙 **{cost} コイン**",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "**Lv. {current}**  →  **Lv. {target}**": "**等级 {current}**  →  **等级 {target}**",
+    "🪙 **{cost} Coins**": "🪙 **{cost} 金币**",
+})
+PHRASES.setdefault("hi", {}).update({
+    "**Lv. {current}**  →  **Lv. {target}**": "**स्तर {current}**  →  **स्तर {target}**",
+    "🪙 **{cost} Coins**": "🪙 **{cost} सिक्के**",
+})
+PHRASES.setdefault("ko", {}).update({
+    "**Lv. {current}**  →  **Lv. {target}**": "**레벨 {current}**  →  **레벨 {target}**",
+    "🪙 **{cost} Coins**": "🪙 **{cost} 코인**",
+})
+PHRASES.setdefault("es", {}).update({
+    "**Lv. {current}**  →  **Lv. {target}**": "**Niv. {current}**  →  **Niv. {target}**",
+    "🪙 **{cost} Coins**": "🪙 **{cost} monedas**",
+})
+PHRASES.setdefault("fr", {}).update({
+    "**Lv. {current}**  →  **Lv. {target}**": "**Niv. {current}**  →  **Niv. {target}**",
+    "🪙 **{cost} Coins**": "🪙 **{cost} pièces**",
+})
+PHRASES.setdefault("de", {}).update({
+    "**Lv. {current}**  →  **Lv. {target}**": "**Stufe {current}**  →  **Stufe {target}**",
+    "🪙 **{cost} Coins**": "🪙 **{cost} Münzen**",
+})
