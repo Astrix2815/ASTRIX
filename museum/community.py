@@ -1776,6 +1776,24 @@ class LocalContextAssistant:
 
         if not generated:
             return offline_answer
+        # The saved account locale is authoritative. Providers occasionally
+        # follow the language of older dialogue turns instead of the current
+        # account preference; reject that completion and keep the already
+        # localized offline answer rather than sending a reply in the wrong language.
+        from museum.community_nlu import detect_language
+        from museum.i18n import normalize_language
+        requested_output_language = normalize_language(language)
+        detected_output_language = detect_language(
+            generated, fallback=requested_output_language
+        )
+        if detected_output_language != requested_output_language:
+            import logging
+            logging.getLogger(__name__).warning(
+                "Rejected ASTRIX AI completion with mismatched output locale: expected=%s detected=%s",
+                requested_output_language,
+                detected_output_language,
+            )
+            return offline_answer
         # Keep only bounded, per-message audit metadata so concurrent Discord
         # replies cannot overwrite one another. Evidence itself is not persisted.
         message_id = int(getattr(message, "id", 0) or 0)
@@ -1930,6 +1948,13 @@ class CommunityCog(commands.Cog):
         await self._send_ui(ctx, embed=embed, view=NotificationRoleView(_guild_ui_language(ctx.guild)))
         if created:
             await self._send_ui(ctx, 'Created notification roles: ' + ', '.join(f'**{name}**' for name in created) + '.', delete_after=20)
+
+    def invalidate_message_profile_context(self, user_id: int) -> None:
+        """Drop every cached locale/timezone snapshot after a player's settings change."""
+        target = int(user_id)
+        for key in tuple(self._message_profile_cache):
+            if int(key[1]) == target:
+                self._message_profile_cache.pop(key, None)
 
     async def _get_message_profile_context(self, museum, user_id: int, guild_id: int | None):
         key = (int(guild_id or 0), int(user_id))
