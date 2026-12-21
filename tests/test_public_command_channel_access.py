@@ -35,6 +35,33 @@ class PublicCommandChannelAccessTests(unittest.TestCase):
         self.assertIn("This command must be used inside a server, not in a DM.", source)
         self.assertIn("missing_permissions", source)
 
+    def test_unknown_prefix_command_returns_localized_public_suggestions(self):
+        from pathlib import Path
+        from museum.i18n import ui_text
+
+        source = (Path(__file__).resolve().parents[1] / "bot.py").read_text(
+            encoding="utf-8"
+        )
+        handler = source.split("@bot.event\nasync def on_command_error", 1)[1].split(
+            "if __name__ == \"__main__\":", 1
+        )[0]
+        block = handler.split("if isinstance(error, commands.CommandNotFound):", 1)[1].split(
+            "if isinstance(error, commands.NotOwner):", 1
+        )[0]
+        self.assertIn("bot.walk_commands()", block)
+        self.assertIn("get_close_matches", block)
+        self.assertIn('getattr(current, "hidden", False)', block)
+        self.assertIn("discord.AllowedMentions.none()", block)
+        self.assertIn("a help", block)
+        self.assertNotIn("return\n", block[:120])
+
+        unknown = "❓ I don't recognize `a {command}`. Run `a help` to browse available commands."
+        closest = "Closest matches: {suggestions}"
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(ui_text(locale, unknown), unknown)
+                self.assertNotEqual(ui_text(locale, closest), closest)
+
     def test_museum_and_arcade_cogs_have_no_developer_category_gate(self):
         from pathlib import Path
 
