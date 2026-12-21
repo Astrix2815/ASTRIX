@@ -434,7 +434,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                 data = get_recommendations(query)
                 self.assertIsNotNone(data)
                 self.assertIn(weapon, data["catalog_reference_weapons"])
-                self.assertIn(equipment, data["equipment_sets"])
+                self.assertIn(equipment, data["catalog_reference_equipment_sets"])
 
     def test_robin_summeretto_art_slug_alias_points_to_the_variant_file(self):
         from museum.catalog import _character_art_slug_candidates
