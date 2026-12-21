@@ -78,6 +78,10 @@ class FullCharacterPityTests(unittest.TestCase):
     self.assertEqual(counter, 899)
     self.assertEqual(chance, 0.0)
 
+  def test_only_shards_full_character_rewards_reset_shards_pity(self):
+    self.assertTrue(pity.should_reset_full_character_pity("shards"))
+    self.assertFalse(pity.should_reset_full_character_pity("coins"))
+
   def test_natural_full_character_rates_match_currency_bonus(self):
     self.assertEqual(pity.full_character_natural_rate("coins", "Mythic"), 0.0008)
     self.assertEqual(pity.full_character_natural_rate("shards", "Mythic"), 0.001)
