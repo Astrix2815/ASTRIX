@@ -367,6 +367,21 @@ class ExtraMuseumCommands(commands.Cog):
         for x in (player.get("completed") or [])
     )
 
+  async def _build_team_dashboard(self, cog, user_id: int, display_name: str):
+    """Load and render the shared Team dashboard without blocking the event loop."""
+    await asyncio.to_thread(cog._sync_character_registry)
+    async with cog._user_lock(user_id):
+      data = await asyncio.to_thread(cog._load_saves)
+      player = cog._get_player(str(user_id), data)
+      logs = await asyncio.to_thread(
+          cog._auto_equip_best_armaments, player, team_only=True
+      )
+      await cog._save_data(data)
+    view = SectionedTeamView(
+        cog, user_id, player, display_name=display_name
+    )
+    return view, logs, player
+
   @commands.hybrid_group(
       name="team",
       aliases=["party", "squad", "teamview", "teamui"],
@@ -381,21 +396,36 @@ class ExtraMuseumCommands(commands.Cog):
       return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    await asyncio.to_thread(cog._sync_character_registry)
-    async with cog._user_lock(ctx.author.id):
-      data = await asyncio.to_thread(cog._load_saves)
-      player = cog._get_player(str(ctx.author.id), data)
-      logs = await asyncio.to_thread(cog._auto_equip_best_armaments, player, team_only=True)
-      await cog._save_data(data)
-    view = SectionedTeamView(
-        cog,
-        ctx.author.id,
-        player,
-        display_name=ctx.author.display_name,
+    view, logs, _player = await self._build_team_dashboard(
+        cog, ctx.author.id, ctx.author.display_name
     )
     view.message = await self._send(ctx, cog, files=view.banner_files, view=view)
     if logs:
       await self._send(ctx, cog, "\n".join(logs), delete_after=20)
+
+  @discord.app_commands.command(
+      name="teamview",
+      description="Open your Team dashboard and auto-equip your best owned Armaments",
+  )
+  async def teamview_slash_cmd(self, interaction: discord.Interaction):
+    """Keep the former /teamview slash entry while sharing the Team implementation."""
+    cog = self._get_museum()
+    if cog is None:
+      return await interaction.response.send_message(
+          "❌ Museum module is not loaded yet.", ephemeral=True
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer(thinking=True)
+    view, logs, _player = await self._build_team_dashboard(
+        cog, interaction.user.id, interaction.user.display_name
+    )
+    await interaction.followup.send(files=view.banner_files, view=view)
+    try:
+      view.message = await interaction.original_response()
+    except (discord.NotFound, discord.HTTPException):
+      view.message = None
+    if logs:
+      await interaction.followup.send("\n".join(logs), delete_after=20)
 
   @team_cmd.command(
       name="set",
