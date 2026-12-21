@@ -179,6 +179,34 @@ class CommandStorageOffloadTests(unittest.TestCase):
         self.assertIn("wait=True", guide_slash_source)
 
 
+    def test_resonance_commands_prepare_registry_off_loop_before_catalog_lookups(self):
+        source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        for method_name, lookup in (
+            ("equipweapon_cmd", "self._find_pool_entry"),
+            ("unequipweapon_cmd", "self._find_pool_entry"),
+            ("recommend_cmd", "self.get_unlocked_armaments"),
+        ):
+            with self.subTest(command=method_name):
+                method = source.split(f"async def {method_name}", 1)[1].split(
+                    "\n  @commands.", 1
+                )[0]
+                self.assertIn("await asyncio.to_thread(self._sync_character_registry)", method)
+                self.assertIn(lookup, method)
+                self.assertLess(
+                    method.index("await asyncio.to_thread(self._sync_character_registry)"),
+                    method.index(lookup),
+                )
+
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        hub = views.split("async def _open_destination", 1)[1].split(
+            "async def _open_language", 1
+        )[0]
+        self.assertIn("await asyncio.to_thread(self.cog._sync_character_registry)", hub)
+        self.assertLess(
+            hub.index("await asyncio.to_thread(self.cog._sync_character_registry)"),
+            hub.index("self.cog.get_unlocked_characters(player)"),
+        )
+
     def test_async_registry_rebuilds_are_always_offloaded(self):
         violations = []
         for relative in ("museum/cog.py", "museum/extra_cog.py"):
