@@ -68,7 +68,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
     def test_museum_guide_uses_section_accessory_actions(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = source.split("class HelpMenuView", 1)[1].split(
-            '@bot.hybrid_command(name="help"', 1
+            '@bot.hybrid_command(', 1
         )[0]
         self.assertIn("class HelpMenuView(AstrixLayoutView):", source)
         self.assertIn("discord.ui.Section(", help_view)
@@ -95,7 +95,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
     def test_help_center_covers_registered_public_commands_added_in_recent_audit(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = source.split("class HelpMenuView", 1)[1].split(
-            '@bot.hybrid_command(name="help"', 1
+            '@bot.hybrid_command(', 1
         )[0]
         for command in (
             '"collection"', '"timezone"', '"pulse"',
@@ -146,7 +146,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
     def test_per_game_build_data_help_buttons_run_the_roster_command(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = source.split("class HelpMenuView", 1)[1].split(
-            '@bot.hybrid_command(name="help"', 1
+            '@bot.hybrid_command(', 1
         )[0]
         build = help_view.split('if self.mode == "build":', 1)[1].split(
             'if self.mode == "suggestions":', 1
@@ -178,7 +178,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
     def test_help_center_finishes_private_command_button_interactions(self):
         bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = bot_source.split("class HelpMenuView", 1)[1].split(
-            '@bot.hybrid_command(name="help"', 1
+            '@bot.hybrid_command(', 1
         )[0]
         for command in ("report", "reports", "runtime_errors", "community memory", "community knowledge"):
             with self.subTest(command=command):
@@ -273,7 +273,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
     def test_arcade_help_covers_every_public_player_command(self):
         bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = bot_source.split("class HelpMenuView", 1)[1].split(
-            '@bot.hybrid_command(name="help"', 1
+            '@bot.hybrid_command(', 1
         )[0]
         expected_rows = (
             '"a arcade (a ar)"',
