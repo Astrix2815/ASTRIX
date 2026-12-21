@@ -93,5 +93,55 @@ class CommunityPrivacySurfaceTests(unittest.TestCase):
         self.assertNotIn("await self._send_ui(", block)
 
 
+    def test_community_role_memory_and_report_feedback_is_localized(self):
+        from museum.i18n import ui_text
+
+        phrases = (
+            "Your feedback is already being saved. Please wait.",
+            "{action} {role}",
+            "Added: {role}",
+            "Removed: {role}",
+            "Use this button inside the server.",
+            "The Explorer player role is missing. Ask an administrator to restore it.",
+            "Removed Explorer. You can choose it again in the role channel at any time.",
+            "Added Explorer and ASTRIX Newcomer.",
+            "Added Explorer, but the ASTRIX Newcomer role is missing. Ask an administrator to restore it.",
+            "I cannot manage these roles. Move the ASTRIX bot role above them and grant Manage Roles.",
+            "Discord could not update your roles. Please try again.",
+            "This role is missing. Ask an administrator to run the role panel setup again.",
+            "Removed {role}",
+            "Added {role}",
+            "I cannot manage these roles. Move the ASTRIX bot role above the notification roles and grant Manage Roles.",
+            "Discord could not update your roles. Please try again in a moment.",
+            "This private memory form belongs to another user.",
+            "Long-term memory is unavailable because persistent storage is not configured.",
+            "Saved private memory #{memory_id}.",
+            "Memory ID must be a number.",
+            "Updated private memory #{memory_id}.",
+            "That memory ID was not found in your account.",
+            "Enter a memory ID or type all.",
+            "Deleted {count} private memory entr(y/ies).",
+            "Forgot private memory #{memory_id}.",
+            "Enable long-term memory with /memory before saving or updating notes.",
+            "The private memory operation failed. Please try again.",
+            "Long-term memory enabled. Nothing is saved automatically; external AI sharing remains off.",
+            "Long-term memory disabled. Your saved notes and provider-sharing consent were deleted; game progress was not changed.",
+            "No saved AI memories found. Enable memory and use /memory → Remember a note first.",
+            "External AI sharing is enabled for relevant saved notes.",
+            "External AI sharing is off; saved notes will not be sent to an AI provider.",
+            "Enable long-term memory first. Provider sharing is off by default.",
+            "Reports must be started from a server. Open the report form from that server first.",
+            "Your report #{report_id} was saved in this server's private report store.",
+            "The moderator inbox is not configured as a private channel or cannot be reached. Your report remains saved; ask a server administrator to set a private report channel.",
+            "Reports must be started from a server. Run the report command there first.",
+            "I couldn't DM you. Enable server-member DMs and retry; private moderator data was not posted here.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    translated = ui_text(locale, phrase)
+                    self.assertNotEqual(translated, phrase)
+                    self.assertTrue(translated.strip())
+
 if __name__=="__main__":
     unittest.main()
