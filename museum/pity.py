@@ -183,6 +183,20 @@ def clean_full_character_counter(value, cap: int = FULL_CHARACTER_PITY_CAP) -> i
   return min(max(0, _to_int(value)), max(1, int(cap)))
 
 
+def advance_full_character_pity(counter: int, currency: str) -> tuple[int, float]:
+  """Advance the full-Character guarantee only for Astral Shard pulls.
+
+  Coin pulls keep their own natural full-drop odds but do not progress or
+  consume the Shards-only full-character guarantee.
+  """
+  current = clean_full_character_counter(counter)
+  selected = str(currency or "coins").strip().lower()
+  if selected not in {"shard", "shards", "astral", "astral_shards"}:
+    return current, 0.0
+  updated = min(FULL_CHARACTER_PITY_CAP, current + 1)
+  return updated, full_character_soft_pity_chance(updated)
+
+
 def full_character_soft_pity_chance(counter: int) -> float:
   """Pity trigger chance: 1% at pull 900, +1pp per pull, 100% at 1000."""
   current = clean_full_character_counter(counter)
