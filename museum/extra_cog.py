@@ -7,7 +7,6 @@ from discord.ext import commands
 from museum.abilities import format_character_display_name
 from museum.views import SectionedTeamView
 from museum.phone_mode import PhoneTextPager
-from museum.config import is_allowed_gameplay_channel
 from museum.ui_policy import interaction_is_done
 from museum.i18n import localize_embed, localize_view, normalize_language, ui_text
 
