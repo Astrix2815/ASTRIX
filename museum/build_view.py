@@ -265,7 +265,7 @@ class BuildGuideView(AstrixView):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.owner_id:
             await interaction.response.send_message(
-                build_text(self.language, "This archive belongs to another curator. Open your own with a build command."),
+                build_text(self.language, "This Build view belongs to another curator. Open your own with a build command."),
                 ephemeral=True,
             )
             return False
@@ -286,25 +286,52 @@ class BuildGuideView(AstrixView):
                     self.phone_mode = is_phone_mode(latest)
             except Exception as exc:
                 print(f"[ASTRIX] Build banner locale refresh fallback: {type(exc).__name__}: {exc}")
+        if self.build_data_mode:
+            # Build Data assets are already complete source-game cards (portrait,
+            # stats, equipment and build details). Attach the original file as-is:
+            # never crop it into the Museum Build Archive's portrait/table layout.
+            image_path = _readable_artwork(self.art_path)
+            if not image_path:
+                raise FileNotFoundError(
+                    "No uploaded per-game Build Data card is available for this character."
+                )
+            extension = os.path.splitext(image_path)[1].lower()
+            if extension not in {".png", ".jpg", ".jpeg", ".webp"}:
+                extension = ".png"
+            filename = f"astrix_game_build_data{extension}"
+            file = discord.File(image_path, filename=filename)
+            game_name = self.data.get("game_name") or self.data.get("game") or "Unknown game"
+            role = self.data.get("role")
+            description = str(game_name)
+            if role and str(role).strip():
+                description += f" · {build_text(self.language, role)}"
+            embed = discord.Embed(
+                title=f"ASTRIX {build_text(self.language, 'Build Data')} · {self.data.get('name', 'Character')}",
+                description=description,
+                color=discord.Colour.from_rgb(85, 200, 232),
+            )
+            embed.set_image(url=f"attachment://{filename}")
+            embed.set_footer(
+                text=build_text(
+                    self.language,
+                    "ASTRIX GAME BUILD DATA • Original uploaded build card",
+                )
+            )
+            return embed, file
+
         image = stitch_renderers.render_build_page(
             self.data, tab=self.tab, art_path=self.art_path,
             weapon_mode=(self.archive_mode == "weapon"),
             phone_mode=self.phone_mode,
-            build_data_mode=self.build_data_mode,
             _locale=self.language,
         )
         payload = stitch_renderers.to_png_bytes(image)
         if self.archive_mode == "weapon":
             filename = "astrix_weapon_archive.png"
-        elif self.build_data_mode:
-            filename = f"astrix_build_data_{self.TABS[self.tab]}.png"
         else:
             filename = f"astrix_build_{self.TABS[self.tab]}.png"
         file = discord.File(io.BytesIO(payload), filename=filename)
-        mode_title = (
-            'Weapon Archive' if self.archive_mode == 'weapon' else
-            'Build Data' if self.build_data_mode else 'Build Archive'
-        )
+        mode_title = "Weapon Archive" if self.archive_mode == "weapon" else "Build Archive"
         archive_title = build_text(self.language, mode_title)
         title = f"ASTRIX {archive_title} · {self.data.get('name','Character')}"
         embed = discord.Embed(
@@ -317,12 +344,12 @@ class BuildGuideView(AstrixView):
             color=discord.Colour.from_rgb(155, 123, 255),
         )
         embed.set_image(url=f"attachment://{filename}")
-        footer_copy = (
-            "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls"
-            if self.build_data_mode else
-            "ASTRIX MULTIVERSE MUSEUM  •  Stitch artwork + interactive Discord controls"
+        embed.set_footer(
+            text=build_text(
+                self.language,
+                "ASTRIX MULTIVERSE MUSEUM  •  Stitch artwork + interactive Discord controls",
+            )
         )
-        embed.set_footer(text=build_text(self.language, footer_copy))
         return embed, file
 
     async def _refresh(self, interaction: discord.Interaction):
@@ -356,6 +383,36 @@ class BuildGuideView(AstrixView):
 
     def _rebuild(self):
         self.clear_items()
+        if self.build_data_mode:
+            # A Build Data card is one complete uploaded image, not four Archive
+            # tabs. Keep only the action that opens another game-specific card.
+            search_character = discord.ui.Button(
+                label="Search Character",
+                emoji="🔎",
+                style=discord.ButtonStyle.success,
+                row=0,
+                custom_id="astrix_build_data_search",
+            )
+
+            async def open_character_search(interaction: discord.Interaction):
+                picker = BuildCharacterPickerView(
+                    self.cog,
+                    interaction.user.id,
+                    locked_game=str(self.data.get("game") or "").upper(),
+                    build_data_mode=True,
+                    player_snapshot=self.player_snapshot,
+                )
+                await interaction.response.send_message(view=picker, ephemeral=True)
+                try:
+                    picker.message = await interaction.original_response()
+                except (discord.HTTPException, AttributeError):
+                    pass
+
+            search_character.callback = single_flight_callback(self, open_character_search)
+            self.add_item(search_character)
+            localize_view(self, self.language)
+            return
+
         labels = ("Weapon Ranking",) if self.archive_mode == "weapon" else self.LABELS
         if self.phone_mode and self.archive_mode == "build":
             options = [
