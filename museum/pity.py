@@ -175,6 +175,10 @@ def roll_bounds(min_tier: str, currency: str) -> tuple[str, str | None]:
 # Independent Shards-only full-character pity system.
 FULL_CHARACTER_PITY_START = 900
 FULL_CHARACTER_PITY_CAP = 1000
+# Coins are far easier to replenish, so their full-character guarantee uses
+# a separate 5x longer track and never advances the Shards counter.
+FULL_CHARACTER_COIN_PITY_START = 4501
+FULL_CHARACTER_COIN_PITY_CAP = 5000
 FULL_CHARACTER_PITY_TIER_WEIGHTS = {"Common": 55.0, "Rare": 28.0, "Epic": 12.0, "Legendary": 4.0, "Mythic": 1.0}
 
 
@@ -211,6 +215,28 @@ def full_character_soft_pity_chance(counter: int) -> float:
   return min(1.0, (current - FULL_CHARACTER_PITY_START + 1) / 100.0)
 
 
+def clean_coin_full_character_counter(value) -> int:
+  """Normalize the separate Coin-only full-character counter."""
+  return clean_full_character_counter(value, FULL_CHARACTER_COIN_PITY_CAP)
+
+
+def advance_coin_full_character_pity(counter: int, currency: str) -> tuple[int, float]:
+  """Advance the Coin full-character guarantee on Coins pulls only."""
+  current = clean_coin_full_character_counter(counter)
+  if str(currency or "").strip().lower() not in {"coin", "coins", "c"}:
+    return current, 0.0
+  updated = min(FULL_CHARACTER_COIN_PITY_CAP, current + 1)
+  return updated, coin_full_character_soft_pity_chance(updated)
+
+
+def coin_full_character_soft_pity_chance(counter: int) -> float:
+  """0.2% at pull 4,501, increasing to a guaranteed full Character at 5,000."""
+  current = clean_coin_full_character_counter(counter)
+  if current < FULL_CHARACTER_COIN_PITY_START:
+    return 0.0
+  return min(1.0, (current - FULL_CHARACTER_COIN_PITY_START + 1) / 500.0)
+
+
 def full_character_natural_rate(currency: str, rarity: str) -> float:
   """Natural full-character chance for a rolled Character entry."""
   rates = {
@@ -226,6 +252,26 @@ def full_character_tier_weights(available_tiers=None) -> dict[str, float]:
   available = set(available_tiers) if available_tiers is not None else set(FULL_CHARACTER_PITY_TIER_WEIGHTS)
   weights = {tier: weight for tier, weight in FULL_CHARACTER_PITY_TIER_WEIGHTS.items() if tier in available}
   return weights or {"Common": 1.0}
+
+
+def coin_full_character_progress_line(counter: int, language: str | None = None) -> str:
+  """Localized progress bar for the longer Coin-only complete-Character guarantee."""
+  from museum.i18n import ui_text
+
+  current = clean_coin_full_character_counter(counter)
+  filled = min(10, current // 500)
+  bar = "▰" * filled + "▱" * (10 - filled)
+  if current >= FULL_CHARACTER_COIN_PITY_CAP:
+    status = "GUARANTEED"
+  elif current >= FULL_CHARACTER_COIN_PITY_START:
+    status = f"Soft pity active · {coin_full_character_soft_pity_chance(current) * 100:.1f}% trigger chance"
+  else:
+    status = f"Soft pity at {FULL_CHARACTER_COIN_PITY_START:,}"
+  status = ui_text(language, status)
+  heading = ui_text(
+      language, f"Coin Full Character: **{current:,}/{FULL_CHARACTER_COIN_PITY_CAP:,}**"
+  )
+  return f"{heading}\\n{bar}  **{current / FULL_CHARACTER_COIN_PITY_CAP * 100:.1f}%** · {status}"
 
 
 def full_character_progress_line(counter: int, language: str | None = None) -> str:
