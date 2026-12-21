@@ -541,7 +541,9 @@ class PhoneOverviewView(discord.ui.View):
         from museum.views import MuseumHubView
         data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.requester_id, data)
-        hub = MuseumHubView(self.cog, self.requester_id, self.display_name)
+        hub = MuseumHubView(
+            self.cog, self.requester_id, self.display_name, language=locale
+        )
         locale = normalize_language(player.get("language", "en"))
         localize_view(hub, locale)
         await interaction.edit_original_response(
@@ -566,7 +568,8 @@ class PhoneOverviewView(discord.ui.View):
             # the full visual hub; do not leave the compact overview on screen.
             from museum.views import MuseumHubView
             hub = MuseumHubView(
-                self.cog, int(self.requester_id), self.display_name
+                self.cog, int(self.requester_id), self.display_name,
+                language=self.language,
             )
             localize_view(hub, self.language)
             await interaction.edit_original_response(
