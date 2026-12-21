@@ -2472,11 +2472,12 @@ class HelpMenuView(AstrixLayoutView):
       )
       for alias, game in (("hsr", "Honkai: Star Rail"), ("gi", "Genshin Impact"), ("wuwa", "Wuthering Waves"), ("zzz", "Zenless Zone Zero"), ("ae", "Arknights: Endfield")):
         self._section(
-            f"a {alias} <name>",
-            f"Open the {game} character Build Data entry with artwork and source links.",
-            "Usage",
-            lambda i, cmd=f"a {alias} <name>": self._show_usage(i, cmd),
-            "📚",
+            f"a {alias} [name]",
+            f"Browse the {game} roster, or add a character name to open its Build Data entry with artwork and source links.",
+            "Run",
+            lambda i, cmd=alias: self._run_command(i, cmd),
+            "▶️",
+            discord.ButtonStyle.success,
         )
       self._nav("Back to Help", lambda i: self._switch(i, "home"))
       localize_view(self, self.language)
