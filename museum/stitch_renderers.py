@@ -1243,9 +1243,9 @@ def render_museum_gallery(
                             _wrap(draw, name, _font(39, True), card_w - 44, 1),
                             39, ui.ON_SURFACE, True, leading=46)
                 meta = f"{_banner_text(rarity.upper())}  •  {category.upper()[:30]}"
-                _text(draw, (x + 22, y + 303),
-                      _fit_text(draw, meta, _font(17, True), card_w - 44),
-                      17, accent, True, True)
+                _text(draw, (x + 22, y + 360),
+                      _fit_text(draw, meta, _font(21, True), card_w - 44),
+                      21, accent, True, True)
                 active = name in displayed
                 status = _banner_text("ON DISPLAY") if active else _banner_text("RESTORED")
                 _text(draw, (x + 22, y + card_h - 32), status, 22,
