@@ -838,6 +838,32 @@ HELP_PHRASES.setdefault("ko", {}).update({
     "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "이 페이지는 게임별 캐릭터 Build Data용입니다. ASTRIX의 크로스 게임 아카이브는 Museum Guide의 a build를 사용하세요.",
 })
 
+_BUILD_ARCHIVE_AND_COOLDOWN_HELP = {
+    "vi": {
+        "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.": "Mở Build Archive và chọn game (HSR, GI, WUWA, ZZZ hoặc AE). Archive dùng artwork trong images/; ảnh build ở thư mục game bên ngoài chỉ dành cho các lệnh Build Data theo từng game.",
+        "Enable or disable private DMs when game cooldowns end.": "Bật hoặc tắt tin nhắn riêng khi các thời gian hồi chiêu trong game kết thúc.",
+    },
+    "ja": {
+        "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.": "Build Archiveを開き、対象ゲーム（HSR、GI、WUWA、ZZZ、AE）を選択します。Archiveはimages/のアートワークを使用し、外部ゲームフォルダーの画像はゲーム別Build Dataコマンド専用です。",
+        "Enable or disable private DMs when game cooldowns end.": "ゲーム内クールダウン終了時の個別DM通知をオンまたはオフにします。",
+    },
+    "zh-CN": {
+        "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.": "打开 Build Archive 并选择游戏（HSR、GI、WUWA、ZZZ 或 AE）。Archive 使用 images/ 中的美术图；外部游戏文件夹中的构筑图片仅供各游戏的 Build Data 命令使用。",
+        "Enable or disable private DMs when game cooldowns end.": "开启或关闭游戏冷却结束时的私信提醒。",
+    },
+    "hi": {
+        "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.": "Build Archive खोलें और गेम चुनें (HSR, GI, WUWA, ZZZ या AE)। यह images/ की artwork इस्तेमाल करता है; बाहरी गेम फ़ोल्डर की build images केवल हर गेम के Build Data कमांड के लिए हैं।",
+        "Enable or disable private DMs when game cooldowns end.": "गेम कूलडाउन समाप्त होने पर निजी DM रिमाइंडर चालू या बंद करें।",
+    },
+    "ko": {
+        "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.": "Build Archive를 열고 게임(HSR, GI, WUWA, ZZZ 또는 AE)을 선택하세요. Archive는 images/의 아트워크를 사용하며, 외부 게임 폴더의 빌드 이미지는 게임별 Build Data 명령 전용입니다.",
+        "Enable or disable private DMs when game cooldowns end.": "게임 쿨다운이 끝날 때 개인 DM 알림을 켜거나 끕니다.",
+    },
+}
+for _locale, _phrases in _BUILD_ARCHIVE_AND_COOLDOWN_HELP.items():
+    HELP_PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
 def help_text(language: str, value: str, fallback=None) -> str:
     """Translate Help Center copy before it is combined into a text component."""
     locale = str(language or "en")
