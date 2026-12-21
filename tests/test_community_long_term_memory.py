@@ -218,5 +218,38 @@ class LongTermMemoryStoreTests(unittest.TestCase):
         self.store.disable(1, 10)
         self.assertEqual(self.store.local_preference_concepts(1, 10), frozenset())
 
+class PrivateMemoryCommandSurfaceTests(unittest.TestCase):
+    def test_private_slash_memory_manager_and_modal_are_registered(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('@app_commands.command(name="memory"', source)
+        self.assertIn("class PrivateMemoryModal(AstrixModal)", source)
+        for action in ("status", "enable", "disable", "show", "remember", "update", "forget", "share_on", "share_off"):
+            with self.subTest(action=action):
+                self.assertIn(f'app_commands.Choice(name=', source)
+                self.assertIn(f'value="{action}"', source)
+        self.assertIn("await interaction.response.send_modal(", source)
+        self.assertIn("ephemeral=True", source)
+
+    def test_prefix_memory_content_is_not_saved_or_shown_in_public_channel(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
+            encoding="utf-8"
+        )
+        block = source.split('@community_memory.command(name="remember")', 1)[1].split(
+            '@community_memory.command(name="show")', 1
+        )[0]
+        self.assertIn("does not save notes", block)
+        self.assertIn("does not update notes", block)
+        self.assertNotIn("long_term_memory.remember", block)
+        self.assertNotIn("long_term_memory.update", block)
+        self.assertIn("await self._send_private_ui(", source)
+        self.assertIn("await ctx.author.send(", source)
+
+
 if __name__ == "__main__":
     unittest.main()
