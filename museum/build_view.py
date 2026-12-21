@@ -568,8 +568,9 @@ class BuildCharacterPickerView(AstrixLayoutView):
             lines = [f"*{build_text(self.language, 'No records match this search. Change the game filter or clear the query.')}*"]
         game_label = build_text(self.language, self.GAME_LABELS.get(self.game_filter, self.game_filter))
         query_line = f"  ·  **{build_text(self.language, 'SEARCH')}:** `{self.search_query[:60]}`" if self.search_query else ""
+        directory_title = "GAME BUILD DATA" if self.build_data_mode else "BUILD ARCHIVE"
         summary = (
-            f"# ✦ ASTRIX // BUILD ARCHIVE\n"
+            f"# ✦ ASTRIX // {build_text(self.language, directory_title)}\n"
             f"## {build_text(self.language, 'Character Selection')}\n"
             f"`{game_label.upper()}`{query_line}\n"
             f"**{len(entries):,} {build_text(self.language, 'CHARACTERS FOUND')}**  ·  {build_text(self.language, 'PAGE')} **{self.page + 1}/{pages}**\n"
@@ -581,7 +582,7 @@ class BuildCharacterPickerView(AstrixLayoutView):
             discord.ui.TextDisplay(summary),
             discord.ui.Separator(),
             discord.ui.TextDisplay(
-                f"**{build_text(self.language, 'ARCHIVE CONTROLS')}**  ·  {build_text(self.language, 'Filter by game, search by character name, then select an entry. Your filters stay active while paging.')}"
+                f"**{build_text(self.language, 'BUILD DATA CONTROLS' if self.build_data_mode else 'ARCHIVE CONTROLS')}**  ·  {build_text(self.language, 'Filter by game, search by character name, then select an entry. Your filters stay active while paging.')}"
             ),
             accent_colour=discord.Colour.from_rgb(230, 184, 92),
         )
