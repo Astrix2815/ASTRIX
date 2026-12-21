@@ -44,6 +44,32 @@ class CommandStorageOffloadTests(unittest.TestCase):
             )
         self.assertEqual(violations, [])
 
+    def test_read_only_phone_and_menu_commands_use_player_snapshots(self):
+        source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+
+        menu = source.split("async def menu_cmd", 1)[1].split(
+            "\n  @commands.hybrid_command", 1
+        )[0]
+        self.assertIn("_load_player_snapshot", menu)
+        self.assertNotIn("self._load_saves", menu)
+
+        phone = source.split("async def phone_cmd", 1)[1].split(
+            "\n  @commands.hybrid_command", 1
+        )[0]
+        self.assertIn("if selected in enable_modes | disable_modes:", phone)
+        self.assertIn("_load_player_snapshot", phone)
+        self.assertIn("await self._save_data(data)", phone)
+
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        for method_name, next_method in (
+            ("async def _open_language", "async def _open_hub"),
+            ("async def _open_hub", "async def _open_suggestion"),
+        ):
+            method = bot_source.split(method_name, 1)[1].split(
+                next_method, 1
+            )[0]
+            self.assertIn("_astrix_player_snapshot_for_async", method)
+            self.assertNotIn("cog._load_saves", method)
     def test_phone_and_help_hubs_receive_the_loaded_player_locale(self):
         bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_hub = bot_source.split("async def _open_hub", 1)[1].split(
