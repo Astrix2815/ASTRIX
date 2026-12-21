@@ -309,21 +309,28 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertNotIn('os.path.join("images"', lookup)
 
     def test_all_five_game_build_data_assets_resolve_from_their_own_game_folders(self):
+        # CI intentionally sparse-checks out source and test code, not the large
+        # production artwork folders. Verify every game's resolver against an
+        # isolated game-root fixture rather than depending on checkout layout.
         cases = (
-            ({"game": "HSR", "name": "Robin Summeretto"}, "hsr/robinsummer.png"),
-            ({"game": "GI", "name": "Danica"}, "gi/danica.png"),
-            ({"game": "WUWA", "name": "Camellya"}, "wuwa/camellya.png"),
-            ({"game": "ZZZ", "name": "Zhu Yuan"}, "zzz/zhu-yuan.png"),
-            ({"game": "AE", "name": "Perlica"}, "ae/perlica.png"),
+            ({"game": "HSR", "name": "Robin Summeretto"}, "hsr", "robinsummer.png"),
+            ({"game": "GI", "name": "Danica"}, "gi", "danica.png"),
+            ({"game": "WUWA", "name": "Camellya"}, "wuwa", "camellya.png"),
+            ({"game": "ZZZ", "name": "Zhu Yuan"}, "zzz", "zhu-yuan.png"),
+            ({"game": "AE", "name": "Perlica"}, "ae", "perlica.png"),
         )
-        project_root = Path(__file__).resolve().parents[1]
-        for profile, relative_path in cases:
-            with self.subTest(game=profile["game"], name=profile["name"]):
-                expected = project_root / relative_path
-                resolved = _resolve_build_artwork(profile)
-                self.assertTrue(expected.is_file(), relative_path)
-                self.assertEqual(Path(resolved).resolve(), expected.resolve())
-                self.assertNotIn("images", Path(resolved).parts)
+        with tempfile.TemporaryDirectory() as root:
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            for profile, game_folder, filename in cases:
+                with self.subTest(game=profile["game"], name=profile["name"]):
+                    game_dir = os.path.join(root, game_folder)
+                    os.makedirs(game_dir, exist_ok=True)
+                    expected = os.path.join(game_dir, filename)
+                    Image.new("RGB", (1200, 700)).save(expected)
+                    with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                        resolved = _resolve_build_artwork(profile)
+                    self.assertEqual(os.path.realpath(resolved), os.path.realpath(expected))
+                    self.assertNotIn("images", Path(resolved).parts)
 
     def test_per_game_commands_select_build_data_mode_and_never_archive_art(self):
         source = (Path(__file__).resolve().parents[1] / "bot.py").read_text(
