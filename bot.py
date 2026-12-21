@@ -2264,7 +2264,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a daily (a dy)", "Claim daily rewards.", "daily", True),
           ("a quest", "View daily quests and claim completed rewards.", "quest", True),
           ("a profile", "Open your Curator dashboard.", "profile", True),
-          ("a guide (a manual)", "Read the gameplay quick-start and command guide.", "guide", True),
+          ("a help (a guide / a manual)", "Open the interactive Help Center and browse every gameplay module.", "help", True),
       ),
       "museum_collection": (
           ("a index (a dex)", "Browse and search Characters, Armaments, Curios and Geodes.", "index", True),
@@ -2344,23 +2344,13 @@ class HelpMenuView(AstrixLayoutView):
       ),
   }
 
-  def __init__(self, uid: str):
+  def __init__(self, uid: str, language: str = "en"):
     super().__init__(timeout=600)
     self.uid = str(uid)
+    self.language = normalize_language(language)
     self.mode = "home"
     self.message = None
     self._render()
-
-  def _locale(self) -> str:
-    try:
-      cog = bot.get_cog("MuseumGame")
-      if cog is not None:
-        data = cog._load_saves()
-        player = cog._get_player(self.uid, data)
-        return normalize_language(player.get("language"))
-    except Exception:
-      pass
-    return "en"
 
   def _copy(self, value: str) -> str:
     """Translate a complete Help Center phrase before composing Components V2 text."""
@@ -2395,9 +2385,13 @@ class HelpMenuView(AstrixLayoutView):
   async def _switch(self, interaction: discord.Interaction, mode: str):
     if not await self._check_owner(interaction):
       return
+    # Acknowledge the component interaction before doing the saved-locale lookup.
+    # This read may involve disk/database fallback and must not block Discord's ACK.
+    await interaction.response.defer()
+    self.language = normalize_language(await _astrix_locale_for_async(self.uid))
     self.mode = mode
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.edit_original_response(view=self)
 
   async def _run_command(self, interaction: discord.Interaction, command_name: str):
     if not await self._check_owner(interaction):
@@ -2596,9 +2590,14 @@ class HelpMenuView(AstrixLayoutView):
   async def on_timeout(self):
     await _disable_bot_view_on_timeout(self)
 
-@bot.hybrid_command(name="help", description="Open the ASTRIX Help Center")
+@bot.hybrid_command(
+    name="help",
+    aliases=["guide", "manual"],
+    description="Open the ASTRIX Help Center",
+)
 async def help_cmd(ctx: commands.Context):
-  view = HelpMenuView(str(ctx.author.id))
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
+  view = HelpMenuView(str(ctx.author.id), language=language)
   view.message = await ctx.send(view=view)
 
 
