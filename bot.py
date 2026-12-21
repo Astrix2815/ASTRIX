@@ -2598,8 +2598,7 @@ class HelpMenuView(AstrixLayoutView):
     if cog is None:
       return await interaction.followup.send(self._copy("The Museum systems are still loading. Please try again."), ephemeral=True)
     from museum.views import LanguageSettingsView
-    data = await asyncio.to_thread(cog._load_saves)
-    player = cog._get_player(self.uid, data)
+    player = await _astrix_player_snapshot_for_async(self.uid)
     view = LanguageSettingsView(cog, self.uid, player.get("language", "en"))
     await interaction.followup.send(embed=view.build_embed(), view=view, ephemeral=True)
 
@@ -2611,8 +2610,7 @@ class HelpMenuView(AstrixLayoutView):
     if cog is None:
       return await interaction.followup.send(self._copy("The Museum systems are still loading. Please try again."), ephemeral=True)
     from museum.views import MuseumHubView
-    data = await asyncio.to_thread(cog._load_saves)
-    player = cog._get_player(self.uid, data)
+    player = await _astrix_player_snapshot_for_async(self.uid)
     hub = MuseumHubView(
         cog, self.uid, interaction.user.display_name,
         language=player.get("language", "en"),
