@@ -161,7 +161,8 @@ class BuildGuideView(AstrixView):
 
     def __init__(self, data: dict, owner_id: int, art_url: str | None = None,
                  *, art_path: str | None = None, initial_tab: int = 0,
-                 archive_mode: str = "build", language: str = "en", cog=None):
+                 archive_mode: str = "build", language: str = "en", cog=None,
+                 player_snapshot: dict | None = None):
         super().__init__(timeout=43200)
         self.data = data or {}
         self.owner_id = str(owner_id)
@@ -170,8 +171,14 @@ class BuildGuideView(AstrixView):
         self.archive_mode = "weapon" if archive_mode == "weapon" else "build"
         self.language = normalize_language(language)
         self.cog = cog
+        self._pending_player_snapshot = (
+            dict(player_snapshot) if isinstance(player_snapshot, dict) else None
+        )
         try:
-            saved_player = cog._get_player(self.owner_id, cog._load_saves()) if cog is not None else {}
+            if self._pending_player_snapshot is not None:
+                saved_player = self._pending_player_snapshot
+            else:
+                saved_player = cog._get_player(self.owner_id, cog._load_saves()) if cog is not None else {}
             self.phone_mode = is_phone_mode(saved_player)
             self.language = normalize_language(saved_player.get("language", self.language))
         except Exception:
@@ -193,7 +200,11 @@ class BuildGuideView(AstrixView):
         from museum import stitch_renderers
         if self.cog is not None:
             try:
-                latest = self.cog._get_player(self.owner_id, self.cog._load_saves())
+                if self._pending_player_snapshot is not None:
+                    latest = self._pending_player_snapshot
+                    self._pending_player_snapshot = None
+                else:
+                    latest = self.cog._get_player(self.owner_id, self.cog._load_saves())
                 self.language = normalize_language(latest.get("language", self.language))
                 self.phone_mode = is_phone_mode(latest)
             except Exception as exc:
