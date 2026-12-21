@@ -1847,44 +1847,39 @@ class PrivateMemoryModal(AstrixModal):
         super().__init__(title=ui_text(self.language, titles.get(self.action, "Private ASTRIX memory")))
         if self.action == "remember":
             self.kind_input = discord.ui.TextInput(
-                label=ui_text(self.language, "Memory kind"),
                 placeholder="preference / playstyle / goal / context",
                 max_length=24,
             )
             self.content_input = discord.ui.TextInput(
-                label=ui_text(self.language, "Memory note"),
                 placeholder=ui_text(self.language, "Write only information you want ASTRIX to remember."),
                 style=discord.TextStyle.paragraph,
                 max_length=600,
             )
-            self.add_item(self.kind_input)
-            self.add_item(self.content_input)
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Memory kind"), component=self.kind_input))
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Memory note"), component=self.content_input))
         elif self.action == "update":
             self.memory_id_input = discord.ui.TextInput(
-                label=ui_text(self.language, "Memory ID"),
                 placeholder="Enter the ID shown by /memory → Show",
                 max_length=12,
             )
             self.kind_input = discord.ui.TextInput(
-                label=ui_text(self.language, "Memory kind"),
                 placeholder="preference / playstyle / goal / context",
                 max_length=24,
             )
             self.content_input = discord.ui.TextInput(
-                label=ui_text(self.language, "Replacement note"),
+                placeholder=ui_text(self.language, "Replacement note"),
                 style=discord.TextStyle.paragraph,
                 max_length=600,
             )
-            self.add_item(self.memory_id_input)
-            self.add_item(self.kind_input)
-            self.add_item(self.content_input)
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Memory ID"), component=self.memory_id_input))
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Memory kind"), component=self.kind_input))
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Replacement note"), component=self.content_input))
         else:
             self.memory_id_input = discord.ui.TextInput(
-                label=ui_text(self.language, "Memory ID or all"),
                 placeholder=ui_text(self.language, "Enter one memory ID, or type all to clear your notes."),
                 max_length=12,
             )
-            self.add_item(self.memory_id_input)
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Memory ID or all"), component=self.memory_id_input))
         localize_modal(self, self.language)
 
     @single_flight_view_callback
@@ -2425,7 +2420,7 @@ class CommunityCog(commands.Cog):
             return await self._send_private_ui(ctx, "Long-term memory is unavailable: persistent storage is not configured.")
         await self._send_private_ui(ctx, 
             "Long-term memory enabled for this server. Nothing is saved automatically; "
-            "use `a community memory remember preference <text>`. External AI sharing remains off."
+            "Use `/memory` → Remember a note to save it privately. External AI sharing remains off."
         )
 
     @community_memory.command(name="off", aliases=["disable"])
