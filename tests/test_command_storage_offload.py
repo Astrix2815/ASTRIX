@@ -44,6 +44,24 @@ class CommandStorageOffloadTests(unittest.TestCase):
             )
         self.assertEqual(violations, [])
 
+    def test_phone_and_help_hubs_receive_the_loaded_player_locale(self):
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_hub = bot_source.split("async def _open_hub", 1)[1].split(
+            "async def _open_suggestion", 1
+        )[0]
+        self.assertIn('language=player.get("language", "en")', help_hub)
+
+        cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        phone_command = cog_source.split("async def phone_cmd", 1)[1].split(
+            "\n  @commands.hybrid_command", 1
+        )[0]
+        self.assertIn('language=player.get("language", "en")', phone_command)
+        self.assertIn('_language=player.get("language", "en")', phone_command)
+
+        phone_source = (ROOT / "museum" / "phone_mode.py").read_text(encoding="utf-8")
+        self.assertIn("language=locale", phone_source)
+        self.assertIn("language=self.language", phone_source)
+
     def test_shop_open_uses_the_player_snapshot_already_loaded_by_command_or_hub(self):
         cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         shop_command = cog_source.split("async def shop_cmd", 1)[1].split(
