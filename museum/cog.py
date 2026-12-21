@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 import io
 import json
@@ -2162,10 +2162,20 @@ class MuseumGame(commands.Cog):
       sent = {}
     due_items: list[tuple[str, str]] = []
 
+    current = now
+    if current.tzinfo is None:
+      current = current.replace(tzinfo=timezone.utc)
+    else:
+      current = current.astimezone(timezone.utc)
+
     def parse_local(raw):
       try:
         value = datetime.fromisoformat(str(raw))
-        return value.astimezone() if value.tzinfo is None else value
+        # Legacy naive timestamps were written by the UTC Railway runtime.
+        # Interpret them as UTC instead of the host's mutable local timezone.
+        if value.tzinfo is None:
+          value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
       except (TypeError, ValueError, OverflowError):
         return None
 
@@ -2173,21 +2183,21 @@ class MuseumGame(commands.Cog):
     if expedition_raw:
       started = parse_local(expedition_raw)
       key = f"claim:{expedition_raw}"
-      if started and now >= started + timedelta(seconds=180) and key not in sent:
+      if started and current >= started + timedelta(seconds=180) and key not in sent:
         due_items.append((key, "Expedition claim is ready. Run a claim to collect your rewards."))
 
     rest_raw = player.get("_dig_rest_until")
     if rest_raw:
       rest_until = parse_local(rest_raw)
       key = f"dig:{rest_raw}"
-      if rest_until and now >= rest_until and key not in sent:
+      if rest_until and current >= rest_until and key not in sent:
         due_items.append((key, "Your Dig recovery cooldown has ended. You can start another expedition with a dig."))
 
     vote_raw = player.get("last_vote")
     if vote_raw:
       last_vote = parse_local(vote_raw)
       key = f"vote:{vote_raw}"
-      if last_vote and now >= last_vote + timedelta(hours=12) and key not in sent:
+      if last_vote and current >= last_vote + timedelta(hours=12) and key not in sent:
         due_items.append((key, "Your Vote reward cooldown has ended. You can claim another reward with a vote."))
 
     daily_raw = player.get("last_daily")
@@ -2201,7 +2211,7 @@ class MuseumGame(commands.Cog):
           tz = ZoneInfo(timezone_name)
         except Exception:
           tz = ZoneInfo("UTC")
-        local_now = now.astimezone(tz)
+        local_now = current.astimezone(tz)
         next_reset = datetime.combine(last_daily + timedelta(days=1), datetime_time.min).replace(tzinfo=tz)
         key = f"daily:{daily_raw}"
         if local_now >= next_reset and key not in sent:
@@ -2216,7 +2226,7 @@ class MuseumGame(commands.Cog):
     """Privately notify each player once when a persistent game cooldown ends."""
     try:
       snapshot = await asyncio.to_thread(self._load_saves)
-      now = datetime.now().astimezone()
+      now = datetime.now(timezone.utc)
       candidates = []
       for uid, player in snapshot.items():
         if not str(uid).isdigit() or not isinstance(player, dict):
@@ -2231,7 +2241,9 @@ class MuseumGame(commands.Cog):
         try:
           fissure_until = datetime.fromisoformat(str(fissure_raw))
           if fissure_until.tzinfo is None:
-            fissure_until = fissure_until.astimezone()
+            fissure_until = fissure_until.replace(tzinfo=timezone.utc)
+          else:
+            fissure_until = fissure_until.astimezone(timezone.utc)
         except (TypeError, ValueError, OverflowError):
           fissure_until = None
       fissure_due = bool(
