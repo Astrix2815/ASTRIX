@@ -394,9 +394,18 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             ),
             "zzz": (
                 "alexandrina-sebastiane-(rina).png", "alice-thymefield.png",
-                "anby-demara.png", "billy---starlight.png", "ellen-joe.png",
-                "hoshimi-miyabi.png", "orphie-magnusson-&-magus.png",
+                "anby-demara.png", "anton-ivanov.png", "asaba-harumasa.png",
+                "ben-bigger.png", "billy---starlight.png", "billy-kid.png",
+                "burnice-white.png", "caesar-king.png", "claret-flint.png",
+                "corin-wickes.png", "ellen-joe.png", "evelyn-chevalier.png",
+                "grace-howard.png", "hoshimi-miyabi.png", "hugo-vlad.png",
+                "koleda-belobog.png", "komano-manato.png", "lucia-elowen.png",
+                "nekomiya-mana-(nekomata).png", "nicole-demara.png",
+                "norma-hollowell.png", "orphie-magnusson-&-magus.png",
+                "piper-wheel.png", "pulchra-fellini.png", "seth-lowell.png",
                 "soldier-0---anby.png", "tsukishiro-yanagi.png",
+                "ukinami-yuzuha.png", "velina-airgid.png",
+                "vivian-banshee.png", "von-lycaon.png",
                 "robin.png", "thanhtoan.png",
             ),
         }
@@ -409,6 +418,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             discovered = discover_uploaded_roster_names(root)
 
         self.assertEqual(discovered, {})
+        self.assertIsNone(resolve_build_guide("ZZZ Robin"))
 
     def test_robin_summeretto_build_art_uses_its_variant_portrait(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value=None):
