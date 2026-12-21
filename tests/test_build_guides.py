@@ -356,6 +356,87 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertTrue(anastasya["recommended_team"])
         self.assertTrue(danica["recommended_team"])
 
+    def test_robin_summeretto_aliases_resolve_to_its_own_hsr_build_profile(self):
+        from museum.resonance import get_recommendations
+
+        for query in (
+            "Robin Summeretto",
+            "RobinSummeretto",
+            "Robin • Summeretto",
+            "ROBIN • SUMMERETTO",
+            "HSR robinsummer",
+        ):
+            with self.subTest(query=query):
+                guide = resolve_build_guide(query)
+                self.assertIsNotNone(guide)
+                self.assertEqual(guide["game"], "HSR")
+                self.assertEqual(guide["name"], "Robin Summeretto")
+
+        summer = get_recommendations("HSR Robin Summeretto")
+        robin = get_recommendations("HSR Robin")
+        self.assertEqual(summer["weapon_class"], "Remembrance")
+        self.assertEqual(summer["signature"]["name"], "Rise and Sing")
+        self.assertEqual(
+            summer["equipment_sets"],
+            ("World-Remaking Deliverer", "Amphoreus, The Eternal Land"),
+        )
+        self.assertEqual(robin["weapon_class"], "Harmony")
+        self.assertEqual(robin["signature"]["name"], "Flowing Nightglow")
+        self.assertNotEqual(summer["weapon_class"], robin["weapon_class"])
+
+    def test_uploaded_variant_art_aliases_do_not_create_duplicate_or_cross_game_entries(self):
+        from museum.build_guides import discover_uploaded_roster_names
+
+        fixtures = {
+            "hsr": (
+                "robinsummer.png", "elation.png", "evernight.png",
+                "fugue.png", "harmony.png", "remembrance.png", "rin.png",
+            ),
+            "zzz": (
+                "alexandrina-sebastiane-(rina).png", "alice-thymefield.png",
+                "anby-demara.png", "billy---starlight.png", "ellen-joe.png",
+                "hoshimi-miyabi.png", "orphie-magnusson-&-magus.png",
+                "soldier-0---anby.png", "tsukishiro-yanagi.png",
+                "robin.png", "thanhtoan.png",
+            ),
+        }
+        with tempfile.TemporaryDirectory() as root:
+            for game, filenames in fixtures.items():
+                folder = os.path.join(root, game)
+                os.makedirs(folder)
+                for filename in filenames:
+                    Image.new("RGB", (32, 32)).save(os.path.join(folder, filename))
+            discovered = discover_uploaded_roster_names(root)
+
+        self.assertEqual(discovered, {})
+
+    def test_robin_summeretto_build_art_uses_its_variant_portrait(self):
+        with patch("museum.build_view._find_uploaded_build_art", return_value=None):
+            with patch("museum.build_view._readable_artwork", side_effect=lambda path: path):
+                with patch(
+                    "museum.catalog.find_local_character_art",
+                    return_value="/assets/RobinSummer.png",
+                ) as resolver:
+                    with patch("museum.catalog.find_local_artwork", return_value=None):
+                        self.assertEqual(
+                            _resolve_build_artwork(
+                                {"game": "HSR", "name": "Robin Summeretto"}
+                            ),
+                            "/assets/RobinSummer.png",
+                        )
+        resolver.assert_called_once()
+
+    def test_legacy_catalog_build_sets_are_exposed_to_the_new_build_archive(self):
+        from museum.resonance import get_recommendations
+
+        data = get_recommendations("HSR Robin Summeretto")
+        self.assertIn("Rise and Sing", data["catalog_reference_weapons"])
+        self.assertIn("Long May Rainbows Adorn the Sky", data["catalog_reference_weapons"])
+        self.assertEqual(
+            data["equipment_sets"],
+            ("World-Remaking Deliverer", "Amphoreus, The Eternal Land"),
+        )
+
     def test_unknown_names_do_not_create_fabricated_guides(self):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))
 
