@@ -860,16 +860,18 @@ async def _send_character_lookup(
   # `a wuwa`, `a zzz` and `a ae`.
   try:
     from museum.resonance import get_recommendations
-    build_data = get_recommendations(f"{game_key} {canonical_name}")
+    build_data = await asyncio.to_thread(
+        get_recommendations, f"{game_key} {canonical_name}"
+    )
   except Exception as exc:
     print(f"[ASTRIX] Per-game Build profile fallback: {type(exc).__name__}: {exc}")
     build_data = None
 
   from museum.build_view import BuildGuideView, _resolve_build_artwork
-  art_path = _resolve_build_artwork({
-      "name": canonical_name,
-      "game": game_key,
-  })
+  art_path = await asyncio.to_thread(
+      _resolve_build_artwork,
+      {"name": canonical_name, "game": game_key},
+  )
   has_local_build_data = bool(art_path) or bool(
       build_data and (
           build_data.get("curated")
@@ -910,7 +912,9 @@ async def _send_character_lookup(
 
   # Characters without a curated profile or legacy build data retain the
   # external research directory; never manufacture stats or equipment.
-  img_path, _ = _find_character_file(game_code, canonical_name)
+  img_path, _ = await asyncio.to_thread(
+      _find_character_file, game_code, canonical_name
+  )
   embed = discord.Embed(
       title=ui_text(
           language, "✦ {character} — {game_title} Build Data"
