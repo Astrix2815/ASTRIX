@@ -2010,13 +2010,17 @@ class CommunityCog(commands.Cog):
             content = ui_text(language, content)
         if kwargs.get("embed") is not None:
             kwargs["embed"] = localize_embed(kwargs["embed"], language)
+        kwargs.pop("ephemeral", None)
+        # delete_after is a channel-message convenience accepted by
+        # Context.send, not by User.send. A private DM should remain available
+        # to the user rather than failing because a prefix command requested
+        # automatic channel-message cleanup.
+        kwargs.pop("delete_after", None)
+        kwargs.setdefault("allowed_mentions", discord.AllowedMentions.none())
         if ctx.interaction is not None:
-            kwargs.pop("ephemeral", None)
             return await ctx.send(content, ephemeral=True, **kwargs)
         try:
-            return await ctx.author.send(
-                content, allowed_mentions=discord.AllowedMentions.none(), **kwargs
-            )
+            return await ctx.author.send(content, **kwargs)
         except (discord.Forbidden, discord.HTTPException):
             # Do not fall back to posting private memory status or content in-channel.
             notice = ui_text(
