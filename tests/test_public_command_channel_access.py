@@ -38,6 +38,7 @@ class PublicCommandChannelAccessTests(unittest.TestCase):
     def test_unknown_prefix_command_returns_localized_public_suggestions(self):
         from pathlib import Path
         from museum.i18n import ui_text
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 
         source = (Path(__file__).resolve().parents[1] / "bot.py").read_text(
             encoding="utf-8"
@@ -57,7 +58,7 @@ class PublicCommandChannelAccessTests(unittest.TestCase):
 
         unknown = "❓ I don't recognize `a {command}`. Run `a help` to browse available commands."
         closest = "Closest matches: {suggestions}"
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+        for locale in SELECTABLE_LANGUAGE_CODES[1:]:
             with self.subTest(locale=locale):
                 self.assertNotEqual(ui_text(locale, unknown), unknown)
                 self.assertNotEqual(ui_text(locale, closest), closest)
