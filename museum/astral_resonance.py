@@ -503,8 +503,8 @@ ASTRAL_CHARACTER_PROFILES = {
     },
 }
 
-# Version 7.3 Genshin build profiles. These recommendations are sourced from
-# current character guides; ASTRIX weapon-fit scores remain separate from game DPS rankings.
+# Additional character-specific build profiles. Source-game equipment references
+# are kept separate from ASTRIX's own weapon-fit scoring and collection Bonds.
 ASTRAL_CHARACTER_PROFILES.update({
     "robin": {
         "game": "HSR", "weapon_class": "Harmony",
@@ -518,7 +518,6 @@ ASTRAL_CHARACTER_PROFILES.update({
             "Musketeer of Wild Wheat",
             "Lushaka, the Sunken Seas",
         ),
-        "bond": "A Song Beyond the Stars",
     },
     "robinsummer": {
         "game": "HSR", "weapon_class": "Remembrance",
@@ -533,10 +532,9 @@ ASTRAL_CHARACTER_PROFILES.update({
             "Amphoreus, The Eternal Land",
         ),
         "situational_recommendations": (
-            "Keep Summer Songbirds active and prioritize Energy / Ultimate uptime for team support.",
+            "Summer Songbirds restore team Energy and advance allies; keep this support window available.",
             "Use the Remembrance weapon family only; do not share Robin's Harmony Light Cone recommendations.",
         ),
-        "bond": "Summer Songbirds",
     },
     "anastasya": {
         "game": "GI", "weapon_class": "Bow",
