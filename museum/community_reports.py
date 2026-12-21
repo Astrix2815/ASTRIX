@@ -512,15 +512,36 @@ class ReportModal(AstrixModal):
             )
         except (ReportRateLimited,ReportUnavailable,ValueError) as exc:
             return await interaction.followup.send(ui_text(self.language, str(exc)),ephemeral=True)
-        channel_id = await asyncio.to_thread(self.store.get_channel,guild_id)
-        if channel_id and guild is not None:
-            channel = guild.get_channel(channel_id)
+        moderator_channel_id = await asyncio.to_thread(self.store.get_channel,guild_id)
+        inbox_forwarded = False
+        if moderator_channel_id and guild is not None:
+            channel = guild.get_channel(moderator_channel_id)
             if channel is None:
                 try:
-                    channel = await guild.fetch_channel(channel_id)
+                    channel = await guild.fetch_channel(moderator_channel_id)
                 except (discord.NotFound,discord.Forbidden,discord.HTTPException):
                     channel = None
-            if channel is not None and hasattr(channel,"send"):
+            default_role = getattr(guild, "default_role", None)
+            everyone_permissions = (
+                channel.permissions_for(default_role)
+                if channel is not None and default_role is not None and hasattr(channel, "permissions_for")
+                else None
+            )
+            bot_member = getattr(guild, "me", None)
+            bot_permissions = (
+                channel.permissions_for(bot_member)
+                if channel is not None and bot_member is not None and hasattr(channel, "permissions_for")
+                else None
+            )
+            # Never forward report bodies to a channel visible to @everyone.
+            private_channel = bool(everyone_permissions and not everyone_permissions.view_channel)
+            bot_can_post = bool(
+                bot_permissions
+                and bot_permissions.view_channel
+                and bot_permissions.send_messages
+                and bot_permissions.embed_links
+            )
+            if channel is not None and hasattr(channel,"send") and private_channel and bot_can_post:
                 embed = discord.Embed(
                     title=ui_text(self.language, "New ASTRIX report · #{report_id}").format(report_id=result["id"]),
                     description=discord.utils.escape_markdown(discord.utils.escape_mentions(str(self.details.value)))[:3500],
@@ -533,12 +554,18 @@ class ReportModal(AstrixModal):
                 embed.set_footer(text=ui_text(self.language, "A report is an allegation, not a finding. Review before taking action."))
                 try:
                     await channel.send(embed=localize_embed(embed, self.language),allowed_mentions=discord.AllowedMentions.none())
+                    inbox_forwarded = True
                 except (discord.Forbidden,discord.HTTPException):
-                    pass
+                    inbox_forwarded = False
         if result["duplicate"]:
             message = ui_text(self.language, "Report #{report_id} matches an existing open report. Occurrence count: {count}.").format(report_id=result["id"], count=result["duplicate_count"])
         else:
-            message = ui_text(self.language, "Your report #{report_id} was saved privately for this server's moderators.").format(report_id=result["id"])
+            message = ui_text(self.language, "Your report #{report_id} was saved in this server's private report store.").format(report_id=result["id"])
+        if not inbox_forwarded:
+            message += "\n" + ui_text(
+                self.language,
+                "The moderator inbox is not configured as a private channel or cannot be reached. Your report remains saved; ask a server administrator to set a private report channel.",
+            )
         await interaction.followup.send(message,ephemeral=True)
 
 
@@ -926,8 +953,16 @@ class CommunityReportsCog(commands.Cog):
             return await self._send_private_localized(ctx, "Only a server administrator or member with Manage Server can configure the report channel.",ephemeral=bool(ctx.interaction))
         bot_member=ctx.guild.me
         bot_perms=channel.permissions_for(bot_member) if bot_member else None
-        if not bot_perms or not (bot_perms.send_messages and bot_perms.embed_links):
-            return await self._send_private_localized(ctx, "I need Send Messages and Embed Links in that channel.",ephemeral=bool(ctx.interaction))
+        everyone_role=getattr(ctx.guild, "default_role", None)
+        everyone_perms=channel.permissions_for(everyone_role) if everyone_role is not None else None
+        if everyone_perms is None or everyone_perms.view_channel:
+            return await self._send_private_localized(
+                ctx,
+                "That channel is visible to @everyone. Deny View Channel for @everyone and choose a private moderator channel before setting it as the report inbox.",
+                ephemeral=bool(ctx.interaction),
+            )
+        if not bot_perms or not (bot_perms.view_channel and bot_perms.send_messages and bot_perms.embed_links):
+            return await self._send_private_localized(ctx, "I need View Channel, Send Messages and Embed Links in that private channel.",ephemeral=bool(ctx.interaction))
         if not self.store.available:
             return await self._send_private_localized(ctx, "The report inbox is unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
         await asyncio.to_thread(self.store.set_channel,ctx.guild.id,channel.id)
