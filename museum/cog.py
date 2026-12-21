@@ -2221,6 +2221,31 @@ class MuseumGame(commands.Cog):
 
     return due_items
 
+  async def _release_cooldown_notification_markers(
+      self, user_id: int, marker_keys: tuple[str, ...], marker_value: str
+  ) -> None:
+    """Release markers after a transient Discord failure so the next scan retries."""
+    from contextlib import AsyncExitStack
+
+    async with AsyncExitStack() as stack:
+      if "__fissure__" in marker_keys:
+        await stack.enter_async_context(self._global_lock())
+      await stack.enter_async_context(self._user_lock(str(user_id)))
+      latest = await asyncio.to_thread(self._load_saves)
+      changed = False
+      if "__fissure__" in marker_keys and latest.get("_fissure_cooldown_notified") == marker_value:
+        latest.pop("_fissure_cooldown_notified", None)
+        changed = True
+      player = latest.get(str(user_id))
+      sent = player.get("_cooldown_dm_notified") if isinstance(player, dict) else None
+      if isinstance(sent, dict):
+        for key in marker_keys:
+          if key != "__fissure__" and sent.get(key) == marker_value:
+            sent.pop(key, None)
+            changed = True
+      if changed:
+        await self._save_data(latest)
+
   @tasks.loop(minutes=1)
   async def cooldown_dm_task(self):
     """Privately notify each player once when a persistent game cooldown ends."""
@@ -2258,7 +2283,7 @@ class MuseumGame(commands.Cog):
       # locks users whose timers are due, then commits all reminder markers in
       # one storage transaction rather than writing the full save per player.
       from contextlib import AsyncExitStack
-      deliveries: list[tuple[int, str, str]] = []
+      deliveries: list[tuple[int, str, str, tuple[str, ...], str]] = []
       async with AsyncExitStack() as stack:
         if fissure_due:
           await stack.enter_async_context(self._global_lock())
@@ -2281,13 +2306,15 @@ class MuseumGame(commands.Cog):
             for old_key in list(sent)[:-24]:
               sent.pop(old_key, None)
           language = normalize_language(player.get("language"))
-          body = "\\n".join(
+          body = "\n".join(
               ui_text(language, message) for _key, message in due
           )
           deliveries.append((
               int(uid),
               language,
-              ui_text(language, "⏰ **ASTRIX Cooldown Update**") + "\\n" + body,
+              ui_text(language, "⏰ **ASTRIX Cooldown Update**") + "\n" + body,
+              tuple(key for key, _message in due),
+              now.isoformat(),
           ))
           changed = True
 
@@ -2311,6 +2338,8 @@ class MuseumGame(commands.Cog):
                     language,
                     "⏰ Your Fissure Beacon cooldown has ended. You can ignite another Beacon."
                 ),
+                ("__fissure__",),
+                str(fissure_raw),
             ))
             changed = True
 
@@ -2319,16 +2348,40 @@ class MuseumGame(commands.Cog):
 
       # Send after the one atomic save. Markers are committed first to avoid
       # duplicate DMs if Discord accepts a message but the network times out.
-      for user_id, _language, message in deliveries:
+      for user_id, _language, message, marker_keys, marker_value in deliveries:
         try:
           user = self.bot.get_user(user_id)
           if user is None:
             user = await self.bot.fetch_user(user_id)
           await user.send(message)
         except (discord.Forbidden, discord.NotFound):
+          # The user has DMs closed or blocked the bot; keep the marker so the
+          # bot does not repeatedly attempt an impossible delivery.
           continue
         except discord.HTTPException as exc:
-          print(f"[ASTRIX] Cooldown DM delivery failed ({type(exc).__name__}).")
+          status = int(getattr(exc, "status", 0) or 0)
+          if status == 429 or status >= 500:
+            try:
+              await self._release_cooldown_notification_markers(
+                  user_id, marker_keys, marker_value
+              )
+            except Exception as release_exc:
+              print(
+                  "[ASTRIX] Could not release transient cooldown DM marker "
+                  f"({type(release_exc).__name__})."
+              )
+          print(f"[ASTRIX] Cooldown DM delivery failed ({type(exc).__name__}, status={status}).")
+        except asyncio.TimeoutError:
+          try:
+            await self._release_cooldown_notification_markers(
+                user_id, marker_keys, marker_value
+            )
+          except Exception as release_exc:
+            print(
+                "[ASTRIX] Could not release timed-out cooldown DM marker "
+                f"({type(release_exc).__name__})."
+            )
+
     except Exception as exc:
       print(f"[ASTRIX] cooldown_dm_task error: {type(exc).__name__}: {exc}")
 
