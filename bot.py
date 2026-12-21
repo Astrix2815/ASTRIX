@@ -2479,7 +2479,6 @@ class HelpMenuView(AstrixLayoutView):
     )
 
   def _render(self):
-    self.language = self._locale()
     self.clear_items()
     if self.mode == "home":
       self._header("✦ ASTRIX | Help Center", "Choose a module. Each row explains what it does; use the button on the right to open it.")
