@@ -149,7 +149,7 @@ class PrivateCommunityReportCommandTests(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn("async def _send_private_localized", source)
-        for method_name in ("reports", "pulse_results", "runtime_errors", "report_status", "report_channel"):
+        for method_name in ("report", "reports", "pulse_results", "runtime_errors", "report_status", "report_channel"):
             with self.subTest(method=method_name):
                 block = source.split(f"async def {method_name}(", 1)[1].split("\n    @commands.", 1)[0]
                 self.assertIn("_send_private_localized", block)
