@@ -2051,7 +2051,10 @@ class CommunityCog(commands.Cog):
         user_id = int(interaction.user.id)
         language = "en"
         try:
-            language = normalize_language(await self._get_user_language(user_id, guild_id))
+            language, _ = await self._get_message_profile_context(
+                self.bot.get_cog("MuseumGame"), user_id, guild_id
+            )
+            language = normalize_language(language)
         except Exception:
             pass
         selected = action.value
