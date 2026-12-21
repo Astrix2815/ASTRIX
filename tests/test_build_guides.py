@@ -681,7 +681,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         build_command = source.split("async def build_cmd", 1)[1].split(
             '@commands.hybrid_command(', 1
         )[0]
-        self.assertIn("from museum.build_view import _resolve_build_artwork", build_command)
+        self.assertIn("from museum.build_view import _resolve_archive_artwork", build_command)
         self.assertNotIn("_find_uploaded_build_art", build_command)
 
     def test_build_art_rejects_corrupt_packaged_portrait(self):
