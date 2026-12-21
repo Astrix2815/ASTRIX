@@ -317,6 +317,32 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
                     self.assertIn(phrase, HELP_PHRASES.get(locale, {}))
 
 
+    def test_help_distinguishes_team_equip_from_resonance_equipweapon(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_view = source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(', 1
+        )[0]
+        self.assertIn('"a team equip"', help_view)
+        self.assertIn('"a team unequip"', help_view)
+        self.assertIn('"a equipweapon (a eqw)"', help_view)
+        self.assertIn('"a unequipweapon (a uqw)"', help_view)
+        self.assertNotIn('"a team equip (a eqw)"', help_view)
+        self.assertNotIn('"a team unequip (a uqw)"', help_view)
+        self.assertIn('"equipweapon", False', help_view)
+        self.assertIn('"unequipweapon", False', help_view)
+
+        from museum.help_i18n import HELP_PHRASES
+        phrases = (
+            "Equip a restored Armament from your Team editor. Usage: a team equip <character> | <armament>.",
+            "Remove an Armament from your Team. Usage: a team unequip <character>.",
+            "Equip an owned Armament with ASTRAL RESONANCE compatibility checks. A Signature or Primary Fit may activate a Character Bond. Usage: a equipweapon <character> | <armament>.",
+            "Unequip an Armament from a Character. Usage: a unequipweapon <character>.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertTrue(HELP_PHRASES.get(locale, {}).get(phrase, "").strip())
+
     def test_every_runnable_help_action_resolves_to_a_registered_command(self):
         bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
         bot_tree = ast.parse(bot_source, filename="bot.py")
