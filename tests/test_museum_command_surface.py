@@ -435,6 +435,22 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn("a alias", help_source)
 
 
+    def test_museum_hub_reuses_loaded_player_for_geode_and_pull_preferences(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        hub = source.split("async def _open_destination", 1)[1].split(
+            "class _SectionedCatalogSearchModal", 1
+        )[0]
+        pull = hub.split('elif destination == "pull":', 1)[1].split(
+            'elif destination == "museum":', 1
+        )[0]
+        self.assertIn("phone_mode=is_phone_mode(player)", pull)
+        self.assertIn('language=player.get("language", "en")', pull)
+        geode = hub.split('elif destination == "geode":', 1)[1].split(
+            'elif destination == "achievements":', 1
+        )[0]
+        self.assertIn("data=data", geode)
+        self.assertNotIn("GeodeSectionView(self.cog, int(self.uid), player)", geode)
+
     def test_sectioned_catalog_artwork_renders_off_loop_for_index_and_unlock(self):
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         catalog = views.split("class _SectionedCatalogView", 1)[1].split(
