@@ -308,6 +308,38 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertNotIn('"images"', lookup)
         self.assertNotIn('os.path.join("images"', lookup)
 
+    def test_robin_summeretto_build_data_uses_external_game_folder_file(self):
+        from museum.build_view import _find_uploaded_build_art, _resolve_build_artwork
+
+        with tempfile.TemporaryDirectory() as root:
+            game_dir = os.path.join(root, "hsr")
+            os.makedirs(game_dir)
+            build_data_art = os.path.join(game_dir, "robinsummer.png")
+            Image.new("RGB", (1200, 700)).save(build_data_art)
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                profile = {"game": "HSR", "name": "Robin Summeretto"}
+                self.assertEqual(_find_uploaded_build_art(profile), build_data_art)
+                self.assertEqual(_resolve_build_artwork(profile), build_data_art)
+
+    def test_robin_summeretto_archive_uses_images_art_not_external_build_card(self):
+        from museum.build_view import _find_archive_artwork, _resolve_archive_artwork
+
+        with tempfile.TemporaryDirectory() as root:
+            archive_dir = os.path.join(root, "images", "hsr", "character")
+            game_dir = os.path.join(root, "hsr")
+            os.makedirs(archive_dir)
+            os.makedirs(game_dir)
+            archive_art = os.path.join(archive_dir, "RobinSummer.png")
+            build_data_art = os.path.join(game_dir, "robinsummer.png")
+            Image.new("RGB", (600, 900)).save(archive_art)
+            Image.new("RGB", (1200, 700)).save(build_data_art)
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                profile = {"game": "HSR", "name": "Robin Summeretto"}
+                self.assertEqual(_find_archive_artwork(profile), archive_art)
+                self.assertEqual(_resolve_archive_artwork(profile), archive_art)
+
     def test_build_art_prefers_dedicated_build_asset(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value="/assets/acheron_build.webp"):
             with patch("museum.build_view._readable_artwork", return_value="/assets/acheron_build.webp"):
