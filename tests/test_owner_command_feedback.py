@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class OwnerCommandFeedbackTests(unittest.TestCase):
-    def test_owner_bypasses_only_the_gameplay_category_gate(self):
+    def test_public_museum_cog_check_is_channel_agnostic_and_admin_commands_keep_owner_guards(self):
         source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
         museum_game = next(
@@ -18,23 +18,18 @@ class OwnerCommandFeedbackTests(unittest.TestCase):
             node for node in museum_game.body
             if isinstance(node, ast.AsyncFunctionDef) and node.name == "cog_check"
         )
-        calls = [
-            node for node in ast.walk(check)
-            if isinstance(node, ast.Call)
-        ]
-        owner_check = next(
-            node for node in calls
-            if ast.unparse(node) == "self.bot.is_owner(ctx.author)"
-        )
-        category_check = next(
-            node for node in calls
-            if ast.unparse(node) == "is_allowed_gameplay_channel(ctx.channel)"
-        )
-        self.assertLess(owner_check.lineno, category_check.lineno)
         rendered = ast.unparse(check)
-        self.assertIn("command_name.startswith('admin_')", rendered)
-        self.assertIn("await self.bot.is_owner(ctx.author)", rendered)
-        self.assertIn("return False", rendered)
+        self.assertIn("return True", rendered)
+        self.assertNotIn("is_allowed_gameplay_channel", rendered)
+        admin_methods = [
+            node for node in museum_game.body
+            if isinstance(node, ast.AsyncFunctionDef) and node.name.startswith("admin_")
+        ]
+        self.assertTrue(admin_methods, "Expected registered owner-only Museum admin commands")
+        for method in admin_methods:
+            with self.subTest(command=method.name):
+                decorators = [ast.unparse(item) for item in method.decorator_list]
+                self.assertIn("commands.is_owner()", decorators)
 
     def test_owner_only_prefix_denial_is_not_silently_swallowed(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
