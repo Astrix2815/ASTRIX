@@ -3570,39 +3570,48 @@ class MuseumGame(commands.Cog):
   async def phone_cmd(self, ctx: commands.Context, mode: str = ""):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    async with self._user_lock(ctx.author.id):
-      data = await asyncio.to_thread(self._load_saves)
-      player = self._get_player(str(ctx.author.id), data)
-      selected = (mode or "").strip().lower()
-      if selected in {"on", "enable", "phone", "mobile"}:
-        set_phone_mode(player, True)
-        await self._save_data(data)
-      elif selected in {"off", "disable", "visual"}:
-        set_phone_mode(player, False)
-        await self._save_data(data)
-        # Complete the mode switch in the same response so players do not
-        # need to run a second command just to reach the standard visual hub.
-        hub = MuseumHubView(
-            self, ctx.author.id, ctx.author.display_name,
-            language=player.get("language", "en"),
-        )
-        message = await self._send_localized(
-            ctx, embed=hub.build_home_embed(player), view=hub,
-            _language=player.get("language", "en")
-        )
-        hub.message = message
-        return message
-      elif selected:
-        return await self._send_localized(ctx, 
-            "Use `a phone on` to enable Phone Mode or `a phone off` to disable it."
-        )
-      overview = PhoneOverviewView(
-          self, ctx.author.id, ctx.author.display_name, player,
-          len(self.artifact_pool),
+    selected = (mode or "").strip().lower()
+    enable_modes = {"on", "enable", "phone", "mobile"}
+    disable_modes = {"off", "disable", "visual"}
+    if selected and selected not in enable_modes | disable_modes:
+      return await self._send_localized(
+          ctx,
+          'Use `a phone on` to enable Phone Mode or `a phone off` to disable it.',
       )
-      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
-      overview.message = message
+
+    if selected in enable_modes | disable_modes:
+      async with self._user_lock(ctx.author.id):
+        data = await asyncio.to_thread(self._load_saves)
+        player = self._get_player(str(ctx.author.id), data)
+        set_phone_mode(player, selected in enable_modes)
+        await self._save_data(data)
+    else:
+      # Opening the settings overview is read-only; only this curator's
+      # preference snapshot is needed, not the complete player-save file.
+      player = await asyncio.to_thread(
+          self._load_player_snapshot, str(ctx.author.id)
+      )
+
+    language = normalize_language(player.get("language", "en"))
+    if selected in disable_modes:
+      hub = MuseumHubView(
+          self, ctx.author.id, ctx.author.display_name, language=language
+      )
+      message = await self._send_localized(
+          ctx, embed=hub.build_home_embed(player), view=hub, _language=language
+      )
+      hub.message = message
       return message
+
+    overview = PhoneOverviewView(
+        self, ctx.author.id, ctx.author.display_name, player,
+        len(self.artifact_pool),
+    )
+    message = await self._send_localized(
+        ctx, embed=overview.build_embed(), view=overview, _language=language
+    )
+    overview.message = message
+    return message
 
   @commands.hybrid_command(
       name="menu",
@@ -3613,8 +3622,9 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     await asyncio.to_thread(self._sync_character_registry)
-    data = await asyncio.to_thread(self._load_saves)
-    player = self._get_player(str(ctx.author.id), data)
+    player = await asyncio.to_thread(
+        self._load_player_snapshot, str(ctx.author.id)
+    )
     if is_phone_mode(player):
       overview = PhoneOverviewView(
           self, ctx.author.id, ctx.author.display_name, player,
