@@ -2263,8 +2263,8 @@ class HelpMenuView(AstrixLayoutView):
           ("a report_status <id> <status>", "Usage: a report_status <report_id> <open|investigating|resolved|wont_fix> — update report triage privately.", "report_status", False),
           ("a report_channel #channel", "Usage: a report_channel #private-channel — set a private moderator inbox. @everyone must not be able to view it.", "report_channel", False),
           ("a community knowledge", "Review the knowledge-gap collection and its server-manager controls. Private review output.", "community knowledge", True),
-          ("a community setup", "Create the Game Museum channels and game roles. Requires server-management permissions.", "community", False),
-          ("a community roles", "Post the self-assign game-role menu. Requires Manage Server.", "community", False),
+          ("a community setup", "Create the Game Museum channels and game roles. Requires server-management permissions.", "community setup", True),
+          ("a community roles", "Post the self-assign game-role menu. Requires Manage Server.", "community roles", True),
       ),
   }
 
