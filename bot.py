@@ -1162,7 +1162,7 @@ class OwnerSecretView(AstrixView):
           ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
-    file = cog.admin_make_backup_file()
+    file = await asyncio.to_thread(cog.admin_make_backup_file)
     if file is None:
       return await interaction.followup.send(
           ui_text(self.language, "❌ No local save file found."), ephemeral=True
@@ -2080,7 +2080,7 @@ class SuggestionModal(AstrixModal):
             ui_text(self.language, "The feedback system is temporarily unavailable. Please try again later."),
             ephemeral=True,
         )
-      data = cog._load_saves()
+      data = await asyncio.to_thread(cog._load_saves)
       records = data.get("_suggestions", [])
       if not isinstance(records, list):
         records = []
@@ -2200,7 +2200,7 @@ async def _deliver_feedback_digest(force: bool = False) -> bool:
     cog = bot.get_cog("MuseumGame")
     if cog is None:
       return False
-    data = cog._load_saves()
+    data = await asyncio.to_thread(cog._load_saves)
     records = data.get("_suggestions", [])
     if not isinstance(records, list) or not records:
       return False
