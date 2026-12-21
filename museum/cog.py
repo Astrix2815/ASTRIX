@@ -5136,7 +5136,7 @@ class MuseumGame(commands.Cog):
         initial_tab=1, archive_mode="weapon", language=player_locale, cog=self,
     )
     embed, file = await asyncio.to_thread(view.build_payload)
-    await self._send_localized(ctx, embed=embed, file=file, view=view)
+    await self._send_localized(ctx, embed=embed, file=file, view=view, _language=player_locale)
 
 
   @commands.hybrid_command(
