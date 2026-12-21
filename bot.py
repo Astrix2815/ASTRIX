@@ -2740,9 +2740,56 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
 
 @bot.event
 async def on_command_error(ctx: commands.Context, error):
-  if isinstance(error, commands.CommandNotFound):
-    return
   language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
+  if isinstance(error, commands.CommandNotFound):
+    raw = str(getattr(getattr(ctx, "message", None), "content", "") or "").strip()
+    prefix = str(getattr(ctx, "prefix", "") or "")
+    if prefix and raw.casefold().startswith(prefix.casefold()):
+      raw = raw[len(prefix):].strip()
+    typed = " ".join(raw.split()[:2]) or str(getattr(ctx, "invoked_with", "") or "unknown")
+    typed = typed[:80]
+
+    visible_commands = []
+    for command in bot.walk_commands():
+      current = command
+      hidden = False
+      while current is not None:
+        if bool(getattr(current, "hidden", False)):
+          hidden = True
+          break
+        current = getattr(current, "parent", None)
+      if hidden:
+        continue
+      qualified = str(getattr(command, "qualified_name", "") or "").strip().casefold()
+      if qualified:
+        visible_commands.append(qualified)
+      parent = getattr(command, "parent", None)
+      for alias in (getattr(command, "aliases", None) or ()):
+        alias_name = str(alias).strip().casefold()
+        if not alias_name:
+          continue
+        visible_commands.append(
+            f"{getattr(parent, 'qualified_name', '').strip().casefold()} {alias_name}".strip()
+        )
+
+    matches = difflib.get_close_matches(
+        typed.casefold(), list(dict.fromkeys(visible_commands)), n=3, cutoff=0.48
+    )
+    command_label = discord.utils.escape_markdown(
+        discord.utils.escape_mentions(typed)
+    )
+    message = ui_text(
+        language,
+        "❓ I don't recognize `a {command}`. Run `a help` to browse available commands.",
+    ).format(command=command_label)
+    if matches:
+      suggestions = ", ".join(f"`a {name}`" for name in matches)
+      message += "\\n" + ui_text(
+          language, "Closest matches: {suggestions}"
+      ).format(suggestions=suggestions)
+    return await ctx.send(
+        message, delete_after=18, allowed_mentions=discord.AllowedMentions.none()
+    )
   if isinstance(error, commands.NotOwner):
     return await ctx.send(
         ui_text(
