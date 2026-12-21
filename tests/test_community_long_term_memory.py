@@ -234,6 +234,20 @@ class PrivateMemoryCommandSurfaceTests(unittest.TestCase):
         self.assertIn("await interaction.response.send_modal(", source)
         self.assertIn("ephemeral=True", source)
 
+    def test_private_dm_delivery_strips_channel_only_send_options(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
+            encoding="utf-8"
+        )
+        helper = source.split("async def _send_private_ui", 1)[1].split(
+            '@app_commands.command(name="memory"', 1
+        )[0]
+        self.assertIn('kwargs.pop("delete_after", None)', helper)
+        self.assertIn('kwargs.pop("ephemeral", None)', helper)
+        self.assertIn('kwargs.setdefault("allowed_mentions", discord.AllowedMentions.none())', helper)
+        self.assertIn('return await ctx.author.send(content, **kwargs)', helper)
+
     def test_prefix_memory_content_is_not_saved_or_shown_in_public_channel(self):
         from pathlib import Path
 
