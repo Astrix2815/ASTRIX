@@ -865,7 +865,12 @@ async def _send_character_lookup(
     print(f"[ASTRIX] Per-game Build profile fallback: {type(exc).__name__}: {exc}")
     build_data = None
 
-  has_local_build_data = bool(
+  from museum.build_view import BuildGuideView, _resolve_build_artwork
+  art_path = _resolve_build_artwork({
+      "name": canonical_name,
+      "game": game_key,
+  })
+  has_local_build_data = bool(art_path) or bool(
       build_data and (
           build_data.get("curated")
           or build_data.get("catalog_reference_weapons")
@@ -873,15 +878,14 @@ async def _send_character_lookup(
       )
   )
   if has_local_build_data:
-    from museum.build_view import BuildGuideView, _resolve_build_artwork
-
-    build_data = dict(build_data)
+    # A game-root Build image is itself a valid local Build entry, even when
+    # no structured weapon/stat profile has been curated for that character.
+    build_data = dict(build_data or {})
+    build_data.setdefault("name", canonical_name)
+    build_data.setdefault("game", game_key)
+    build_data.setdefault("role", "Build data archive")
     build_data["game_name"] = game_title
     build_data["reference_url"] = guide.get("index_url")
-    art_path = _resolve_build_artwork({
-        "name": canonical_name,
-        "game": game_key,
-    })
     view = BuildGuideView(
         build_data,
         owner_id=ctx.author.id,
