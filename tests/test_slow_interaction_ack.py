@@ -90,6 +90,42 @@ class SlowCallbackAcknowledgementTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(events[2][0], "followup")
         self.assertTrue(events[2][2]["ephemeral"])
 
+    def test_private_moderator_hybrid_commands_defer_ephemerally(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+
+        private_names = next(
+            node for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "_PRIVATE_HYBRID_COMMANDS"
+                    for target in node.targets)
+        )
+        configured = {
+            item.value for item in private_names.value.elts
+            if isinstance(item, ast.Constant)
+        }
+        self.assertEqual(
+            configured,
+            {
+                "report", "reports", "pulse_results", "pulse_end",
+                "runtime_errors", "report_status", "report_channel",
+            },
+        )
+
+        handler = next(
+            node for node in tree.body
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "_defer_slash_commands"
+        )
+        calls = [node for node in ast.walk(handler) if isinstance(node, ast.Call)]
+        defer = next(node for node in calls if ast.unparse(node.func) == "ctx.defer")
+        self.assertEqual(
+            {kw.arg: ast.unparse(kw.value) for kw in defer.keywords},
+            {"ephemeral": "ephemeral"},
+        )
+        self.assertIn("_PRIVATE_HYBRID_COMMANDS", ast.unparse(handler))
+        self.assertIn("qualified_name", ast.unparse(handler))
+
     def test_timezone_save_defers_before_loading_and_saving_player_data(self):
         source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
