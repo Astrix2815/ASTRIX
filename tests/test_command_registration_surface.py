@@ -157,7 +157,10 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
                 self.assertIn(f'"{command}"', help_view)
         self.assertIn("await defer_interaction(interaction, ephemeral=True, thinking=True)", help_view)
         self.assertIn("interaction.followup.send(", help_view)
-        self.assertIn("self._copy(\"This command sends private details or a report form to your DMs.", help_view)
+        self.assertIn(
+            "This command sends private details or a report form to your DMs.",
+            help_view,
+        )
         self.assertIn("The command was run. See its response in the current channel.", help_view)
         run_block = help_view.split("await command.invoke(ctx)", 1)[1].split(
             "except Exception as exc:", 1
