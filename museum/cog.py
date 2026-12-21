@@ -2446,23 +2446,22 @@ class MuseumGame(commands.Cog):
     async with self._user_lock(ctx.author.id):
       data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
+      language = normalize_language(player.get("language"))
       if choice == "status":
         enabled = bool(player.get("cooldown_dm_notifications", True))
-        return await self._send_localized(
-            ctx,
-            "Private cooldown reminders are currently **{status}**.".format(
-                status="ON" if enabled else "OFF"
-            ),
-        )
+        message = ui_text(
+            language,
+            "Private cooldown reminders are currently **{status}**.",
+        ).format(status="ON" if enabled else "OFF")
+        return await self._send_localized(ctx, message, _language=language)
       enabled = choice == "on"
       player["cooldown_dm_notifications"] = enabled
       await self._save_data(data)
-    return await self._send_localized(
-        ctx,
-        "Private cooldown reminders are now **{status}**.".format(
-            status="ON" if enabled else "OFF"
-        ),
-    )
+    message = ui_text(
+        language,
+        "Private cooldown reminders are now **{status}**.",
+    ).format(status="ON" if enabled else "OFF")
+    return await self._send_localized(ctx, message, _language=language)
 
   def get_cooldowns_lines(
       self, uid: str, player: dict, data: dict, language: str = "en"
