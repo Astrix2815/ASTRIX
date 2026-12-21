@@ -573,11 +573,11 @@ def _scan_image_dir(base_dir: str) -> list[tuple[str, str]]:
 
 
 def _get_game_files(game_code: str) -> list[tuple[str, str]]:
-  """List build-card images for a game (cached for a minute).
+  """List external Build Data images for one game (cached for a minute).
 
-  The first folder that actually contains images wins; an empty top-level
-  ``gi/`` or ``zzz/`` (only a .gitkeep) falls back to ``images/<game>/character``
-  instead of making the lookup look empty.
+  Only the uploaded game-root folder (hsr/, gi/, wuwa/, zzz/ or ae/) is
+  searched. The images/ artwork tree is reserved for the Build Archive.
+  An empty game folder correctly returns no Build Data image.
   """
   now = time.monotonic()
   cached = _GAME_FILES_CACHE.get(game_code)
