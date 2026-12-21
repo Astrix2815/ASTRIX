@@ -279,16 +279,15 @@ class PrivateMemoryCommandSurfaceTests(unittest.TestCase):
         source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
             encoding="utf-8"
         )
-        block = source.split('@community_memory.command(name="remember")', 1)[1].split(
-            '@community_memory.command(name="show")', 1
+        memory = source.split('@community.group(name="memory"', 1)[1].split(
+            '@community.group(name="knowledge"', 1
         )[0]
-        self.assertIn("does not save notes", block)
-        self.assertIn("does not update notes", block)
-        self.assertNotIn("long_term_memory.remember", block)
-        self.assertNotIn("long_term_memory.update", block)
-        self.assertIn("await self._send_private_ui(", source)
-        self.assertIn("await ctx.author.send(", source)
-
+        self.assertNotIn('@community_memory.command(name="remember")', memory)
+        self.assertNotIn('@community_memory.command(name="update")', memory)
+        self.assertNotIn("async def community_memory_remember", memory)
+        self.assertNotIn("async def community_memory_update", memory)
+        self.assertIn('@app_commands.command(name="memory"', source)
+        self.assertIn("class PrivateMemoryModal", source)
 
     def test_private_memory_modal_copy_is_localized_for_all_active_languages(self):
         from museum.i18n import ui_text
