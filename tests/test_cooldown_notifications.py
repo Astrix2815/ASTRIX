@@ -55,14 +55,22 @@ class CooldownNotificationTests(unittest.TestCase):
             [],
         )
 
-    def test_preference_status_copy_is_translated_before_formatting(self):
-        template = ui_text(
-            "vi",
+    def test_cooldown_dm_and_pity_copy_are_translated_for_all_active_locales(self):
+        phrases = (
             "Private cooldown reminders are now **{status}**.",
+            "⏰ **ASTRIX Cooldown Update**",
+            "Your Daily Check-In cooldown has ended. Claim your next reward with a daily.",
+            "Coin Full Character: **{current}/{cap}**",
+            "Soft pity at {start}",
         )
-        message = template.format(status="ON")
-        self.assertIn("Thông báo hồi chiêu", message)
-        self.assertIn("**ON**", message)
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+        self.assertIn(
+            "Thông báo hồi chiêu",
+            ui_text("vi", "Private cooldown reminders are now **{status}**."),
+        )
 
     def test_players_can_disable_private_cooldown_notifications(self):
         now = datetime(2026, 12, 21, 12, 0, tzinfo=ZoneInfo("Asia/Ho_Chi_Minh"))
