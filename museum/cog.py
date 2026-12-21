@@ -2465,7 +2465,7 @@ class MuseumGame(commands.Cog):
 
   async def grant_full_unlock(self, uid: str, language: str = "en") -> str:
     language = normalize_language(language)
-    self._sync_character_registry(force=True)
+    await asyncio.to_thread(self._sync_character_registry, force=True)
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(uid, data)
     shard_k = self._shard_key()
