@@ -123,11 +123,11 @@ def _readable_artwork(path: str | None) -> str | None:
 
 
 def _resolve_build_artwork(profile: dict) -> str | None:
-    """Resolve only the Build artwork stored in the five game-root folders.
+    """Resolve Build Data artwork stored only in the five game-root folders.
 
-    The root-level hsr/, gi/, wuwa/, zzz/, and ae/ assets are the Build archive.
-    The separate images/ tree is reserved for Index/character portraits and
-    must never be used as a substitute in the Build dossier.
+    The root-level hsr/, gi/, wuwa/, zzz/, and ae/ files are external per-game
+    Build Data assets. The images/ tree belongs to the separate Build Archive
+    and must never be used as a Build Data substitute.
     """
     record = profile if isinstance(profile, dict) else {}
     return _readable_artwork(_find_uploaded_build_art(record))
