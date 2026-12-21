@@ -570,7 +570,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         slash = source.split("async def teamview_slash_cmd", 1)[1].split(
             "  @team_cmd.command(", 1
         )[0]
-        self.assertIn("interaction.response.defer", slash)
+        self.assertIn("defer_interaction(interaction, thinking=True)", slash)
         self.assertIn("self._build_team_dashboard(", slash)
         self.assertIn("wait=True", slash)
         self.assertNotIn("interaction.original_response()", slash)
