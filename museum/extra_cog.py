@@ -380,6 +380,7 @@ class ExtraMuseumCommands(commands.Cog):
     view = SectionedTeamView(
         cog, user_id, player, display_name=display_name
     )
+    await view._render_async()
     return view, logs, player
 
   @commands.hybrid_group(
