@@ -419,11 +419,9 @@ class ExtraMuseumCommands(commands.Cog):
     view, logs, _player = await self._build_team_dashboard(
         cog, interaction.user.id, interaction.user.display_name
     )
-    await interaction.followup.send(files=view.banner_files, view=view)
-    try:
-      view.message = await interaction.original_response()
-    except (discord.NotFound, discord.HTTPException):
-      view.message = None
+    view.message = await interaction.followup.send(
+        files=view.banner_files, view=view, wait=True
+    )
     if logs:
       await interaction.followup.send("\n".join(logs), delete_after=20)
 
