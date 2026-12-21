@@ -434,6 +434,18 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn("a stats", help_source)
         self.assertNotIn("a alias", help_source)
 
+
+    def test_duplicate_teamview_is_merged_into_team_and_guide_uses_help_center(self):
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        extra_source = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        self.assertIn('aliases=["guide", "manual"]', bot_source)
+        self.assertIn('aliases=["party", "squad", "teamview", "teamui"]', extra_source)
+        self.assertNotIn('name="teamview"', cog_source)
+        self.assertNotIn('name="guide"', extra_source)
+        self.assertNotIn("async def guide_cmd", extra_source)
+        self.assertIn('"a help (a guide / a manual)"', bot_source)
+
     def test_hsr_roster_pagination_buttons_omit_problematic_arrow_emojis(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         roster = source.split("class RosterPaginatorView", 1)[1].split(
