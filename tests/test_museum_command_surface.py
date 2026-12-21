@@ -359,7 +359,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("GUIDE_ROSTERS.get(game_key", bot_source)
         # Per-game commands must surface local curated / legacy build data,
         # rather than silently returning only external search links.
-        self.assertIn("await asyncio.to_thread(", bot_source)\n        self.assertIn("get_recommendations, f\"{game_key} {canonical_name}\"", bot_source)
+        self.assertIn("await asyncio.to_thread(", bot_source)
+        self.assertIn("get_recommendations, f\"{game_key} {canonical_name}\"", bot_source)
         self.assertIn("BuildGuideView(", bot_source)
         self.assertIn("has_local_build_data", bot_source)
         self.assertIn("bool(art_path) or bool(", bot_source)
