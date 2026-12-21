@@ -2393,35 +2393,29 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         recommended_team=d.get("recommended_team") or []
         if recommended_team:
             _section_title(draw,x,cursor,"CURATED RECOMMENDED TEAM",ui.PRIMARY)
-            cursor+=32
+            cursor+=28
             for index,member in enumerate(recommended_team[:4]):
-                if isinstance(member,dict):
-                    label=member.get("name") or "Unknown member"
-                    note=member.get("reason") or member.get("description") or ""
-                else:
-                    label,note=str(member),""
-                body(x+6,cursor,w-12,f"{index+1}. {label}",17,ui.ON_SURFACE,1,True)
-                if note:
-                    body(x+24,cursor+22,w-30,note,13,ui.ON_MUTED,1)
-                cursor+=48 if not note else 62
+                label=(member.get("name") or "Unknown member") if isinstance(member,dict) else str(member)
+                body(x+6,cursor,w-12,f"{index+1}. {label}",16,ui.ON_SURFACE,1,True)
+                cursor+=38
         synergies=d.get("team_synergy") or []
         if isinstance(synergies,str): synergies=[synergies]
-        if synergies:
+        if synergies and cursor < 590:
             _section_title(draw,x,cursor,"ASTRIX SYNERGY LOGIC",ui.PRIMARY)
-            cursor+=30
-            for i,line in enumerate(synergies[:3]):
-                body(x+8,cursor+i*66,w-16,f"0{i+1}  {catalog_text(line)}",15,ui.ON_MUTED,2)
-            cursor+=min(3,len(synergies))*66+8
+            cursor+=26
+            for i,line in enumerate(synergies[:2]):
+                body(x+8,cursor+i*48,w-16,f"0{i+1}  {catalog_text(line)}",14,ui.ON_MUTED,2)
+            cursor+=min(2,len(synergies))*48+6
         elif not recommended_team:
-            body(x+8,cursor,w-16,"No character-specific team pairing has been curated. This panel shows role logic only; it does not invent teammate names.",16,ui.ON_MUTED,5)
+            body(x+8,cursor,w-16,"No character-specific team pairing has been curated. This panel shows role logic only; it does not invent teammate names.",15,ui.ON_MUTED,4)
         alternative_teams=d.get("alternative_teams") or []
-        if alternative_teams and cursor < 640:
+        if alternative_teams and cursor < 620:
             _section_title(draw,x,cursor,"ALTERNATIVE TEAMS",ui.SECONDARY)
-            cursor+=28
+            cursor+=24
             for index,team in enumerate(alternative_teams[:2]):
                 label=(team.get("name") or team.get("members") or "Alternative team") if isinstance(team,dict) else str(team)
-                body(x+6,cursor+index*38,w-12,f"{index+1}. {label}",14,ui.ON_SURFACE,1,True)
-            cursor+=min(2,len(alternative_teams))*38
+                body(x+6,cursor+index*30,w-12,f"{index+1}. {label}",13,ui.ON_SURFACE,1,True)
+            cursor+=min(2,len(alternative_teams))*30
         if cursor < 700:
             _section_title(draw,x,cursor,"ROLE",ui.SECONDARY)
             body(x+8,cursor+28,w-16,role,18,ui.ON_SURFACE,1,True)
