@@ -572,14 +572,14 @@ class MuseumGame(commands.Cog):
     # must remain safe).
     if not self.auto_geode_event_task.is_running():
       self.auto_geode_event_task.start()
-    if not self.cooldown_dm_task.is_running():
-      self.cooldown_dm_task.start()
 
     # A Neon database already containing data is restored by initialize_postgres.
     # On a fresh database, the current JSON/verified GitHub snapshot is migrated.
     if getattr(self.bot, "_astrix_save_pulled", False):
       await self.storage.initialize_postgres()
       await self._cleanup_legacy_curio_saves()
+      if not self.cooldown_dm_task.is_running():
+        self.cooldown_dm_task.start()
       return
 
     # Kéo save mới nhất từ GitHub một lần khi bot khởi động (tránh rollback khi
@@ -594,6 +594,8 @@ class MuseumGame(commands.Cog):
       await self.storage.initialize_postgres()
       await self._cleanup_legacy_curio_saves()
       self.bot._astrix_save_pulled = True
+      if not self.cooldown_dm_task.is_running():
+        self.cooldown_dm_task.start()
       return
     print(
         "[ASTRIX] Checking private player backup: "
@@ -636,6 +638,8 @@ class MuseumGame(commands.Cog):
     await self.storage.initialize_postgres()
     await self._cleanup_legacy_curio_saves()
     self.bot._astrix_save_pulled = True
+    if not self.cooldown_dm_task.is_running():
+      self.cooldown_dm_task.start()
 
   async def cog_unload(self):
     self.auto_geode_event_task.cancel()
@@ -2259,7 +2263,6 @@ class MuseumGame(commands.Cog):
   @cooldown_dm_task.before_loop
   async def _before_cooldown_dm_task(self):
     await self.bot.wait_until_ready()
-    await asyncio.sleep(20)
 
   def _get_active_event(self, data: dict) -> dict | None:
     ev = data.get("_global_event")
