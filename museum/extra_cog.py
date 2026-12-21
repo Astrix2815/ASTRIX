@@ -372,11 +372,17 @@ class ExtraMuseumCommands(commands.Cog):
     await asyncio.to_thread(cog._sync_character_registry)
     async with cog._user_lock(user_id):
       data = await asyncio.to_thread(cog._load_saves)
-      player = cog._get_player(str(user_id), data)
+      player_key = str(user_id)
+      # Preserve schema migrations/default initialization, but avoid rewriting
+      # the save file when merely opening the Team dashboard makes no changes.
+      import copy
+      before_player = copy.deepcopy(data.get(player_key))
+      player = cog._get_player(player_key, data)
       logs = await asyncio.to_thread(
           cog._auto_equip_best_armaments, player, team_only=True
       )
-      await cog._save_data(data)
+      if data.get(player_key) != before_player:
+        await cog._save_data(data)
     view = SectionedTeamView(
         cog, user_id, player, display_name=display_name
     )
