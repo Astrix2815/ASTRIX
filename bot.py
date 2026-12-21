@@ -2224,7 +2224,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a build (a charbuild)", "Open the Museum Build Archive and its interactive character build pages.", "build", True),
           ("a weapon (a armament)", "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.", "weapon", False),
           ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
-          ("a recommend", "View character and team recommendations. Supply a character name.", "recommend", False),
+          ("a recommend", "Compare your owned Armaments with your restored Characters. No character name is needed.", "recommend", True),
       ),
       "museum_events": (
           ("a event", "View active and upcoming events.", "event", True),
