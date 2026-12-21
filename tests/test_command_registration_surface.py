@@ -115,6 +115,22 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             help_view,
         )
 
+    def test_per_game_build_data_help_buttons_run_the_roster_command(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_view = source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        build = help_view.split('if self.mode == "build":', 1)[1].split(
+            'if self.mode == "suggestions":', 1
+        )[0]
+        for command in ("hsr", "gi", "wuwa", "zzz", "ae"):
+            with self.subTest(command=command):
+                self.assertIn(f'f"a {command} [name]"', build)
+                self.assertIn(f'lambda i, cmd="{command}": self._run_command(i, cmd)', build)
+        self.assertNotIn('"Usage"', build)
+        self.assertIn('"Run"', build)
+
+
     def test_private_ai_memory_manager_is_registered_and_discoverable(self):
         community = (ROOT / "museum" / "community.py").read_text(encoding="utf-8")
         bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
