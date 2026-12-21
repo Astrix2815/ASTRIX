@@ -357,6 +357,11 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertTrue(per_game.isdisjoint(registered_hybrid_commands(museum_source, "museum/cog.py")))
         self.assertIn("resolve_build_guide(clean_query, preferred_game=game_key)", bot_source)
         self.assertIn("GUIDE_ROSTERS.get(game_key", bot_source)
+        # Per-game commands must surface local curated / legacy build data,
+        # rather than silently returning only external search links.
+        self.assertIn("get_recommendations(f\"{game_key} {canonical_name}\")", bot_source)
+        self.assertIn("BuildGuideView(", bot_source)
+        self.assertIn("has_local_build_data", bot_source)
         self.assertNotIn("_send_character_image_archive", museum_source)
 
     def test_modal_search_edits_the_stored_catalog_message(self):
