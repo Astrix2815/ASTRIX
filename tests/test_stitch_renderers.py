@@ -303,7 +303,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
             per_page=2,
         )
-        self.assertEqual(phone_museum.size, (1200, 504))
+        self.assertEqual(phone_museum.size, (1200, 584))
         single_phone_museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 3"]},
             ["Exhibit 3"], 0, 3, 1.25,
@@ -316,7 +316,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
             per_page=1,
         )
-        self.assertEqual(single_phone_museum.size, (1200, 504))
+        self.assertEqual(single_phone_museum.size, (1200, 584))
 
         from museum import stitch_renderers as R
         R._TEXT_LOG = []
@@ -1057,3 +1057,48 @@ class MuseumBannerLocalizationTests(unittest.TestCase):
                     self.assertEqual(desktop_hero.size, (1200, 360))
                 finally:
                     R._TEXT_LOG = None
+
+
+    def test_phone_mode_portrait_cards_are_enlarged_without_changing_desktop(self):
+        from museum import stitch_renderers as R
+        items = [
+            {"name": f"Phone Entry {i}", "game": "HSR", "rarity": "Epic",
+             "section": "Characters", "is_unlocked": True,
+             "description": "Readable mobile description for this entry."}
+            for i in range(8)
+        ]
+        R._TEXT_LOG = []
+        try:
+            phone_index = render_index_grid(
+                items, "CHARACTERS", ["CATALOG 8", "RESULTS 8"],
+                0, 4, lambda item: None, phone_mode=True,
+            )
+            phone_unlock = render_unlock_grid(
+                items, "Curator", ["OWNED 8", "CATALOG 8"],
+                0, 4, lambda item: None, phone_mode=True,
+            )
+            phone_museum = render_museum_gallery(
+                {"museum_lv": 1, "displayed": ["Phone Entry 0"]},
+                ["Phone Entry 0"], 0, 3, 1.25,
+                {"Phone Entry 0": {"id": "CUR-001", "category": "Astral Archive",
+                                   "description": "A restored Curio."}},
+                lambda name, info: None, per_page=1,
+            )
+            self.assertEqual(phone_index.size, (1200, 940))
+            self.assertEqual(phone_unlock.size, (1200, 1020))
+            self.assertEqual(phone_museum.size, (1200, 584))
+            rendered_sizes = {entry[1] for entry in R._TEXT_LOG}
+            self.assertTrue({34, 39, 21, 22}.issubset(rendered_sizes))
+        finally:
+            R._TEXT_LOG = None
+
+        desktop_index = render_index_grid(
+            items, "CHARACTERS", ["CATALOG 8", "RESULTS 8"],
+            0, 1, lambda item: None, phone_mode=False,
+        )
+        desktop_unlock = render_unlock_grid(
+            items[:6], "Curator", ["OWNED 6", "CATALOG 8"],
+            0, 2, lambda item: None, phone_mode=False,
+        )
+        self.assertEqual(desktop_index.size, (1200, 770))
+        self.assertEqual(desktop_unlock.size, (1200, 850))
