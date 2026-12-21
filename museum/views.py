@@ -8929,7 +8929,7 @@ class MuseumHubView(AstrixView):
 
         elif destination == "shop":
           target_view = MuseumShopView(self.cog, int(self.uid), player)
-          embed = target_view.build_embed()
+          embed = target_view.build_embed(refresh=False)
 
         elif destination == "team":
           target_view = SectionedTeamView(
