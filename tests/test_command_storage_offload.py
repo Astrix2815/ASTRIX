@@ -176,6 +176,7 @@ class CommandStorageOffloadTests(unittest.TestCase):
             guide_slash_source.index("interaction.response.defer"),
             guide_slash_source.index("_astrix_locale_for_async"),
         )
+        self.assertIn("wait=True", guide_slash_source)
 
 
     def test_async_registry_rebuilds_are_always_offloaded(self):
