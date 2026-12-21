@@ -926,3 +926,17 @@ _PRIVATE_MEMORY_HELP = {
 for _source, _translations in _PRIVATE_MEMORY_HELP.items():
     for _locale, _translation in _translations.items():
         HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
+
+
+_PRIVATE_COMMAND_ACK = {
+    "vi": "Lệnh này gửi thông tin riêng tư hoặc biểu mẫu báo cáo vào DM của bạn. Hãy kiểm tra DM; nếu đã khóa DM, làm theo thông báo gửi riêng trong kênh.",
+    "ja": "このコマンドは非公開情報または報告フォームをDMに送信します。DMを確認してください。DMを受け取れない場合は、チャンネル内の非公開配信に関する案内に従ってください。",
+    "zh-CN": "此命令会将私密信息或举报表单发送到你的私信。请检查私信；如果无法接收，请按照频道中的私密发送提示操作。",
+    "hi": "यह कमांड निजी विवरण या रिपोर्ट फ़ॉर्म आपके DM में भेजता है। अपना DM देखें; यदि DM बंद हैं, तो चैनल में दिए गए निजी डिलीवरी संदेश का पालन करें।",
+    "ko": "이 명령어는 비공개 정보 또는 신고 양식을 DM으로 보냅니다. DM을 확인하세요. DM을 받을 수 없다면 채널의 비공개 전달 안내를 따르세요.",
+    "es": "Este comando envía información privada o un formulario de informe a tus mensajes directos. Revisa tus mensajes; si están cerrados, sigue el aviso de entrega privada del canal.",
+    "fr": "Cette commande envoie les détails privés ou le formulaire de signalement par message privé. Consultez vos messages ; s’ils sont fermés, suivez l’avis de livraison privée dans le salon.",
+    "de": "Dieser Befehl sendet private Informationen oder ein Meldeformular per Direktnachricht. Prüfe deine DMs; falls sie geschlossen sind, folge dem Hinweis zur privaten Zustellung im Kanal.",
+}
+for _locale, _translation in _PRIVATE_COMMAND_ACK.items():
+    HELP_PHRASES.setdefault(_locale, {})["This command sends private details or a report form to your DMs. Check your DMs; if they are closed, follow the private-delivery notice in the channel."] = _translation
