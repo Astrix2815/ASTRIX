@@ -2519,7 +2519,7 @@ class HelpMenuView(AstrixLayoutView):
           + self._copy('Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.')
       ))
       self.add_item(discord.ui.Separator())
-      self._section("🎮 Game Build Data · 5 games", "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.", "Open", lambda i: self._switch(i, "build"), "🎮", discord.ButtonStyle.primary)
+      self._section("🎮 Build Archive · 5 games", "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.", "Open", lambda i: self._switch(i, "build"), "🎮", discord.ButtonStyle.primary)
       self._section("🏛️ Museum Guide", "Nine short categories for gameplay, collection, community tools and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
       self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
       self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX. Use /memory for private notes and provider-sharing controls.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
