@@ -435,6 +435,24 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn("a alias", help_source)
 
 
+    def test_legacy_teamview_slash_route_shares_the_async_team_dashboard(self):
+        source = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        self.assertIn('@discord.app_commands.command(', source)
+        self.assertIn('name="teamview"', source)
+        self.assertIn("async def teamview_slash_cmd", source)
+        helper = source.split("async def _build_team_dashboard", 1)[1].split(
+            '@commands.hybrid_group(', 1
+        )[0]
+        self.assertIn("asyncio.to_thread(cog._sync_character_registry)", helper)
+        self.assertIn("asyncio.to_thread(cog._load_saves)", helper)
+        slash = source.split("async def teamview_slash_cmd", 1)[1].split(
+            "  @team_cmd.command(", 1
+        )[0]
+        self.assertIn("interaction.response.defer", slash)
+        self.assertIn("self._build_team_dashboard(", slash)
+        self.assertNotIn("cog._load_saves()", slash)
+        self.assertNotIn("cog._sync_character_registry()", slash)
+
     def test_duplicate_teamview_is_merged_into_team_and_guide_uses_help_center(self):
         bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
         cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
