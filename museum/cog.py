@@ -2247,6 +2247,7 @@ class MuseumGame(commands.Cog):
         owner_player = latest.get(owner) if owner.isdigit() else None
         if (
             owner == fissure_owner
+            and latest.get("_fissure_cooldown_until") == fissure_raw
             and latest.get("_fissure_cooldown_notified") != fissure_raw
             and isinstance(owner_player, dict)
             and owner_player.get("cooldown_dm_notifications", True)
