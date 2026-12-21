@@ -411,6 +411,8 @@ class BuildGuideView(AstrixView):
             async def open_character_search(interaction: discord.Interaction):
                 picker = BuildCharacterPickerView(
                     self.cog, interaction.user.id,
+                    locked_game=(str(self.data.get("game") or "").upper() if self.build_data_mode else None),
+                    build_data_mode=self.build_data_mode,
                     player_snapshot=self.player_snapshot,
                 )
                 await interaction.response.send_message(
@@ -494,10 +496,12 @@ class BuildCharacterPickerView(AstrixLayoutView):
     def __init__(
         self, cog, owner_id: int, initial_query: str = "",
         locked_game: str | None = None, player_snapshot: dict | None = None,
+        build_data_mode: bool = False,
     ):
         super().__init__(timeout=43200)
         self.cog = cog
         self.owner_id = str(owner_id)
+        self.build_data_mode = bool(build_data_mode)
         self.player_snapshot = (
             dict(player_snapshot) if isinstance(player_snapshot, dict) else {}
         )
@@ -677,8 +681,12 @@ class BuildCharacterPickerView(AstrixLayoutView):
                     )
                 # The selected game's Build Archive uses its Index artwork.
                 # Uploaded game-root build cards belong only to per-game Build Data.
+                art_resolver = (
+                    _resolve_build_artwork if self.build_data_mode
+                    else _resolve_archive_artwork
+                )
                 art_path = await asyncio.to_thread(
-                    _resolve_archive_artwork,
+                    art_resolver,
                     {
                         "name": profile.get("name", data.get("name", "")),
                         "game": profile.get("game", data.get("game")),
@@ -693,6 +701,7 @@ class BuildCharacterPickerView(AstrixLayoutView):
                 guide = BuildGuideView(
                     data, owner_id=interaction.user.id,
                     art_path=art_path, language=player_locale, cog=self.cog,
+                    build_data_mode=self.build_data_mode,
                     player_snapshot=player_snapshot,
                 )
                 embed, file = await asyncio.to_thread(guide.build_payload)
