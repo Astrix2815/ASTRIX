@@ -2318,7 +2318,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a equipweapon (a eqw)", "Equip an owned Armament with ASTRAL RESONANCE compatibility checks. A Signature or Primary Fit may activate a Character Bond. Usage: a equipweapon <character> | <armament>.", "equipweapon", False),
           ("a unequipweapon (a uqw)", "Unequip an Armament from a Character. Usage: a unequipweapon <character>.", "unequipweapon", False),
           ("a team clear", "Clear the active lineup. Usage: a team clear.", "team", False),
-          ("a build (a charbuild)", "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.", "build", True),
+          ("a build (a charbuild)", "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.", "build", True),
           ("a weapon (a armament)", "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.", "weapon", False),
           ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
           ("a recommend", "Compare your owned Armaments with your restored Characters. No character name is needed.", "recommend", True),
@@ -2326,6 +2326,7 @@ class HelpMenuView(AstrixLayoutView):
       "museum_events": (
           ("a event", "View active and upcoming events.", "event", True),
           ("a cooldown (a cd)", "Check event, expedition and reward timers.", "cooldown", True),
+          ("a notifications (a notify)", "Enable or disable private DMs when game cooldowns end.", "notifications", True),
           ("a top", "View the leaderboard.", "top", True),
           ("a vote (a vt)", "Open the community voting page.", "vote", True),
           ("a pulse", "Create a survey for the server. Usage: a pulse #channel \"Question text\" \"Option A, Option B\". Requires Manage Server.", "pulse", False),
