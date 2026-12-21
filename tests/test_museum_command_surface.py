@@ -394,7 +394,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn("Build & Weapon Archive", source)
         self.assertIn("Suggestions & Feedback", source)
         help_view = source.split("class HelpMenuView", 1)[1].split(
-            '@bot.hybrid_command(name="help"', 1
+            '@bot.hybrid_command(', 1
         )[0]
         self.assertIn("discord.ui.Section(", help_view)
         self.assertIn("accessory=button", help_view)
@@ -404,7 +404,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
     def test_help_actions_open_the_existing_museum_hub_and_commands(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = source.split("class HelpMenuView", 1)[1].split(
-            '@bot.hybrid_command(name="help"', 1
+            '@bot.hybrid_command(', 1
         )[0]
         self.assertIn("from museum.views import MuseumHubView", help_view)
         self.assertIn("MuseumHubView(cog, self.uid, interaction.user.display_name)", help_view)
@@ -792,7 +792,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
     def test_help_center_component_actions_build_a_context_without_command_payload(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = source.split("class HelpMenuView", 1)[1].split(
-            '@bot.hybrid_command(name="help"', 1
+            '@bot.hybrid_command(', 1
         )[0]
         self.assertIn('StringView("")', help_view)
         self.assertNotIn("interaction=interaction", help_view)
