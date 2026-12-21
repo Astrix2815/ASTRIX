@@ -858,10 +858,10 @@ async def _send_character_lookup(
         key in _normalize_key(name) or _normalize_key(name) in key
     )][:8]
     hint = (
-        "\\n" + ui_text(language, "Did you mean: {names}").format(
+        "\n" + ui_text(language, "Did you mean: {names}").format(
             names=", ".join("`%s`" % name for name in suggestions)
         )
-        if suggestions else "\\n" + ui_text(
+        if suggestions else "\n" + ui_text(
             language,
             "Run `a {game_code}` to browse this game's Build Data roster.",
         ).format(game_code=game_code)
@@ -2822,7 +2822,7 @@ async def on_command_error(ctx: commands.Context, error):
     ).format(command=command_label)
     if matches:
       suggestions = ", ".join(f"`a {name}`" for name in matches)
-      message += "\\n" + ui_text(
+      message += "\n" + ui_text(
           language, "Closest matches: {suggestions}"
       ).format(suggestions=suggestions)
     return await ctx.send(
