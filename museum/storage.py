@@ -835,12 +835,61 @@ class SaveStorage:
       raise ValueError("startup save snapshots must both be JSON objects")
     return merge_value(preferred, fallback), conflicts
 
+  @staticmethod
+  def _merge_startup_snapshots_by_freshness(sources: list[tuple[dict, dict, float, int]]) -> tuple[dict, int]:
+    """Reconcile complete snapshots by per-record freshness.
+
+    Each source is (snapshot, per-key timestamps, fallback timestamp, priority).
+    Neon row timestamps are per player; local/.bak mtimes describe complete
+    JSON snapshots. The daily progress helper still chooses the newest claim
+    date as a coherent unit, even when that snapshot is otherwise older.
+    """
+    merged: dict = {}
+    conflicts = 0
+    all_keys = set()
+    for snapshot, _timestamps, _fallback_timestamp, _priority in sources:
+      if isinstance(snapshot, dict):
+        all_keys.update(snapshot)
+
+    for key in all_keys:
+      candidates = []
+      for snapshot, timestamps, fallback_timestamp, priority in sources:
+        if not isinstance(snapshot, dict) or key not in snapshot:
+          continue
+        timestamp = fallback_timestamp
+        if isinstance(timestamps, dict):
+          timestamp = timestamps.get(key, timestamp)
+        try:
+          timestamp = float(timestamp or 0.0)
+        except (TypeError, ValueError):
+          timestamp = 0.0
+        candidates.append((timestamp, int(priority), snapshot[key]))
+      if not candidates:
+        continue
+      candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+      value = copy.deepcopy(candidates[0][2])
+      for _timestamp, _priority, fallback_value in candidates[1:]:
+        if value == fallback_value:
+          continue
+        if isinstance(value, dict) and isinstance(fallback_value, dict):
+          pair, count = SaveStorage._merge_startup_snapshots(
+              {str(key): value}, {str(key): fallback_value}
+          )
+          value = pair[str(key)]
+          conflicts += count
+        else:
+          # Conflicting scalar/list values keep the freshest source.
+          conflicts += 1
+      merged[str(key)] = value
+    return merged, conflicts
+
   async def initialize_postgres(self) -> bool:
     """Initialize Neon, archiving divergent snapshots before safe reconciliation.
 
-    The live Railway JSON snapshot is preferred for overlapping scalar/list
-    conflicts because it is the backend the bot has continued using. Neon-only
-    player records and dict fields are merged in. Before any active-table change,
+    Neon is the active backend, so overlapping records are reconciled using
+    per-player Neon updated_at timestamps against the local and .bak snapshot
+    mtimes. The newest complete source wins; daily progress is merged by claim
+    date. Before any active-table change,
     the complete local, Neon, GitHub-conflict and valid .bak snapshots are written
     to a separate JSONB archive in the same PostgreSQL transaction.
     """
@@ -872,13 +921,24 @@ class SaveStorage:
               "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
           )
           await cur.execute("SELECT pg_advisory_xact_lock(hashtext('astrix_player_saves_v1'))")
-          await cur.execute("SELECT record_key, payload FROM astrix_player_saves")
+          await cur.execute("SELECT record_key, payload, updated_at FROM astrix_player_saves")
           rows = await cur.fetchall()
           database_snapshot = self._normalize_loaded_dict(
-              {str(key): payload for key, payload in rows}
+              {str(key): payload for key, payload, _updated_at in rows}
           )
+          neon_updated_at = {
+              str(key): (
+                  float(updated_at.timestamp())
+                  if hasattr(updated_at, "timestamp") else 0.0
+              )
+              for key, _payload, updated_at in rows
+          }
           local_snapshot = await asyncio.to_thread(self._read_local_disk_only)
           local_snapshot = self._normalize_loaded_dict(local_snapshot or {})
+          local_snapshot_mtime = (
+              os.path.getmtime(self.save_file)
+              if os.path.isfile(self.save_file) else 0.0
+          )
           neon_conflict_mode = bool(
               rows and local_snapshot and local_snapshot != database_snapshot
           )
@@ -914,6 +974,8 @@ class SaveStorage:
               archive_sources.append(("github_remote_conflict", remote_snapshot))
 
             # Keep a third recovery point when the local .bak is valid.
+            backup_snapshot = None
+            backup_snapshot_mtime = 0.0
             if os.path.isfile(self.backup_file):
               try:
                 def read_local_backup():
@@ -921,6 +983,7 @@ class SaveStorage:
                     value = json.load(handle)
                   return self._normalize_loaded_dict(value) if isinstance(value, dict) and value else None
                 backup_snapshot = await asyncio.to_thread(read_local_backup)
+                backup_snapshot_mtime = os.path.getmtime(self.backup_file)
                 if backup_snapshot:
                   archive_sources.append(("railway_local_backup_before_reconciliation", backup_snapshot))
               except Exception as backup_exc:
@@ -935,17 +998,25 @@ class SaveStorage:
                   (source, self._snapshot_digest(snapshot), Jsonb(snapshot)),
               )
 
-            reconciliation_snapshot = copy.deepcopy(local_snapshot)
+            reconciliation_sources = [
+                (local_snapshot, {}, local_snapshot_mtime, 2),
+            ]
             if database_snapshot:
-              reconciliation_snapshot, count = self._merge_startup_snapshots(
-                  reconciliation_snapshot, database_snapshot
+              reconciliation_sources.append(
+                  (database_snapshot, neon_updated_at, 0.0, 3)
               )
-              reconciliation_conflicts += count
+            if backup_snapshot:
+              reconciliation_sources.append(
+                  (backup_snapshot, {}, backup_snapshot_mtime, 1)
+              )
             if remote_snapshot is not None:
-              reconciliation_snapshot, count = self._merge_startup_snapshots(
-                  reconciliation_snapshot, remote_snapshot
-              )
-              reconciliation_conflicts += count
+              # The remote conflict copy is retained as a recovery source.
+              # Without its original commit timestamp, it fills missing data
+              # but cannot override a timestamped local/Neon snapshot.
+              reconciliation_sources.append((remote_snapshot, {}, 0.0, 0))
+            reconciliation_snapshot, reconciliation_conflicts = (
+                self._merge_startup_snapshots_by_freshness(reconciliation_sources)
+            )
 
             await cur.execute("DELETE FROM astrix_player_saves")
             for key, value in reconciliation_snapshot.items():
@@ -959,7 +1030,7 @@ class SaveStorage:
                 "[ASTRIX PostgreSQL] Snapshot reconciliation prepared: "
                 f"archived_sources={len(reconciliation_sources)}, "
                 f"merged_records={len(reconciliation_snapshot)}, "
-                f"local_preferred_field_conflicts={reconciliation_conflicts}. "
+                f"freshness_reconciled_field_conflicts={reconciliation_conflicts}. "
                 "Original snapshots remain recoverable in the conflict archive."
             )
           elif rows:
