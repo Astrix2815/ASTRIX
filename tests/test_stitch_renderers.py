@@ -431,7 +431,7 @@ class StitchRendererTests(unittest.TestCase):
             items, "Curator", ["CHARACTERS 1", "ARMAMENTS 1"],
             0, 1, lambda item: None,
         )
-        self.assertEqual(phone_index.size, (1200, 820))
+        self.assertEqual(phone_index.size, (1200, 940))
         self.assertEqual(phone_unlock.size, (1200, 850))
         self.assertNotEqual(phone_index.tobytes(), desktop_index.tobytes())
         self.assertNotEqual(phone_unlock.tobytes(), desktop_unlock.tobytes())
@@ -454,7 +454,7 @@ class StitchRendererTests(unittest.TestCase):
             )
             drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
             sizes = [entry[1] for entry in R._TEXT_LOG]
-            self.assertEqual(image.size, (1200, 820))
+            self.assertEqual(image.size, (1200, 940))
             self.assertIn("Two entries", drawn)
             self.assertNotIn("Four entries", drawn)
             self.assertIn("First Archive Entry", drawn)
