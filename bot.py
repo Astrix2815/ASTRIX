@@ -2264,7 +2264,6 @@ class HelpMenuView(AstrixLayoutView):
           ("a daily (a dy)", "Claim daily rewards.", "daily", True),
           ("a quest", "View daily quests and claim completed rewards.", "quest", True),
           ("a profile", "Open your Curator dashboard.", "profile", True),
-          ("a help (a guide / a manual)", "Open the interactive Help Center and browse every gameplay module.", "help", True),
       ),
       "museum_collection": (
           ("a index (a dex)", "Browse and search Characters, Armaments, Curios and Geodes.", "index", True),
@@ -2598,6 +2597,16 @@ async def help_cmd(ctx: commands.Context):
   language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
   view = HelpMenuView(str(ctx.author.id), language=language)
   view.message = await ctx.send(view=view)
+
+
+@bot.tree.command(name="guide", description="Open the ASTRIX Help Center")
+async def guide_slash_cmd(interaction: discord.Interaction):
+  # Preserve the former hybrid /guide entry point while routing it to the
+  # consolidated Help Center. Acknowledge before resolving the saved locale.
+  await interaction.response.defer(thinking=True)
+  language = normalize_language(await _astrix_locale_for_async(interaction.user.id))
+  view = HelpMenuView(str(interaction.user.id), language=language)
+  await interaction.followup.send(view=view)
 
 
 @bot.command(name="feedback_digest", hidden=True)
