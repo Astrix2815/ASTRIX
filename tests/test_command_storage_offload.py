@@ -44,6 +44,19 @@ class CommandStorageOffloadTests(unittest.TestCase):
             )
         self.assertEqual(violations, [])
 
+    def test_shop_open_uses_the_player_snapshot_already_loaded_by_command_or_hub(self):
+        cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        shop_command = cog_source.split("async def shop_cmd", 1)[1].split(
+            "\n  @commands.hybrid_command", 1
+        )[0]
+        self.assertIn("view.build_embed(refresh=False)", shop_command)
+
+        views_source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        shop_route = views_source.split('elif destination == "shop":', 1)[1].split(
+            'elif destination == "team":', 1
+        )[0]
+        self.assertIn("target_view.build_embed(refresh=False)", shop_route)
+
     def test_phone_mode_view_callbacks_offload_sync_save_reads(self):
         source = (ROOT / "museum" / "phone_mode.py").read_text(encoding="utf-8")
         tree = ast.parse(source, filename="museum/phone_mode.py")
