@@ -8839,6 +8839,7 @@ class MuseumHubView(AstrixView):
         elif destination == "index":
           index_logic = MuseumIndexView(self.cog, int(self.uid))
           target_view = SectionedIndexView(index_logic)
+          await target_view._render_async()
           embed, files = None, []
 
         elif destination == "collection":
@@ -8872,6 +8873,7 @@ class MuseumHubView(AstrixView):
               unlocked_arms=unlocked_arms, fragments=player.get("fragments") or {},
           )
           target_view = SectionedUnlockView(unlock_logic)
+          await target_view._render_async()
           embed, files = None, []
 
         elif destination == "pull":
