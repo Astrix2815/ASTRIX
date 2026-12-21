@@ -66,9 +66,6 @@ class CommunityCommandKnowledgeTests(unittest.TestCase):
         self.assertIn(f"{GEODE_STONES['astral']['cost']:,} Coins",answer)
         self.assertIn("60%",answer)
 
-if __name__=="__main__": unittest.main()
-
-
 class CommunityPrivacySurfaceTests(unittest.TestCase):
     def test_knowledge_review_commands_send_private_feedback(self):
         from pathlib import Path
@@ -94,3 +91,7 @@ class CommunityPrivacySurfaceTests(unittest.TestCase):
         )[0]
         self.assertIn("await self._send_private_ui(", block)
         self.assertNotIn("await self._send_ui(", block)
+
+
+if __name__=="__main__":
+    unittest.main()
