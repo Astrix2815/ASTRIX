@@ -2204,6 +2204,45 @@ class MuseumGame(commands.Cog):
             continue
           except discord.HTTPException as exc:
             print(f"[ASTRIX] Cooldown DM delivery failed ({type(exc).__name__}).")
+
+      fissure_raw = data.get("_fissure_cooldown_until")
+      fissure_owner = str(data.get("_fissure_cooldown_owner") or "")
+      fissure_until = None
+      if fissure_raw and fissure_owner.isdigit():
+        try:
+          fissure_until = datetime.fromisoformat(str(fissure_raw))
+          if fissure_until.tzinfo is None:
+            fissure_until = fissure_until.astimezone()
+        except (TypeError, ValueError, OverflowError):
+          fissure_until = None
+      if (
+          fissure_until and now >= fissure_until
+          and data.get("_fissure_cooldown_notified") != fissure_raw
+      ):
+        latest = await asyncio.to_thread(self._load_saves)
+        owner = str(latest.get("_fissure_cooldown_owner") or "")
+        owner_player = latest.get(owner) if owner.isdigit() else None
+        if (
+            owner == fissure_owner
+            and latest.get("_fissure_cooldown_notified") != fissure_raw
+            and isinstance(owner_player, dict)
+            and owner_player.get("cooldown_dm_notifications", True)
+        ):
+          latest["_fissure_cooldown_notified"] = fissure_raw
+          language = normalize_language(owner_player.get("language"))
+          await self._save_data(latest)
+          try:
+            user = self.bot.get_user(int(owner))
+            if user is None:
+              user = await self.bot.fetch_user(int(owner))
+            await user.send(ui_text(
+                language,
+                "⏰ Your Fissure Beacon cooldown has ended. You can ignite another Beacon."
+            ))
+          except (discord.Forbidden, discord.NotFound):
+            pass
+          except discord.HTTPException as exc:
+            print(f"[ASTRIX] Fissure cooldown DM delivery failed ({type(exc).__name__}).")
     except Exception as exc:
       print(f"[ASTRIX] cooldown_dm_task error: {type(exc).__name__}: {exc}")
 
@@ -2369,6 +2408,38 @@ class MuseumGame(commands.Cog):
         logging.getLogger(__name__).exception(
             "Could not send cooldown dashboard error response"
         )
+
+  @commands.hybrid_command(
+      name="notifications",
+      aliases=["notify"],
+      description="Enable or disable private cooldown reminders",
+  )
+  async def notifications_cmd(self, ctx: commands.Context, mode: str = "status"):
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
+      await ctx.defer()
+    choice = str(mode or "status").strip().lower()
+    if choice not in {"on", "off", "status"}:
+      return await self._send_localized(ctx, "Usage: a notifications on|off|status.")
+    async with self._user_lock(ctx.author.id):
+      data = await asyncio.to_thread(self._load_saves)
+      player = self._get_player(str(ctx.author.id), data)
+      if choice == "status":
+        enabled = bool(player.get("cooldown_dm_notifications", True))
+        return await self._send_localized(
+            ctx,
+            "Private cooldown reminders are currently **{status}**.".format(
+                status="ON" if enabled else "OFF"
+            ),
+        )
+      enabled = choice == "on"
+      player["cooldown_dm_notifications"] = enabled
+      await self._save_data(data)
+    return await self._send_localized(
+        ctx,
+        "Private cooldown reminders are now **{status}**.".format(
+            status="ON" if enabled else "OFF"
+        ),
+    )
 
   def get_cooldowns_lines(
       self, uid: str, player: dict, data: dict, language: str = "en"
