@@ -228,7 +228,7 @@ def _name(item):
 
 
 class BuildGuideView(AstrixView):
-    """Image-first Stitch archive with native Discord navigation controls."""
+    """Per-game Build Data card or interactive Museum Build Archive view."""
     TABS = ("overview", "equipment", "synergy", "advanced")
     LABELS = ("Overview", "Equipment", "Synergy", "Advanced")
 
@@ -272,7 +272,6 @@ class BuildGuideView(AstrixView):
         return True
 
     def build_payload(self):
-        from museum import stitch_renderers
         if self.cog is not None:
             try:
                 if self._pending_player_snapshot is not None:
@@ -319,6 +318,7 @@ class BuildGuideView(AstrixView):
             )
             return embed, file
 
+        from museum import stitch_renderers
         image = stitch_renderers.render_build_page(
             self.data, tab=self.tab, art_path=self.art_path,
             weapon_mode=(self.archive_mode == "weapon"),
@@ -358,7 +358,7 @@ class BuildGuideView(AstrixView):
         await defer_interaction(interaction)
         try:
             embed, file = await asyncio.to_thread(self.build_payload)
-            # The player may have changed a_phone mode while this archive was
+            # The player may have changed a_phone mode while this view was
             # open. Rebuild controls and artwork together so they cannot drift.
             self._rebuild()
             await interaction.message.edit(embed=embed, attachments=[file], view=self)
