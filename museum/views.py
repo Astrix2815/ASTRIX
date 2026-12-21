@@ -8900,7 +8900,12 @@ class MuseumHubView(AstrixView):
           embed, files = None, []
 
         elif destination == "pull":
-          target_view = PullBannerView(self.cog, user_id=int(self.uid))
+          target_view = PullBannerView(
+              self.cog,
+              user_id=int(self.uid),
+              phone_mode=is_phone_mode(player),
+              language=player.get("language", "en"),
+          )
           embed, files = await asyncio.to_thread(target_view.build_payload)
 
         elif destination == "museum":
@@ -8931,7 +8936,9 @@ class MuseumHubView(AstrixView):
           embed, files = None, []
 
         elif destination == "geode":
-          target_view = GeodeSectionView(self.cog, int(self.uid), player)
+          target_view = GeodeSectionView(
+              self.cog, int(self.uid), player, data=data
+          )
           embed, files = None, []
 
         elif destination == "achievements":
