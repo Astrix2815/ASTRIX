@@ -555,7 +555,7 @@ class PhoneOverviewView(discord.ui.View):
     async def toggle_mode(self, interaction: discord.Interaction, button: discord.ui.Button):
         await defer_interaction(interaction)
         async with self.cog._user_lock(int(self.requester_id)):
-            data = self.cog._load_saves()
+            data = await asyncio.to_thread(self.cog._load_saves)
             player = self.cog._get_player(self.requester_id, data)
             set_phone_mode(player, not is_phone_mode(player))
             await self.cog._save_data(data)
