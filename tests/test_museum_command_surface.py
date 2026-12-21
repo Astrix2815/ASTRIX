@@ -362,6 +362,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("get_recommendations(f\"{game_key} {canonical_name}\")", bot_source)
         self.assertIn("BuildGuideView(", bot_source)
         self.assertIn("has_local_build_data", bot_source)
+        self.assertIn("bool(art_path) or bool(", bot_source)
+        self.assertIn('build_data.setdefault("name", canonical_name)', bot_source)
         self.assertNotIn("_send_character_image_archive", museum_source)
 
     def test_modal_search_edits_the_stored_catalog_message(self):
