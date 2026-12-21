@@ -2639,7 +2639,8 @@ class MuseumGame(commands.Cog):
         fragments=player.get("fragments") or {},
     )
     section_view = SectionedUnlockView(view)
-    message = await self._send_localized(ctx, files=section_view.banner_files, view=section_view)
+    await section_view._render_async()
+    message = await self._send_localized(ctx, files=section_view.banner_files + section_view.render_files, view=section_view)
     section_view.message = message
     return message
 
@@ -4041,6 +4042,7 @@ class MuseumGame(commands.Cog):
     if query:
       view.apply_search(query)
     section_view = SectionedIndexView(view)
+    await section_view._render_async()
     # Send the generated Index artwork as a regular image attachment. Discord
     # clients have been failing to render the same local attachment when it is
     # nested inside a Components V2 MediaGallery.
