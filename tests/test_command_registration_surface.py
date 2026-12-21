@@ -123,6 +123,26 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
                 self.assertIn(f'"{locale}":', help_i18n)
         self.assertIn("Open the private /memory manager to view, save, update or delete AI notes and control external AI sharing.", help_i18n)
 
+    def test_help_center_finishes_private_command_button_interactions(self):
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_view = bot_source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        for command in ("report", "reports", "runtime_errors", "community memory", "community knowledge"):
+            with self.subTest(command=command):
+                self.assertIn(f'"{command}"', help_view)
+        self.assertIn("interaction.followup.send(", help_view)
+        self.assertIn("self._copy(\"This command sends private details or a report form to your DMs.", help_view)
+
+    def test_private_help_acknowledgement_is_localized_in_all_ui_languages(self):
+        from museum.help_i18n import HELP_PHRASES
+
+        phrase = "This command sends private details or a report form to your DMs. Check your DMs; if they are closed, follow the private-delivery notice in the channel."
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                self.assertIn(phrase, HELP_PHRASES.get(locale, {}))
+                self.assertTrue(HELP_PHRASES[locale][phrase].strip())
+
     def test_geode_view_exposes_all_stone_types_and_buy_crack_actions(self):
         config = (ROOT / "museum" / "config.py").read_text(encoding="utf-8")
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
