@@ -178,5 +178,62 @@ class CommandStorageOffloadTests(unittest.TestCase):
         )
 
 
+    def test_async_registry_rebuilds_are_always_offloaded(self):
+        violations = []
+        for relative in ("museum/cog.py", "museum/extra_cog.py"):
+            source = (ROOT / relative).read_text(encoding="utf-8")
+            tree = ast.parse(source, filename=relative)
+            parents = _parents(tree)
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Attribute) or node.attr != "_sync_character_registry":
+                    continue
+                current = parents.get(node)
+                owner = None
+                offloaded = False
+                while current is not None:
+                    if isinstance(current, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) and owner is None:
+                        owner = current
+                    if (
+                        isinstance(current, ast.Call)
+                        and isinstance(current.func, ast.Attribute)
+                        and current.func.attr == "to_thread"
+                        and isinstance(current.func.value, ast.Name)
+                        and current.func.value.id == "asyncio"
+                    ):
+                        offloaded = True
+                    current = parents.get(current)
+                if isinstance(owner, ast.AsyncFunctionDef) and not offloaded:
+                    violations.append(f"{relative}:{owner.name}:{node.lineno}")
+        self.assertEqual(violations, [])
+
+    def test_async_bot_save_and_backup_file_reads_are_offloaded(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        parents = _parents(tree)
+        violations = []
+        watched = {"_load_saves", "admin_make_backup_file"}
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Attribute) or node.attr not in watched:
+                continue
+            current = parents.get(node)
+            owner = None
+            offloaded = False
+            while current is not None:
+                if isinstance(current, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) and owner is None:
+                    owner = current
+                if (
+                    isinstance(current, ast.Call)
+                    and isinstance(current.func, ast.Attribute)
+                    and current.func.attr == "to_thread"
+                    and isinstance(current.func.value, ast.Name)
+                    and current.func.value.id == "asyncio"
+                ):
+                    offloaded = True
+                current = parents.get(current)
+            if isinstance(owner, ast.AsyncFunctionDef) and not offloaded:
+                violations.append(f"{owner.name}:{node.attr}:{node.lineno}")
+        self.assertEqual(violations, [])
+
+
 if __name__ == "__main__":
     unittest.main()
