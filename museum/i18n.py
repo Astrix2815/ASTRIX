@@ -11211,6 +11211,61 @@ def ui_text(language: str | None, value: str) -> str:
             "hi": "पसंद / खेलने की शैली / लक्ष्य / संदर्भ",
             "ko": "선호 / 플레이 스타일 / 목표 / 맥락",
         },
+        "Save a private ASTRIX memory": {
+            "vi": "Lưu ghi nhớ riêng tư cho ASTRIX",
+            "ja": "ASTRIXの非公開メモを保存",
+            "zh-CN": "保存 ASTRIX 私密记忆",
+            "hi": "ASTRIX की निजी मेमोरी सहेजें",
+            "ko": "ASTRIX 비공개 메모 저장",
+        },
+        "Update a private ASTRIX memory": {
+            "vi": "Cập nhật ghi nhớ riêng tư của ASTRIX",
+            "ja": "ASTRIXの非公開メモを更新",
+            "zh-CN": "更新 ASTRIX 私密记忆",
+            "hi": "ASTRIX की निजी मेमोरी अपडेट करें",
+            "ko": "ASTRIX 비공개 메모 업데이트",
+        },
+        "Forget a private ASTRIX memory": {
+            "vi": "Xóa ghi nhớ riêng tư của ASTRIX",
+            "ja": "ASTRIXの非公開メモを削除",
+            "zh-CN": "删除 ASTRIX 私密记忆",
+            "hi": "ASTRIX की निजी मेमोरी मिटाएँ",
+            "ko": "ASTRIX 비공개 메모 삭제",
+        },
+        "Memory kind": {
+            "vi": "Loại ghi nhớ", "ja": "メモの種類", "zh-CN": "记忆类型",
+            "hi": "मेमोरी का प्रकार", "ko": "메모 유형",
+        },
+        "Memory note": {
+            "vi": "Nội dung ghi nhớ", "ja": "メモ内容", "zh-CN": "记忆内容",
+            "hi": "मेमोरी नोट", "ko": "메모 내용",
+        },
+        "Memory ID": {
+            "vi": "ID ghi nhớ", "ja": "メモID", "zh-CN": "记忆 ID",
+            "hi": "मेमोरी ID", "ko": "메모 ID",
+        },
+        "Replacement note": {
+            "vi": "Nội dung thay thế", "ja": "置き換えるメモ", "zh-CN": "替换后的记忆内容",
+            "hi": "बदला हुआ नोट", "ko": "대체 메모",
+        },
+        "Memory ID or all": {
+            "vi": "ID ghi nhớ hoặc all", "ja": "メモIDまたはall", "zh-CN": "记忆 ID 或 all",
+            "hi": "मेमोरी ID या all", "ko": "메모 ID 또는 all",
+        },
+        "Write only information you want ASTRIX to remember.": {
+            "vi": "Chỉ nhập thông tin bạn muốn ASTRIX ghi nhớ.",
+            "ja": "ASTRIXに記憶させたい情報だけを入力してください。",
+            "zh-CN": "仅填写你希望 ASTRIX 记住的信息。",
+            "hi": "केवल वही जानकारी लिखें जिसे आप चाहते हैं कि ASTRIX याद रखे।",
+            "ko": "ASTRIX가 기억하길 원하는 정보만 작성하세요.",
+        },
+        "Enter one memory ID, or type all to clear your notes.": {
+            "vi": "Nhập một ID ghi nhớ hoặc nhập all để xóa toàn bộ ghi chú.",
+            "ja": "メモIDを1つ入力するか、すべてのメモを消去するにはallと入力してください。",
+            "zh-CN": "输入一个记忆 ID，或输入 all 清除所有备注。",
+            "hi": "एक मेमोरी ID दर्ज करें या सभी नोट हटाने के लिए all लिखें।",
+            "ko": "메모 ID를 입력하거나 모든 메모를 지우려면 all을 입력하세요.",
+        },
     })
     translated_section = section_copy.get(value.strip(), {}).get(locale)
     if translated_section:
