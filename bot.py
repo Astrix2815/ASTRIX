@@ -2542,7 +2542,7 @@ class HelpMenuView(AstrixLayoutView):
     if self.mode == "build":
       self._header(
           "✦ Per-game Build Data",
-          "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive."
+          "Use any channel; each command selects its own game. This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive."
       )
       for alias, game in (("hsr", "Honkai: Star Rail"), ("gi", "Genshin Impact"), ("wuwa", "Wuthering Waves"), ("zzz", "Zenless Zone Zero"), ("ae", "Arknights: Endfield")):
         self._section(
@@ -2619,7 +2619,7 @@ async def help_cmd(ctx: commands.Context):
 async def guide_slash_cmd(interaction: discord.Interaction):
   # Preserve the former hybrid /guide entry point while routing it to the
   # consolidated Help Center. Acknowledge before resolving the saved locale.
-  await interaction.response.defer(thinking=True)
+  await defer_interaction(interaction, thinking=True)
   language = normalize_language(await _astrix_locale_for_async(interaction.user.id))
   view = HelpMenuView(str(interaction.user.id), language=language)
   view.message = await interaction.followup.send(view=view, wait=True)
