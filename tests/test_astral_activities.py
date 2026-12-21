@@ -1020,7 +1020,7 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(activities._reward_eligible({"played": [], "points": 120}, game))
                 self.assertFalse(activities._reward_eligible({"played": [], "points": 400}, game))
 
-    async def test_cipher_answer_submission_rechecks_gameplay_category(self):
+    async def test_cipher_answer_submission_stops_when_shared_authorization_guard_rejects(self):
         class FakeCog:
             def __init__(self):
                 self.checked = False
@@ -1584,9 +1584,13 @@ class ConstellationMemoryTests(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         interaction_allowed = source.split("async def _interaction_allowed", 1)[1].split("async def cog_check", 1)[0]
-        self.assertLess(interaction_allowed.index("await defer_interaction"), interaction_allowed.index("await self._language"))
+        self.assertIn("return True", interaction_allowed)
+        self.assertNotIn("designated ASTRIX game categories", interaction_allowed)
         cog_interaction_check = source.split("async def interaction_check", 1)[1].split("def _game", 1)[0]
-        self.assertLess(cog_interaction_check.index("await defer_interaction"), cog_interaction_check.index("await self._language"))
+        self.assertIn("return True", cog_interaction_check)
+        self.assertNotIn("designated ASTRIX game categories", cog_interaction_check)
+        # The public Arcade command still acknowledges slash interactions
+        # before any player-preference or save-storage lookup.
         command = source.split("async def activities(self, ctx):", 1)[1].split("@activities.group", 1)[0]
         self.assertLess(command.index("await defer_interaction"), command.index("await self._language"))
 
