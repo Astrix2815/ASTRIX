@@ -40364,3 +40364,39 @@ PHRASES.setdefault("de", {}).update({
     "🪙 **{cost} Coins**": "🪙 **{cost} Münzen**",
     "**{balance} Coins**": "**{balance} Münzen**",
 })
+
+# Prefix typo feedback for public command discovery. Hidden owner/admin commands
+# are never suggested; these phrases are localized for every selectable UI locale.
+PHRASES.setdefault("vi", {}).update({
+    "❓ I don't recognize `a {command}`. Run `a help` to browse available commands.": "❓ Mình không nhận ra lệnh `a {command}`. Dùng `a help` để xem các lệnh hiện có.",
+    "Closest matches: {suggestions}": "Các lệnh gần đúng: {suggestions}",
+})
+PHRASES.setdefault("ja", {}).update({
+    "❓ I don't recognize `a {command}`. Run `a help` to browse available commands.": "❓ `a {command}` は見つかりません。利用できるコマンドは `a help` で確認できます。",
+    "Closest matches: {suggestions}": "近いコマンド: {suggestions}",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "❓ I don't recognize `a {command}`. Run `a help` to browse available commands.": "❓ 未识别命令 `a {command}`。使用 `a help` 查看可用命令。",
+    "Closest matches: {suggestions}": "相近命令：{suggestions}",
+})
+PHRASES.setdefault("hi", {}).update({
+    "❓ I don't recognize `a {command}`. Run `a help` to browse available commands.": "❓ `a {command}` कमांड पहचान में नहीं आई। उपलब्ध कमांड देखने के लिए `a help` चलाएँ।",
+    "Closest matches: {suggestions}": "मिलते-जुलते कमांड: {suggestions}",
+})
+PHRASES.setdefault("ko", {}).update({
+    "❓ I don't recognize `a {command}`. Run `a help` to browse available commands.": "❓ `a {command}` 명령어를 찾을 수 없습니다. 사용 가능한 명령어는 `a help`에서 확인하세요.",
+    "Closest matches: {suggestions}": "비슷한 명령어: {suggestions}",
+})
+PHRASES.setdefault("es", {}).update({
+    "❓ I don't recognize `a {command}`. Run `a help` to browse available commands.": "❓ No reconozco el comando `a {command}`. Usa `a help` para consultar los comandos disponibles.",
+    "Closest matches: {suggestions}": "Comandos similares: {suggestions}",
+})
+PHRASES.setdefault("fr", {}).update({
+    "❓ I don't recognize `a {command}`. Run `a help` to browse available commands.": "❓ Je ne reconnais pas la commande `a {command}`. Utilisez `a help` pour voir les commandes disponibles.",
+    "Closest matches: {suggestions}": "Commandes similaires : {suggestions}",
+})
+PHRASES.setdefault("de", {}).update({
+    "❓ I don't recognize `a {command}`. Run `a help` to browse available commands.": "❓ Der Befehl `a {command}` ist unbekannt. Mit `a help` findest du alle verfügbaren Befehle.",
+    "Closest matches: {suggestions}": "Ähnliche Befehle: {suggestions}",
+})
+
