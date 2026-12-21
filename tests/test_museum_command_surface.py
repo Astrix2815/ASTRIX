@@ -458,7 +458,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
 
     def test_weapon_help_explains_cross_game_channel_scope_in_all_locales(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
-        phrase = "Browse cross-game Armament recommendations for all five supported games. Works in any ASTRIX game channel; no per-game Build channel is required."
+        phrase = "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required."
         self.assertIn(f'("a weapon (a armament)", "{phrase}", "weapon", False)', source)
 
         from museum.help_i18n import help_text
@@ -482,13 +482,14 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             command.index("defer_interaction(ctx.interaction, thinking=True)"),
         )
 
-        # Source-linked Build Data lookups remain restricted to their own
-        # assigned game channels; only the ASTRIX Armament Archive is global.
+        # Public per-game Build Data commands are also available in any
+        # channel; the command name selects the game.
         bot = (ROOT / "bot.py").read_text(encoding="utf-8")
         lookup = bot.split("async def _send_character_lookup", 1)[1].split(
             "@bot.hybrid_command", 1
         )[0]
-        self.assertIn("is_build_game_channel", lookup)
+        self.assertNotIn("is_build_game_channel", lookup)
+        self.assertNotIn("assigned game channel", lookup)
 
     def test_all_388_game_name_forms_have_multiple_source_links(self):
         self.assertEqual(sum(len(names) for names in GUIDE_ROSTERS.values()), 388)
