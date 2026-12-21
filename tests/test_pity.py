@@ -69,6 +69,15 @@ class FullCharacterPityTests(unittest.TestCase):
     self.assertAlmostEqual(pity.full_character_soft_pity_chance(950), 0.51)
     self.assertEqual(pity.full_character_soft_pity_chance(1000), 1.0)
 
+  def test_full_character_guarantee_progresses_only_on_shards(self):
+    counter, chance = pity.advance_full_character_pity(899, "shards")
+    self.assertEqual(counter, 900)
+    self.assertAlmostEqual(chance, 0.01)
+
+    counter, chance = pity.advance_full_character_pity(899, "coins")
+    self.assertEqual(counter, 899)
+    self.assertEqual(chance, 0.0)
+
   def test_natural_full_character_rates_match_currency_bonus(self):
     self.assertEqual(pity.full_character_natural_rate("coins", "Mythic"), 0.0008)
     self.assertEqual(pity.full_character_natural_rate("shards", "Mythic"), 0.001)
