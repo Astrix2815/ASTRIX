@@ -5392,7 +5392,7 @@ class MuseumGame(commands.Cog):
       matches = character_matches(character)
       hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
       return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
-    # Do not enforce a channel/game match here: the Museum archive spans all games.
+    # The picker scopes the archive to the selected game; no channel restriction is needed.
     # Prefer a dedicated Build banner, then use the verified character portrait
     # so every Build page has the same artwork fallback as Weapon / Index.
     from museum.build_view import _resolve_archive_artwork
