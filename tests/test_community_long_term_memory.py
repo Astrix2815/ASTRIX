@@ -234,6 +234,31 @@ class PrivateMemoryCommandSurfaceTests(unittest.TestCase):
         self.assertIn("await interaction.response.send_modal(", source)
         self.assertIn("ephemeral=True", source)
 
+    def test_memory_slash_actions_ack_before_storage_and_modal_lookup(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
+            encoding="utf-8"
+        )
+        handler = source.split("async def private_memory(", 1)[1].split(
+            "@commands.Cog.listener()", 1
+        )[0]
+        modal = handler.split('if selected in {"remember", "update", "forget"}:', 1)[1].split(
+            "# Every non-modal action", 1
+        )[0]
+        self.assertLess(
+            modal.index("await interaction.response.send_modal("),
+            modal.index("self._get_message_profile_context"),
+        )
+        actions = handler.split("# Every non-modal action", 1)[1]
+        self.assertLess(
+            actions.index("await defer_interaction(interaction, ephemeral=True, thinking=True)"),
+            actions.index("self._get_message_profile_context"),
+        )
+        self.assertIn("await interaction.followup.send(", actions)
+        self.assertNotIn("await interaction.response.send_message(", actions)
+
+
     def test_private_dm_delivery_strips_channel_only_send_options(self):
         from pathlib import Path
 
