@@ -1,6 +1,7 @@
 import unittest
 import os
 import tempfile
+from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
 
