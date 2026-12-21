@@ -11,6 +11,7 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 
 import discord
+from discord import app_commands
 from museum.interaction_ui import AstrixView, AstrixLayoutView, AstrixModal
 from museum.ui_policy import defer_interaction, single_flight_view_callback
 from discord.ext import commands, tasks
@@ -1829,6 +1830,138 @@ class LocalContextAssistant:
         )
 
 
+class PrivateMemoryModal(AstrixModal):
+    """Private modal for user-authored memory content; never collect it in a public prefix message."""
+
+    def __init__(self, store, guild_id: int, user_id: int, action: str, language: str = "en"):
+        self.store = store
+        self.guild_id = int(guild_id or 0)
+        self.user_id = int(user_id)
+        self.action = str(action)
+        self.language = normalize_language(language)
+        titles = {
+            "remember": "Save a private ASTRIX memory",
+            "update": "Update a private ASTRIX memory",
+            "forget": "Forget a private ASTRIX memory",
+        }
+        super().__init__(title=ui_text(self.language, titles.get(self.action, "Private ASTRIX memory")))
+        if self.action == "remember":
+            self.kind_input = discord.ui.TextInput(
+                label=ui_text(self.language, "Memory kind"),
+                placeholder="preference / playstyle / goal / context",
+                max_length=24,
+            )
+            self.content_input = discord.ui.TextInput(
+                label=ui_text(self.language, "Memory note"),
+                placeholder=ui_text(self.language, "Write only information you want ASTRIX to remember."),
+                style=discord.TextStyle.paragraph,
+                max_length=600,
+            )
+            self.add_item(self.kind_input)
+            self.add_item(self.content_input)
+        elif self.action == "update":
+            self.memory_id_input = discord.ui.TextInput(
+                label=ui_text(self.language, "Memory ID"),
+                placeholder="Enter the ID shown by /memory → Show",
+                max_length=12,
+            )
+            self.kind_input = discord.ui.TextInput(
+                label=ui_text(self.language, "Memory kind"),
+                placeholder="preference / playstyle / goal / context",
+                max_length=24,
+            )
+            self.content_input = discord.ui.TextInput(
+                label=ui_text(self.language, "Replacement note"),
+                style=discord.TextStyle.paragraph,
+                max_length=600,
+            )
+            self.add_item(self.memory_id_input)
+            self.add_item(self.kind_input)
+            self.add_item(self.content_input)
+        else:
+            self.memory_id_input = discord.ui.TextInput(
+                label=ui_text(self.language, "Memory ID or all"),
+                placeholder=ui_text(self.language, "Enter one memory ID, or type all to clear your notes."),
+                max_length=12,
+            )
+            self.add_item(self.memory_id_input)
+        localize_modal(self, self.language)
+
+    @single_flight_view_callback
+    async def on_submit(self, interaction: discord.Interaction):
+        if int(interaction.user.id) != self.user_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This private memory form belongs to another user."),
+                ephemeral=True,
+            )
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
+        try:
+            if self.action == "remember":
+                memory_id = await asyncio.to_thread(
+                    self.store.remember,
+                    self.guild_id,
+                    self.user_id,
+                    str(self.kind_input.value),
+                    str(self.content_input.value),
+                )
+                if memory_id is None:
+                    message = ui_text(self.language, "Long-term memory is unavailable because persistent storage is not configured.")
+                else:
+                    message = ui_text(self.language, "Saved private memory #{memory_id}.").format(memory_id=memory_id)
+            elif self.action == "update":
+                try:
+                    memory_id = int(str(self.memory_id_input.value).strip())
+                except ValueError:
+                    return await interaction.followup.send(
+                        ui_text(self.language, "Memory ID must be a number."),
+                        ephemeral=True,
+                    )
+                changed = await asyncio.to_thread(
+                    self.store.update,
+                    self.guild_id,
+                    self.user_id,
+                    memory_id,
+                    str(self.kind_input.value),
+                    str(self.content_input.value),
+                )
+                message = (
+                    ui_text(self.language, "Updated private memory #{memory_id}.").format(memory_id=memory_id)
+                    if changed else ui_text(self.language, "That memory ID was not found in your account.")
+                )
+            else:
+                raw_id = str(self.memory_id_input.value or "").strip().casefold()
+                if raw_id in {"all", "everything"}:
+                    memory_id = None
+                else:
+                    try:
+                        memory_id = int(raw_id)
+                    except ValueError:
+                        return await interaction.followup.send(
+                            ui_text(self.language, "Enter a memory ID or type all."),
+                            ephemeral=True,
+                        )
+                deleted = await asyncio.to_thread(
+                    self.store.forget, self.guild_id, self.user_id, memory_id
+                )
+                message = (
+                    ui_text(self.language, "Deleted {count} private memory entr(y/ies).").format(count=deleted)
+                    if memory_id is None
+                    else (
+                        ui_text(self.language, "Forgot private memory #{memory_id}.").format(memory_id=memory_id)
+                        if deleted else ui_text(self.language, "That memory ID was not found in your account.")
+                    )
+                )
+        except PermissionError:
+            message = ui_text(self.language, "Enable long-term memory with /memory before saving or updating notes.")
+        except ValueError as exc:
+            message = ui_text(self.language, str(exc))
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).exception("Private ASTRIX memory operation failed: %s", type(exc).__name__)
+            message = ui_text(self.language, "The private memory operation failed. Please try again.")
+        await interaction.followup.send(message, ephemeral=True)
+
+
 class CommunityCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -1866,6 +1999,106 @@ class CommunityCog(commands.Cog):
         if view is not None:
             localize_view(view, language)
         return await ctx.send(content, **kwargs)
+
+    async def _send_private_ui(self, ctx, content=None, **kwargs):
+        """Send personal memory feedback by ephemeral response or DM, never publicly."""
+        language = "en"
+        try:
+            museum = self.bot.get_cog("MuseumGame")
+            language, _ = await self._get_message_profile_context(
+                museum, int(ctx.author.id), getattr(getattr(ctx, "guild", None), "id", None)
+            )
+            language = normalize_language(language)
+        except Exception:
+            language = "en"
+        if isinstance(content, str):
+            content = ui_text(language, content)
+        if kwargs.get("embed") is not None:
+            kwargs["embed"] = localize_embed(kwargs["embed"], language)
+        if ctx.interaction is not None:
+            kwargs.pop("ephemeral", None)
+            return await ctx.send(content, ephemeral=True, **kwargs)
+        try:
+            return await ctx.author.send(
+                content, allowed_mentions=discord.AllowedMentions.none(), **kwargs
+            )
+        except (discord.Forbidden, discord.HTTPException):
+            # Do not fall back to posting private memory status or content in-channel.
+            notice = ui_text(
+                language,
+                "I couldn't DM you. Enable server-member DMs and retry; private memory details were not posted here.",
+            )
+            return await ctx.send(
+                notice, delete_after=20, allowed_mentions=discord.AllowedMentions.none()
+            )
+
+    @app_commands.command(name="memory", description="Privately manage your saved ASTRIX AI memory")
+    @app_commands.choices(action=[
+        app_commands.Choice(name="View status", value="status"),
+        app_commands.Choice(name="Enable memory", value="enable"),
+        app_commands.Choice(name="Disable and delete memory", value="disable"),
+        app_commands.Choice(name="Show saved notes", value="show"),
+        app_commands.Choice(name="Remember a note", value="remember"),
+        app_commands.Choice(name="Update a note", value="update"),
+        app_commands.Choice(name="Forget a note", value="forget"),
+        app_commands.Choice(name="Turn external AI sharing on", value="share_on"),
+        app_commands.Choice(name="Turn external AI sharing off", value="share_off"),
+    ])
+    async def private_memory(self, interaction: discord.Interaction, action: app_commands.Choice[str]):
+        """Private slash-command surface for personal AI memory."""
+        store = self.assistant.long_term_memory
+        guild_id = int(interaction.guild_id or 0)
+        user_id = int(interaction.user.id)
+        language = "en"
+        try:
+            language = normalize_language(await self._get_user_language(user_id, guild_id))
+        except Exception:
+            pass
+        selected = action.value
+        if selected in {"remember", "update", "forget"}:
+            return await interaction.response.send_modal(
+                PrivateMemoryModal(store, guild_id, user_id, selected, language)
+            )
+        if selected == "status":
+            status = await asyncio.to_thread(store.status, guild_id, user_id)
+            if not status["available"]:
+                message = ui_text(language, "Long-term memory is unavailable because persistent storage is not configured.")
+            else:
+                message = ui_text(language, "**Your private ASTRIX AI Memory**\nStorage: {enabled}\nExternal AI sharing: {sharing}").format(
+                    enabled=ui_text(language, "enabled" if status["enabled"] else "off"),
+                    sharing=ui_text(language, "enabled" if status["provider_share"] else "off"),
+                )
+        elif selected == "enable":
+            ok = await asyncio.to_thread(store.enable, guild_id, user_id)
+            message = ui_text(language, "Long-term memory enabled. Nothing is saved automatically; external AI sharing remains off.") if ok else ui_text(language, "Long-term memory is unavailable because persistent storage is not configured.")
+        elif selected == "disable":
+            ok = await asyncio.to_thread(store.disable, guild_id, user_id)
+            message = ui_text(language, "Long-term memory disabled. Your saved notes and provider-sharing consent were deleted; game progress was not changed.") if ok else ui_text(language, "Long-term memory is unavailable because persistent storage is not configured.")
+        elif selected == "show":
+            entries = await asyncio.to_thread(store.list_memories, guild_id, user_id, limit=10)
+            if not entries:
+                message = ui_text(language, "No saved AI memories found. Enable memory and use /memory → Remember a note first.")
+            else:
+                rows = [ui_text(language, "**Your private ASTRIX AI memories**")]
+                for entry in entries:
+                    safe = discord.utils.escape_markdown(discord.utils.escape_mentions(str(entry["content"])))
+                    rows.append(f"#{entry['id']} · **{discord.utils.escape_markdown(str(entry['kind']))}** — {safe}")
+                message = "\n".join(rows)[:1900]
+        elif selected in {"share_on", "share_off"}:
+            enabled = selected == "share_on"
+            ok = await asyncio.to_thread(store.set_provider_sharing, guild_id, user_id, enabled)
+            message = (
+                ui_text(language, "External AI sharing is enabled for relevant saved notes.")
+                if ok and enabled else
+                ui_text(language, "External AI sharing is off; saved notes will not be sent to an AI provider.")
+                if ok else
+                ui_text(language, "Enable long-term memory first. Provider sharing is off by default.")
+            )
+        else:
+            message = ui_text(language, "Choose a valid memory action.")
+        await interaction.response.send_message(
+            message, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+        )
 
     @commands.Cog.listener()
     async def on_member_update(self, before: discord.Member, after: discord.Member):
