@@ -1198,4 +1198,7 @@ for _locale, _translation in _MUSEUM_GUIDE_COUNT_HELP.items():
     HELP_PHRASES.setdefault(_locale, {})[
         "Nine short categories for gameplay, collection, community tools and every Museum system."
     ] = _translation
-
+# The Help Center serves only the six selectable UI languages. Older
+# Spanish, French and German drafts remain future packs, not active Help locales.
+for _inactive_locale in ("es", "fr", "de"):
+    HELP_PHRASES.pop(_inactive_locale, None)
