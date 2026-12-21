@@ -371,6 +371,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             self.assertIn("Build Data", embed.title)
             self.assertNotIn("Build Archive", embed.title)
             self.assertIn("ASTRIX GAME BUILD DATA", embed.footer.text)
+            self.assertEqual(file_obj.filename, "astrix_build_data_overview.png")
         finally:
             file_obj.close()
 
