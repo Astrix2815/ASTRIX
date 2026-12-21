@@ -5138,8 +5138,8 @@ class MuseumGame(commands.Cog):
     # Weapon dossiers use their own Build/Weapon artwork only. Per-game
     # Build Data commands are registered separately in bot.py.
     from museum.build_view import _resolve_build_artwork
-    player_snapshot = self._get_player(
-        str(ctx.author.id), await asyncio.to_thread(self._load_saves)
+    player_snapshot = await asyncio.to_thread(
+        self._load_player_snapshot, str(ctx.author.id)
     )
     player_locale = player_snapshot.get("language", "en")
     art_path = await asyncio.to_thread(
@@ -5167,8 +5167,15 @@ class MuseumGame(commands.Cog):
       await defer_interaction(ctx.interaction, thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
     if not character.strip():
-      picker = BuildCharacterPickerView(self, ctx.author.id)
-      picker.message = await self._send_localized(ctx, view=picker)
+      player_snapshot = await asyncio.to_thread(
+          self._load_player_snapshot, str(ctx.author.id)
+      )
+      picker = BuildCharacterPickerView(
+          self, ctx.author.id, player_snapshot=player_snapshot
+      )
+      picker.message = await self._send_localized(
+          ctx, view=picker, _language=player_snapshot.get("language", "en")
+      )
       return
     data = await asyncio.to_thread(get_recommendations, character)
     if not data:
@@ -5180,8 +5187,8 @@ class MuseumGame(commands.Cog):
     # Prefer a dedicated Build banner, then use the verified character portrait
     # so every Build page has the same artwork fallback as Weapon / Index.
     from museum.build_view import _resolve_build_artwork
-    player_snapshot = self._get_player(
-        str(ctx.author.id), await asyncio.to_thread(self._load_saves)
+    player_snapshot = await asyncio.to_thread(
+        self._load_player_snapshot, str(ctx.author.id)
     )
     player_locale = player_snapshot.get("language", "en")
     art_path = await asyncio.to_thread(
