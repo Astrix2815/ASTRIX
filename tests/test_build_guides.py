@@ -229,10 +229,12 @@ class BuildGuideDirectoryTests(unittest.TestCase):
 
     def test_robin_summeretto_build_art_accepts_compact_variant_slug(self):
         with tempfile.TemporaryDirectory() as root:
-            build_dir = os.path.join(root, "hsr", "build")
+            build_dir = os.path.join(root, "hsr")
             os.makedirs(build_dir)
             build_art = os.path.join(build_dir, "robinsummer.png")
-            Image.new("RGB", (1200, 700)).save(build_art)
+            # The five game-root folders contain Build data, regardless of
+            # whether an image is landscape or portrait.
+            Image.new("RGB", (700, 1200)).save(build_art)
             fake_file = os.path.join(root, "museum", "build_view.py")
             with patch("museum.build_view.os.path.abspath", return_value=fake_file):
                 self.assertEqual(
