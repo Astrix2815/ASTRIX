@@ -1838,11 +1838,16 @@ class MuseumGame(commands.Cog):
     full_character_pity = pity_lib.clean_full_character_counter(player.get("full_character_pity", 0))
 
     for _ in range(pull_count):
-      full_pity_trigger = False
-      if cur_type == "shards":
-        full_character_pity = min(pity_lib.FULL_CHARACTER_PITY_CAP, full_character_pity + 1)
-        full_pity_chance = pity_lib.full_character_soft_pity_chance(full_character_pity)
-        full_pity_trigger = full_character_pity >= pity_lib.FULL_CHARACTER_PITY_CAP or random.random() < full_pity_chance
+      full_character_pity, full_pity_chance = pity_lib.advance_full_character_pity(
+          full_character_pity, cur_type
+      )
+      full_pity_trigger = (
+          cur_type == "shards"
+          and (
+              full_character_pity >= pity_lib.FULL_CHARACTER_PITY_CAP
+              or random.random() < full_pity_chance
+          )
+      )
       min_t = pity_lib.step(pity_counters, pity_caps)
       if soft_cfg and random.random() < pity_lib.soft_force_chance(
           pity_counters, soft_cfg, soft_base
