@@ -432,7 +432,7 @@ class StitchRendererTests(unittest.TestCase):
             0, 1, lambda item: None,
         )
         self.assertEqual(phone_index.size, (1200, 940))
-        self.assertEqual(phone_unlock.size, (1200, 850))
+        self.assertEqual(phone_unlock.size, (1200, 1020))
         self.assertNotEqual(phone_index.tobytes(), desktop_index.tobytes())
         self.assertNotEqual(phone_unlock.tobytes(), desktop_unlock.tobytes())
 
