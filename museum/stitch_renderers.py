@@ -1861,6 +1861,11 @@ def _render_build_phone_page(d: dict, tab: int, art_path: str | None,
         for i, value in enumerate(stats[:4]):
             _stat_row(draw, x, y+594+i*42, w, f"gem", f"PRIORITY {i+1}", value,
                       ui.SECONDARY, size=16, height=38)
+        catalog_weapons = d.get("catalog_reference_weapons") or []
+        if catalog_weapons:
+            _section_title(draw, x, y+760, "SOURCE WEAPON REFERENCES", ui.SECONDARY)
+            body(x, y+792, w, " • ".join(str(v) for v in catalog_weapons[:4]),
+                 14, ui.ON_MUTED, 2)
 
     elif tab == 2:
         x, y, w = panel(CONTENT_TOP, 520, "BEST TEAM / SYNERGY LOGIC", ui.CYAN)
