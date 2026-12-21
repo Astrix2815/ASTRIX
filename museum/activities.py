@@ -3890,64 +3890,18 @@ class AstralActivities(commands.Cog):
         ))
 
     async def _interaction_allowed(self, interaction):
-        # Prefix entry points post the owner-locked Arcade UI in the invoking
-        # server channel. Every activity view verifies its original owner_id.
-        if getattr(interaction, "guild", None) is None:
-            return True
-        if is_allowed_gameplay_channel(interaction.channel):
-            return True
-        # Acknowledge before loading the player's locale from storage. A slow
-        # save backend must never consume Discord's 3-second interaction window.
-        await defer_interaction(interaction, ephemeral=True, thinking=True)
-        language = await self._language(interaction.user.id)
-        await interaction.followup.send(
-            ui_text(language,
-                    "🎮 Gameplay commands are only available in the designated ASTRIX game categories."),
-            ephemeral=True,
-        )
-        return False
+        # Arcades can be opened from any server channel or by DM interactions.
+        # The original view owner and per-command rules still protect state.
+        return True
 
     async def cog_check(self, ctx):
-        # Owner maintenance commands are not gameplay and must work outside
-        # the two gameplay categories. Each admin command still verifies ownership.
-        command = getattr(ctx, "command", None)
-        qualified = str(
-            getattr(command, "qualified_name", None)
-            or getattr(command, "name", "")
-        )
-        if qualified in {"progression_sync", "progression_role"}:
-            return True
-        if qualified.startswith("activities admin") and await _is_progression_owner(ctx):
-            return True
-        if is_allowed_gameplay_channel(ctx.channel):
-            return True
-        interaction = getattr(ctx, "interaction", None)
-        if interaction is not None and not interaction_is_done(interaction):
-            await defer_interaction(interaction, ephemeral=True, thinking=True)
-        language = await self._language(ctx.author.id)
-        message = ui_text(
-            language,
-            "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
-        )
-        if interaction is not None:
-            await interaction.followup.send(message, ephemeral=True)
-        else:
-            await ctx.send(message)
-        return False
+        # Do not enforce developer-guild channel IDs on a public installation.
+        # Owner/admin-only commands retain explicit checks in their callbacks
+        # or decorators; ordinary gameplay is open across all channels.
+        return True
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if is_allowed_gameplay_channel(interaction.channel):
-            return True
-        # Reject out-of-category commands only after an immediate ACK; locale
-        # retrieval can involve storage I/O and must happen after defer.
-        await defer_interaction(interaction, ephemeral=True, thinking=True)
-        language = await self._language(interaction.user.id)
-        message = ui_text(
-            language,
-            "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
-        )
-        await interaction.followup.send(message, ephemeral=True)
-        return False
+        return True
 
     def _game(self):
         return self.bot.get_cog("MuseumGame")
