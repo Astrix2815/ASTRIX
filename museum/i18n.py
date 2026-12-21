@@ -11081,6 +11081,7 @@ _COOLDOWN_DM_COPY = {
         "Usage: a notifications on|off|status.": "Cách dùng: a notifications on|off|status.",
         "Private cooldown reminders are currently **{status}**.": "Thông báo hồi chiêu riêng tư hiện đang **{status}**.",
         "Private cooldown reminders are now **{status}**.": "Thông báo hồi chiêu riêng tư hiện đã chuyển sang **{status}**.",
+        "Enable or disable private cooldown reminders": "Bật hoặc tắt thông báo riêng khi thời gian hồi chiêu kết thúc.",
     },
     "ja": {
         "⏰ **ASTRIX Cooldown Update**": "⏰ **ASTRIX クールダウン通知**",
@@ -11092,6 +11093,7 @@ _COOLDOWN_DM_COPY = {
         "Usage: a notifications on|off|status.": "使い方: a notifications on|off|status。",
         "Private cooldown reminders are currently **{status}**.": "個別クールダウン通知は現在 **{status}** です。",
         "Private cooldown reminders are now **{status}**.": "個別クールダウン通知を **{status}** に設定しました。",
+        "Enable or disable private cooldown reminders": "クールダウン終了時の個別通知をオンまたはオフにします。",
     },
     "zh-CN": {
         "⏰ **ASTRIX Cooldown Update**": "⏰ **ASTRIX 冷却时间提醒**",
@@ -11103,6 +11105,7 @@ _COOLDOWN_DM_COPY = {
         "Usage: a notifications on|off|status.": "用法：a notifications on|off|status。",
         "Private cooldown reminders are currently **{status}**.": "私信冷却提醒当前为 **{status}**。",
         "Private cooldown reminders are now **{status}**.": "私信冷却提醒现已设为 **{status}**。",
+        "Enable or disable private cooldown reminders": "开启或关闭冷却结束时的私信提醒。",
     },
     "hi": {
         "⏰ **ASTRIX Cooldown Update**": "⏰ **ASTRIX कूलडाउन अपडेट**",
@@ -11114,6 +11117,7 @@ _COOLDOWN_DM_COPY = {
         "Usage: a notifications on|off|status.": "उपयोग: a notifications on|off|status।",
         "Private cooldown reminders are currently **{status}**.": "निजी कूलडाउन रिमाइंडर अभी **{status}** हैं।",
         "Private cooldown reminders are now **{status}**.": "निजी कूलडाउन रिमाइंडर अब **{status}** हैं।",
+        "Enable or disable private cooldown reminders": "कूलडाउन समाप्त होने पर निजी रिमाइंडर चालू या बंद करें।",
     },
     "ko": {
         "⏰ **ASTRIX Cooldown Update**": "⏰ **ASTRIX 쿨다운 알림**",
@@ -11125,6 +11129,7 @@ _COOLDOWN_DM_COPY = {
         "Usage: a notifications on|off|status.": "사용법: a notifications on|off|status.",
         "Private cooldown reminders are currently **{status}**.": "개인 쿨다운 알림이 현재 **{status}** 상태입니다.",
         "Private cooldown reminders are now **{status}**.": "개인 쿨다운 알림을 **{status}** 상태로 변경했습니다.",
+        "Enable or disable private cooldown reminders": "쿨다운 종료 시 개인 알림을 켜거나 끕니다.",
     },
 }
 for _locale, _phrases in _COOLDOWN_DM_COPY.items():
