@@ -164,7 +164,7 @@ class CommandStorageOffloadTests(unittest.TestCase):
             self.assertNotIn("_load_saves", rendered)
             self.assertNotIn("_locale(", rendered)
         switch = ast.unparse(methods["_switch"])
-        self.assertLess(switch.index("interaction.response.defer"), switch.index("_astrix_locale_for_async"))
+        self.assertLess(switch.index("defer_interaction(interaction)"), switch.index("_astrix_locale_for_async"))
         self.assertIn("interaction.edit_original_response", switch)
         self.assertIn('aliases=["guide", "manual"]', source)
         guide_slash = next(
@@ -173,7 +173,7 @@ class CommandStorageOffloadTests(unittest.TestCase):
         )
         guide_slash_source = ast.unparse(guide_slash)
         self.assertLess(
-            guide_slash_source.index("interaction.response.defer"),
+            guide_slash_source.index("defer_interaction(interaction, thinking=True)"),
             guide_slash_source.index("_astrix_locale_for_async"),
         )
         self.assertIn("wait=True", guide_slash_source)
