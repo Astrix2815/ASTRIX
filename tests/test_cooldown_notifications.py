@@ -29,6 +29,26 @@ class CooldownNotificationTests(unittest.TestCase):
             },
         )
 
+    def test_legacy_naive_cooldown_timestamps_are_interpreted_as_utc(self):
+        now = datetime(2026, 12, 21, 12, 0, tzinfo=ZoneInfo("Asia/Ho_Chi_Minh"))
+        player = {
+            "timezone": "Asia/Ho_Chi_Minh",
+            "last_daily": "2026-12-20",
+            "last_vote": "2026-12-20T16:00:00",
+            "expedition_end": "2026-12-21T04:57:00",
+            "_dig_rest_until": "2026-12-21T04:30:00",
+        }
+        due = MuseumGame._due_cooldown_notifications(None, player, now)
+        self.assertEqual(
+            {key for key, _message in due},
+            {
+                "daily:2026-12-20",
+                "vote:2026-12-20T16:00:00",
+                "claim:2026-12-21T04:57:00",
+                "dig:2026-12-21T04:30:00",
+            },
+        )
+
     def test_future_cooldowns_do_not_notify_early(self):
         now = datetime(2026, 12, 21, 12, 0, tzinfo=ZoneInfo("Asia/Ho_Chi_Minh"))
         player = {
