@@ -2222,7 +2222,7 @@ def render_bond_archive_banner(entries, page, total_pages, query="", phone_mode=
 @_localized_banner
 def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
                       weapon_mode: bool = False, phone_mode: bool = False):
-    """Render the four Stitch Build screens with the caller-selected art source and identity."""
+    """Render the four Museum Build Archive screens; per-game Build Data uses its original card file."""
     d = data if isinstance(data, dict) else {}
     tab = max(0, min(3, int(tab)))
     name = str(d.get("name") or "Character")
