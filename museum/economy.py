@@ -80,20 +80,18 @@ def parse_pull_arguments(count: str | None, currency: str | None = "coins") -> t
 def player_local_date(timezone_name: str | None = None, *, now: datetime | None = None) -> date:
   """Return the calendar date in a player's IANA timezone.
 
-  Invalid or unset preferences safely fall back to the host's local timezone,
-  preserving legacy behaviour for players who have not selected a timezone.
-  Naive test timestamps are treated as host-local time.
+  Invalid or unset preferences use UTC. This keeps global player streaks
+  deterministic across Railway/container timezone changes; players can choose
+  their own IANA timezone to align reset time with their local calendar.
   """
   current = now or datetime.now().astimezone()
   if current.tzinfo is None:
     current = current.astimezone()
-  name = str(timezone_name or "").strip()
-  if name:
-    try:
-      return current.astimezone(ZoneInfo(name)).date()
-    except (ZoneInfoNotFoundError, ValueError, TypeError):
-      pass
-  return current.astimezone().date()
+  name = str(timezone_name or "UTC").strip() or "UTC"
+  try:
+    return current.astimezone(ZoneInfo(name)).date()
+  except (ZoneInfoNotFoundError, ValueError, TypeError):
+    return current.astimezone(ZoneInfo("UTC")).date()
 
 
 def geode_drop_weights(event_active: bool) -> tuple[tuple[str, ...], tuple[int, ...]]:
