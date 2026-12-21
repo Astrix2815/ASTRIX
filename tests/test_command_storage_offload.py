@@ -52,6 +52,7 @@ class CommandStorageOffloadTests(unittest.TestCase):
         )[0]
         self.assertIn("_load_player_snapshot", menu)
         self.assertNotIn("self._load_saves", menu)
+        self.assertIn("_language=player.get(\\"language\\", \\"en\\")", menu)
 
         phone = source.split("async def phone_cmd", 1)[1].split(
             "\n  @commands.hybrid_command", 1
@@ -81,8 +82,8 @@ class CommandStorageOffloadTests(unittest.TestCase):
         phone_command = cog_source.split("async def phone_cmd", 1)[1].split(
             "\n  @commands.hybrid_command", 1
         )[0]
-        self.assertIn('language=player.get("language", "en")', phone_command)
-        self.assertIn('_language=player.get("language", "en")', phone_command)
+        self.assertIn("language=language", phone_command)
+        self.assertIn("_language=language", phone_command)
 
         phone_source = (ROOT / "museum" / "phone_mode.py").read_text(encoding="utf-8")
         self.assertIn("language=locale", phone_source)
