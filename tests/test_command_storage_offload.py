@@ -292,5 +292,44 @@ class CommandStorageOffloadTests(unittest.TestCase):
                 self.assertIn("_language=player_locale", method)
 
 
+    def test_build_archive_reuses_snapshot_and_offloads_artwork_lookup(self):
+        cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        for command in ("weapon_cmd", "build_cmd"):
+            with self.subTest(command=command):
+                method = cog_source.split(f"async def {command}", 1)[1].split(
+                    "\\n  @commands.", 1
+                )[0]
+                self.assertIn("player_snapshot =", method)
+                self.assertIn("await asyncio.to_thread(", method)
+                self.assertIn("_resolve_build_artwork", method)
+                self.assertIn("player_snapshot=player_snapshot", method)
+
+        view_source = (ROOT / "museum" / "build_view.py").read_text(encoding="utf-8")
+        view_tree = ast.parse(view_source)
+        build_view = next(
+            node for node in ast.walk(view_tree)
+            if isinstance(node, ast.ClassDef) and node.name == "BuildGuideView"
+        )
+        init = next(
+            node for node in build_view.body
+            if isinstance(node, ast.FunctionDef) and node.name == "__init__"
+        )
+        payload = next(
+            node for node in build_view.body
+            if isinstance(node, ast.FunctionDef) and node.name == "build_payload"
+        )
+        self.assertIn("player_snapshot", ast.unparse(init))
+        self.assertIn("self._pending_player_snapshot", ast.unparse(init))
+        self.assertIn("self._pending_player_snapshot", ast.unparse(payload))
+
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        lookup = bot_source.split("async def _send_character_lookup", 1)[1].split(
+            '@bot.hybrid_command(', 1
+        )[0]
+        self.assertIn("await asyncio.to_thread(\\n        get_recommendations", lookup)
+        self.assertIn("await asyncio.to_thread(\\n      _resolve_build_artwork", lookup)
+        self.assertIn("await asyncio.to_thread(\\n      _find_character_file", lookup)
+
+
 if __name__ == "__main__":
     unittest.main()
