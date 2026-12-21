@@ -21,7 +21,7 @@ from museum.help_i18n import help_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 from museum.health import bot_is_ready
 from museum.maintenance import audit_runtime
-from museum.build_guides import is_build_game_channel, resolve_build_guide, GUIDE_ROSTERS
+from museum.build_guides import resolve_build_guide, GUIDE_ROSTERS
 from discord.ext import commands, tasks
 from discord.ext.commands.view import StringView
 
@@ -799,16 +799,6 @@ async def _send_character_lookup(
   """Open per-game Build Data; character artwork is optional supporting media."""
   game_code = str(game_code or "").strip().lower()
   game_key = game_code.upper()
-  channel = getattr(ctx, "channel", None)
-  if not is_build_game_channel(
-      getattr(channel, "id", None),
-      getattr(channel, "parent_id", None),
-      game_key,
-  ):
-    return await ctx.send(
-        "❌ This Build Data command is only available in its assigned game channel. "
-        "Use the matching game's Build Data channel."
-    )
   game_title = GAME_FOLDERS[game_code]
   clean_query = (query or "").strip()
   if ctx.interaction is not None and not interaction_is_done(ctx.interaction):
@@ -2231,7 +2221,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a team unequip (a uqw)", "Remove an Armament. Usage: a team unequip <character>.", "team", False),
           ("a team clear", "Clear the active lineup. Usage: a team clear.", "team", False),
           ("a build (a charbuild)", "Open the Museum Build Archive and its interactive character build pages.", "build", True),
-          ("a weapon (a armament)", "Browse cross-game Armament recommendations for all five supported games. Works in any ASTRIX game channel; no per-game Build channel is required.", "weapon", False),
+          ("a weapon (a armament)", "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.", "weapon", False),
           ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
           ("a recommend", "View character and team recommendations. Supply a character name.", "recommend", False),
       ),
@@ -2432,7 +2422,7 @@ class HelpMenuView(AstrixLayoutView):
     if self.mode == "build":
       self._header(
           "✦ Per-game Build Data",
-          "Use the matching game command in its assigned channel. These lookups are separate from the Museum's a build feature."
+          "Use any channel; each command selects its own game. These lookups are separate from the Museum's a build feature."
       )
       for alias, game in (("hsr", "Honkai: Star Rail"), ("gi", "Genshin Impact"), ("wuwa", "Wuthering Waves"), ("zzz", "Zenless Zone Zero"), ("ae", "Arknights: Endfield")):
         self._section(
