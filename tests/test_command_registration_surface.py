@@ -76,6 +76,14 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("MUSEUM_CATEGORIES", help_view)
         self.assertIn("museum_collection", help_view)
         self.assertIn("museum_team", help_view)
+        self.assertIn("Quick start", help_view)
+        self.assertIn("a start", help_view)
+        self.assertIn("a daily", help_view)
+        self.assertIn("a quest", help_view)
+        self.assertIn("a index", help_view)
+        self.assertIn("a unlock", help_view)
+        self.assertIn("View syntax", help_view)
+        self.assertIn("Command format", help_view)
 
     def test_owner_health_reports_neon_and_verified_backup_without_secrets(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
@@ -131,7 +139,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertEqual(block.count('("a quest",'), 1)
         self.assertIn('("a quest", "View daily quests and claim completed rewards.", "quest", True)', block)
 
-    def test_nine_category_museum_guide_is_translated_in_every_ui_language(self):
+    def test_nine_category_museum_guide_is_translated_in_every_active_ui_language(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         self.assertIn(
             "Nine short categories for gameplay, collection, community tools and every Museum system.",
@@ -139,9 +147,45 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         )
         from museum.help_i18n import HELP_PHRASES
         phrase = "Nine short categories for gameplay, collection, community tools and every Museum system."
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 self.assertTrue(HELP_PHRASES.get(locale, {}).get(phrase, "").strip())
+
+
+    def test_active_language_policy_and_help_navigation_translation_coverage(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES, FUTURE_LANGUAGE_CODES
+        from museum.help_i18n import HELP_PHRASES
+
+        self.assertEqual(
+            SELECTABLE_LANGUAGE_CODES,
+            ("en", "vi", "ja", "zh-CN", "hi", "ko"),
+        )
+        self.assertEqual(FUTURE_LANGUAGE_CODES, ("es", "fr", "de"))
+        phrases = (
+            "Quick start",
+            "First time here? Follow this path:",
+            "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.",
+            "Choose a system below. Each section explains its features and opens the relevant commands.",
+            "Pick a system to see its commands and what each one does.",
+            "Run opens a command without extra input. View syntax shows the exact format for commands that need values.",
+            "Command format",
+            "Replace the placeholders, then send the command in chat.",
+            "View syntax",
+            "🎮 Game Build Data · 5 games",
+            "Open your Curio-only Museum and manage displayed Curios.",
+            "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.",
+            "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.",
+        )
+        for locale in SELECTABLE_LANGUAGE_CODES[1:]:
+            with self.subTest(locale=locale):
+                translations = HELP_PHRASES.get(locale, {})
+                for phrase in phrases:
+                    self.assertTrue(
+                        translations.get(phrase, "").strip(),
+                        f"Missing active Help translation: {locale} / {phrase}",
+                    )
+        for locale in FUTURE_LANGUAGE_CODES:
+            self.assertNotIn(locale, SELECTABLE_LANGUAGE_CODES)
 
     def test_per_game_build_data_help_buttons_run_the_roster_command(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
@@ -170,7 +214,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("await self._send_private_ui(", community)
         self.assertIn('("/memory", "Open the private /memory manager', bot_source)
         self.assertIn("Use this slash command from Discord's command picker.", bot_source)
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 self.assertIn(f'"{locale}":', help_i18n)
         self.assertIn("Open the private /memory manager to view, save, update or delete AI notes and control external AI sharing.", help_i18n)
@@ -364,7 +408,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             "Equip an owned Armament with ASTRAL RESONANCE compatibility checks. A Signature or Primary Fit may activate a Character Bond. Usage: a equipweapon <character> | <armament>.",
             "Unequip an Armament from a Character. Usage: a unequipweapon <character>.",
         )
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             for phrase in phrases:
                 with self.subTest(locale=locale, phrase=phrase):
                     self.assertTrue(HELP_PHRASES.get(locale, {}).get(phrase, "").strip())
