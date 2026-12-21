@@ -608,6 +608,51 @@ class PlayerContextReadTests(unittest.TestCase):
 
 
 class DailyProgressMergeTests(unittest.TestCase):
+  def test_freshest_neon_record_wins_scalar_conflicts(self):
+    local = {"1": {"coins": 100, "team": ["A"]}}
+    neon = {"1": {"coins": 250, "team": ["B"]}}
+    merged, conflicts = storage.SaveStorage._merge_startup_snapshots_by_freshness(
+        [(local, {}, 100.0, 2), (neon, {"1": 200.0}, 0.0, 3)]
+    )
+    self.assertEqual(merged["1"]["coins"], 250)
+    self.assertEqual(merged["1"]["team"], ["B"])
+    self.assertGreater(conflicts, 0)
+
+  def test_newer_local_snapshot_wins_when_neon_is_older(self):
+    local = {"1": {"coins": 300}}
+    neon = {"1": {"coins": 250}}
+    merged, _conflicts = storage.SaveStorage._merge_startup_snapshots_by_freshness(
+        [(local, {}, 300.0, 2), (neon, {"1": 200.0}, 0.0, 3)]
+    )
+    self.assertEqual(merged["1"]["coins"], 300)
+
+  def test_daily_claim_date_overrides_snapshot_timestamp_for_streak_pair(self):
+    local = {
+        "1": {"coins": 100, "last_daily": "2026-12-20", "streak": 1, "daily_streak": 1}
+    }
+    neon = {
+        "1": {"coins": 250, "last_daily": "2026-12-19", "streak": 12, "daily_streak": 12}
+    }
+    merged, _conflicts = storage.SaveStorage._merge_startup_snapshots_by_freshness(
+        [(local, {}, 100.0, 2), (neon, {"1": 200.0}, 0.0, 3)]
+    )
+    self.assertEqual(merged["1"]["coins"], 250)
+    self.assertEqual(merged["1"]["last_daily"], "2026-12-20")
+    self.assertEqual(merged["1"]["streak"], 1)
+
+  def test_backup_fills_missing_player_records(self):
+    local = {"1": {"coins": 100}}
+    neon = {"2": {"coins": 250}}
+    backup = {"3": {"coins": 500}}
+    merged, _conflicts = storage.SaveStorage._merge_startup_snapshots_by_freshness(
+        [
+            (local, {}, 100.0, 2),
+            (neon, {"2": 200.0}, 0.0, 3),
+            (backup, {}, 150.0, 1),
+        ]
+    )
+    self.assertEqual(set(merged), {"1", "2", "3"})
+
   def test_newer_claim_date_keeps_its_legitimate_reset(self):
     local = {"last_daily": "2026-12-20", "streak": 1, "daily_streak": 1}
     neon = {"last_daily": "2026-12-19", "streak": 12, "daily_streak": 12}
