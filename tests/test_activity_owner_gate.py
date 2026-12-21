@@ -77,7 +77,7 @@ class ProgressionOwnerGateTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("if not await _is_progression_owner(ctx):", sync)
         self.assertIn("@commands.check(_is_progression_owner)", source)
         self.assertIn("if not await _is_progression_owner(ctx):", admin_group)
-        self.assertIn("role management command is restricted", role or source)
+        self.assertIn("role management command is restricted", source)
 
 
 
