@@ -2615,10 +2615,19 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
       message = ui_text(language, "⏳ Slow down! Try again in **{seconds}s**.").format(
           seconds=f"{error.retry_after:.1f}"
       )
+    elif error.__class__.__name__ == "BotMissingPermissions":
+      missing = getattr(error, "missing_permissions", ()) or ()
+      permissions = ", ".join(str(value).replace("_", " ").title() for value in missing)
+      message = ui_text(
+          language,
+          "❌ ASTRIX is missing required permissions: {permissions}. Ask an administrator to check the bot role and channel overwrites.",
+      ).format(permissions=permissions or "Discord permissions")
+    elif error.__class__.__name__ == "NoPrivateMessage":
+      message = ui_text(language, "❌ This command must be used inside a server, not in a DM.")
     elif isinstance(error, app_commands.TransformerError):
       message = ui_text(language, "❌ Invalid input. See `a help` for the usage.")
     elif isinstance(error, (app_commands.MissingPermissions, app_commands.CheckFailure)):
-      message = ui_text(language, "❌ You don't have permission.")
+      message = ui_text(language, "❌ You don't have permission to use this command.")
     else:
       original = getattr(error, "original", error)
       command = getattr(interaction, "command", None)
@@ -2674,8 +2683,26 @@ async def on_command_error(ctx: commands.Context, error):
     return await ctx.send(
         ui_text(language, "❌ Invalid input. See `a help` for the usage."), delete_after=12
     )
+  if error.__class__.__name__ == "BotMissingPermissions":
+    missing = getattr(error, "missing_permissions", ()) or ()
+    permissions = ", ".join(str(value).replace("_", " ").title() for value in missing)
+    return await ctx.send(
+        ui_text(
+            language,
+            "❌ ASTRIX is missing required permissions: {permissions}. Ask an administrator to check the bot role and channel overwrites.",
+        ).format(permissions=permissions or "Discord permissions"),
+        delete_after=20,
+    )
+  if error.__class__.__name__ == "NoPrivateMessage":
+    return await ctx.send(
+        ui_text(language, "❌ This command must be used inside a server, not in a DM."),
+        delete_after=12,
+    )
   if isinstance(error, (commands.MissingPermissions, commands.CheckFailure)):
-    return await ctx.send(ui_text(language, "❌ You don't have permission."), delete_after=10)
+    return await ctx.send(
+        ui_text(language, "❌ You don't have permission to use this command."),
+        delete_after=10,
+    )
 
   orig = getattr(error, "original", error)
   command_name = getattr(ctx.command, "qualified_name", None) or "unknown"
