@@ -587,7 +587,7 @@ def _get_game_files(game_code: str) -> list[tuple[str, str]]:
   root_dir = os.path.dirname(os.path.abspath(__file__))
   # Build Data artwork lives only in the uploaded game-root folders
   # (hsr/, gi/, wuwa/, zzz/, ae/). The images/ tree belongs to the
-  # separate cross-game Build Archive / Index and is never a Build Data fallback.
+  # separate game-specific Build Archive / Index and is never a Build Data fallback.
   candidates = [
       os.path.join(root_dir, game_code),
       game_code,
@@ -2519,7 +2519,7 @@ class HelpMenuView(AstrixLayoutView):
           + self._copy('Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.')
       ))
       self.add_item(discord.ui.Separator())
-      self._section("🎮 Game Build Data · 5 games", "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.", "Open", lambda i: self._switch(i, "build"), "🎮", discord.ButtonStyle.primary)
+      self._section("🎮 Game Build Data · 5 games", "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated game-specific Build Archive, open Museum Guide → Team & Armaments → a build and select the game.", "Open", lambda i: self._switch(i, "build"), "🎮", discord.ButtonStyle.primary)
       self._section("🏛️ Museum Guide", "Nine short categories for gameplay, collection, community tools and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
       self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
       self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX. Use /memory for private notes and provider-sharing controls.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
@@ -2566,7 +2566,7 @@ class HelpMenuView(AstrixLayoutView):
     if self.mode == "build":
       self._header(
           "✦ Per-game Build Data",
-          "Use any channel; each command selects its own game. This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive."
+          "Use any channel; each command selects its own game. This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated game-specific archive."
       )
       for alias, game in (("hsr", "Honkai: Star Rail"), ("gi", "Genshin Impact"), ("wuwa", "Wuthering Waves"), ("zzz", "Zenless Zone Zero"), ("ae", "Arknights: Endfield")):
         self._section(
