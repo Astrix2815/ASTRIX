@@ -2999,7 +2999,7 @@ class MuseumGame(commands.Cog):
         )
       amount = min(amount, 1_000_000_000_000)
 
-      self._sync_character_registry()
+      await asyncio.to_thread(self._sync_character_registry)
       target = self._admin_resolve_target(name)
       if not target:
         return await self._send_localized(ctx, 
@@ -3035,7 +3035,7 @@ class MuseumGame(commands.Cog):
             " for passes and characters/armaments, which are revoked).",
             delete_after=20,
         )
-      self._sync_character_registry()
+      await asyncio.to_thread(self._sync_character_registry)
       target = self._admin_resolve_target(name)
       if not target:
         return await self._send_localized(ctx, f"❌ Unknown name `{name}`.", delete_after=15)
@@ -3193,7 +3193,7 @@ class MuseumGame(commands.Cog):
     """Generate an owner-only Supply Crate economy stress report."""
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     trial_count = max(3, min(25, int(trials)))
     pool_snapshot = {
         name: dict(info)
@@ -3256,7 +3256,7 @@ class MuseumGame(commands.Cog):
       self, ctx: commands.Context, user: discord.Member = None
   ):
     target = user or ctx.author
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(target.id), data)
     requester = data.get(str(ctx.author.id), {})
