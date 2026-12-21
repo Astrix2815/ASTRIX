@@ -1965,7 +1965,8 @@ class MuseumGame(commands.Cog):
               "rarity": reward_rarity, "emoji": reward_emoji,
               "tag": reward_tag, "local_image": reward_info.get("local_image"),
           })
-          full_character_pity = 0
+          if pity_lib.should_reset_full_character_pity(cur_type):
+            full_character_pity = 0
 
     pity_lib.write_counters(player, pity_counters)
     player["full_character_pity"] = full_character_pity
