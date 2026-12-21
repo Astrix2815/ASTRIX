@@ -803,8 +803,8 @@ class SaveStorage:
     """Merge recoverable fields from two startup snapshots without guessing at conflicts.
 
     Dict-only keys are unioned recursively. When both snapshots contain different
-    values for the same non-dict field, the currently active local snapshot wins;
-    the complete original Neon snapshot is archived before this merge is committed.
+    values for the same non-dict field, the preferred (freshest) snapshot wins;
+    the complete original source snapshots are archived before reconciliation.
     """
     conflicts = 0
 
