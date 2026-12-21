@@ -11189,6 +11189,29 @@ def ui_text(language: str | None, value: str) -> str:
             "ko": "컬렉션 유형 선택...",
         },
     })
+    section_copy.update({
+        "Enter the ID shown by /memory → Show": {
+            "vi": "Nhập ID hiển thị trong /memory → Xem ghi chú",
+            "ja": "/memory → メモを表示 に表示されたIDを入力してください",
+            "zh-CN": "输入 /memory → 查看备注 中显示的 ID",
+            "hi": "/memory → नोट दिखाएँ में दिखाई गई ID दर्ज करें",
+            "ko": "/memory → 메모 보기에서 표시된 ID를 입력하세요",
+        },
+        "Privately manage your saved ASTRIX AI memory": {
+            "vi": "Quản lý riêng tư bộ nhớ AI ASTRIX đã lưu",
+            "ja": "保存したASTRIX AIメモリを非公開で管理",
+            "zh-CN": "私密管理已保存的 ASTRIX AI 记忆",
+            "hi": "अपनी सहेजी गई ASTRIX AI मेमोरी निजी रूप से प्रबंधित करें",
+            "ko": "저장된 ASTRIX AI 메모리를 비공개로 관리",
+        },
+        "preference / playstyle / goal / context": {
+            "vi": "sở thích / lối chơi / mục tiêu / ngữ cảnh",
+            "ja": "好み / プレイスタイル / 目標 / コンテキスト",
+            "zh-CN": "偏好 / 游玩风格 / 目标 / 背景",
+            "hi": "पसंद / खेलने की शैली / लक्ष्य / संदर्भ",
+            "ko": "선호 / 플레이 스타일 / 목표 / 맥락",
+        },
+    })
     translated_section = section_copy.get(value.strip(), {}).get(locale)
     if translated_section:
         return translated_section
