@@ -3803,6 +3803,7 @@ class MuseumGame(commands.Cog):
                   datetime.now() + timedelta(hours=6)
               ).isoformat()
               data["_fissure_cooldown_owner"] = str(ctx.author.id)
+              data.pop("_fissure_cooldown_notified", None)
               await self._save_data(data)
         if err:
           return await self._send_localized(ctx, err)
