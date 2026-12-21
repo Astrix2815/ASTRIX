@@ -57,7 +57,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("async def teamview_slash_cmd", extra)
         for child in ("set", "equip", "unequip", "clear"):
             self.assertIn(f'@team_cmd.command(\n      name="{child}"', extra)
-        self.assertIn("cog._auto_equip_best_armaments(player, team_only=True)", extra)
+        self.assertIn("cog._auto_equip_best_armaments, player, team_only=True", extra)
 
     def test_core_museum_commands_remain_prefix_and_slash_hybrid_commands(self):
         main = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
@@ -70,7 +70,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("async def help_cmd", bot_source)
         self.assertNotIn('name="guide"', extra)
         self.assertIn("@commands.hybrid_command(", main)
-        self.assertIn("@commands.hybrid_command(", extra)
+        self.assertIn("@commands.hybrid_group(", extra)
 
     def test_museum_guide_uses_section_accessory_actions(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
