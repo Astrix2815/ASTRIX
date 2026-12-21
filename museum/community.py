@@ -11,6 +11,7 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 
 import discord
+from discord import app_commands
 from museum.interaction_ui import AstrixView, AstrixLayoutView, AstrixModal
 from museum.ui_policy import defer_interaction, single_flight_view_callback
 from discord.ext import commands, tasks
@@ -1829,6 +1830,133 @@ class LocalContextAssistant:
         )
 
 
+class PrivateMemoryModal(AstrixModal):
+    """Private modal for user-authored memory content; never collect it in a public prefix message."""
+
+    def __init__(self, store, guild_id: int, user_id: int, action: str, language: str = "en"):
+        self.store = store
+        self.guild_id = int(guild_id or 0)
+        self.user_id = int(user_id)
+        self.action = str(action)
+        self.language = normalize_language(language)
+        titles = {
+            "remember": "Save a private ASTRIX memory",
+            "update": "Update a private ASTRIX memory",
+            "forget": "Forget a private ASTRIX memory",
+        }
+        super().__init__(title=ui_text(self.language, titles.get(self.action, "Private ASTRIX memory")))
+        if self.action == "remember":
+            self.kind_input = discord.ui.TextInput(
+                placeholder="preference / playstyle / goal / context",
+                max_length=24,
+            )
+            self.content_input = discord.ui.TextInput(
+                placeholder=ui_text(self.language, "Write only information you want ASTRIX to remember."),
+                style=discord.TextStyle.paragraph,
+                max_length=600,
+            )
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Memory kind"), component=self.kind_input))
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Memory note"), component=self.content_input))
+        elif self.action == "update":
+            self.memory_id_input = discord.ui.TextInput(
+                placeholder="Enter the ID shown by /memory → Show",
+                max_length=12,
+            )
+            self.kind_input = discord.ui.TextInput(
+                placeholder="preference / playstyle / goal / context",
+                max_length=24,
+            )
+            self.content_input = discord.ui.TextInput(
+                placeholder=ui_text(self.language, "Replacement note"),
+                style=discord.TextStyle.paragraph,
+                max_length=600,
+            )
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Memory ID"), component=self.memory_id_input))
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Memory kind"), component=self.kind_input))
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Replacement note"), component=self.content_input))
+        else:
+            self.memory_id_input = discord.ui.TextInput(
+                placeholder=ui_text(self.language, "Enter one memory ID, or type all to clear your notes."),
+                max_length=12,
+            )
+            self.add_item(discord.ui.Label(text=ui_text(self.language, "Memory ID or all"), component=self.memory_id_input))
+        localize_modal(self, self.language)
+
+    @single_flight_view_callback
+    async def on_submit(self, interaction: discord.Interaction):
+        if int(interaction.user.id) != self.user_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This private memory form belongs to another user."),
+                ephemeral=True,
+            )
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
+        try:
+            if self.action == "remember":
+                memory_id = await asyncio.to_thread(
+                    self.store.remember,
+                    self.guild_id,
+                    self.user_id,
+                    str(self.kind_input.value),
+                    str(self.content_input.value),
+                )
+                if memory_id is None:
+                    message = ui_text(self.language, "Long-term memory is unavailable because persistent storage is not configured.")
+                else:
+                    message = ui_text(self.language, "Saved private memory #{memory_id}.").format(memory_id=memory_id)
+            elif self.action == "update":
+                try:
+                    memory_id = int(str(self.memory_id_input.value).strip())
+                except ValueError:
+                    return await interaction.followup.send(
+                        ui_text(self.language, "Memory ID must be a number."),
+                        ephemeral=True,
+                    )
+                changed = await asyncio.to_thread(
+                    self.store.update,
+                    self.guild_id,
+                    self.user_id,
+                    memory_id,
+                    str(self.kind_input.value),
+                    str(self.content_input.value),
+                )
+                message = (
+                    ui_text(self.language, "Updated private memory #{memory_id}.").format(memory_id=memory_id)
+                    if changed else ui_text(self.language, "That memory ID was not found in your account.")
+                )
+            else:
+                raw_id = str(self.memory_id_input.value or "").strip().casefold()
+                if raw_id in {"all", "everything"}:
+                    memory_id = None
+                else:
+                    try:
+                        memory_id = int(raw_id)
+                    except ValueError:
+                        return await interaction.followup.send(
+                            ui_text(self.language, "Enter a memory ID or type all."),
+                            ephemeral=True,
+                        )
+                deleted = await asyncio.to_thread(
+                    self.store.forget, self.guild_id, self.user_id, memory_id
+                )
+                message = (
+                    ui_text(self.language, "Deleted {count} private memory entr(y/ies).").format(count=deleted)
+                    if memory_id is None
+                    else (
+                        ui_text(self.language, "Forgot private memory #{memory_id}.").format(memory_id=memory_id)
+                        if deleted else ui_text(self.language, "That memory ID was not found in your account.")
+                    )
+                )
+        except PermissionError:
+            message = ui_text(self.language, "Enable long-term memory with /memory before saving or updating notes.")
+        except ValueError as exc:
+            message = ui_text(self.language, str(exc))
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).exception("Private ASTRIX memory operation failed: %s", type(exc).__name__)
+            message = ui_text(self.language, "The private memory operation failed. Please try again.")
+        await interaction.followup.send(message, ephemeral=True)
+
+
 class CommunityCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -1866,6 +1994,131 @@ class CommunityCog(commands.Cog):
         if view is not None:
             localize_view(view, language)
         return await ctx.send(content, **kwargs)
+
+    async def _send_private_ui(self, ctx, content=None, **kwargs):
+        """Send personal memory feedback by ephemeral response or DM, never publicly."""
+        language = "en"
+        try:
+            museum = self.bot.get_cog("MuseumGame")
+            language, _ = await self._get_message_profile_context(
+                museum, int(ctx.author.id), getattr(getattr(ctx, "guild", None), "id", None)
+            )
+            language = normalize_language(language)
+        except Exception:
+            language = "en"
+        if isinstance(content, str):
+            content = ui_text(language, content)
+        if kwargs.get("embed") is not None:
+            kwargs["embed"] = localize_embed(kwargs["embed"], language)
+        kwargs.pop("ephemeral", None)
+        # delete_after is a channel-message convenience accepted by
+        # Context.send, not by User.send. A private DM should remain available
+        # to the user rather than failing because a prefix command requested
+        # automatic channel-message cleanup.
+        kwargs.pop("delete_after", None)
+        kwargs.setdefault("allowed_mentions", discord.AllowedMentions.none())
+        if ctx.interaction is not None:
+            return await ctx.send(content, ephemeral=True, **kwargs)
+        try:
+            return await ctx.author.send(content, **kwargs)
+        except (discord.Forbidden, discord.HTTPException):
+            # Do not fall back to posting private memory status or content in-channel.
+            notice = ui_text(
+                language,
+                "I couldn't DM you. Enable server-member DMs and retry; private memory details were not posted here.",
+            )
+            return await ctx.send(
+                notice, delete_after=20, allowed_mentions=discord.AllowedMentions.none()
+            )
+
+    @app_commands.command(name="memory", description="Privately manage your saved ASTRIX AI memory")
+    @app_commands.choices(action=[
+        app_commands.Choice(name="View status", value="status"),
+        app_commands.Choice(name="Enable memory", value="enable"),
+        app_commands.Choice(name="Disable and delete memory", value="disable"),
+        app_commands.Choice(name="Show saved notes", value="show"),
+        app_commands.Choice(name="Remember a note", value="remember"),
+        app_commands.Choice(name="Update a note", value="update"),
+        app_commands.Choice(name="Forget a note", value="forget"),
+        app_commands.Choice(name="Turn external AI sharing on", value="share_on"),
+        app_commands.Choice(name="Turn external AI sharing off", value="share_off"),
+    ])
+    async def private_memory(self, interaction: discord.Interaction, action: app_commands.Choice[str]):
+        """Private slash-command surface for personal AI memory."""
+        store = self.assistant.long_term_memory
+        guild_id = int(interaction.guild_id or 0)
+        user_id = int(interaction.user.id)
+        selected = action.value
+        if selected in {"remember", "update", "forget"}:
+            # Opening a modal is the interaction's initial ACK. Never wait for
+            # player storage just to render it; use a warm saved-locale cache,
+            # then refresh that cache in the background for the next interaction.
+            discord_locale = getattr(getattr(interaction, "locale", None), "value", "en")
+            language = normalize_language(discord_locale)
+            cached = self._message_profile_cache.get((guild_id, user_id))
+            if cached and time.monotonic() - cached[0] < self._message_profile_cache_ttl:
+                language = normalize_language(cached[1])
+            await interaction.response.send_modal(
+                PrivateMemoryModal(store, guild_id, user_id, selected, language)
+            )
+            asyncio.create_task(
+                self._get_message_profile_context(
+                    self.bot.get_cog("MuseumGame"), user_id, guild_id
+                )
+            )
+            return
+
+        # Every non-modal action reads or writes persistent storage. ACK first
+        # so a slow disk/SQLite operation cannot expire the Discord interaction.
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
+        language = "en"
+        try:
+            language, _ = await self._get_message_profile_context(
+                self.bot.get_cog("MuseumGame"), user_id, guild_id
+            )
+            language = normalize_language(language)
+        except Exception:
+            pass
+        if selected == "status":
+            status = await asyncio.to_thread(store.status, guild_id, user_id)
+            if not status["available"]:
+                message = ui_text(language, "Long-term memory is unavailable because persistent storage is not configured.")
+            else:
+                message = ui_text(language, "**Your private ASTRIX AI Memory**\nStorage: {enabled}\nExternal AI sharing: {sharing}").format(
+                    enabled=ui_text(language, "enabled" if status["enabled"] else "off"),
+                    sharing=ui_text(language, "enabled" if status["provider_share"] else "off"),
+                )
+        elif selected == "enable":
+            ok = await asyncio.to_thread(store.enable, guild_id, user_id)
+            message = ui_text(language, "Long-term memory enabled. Nothing is saved automatically; external AI sharing remains off.") if ok else ui_text(language, "Long-term memory is unavailable because persistent storage is not configured.")
+        elif selected == "disable":
+            ok = await asyncio.to_thread(store.disable, guild_id, user_id)
+            message = ui_text(language, "Long-term memory disabled. Your saved notes and provider-sharing consent were deleted; game progress was not changed.") if ok else ui_text(language, "Long-term memory is unavailable because persistent storage is not configured.")
+        elif selected == "show":
+            entries = await asyncio.to_thread(store.list_memories, guild_id, user_id, limit=10)
+            if not entries:
+                message = ui_text(language, "No saved AI memories found. Enable memory and use /memory → Remember a note first.")
+            else:
+                rows = [ui_text(language, "**Your private ASTRIX AI memories**")]
+                for entry in entries:
+                    safe = discord.utils.escape_markdown(discord.utils.escape_mentions(str(entry["content"])))
+                    rows.append(f"#{entry['id']} · **{discord.utils.escape_markdown(str(entry['kind']))}** — {safe}")
+                message = "\n".join(rows)[:1900]
+        elif selected in {"share_on", "share_off"}:
+            enabled = selected == "share_on"
+            ok = await asyncio.to_thread(store.set_provider_sharing, guild_id, user_id, enabled)
+            message = (
+                ui_text(language, "External AI sharing is enabled for relevant saved notes.")
+                if ok and enabled else
+                ui_text(language, "External AI sharing is off; saved notes will not be sent to an AI provider.")
+                if ok else
+                ui_text(language, "Enable long-term memory first. Provider sharing is off by default.")
+            )
+        else:
+            message = ui_text(language, "Choose a valid memory action.")
+        await interaction.followup.send(
+            message, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
+        )
 
     @commands.Cog.listener()
     async def on_member_update(self, before: discord.Member, after: discord.Member):
@@ -2165,16 +2418,16 @@ class CommunityCog(commands.Cog):
             int(ctx.author.id),
         )
         if not status["available"]:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 "Long-term AI memory is unavailable because this deployment has no "
                 "configured persistent data directory. Short-term chat context still works."
             )
-        await self._send_ui(ctx, 
+        await self._send_private_ui(ctx, 
             "**ASTRIX AI Memory**\n"
             f"Storage: {'enabled' if status['enabled'] else 'off'}\n"
             f"External AI sharing: {'enabled' if status['provider_share'] else 'off'}\n"
-            "Commands: `a community memory on`, `remember <kind> <text>`, "
-            "`show`, `forget [id]`, `share on|off`, `off`.\n"
+            "Use the private `/memory` command to view status, enable/disable memory, show notes, "
+            "save/update/forget notes with a private form, or manage external AI sharing.\n"
             "Memory is never auto-written. External sharing is a separate opt-in."
         )
 
@@ -2186,10 +2439,10 @@ class CommunityCog(commands.Cog):
             int(ctx.author.id),
         )
         if not ok:
-            return await self._send_ui(ctx, "Long-term memory is unavailable: persistent storage is not configured.")
-        await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, "Long-term memory is unavailable: persistent storage is not configured.")
+        await self._send_private_ui(ctx, 
             "Long-term memory enabled for this server. Nothing is saved automatically; "
-            "use `a community memory remember preference <text>`. External AI sharing remains off."
+            "Use `/memory` → Remember a note to save it privately. External AI sharing remains off."
         )
 
     @community_memory.command(name="off", aliases=["disable"])
@@ -2200,53 +2453,40 @@ class CommunityCog(commands.Cog):
             int(ctx.author.id),
         )
         if not ok:
-            return await self._send_ui(ctx, "Long-term memory is unavailable: persistent storage is not configured.")
-        await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, "Long-term memory is unavailable: persistent storage is not configured.")
+        await self._send_private_ui(ctx, 
             "Long-term memory disabled. Your saved AI memory entries and provider-sharing consent "
             "have been deleted. Player saves and game progress were not changed."
         )
 
     @community_memory.command(name="remember")
     async def community_memory_remember(self, ctx, kind: str, *, content: str):
+        # Prefix arguments are visible in the channel. Never persist personal
+        # memory from a public message; attempt to remove the command message and
+        # direct the user to the private /memory modal instead.
         try:
-            memory_id = await asyncio.to_thread(
-                self.assistant.long_term_memory.remember,
-                int(ctx.guild.id) if ctx.guild else 0,
-                int(ctx.author.id),
-                kind,
-                content,
-            )
-        except PermissionError:
-            return await self._send_ui(ctx, "Enable memory first with `a community memory on`.")
-        except ValueError as exc:
-            return await self._send_ui(ctx, str(exc))
-        if memory_id is None:
-            return await self._send_ui(ctx, "Long-term memory is unavailable: persistent storage is not configured.")
-        await self._send_ui(ctx, 
-            f"Saved memory #{memory_id} as **{kind.casefold()}**. "
-            "It stays private to your account in this server."
+            if getattr(ctx, "message", None) is not None:
+                await ctx.message.delete()
+        except (discord.Forbidden, discord.NotFound, discord.HTTPException):
+            pass
+        await self._send_private_ui(
+            ctx,
+            "This prefix command does not save notes. If your command message is still visible, delete it. Use the private `/memory` command and choose Remember a note.",
+            delete_after=20,
         )
 
     @community_memory.command(name="update")
     async def community_memory_update(self, ctx, memory_id: int, kind: str, *, content: str):
+        # Do not accept user-authored memory content through a public message.
         try:
-            updated = await asyncio.to_thread(
-                self.assistant.long_term_memory.update,
-                int(ctx.guild.id) if ctx.guild else 0,
-                int(ctx.author.id),
-                memory_id,
-                kind,
-                content,
-            )
-        except PermissionError:
-            return await self._send_ui(ctx, "Enable memory first with a community memory on.")
-        except ValueError as exc:
-            return await self._send_ui(ctx, str(exc))
-        if not updated:
-            return await self._send_ui(ctx, f"Memory #{memory_id} was not found in your account.")
-        await self._send_ui(ctx, 
-            f"Updated memory #{memory_id} as **{kind.casefold()}**. "
-            "Only this saved note was changed."
+            if getattr(ctx, "message", None) is not None:
+                await ctx.message.delete()
+        except (discord.Forbidden, discord.NotFound, discord.HTTPException):
+            pass
+        await self._send_private_ui(
+            ctx,
+            "This prefix command does not update notes. If your command message is still visible, delete it. Use the private `/memory` command and choose Update a note.",
+            delete_after=20,
         )
 
     @community_memory.command(name="show")
@@ -2258,13 +2498,13 @@ class CommunityCog(commands.Cog):
             limit=10,
         )
         if not entries:
-            return await self._send_ui(ctx, "No saved AI memories found. Enable memory and save a note first.")
+            return await self._send_private_ui(ctx, "No saved AI memories found. Enable memory and save a note first.")
         lines = ["**Your saved ASTRIX AI memories**"]
         for entry in entries:
             content = discord.utils.escape_mentions(str(entry["content"]))
             content = discord.utils.escape_markdown(content)
             lines.append(f"`#{entry['id']}` · **{entry['kind']}** — {content}")
-        await self._send_ui(ctx, "\n".join(lines)[:1900])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1900])
 
     @community_memory.command(name="forget")
     async def community_memory_forget(self, ctx, memory_id: int | None = None):
@@ -2275,9 +2515,9 @@ class CommunityCog(commands.Cog):
             memory_id,
         )
         if memory_id is None:
-            await self._send_ui(ctx, f"Forgot {deleted} saved memory entr{'y' if deleted == 1 else 'ies'}.")
+            await self._send_private_ui(ctx, f"Forgot {deleted} saved memory entr{'y' if deleted == 1 else 'ies'}.")
         else:
-            await self._send_ui(ctx, 
+            await self._send_private_ui(ctx, 
                 f"Forgot memory #{memory_id}." if deleted
                 else f"Memory #{memory_id} was not found in your account."
             )
@@ -2286,7 +2526,7 @@ class CommunityCog(commands.Cog):
     async def community_memory_share(self, ctx, mode: str):
         normalized = mode.strip().casefold()
         if normalized not in {"on", "off", "enable", "disable"}:
-            return await self._send_ui(ctx, "Use `a community memory share on` or `off`.")
+            return await self._send_private_ui(ctx, "Use `a community memory share on` or `off`.")
         enabled = normalized in {"on", "enable"}
         ok = await asyncio.to_thread(
             self.assistant.long_term_memory.set_provider_sharing,
@@ -2295,10 +2535,10 @@ class CommunityCog(commands.Cog):
             enabled,
         )
         if not ok:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 "Enable long-term memory first. Provider sharing is always off by default."
             )
-        await self._send_ui(ctx, 
+        await self._send_private_ui(ctx, 
             "Relevant saved notes may now be sent to the configured external AI provider "
             "for personalization." if enabled
             else "External AI sharing is off. Saved notes will not be sent to an AI provider."
@@ -2312,11 +2552,11 @@ class CommunityCog(commands.Cog):
             self.assistant.knowledge_gaps.status, int(ctx.guild.id)
         )
         if not status["available"]:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 "Knowledge-gap storage is unavailable. Configure ASTRIX_DATA_DIR "
                 "on a persistent Railway Volume first."
             )
-        await self._send_ui(ctx, 
+        await self._send_private_ui(ctx, 
             "**ASTRIX Knowledge Gap Collection**\n"
             f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
             "Commands: on, off, gaps, topics, recommend, integrity, evidence, validate, research <id>, external <id>, proposals, proposal <id>, propose <entry_id> <answer>, approve_update <proposal_id>, reject_update <proposal_id>, history <entry_id>, rollback <entry_id> <version>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
@@ -2332,11 +2572,11 @@ class CommunityCog(commands.Cog):
             self.assistant.knowledge_gaps.enable, int(ctx.guild.id)
         )
         if not ok:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 "Knowledge-gap storage is unavailable. Configure ASTRIX_DATA_DIR "
                 "on a persistent Railway Volume first."
             )
-        await self._send_ui(ctx, 
+        await self._send_private_ui(ctx, 
             "Knowledge-gap collection enabled for this server. Only sanitized, "
             "non-personal unanswered questions are stored; no author IDs are kept."
         )
@@ -2348,8 +2588,8 @@ class CommunityCog(commands.Cog):
             self.assistant.knowledge_gaps.disable, int(ctx.guild.id)
         )
         if not ok:
-            return await self._send_ui(ctx, "Knowledge-gap storage is unavailable.")
-        await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, "Knowledge-gap storage is unavailable.")
+        await self._send_private_ui(ctx, 
             "Knowledge-gap collection disabled. All previously collected questions "
             "for this server have been deleted."
         )
@@ -2361,7 +2601,7 @@ class CommunityCog(commands.Cog):
             self.assistant.knowledge_gaps.list_pending, int(ctx.guild.id), limit=10
         )
         if not rows:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 "No pending knowledge gaps. Collection must be enabled with "
                 "`a community knowledge on`."
             )
@@ -2378,7 +2618,7 @@ class CommunityCog(commands.Cog):
             "\nThese are review candidates, not verified facts. Add confirmed answers "
             "to the curated repository knowledge sources manually."
         )
-        await self._send_ui(ctx, "\n".join(lines)[:1900])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1900])
 
     @community_knowledge.command(name="recommend")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2393,7 +2633,7 @@ class CommunityCog(commands.Cog):
             int(ctx.guild.id), catalog or (), limit=5,
         )
         if not rows:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 "No research candidates yet. Enable opt-in collection with "
                 "'a community knowledge on' and let ASTRIX collect eligible unanswered questions."
             )
@@ -2422,7 +2662,7 @@ class CommunityCog(commands.Cog):
             "Use 'a community knowledge research <id>' or 'external <id>' to inspect evidence; "
             "only an explicit Manager approval can add an answer to trusted knowledge."
         )
-        await self._send_ui(ctx, "\n".join(lines)[:1950])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1950])
 
     @community_knowledge.command(name="topics")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2433,7 +2673,7 @@ class CommunityCog(commands.Cog):
             int(ctx.guild.id), limit=8,
         )
         if not topics:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 "No topic clusters yet. Enable opt-in collection with a community knowledge on."
             )
         lines = ["**ASTRIX · Adaptive Knowledge Topics**"]
@@ -2456,7 +2696,7 @@ class CommunityCog(commands.Cog):
             "\nClusters use only opt-in, anonymized unanswered-question records. "
             "They are demand signals, not proof that a topic is factually important."
         )
-        await self._send_ui(ctx, "\n".join(lines)[:1950])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1950])
 
     @community_knowledge.command(name="integrity")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2466,11 +2706,11 @@ class CommunityCog(commands.Cog):
             self.assistant.knowledge_gaps.integrity_audit, int(ctx.guild.id), limit=8,
         )
         if not report.get("available"):
-            return await self._send_ui(ctx, "Knowledge-gap storage is unavailable.")
+            return await self._send_private_ui(ctx, "Knowledge-gap storage is unavailable.")
         conflicts = report["conflicts"]
         review = report["review"]
         if not conflicts and not review:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 f"**ASTRIX · Knowledge Integrity**\nChecked {report['entries_checked']} entries. "
                 "No heuristic conflicts or aging/source-review flags were found."
             )
@@ -2500,7 +2740,7 @@ class CommunityCog(commands.Cog):
             "\nThese are review flags, not confirmed errors. Inspect entries and sources, "
             "then manually reapprove or remove them; ASTRIX never edits trusted knowledge automatically."
         )
-        await self._send_ui(ctx, "\n".join(lines)[:1950])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1950])
 
     @community_knowledge.command(name="research")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2515,11 +2755,11 @@ class CommunityCog(commands.Cog):
             int(ctx.guild.id), gap_id, catalog or (),
         )
         if not dossier.get("available"):
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 "Knowledge storage is unavailable. Configure ASTRIX_DATA_DIR first."
             )
         if not dossier.get("found"):
-            return await self._send_ui(ctx, f"Pending knowledge question #{gap_id} was not found.")
+            return await self._send_private_ui(ctx, f"Pending knowledge question #{gap_id} was not found.")
         question = discord.utils.escape_markdown(
             discord.utils.escape_mentions(dossier["question"])
         )
@@ -2556,12 +2796,12 @@ class CommunityCog(commands.Cog):
             "\nThis dossier is evidence, not an approved answer. Review the sources, "
             "then use `a community knowledge approve <id> <answer>` only when the answer is confirmed."
         )
-        await self._send_ui(ctx, "\n".join(lines)[:1950])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1950])
 
     @community_knowledge.group(name="source", invoke_without_command=True)
     @commands.has_guild_permissions(manage_guild=True)
     async def community_knowledge_source(self, ctx):
-        await self._send_ui(ctx, 
+        await self._send_private_ui(ctx, 
             "**External source controls**\n"
             "`a community knowledge source allow <domain>`\n"
             "`a community knowledge source disallow <domain>`\n"
@@ -2582,8 +2822,8 @@ class CommunityCog(commands.Cog):
                 int(ctx.guild.id), domain,
             )
         except ValueError as exc:
-            return await self._send_ui(ctx, str(exc))
-        await self._send_ui(ctx, f"Allowlisted HTTPS domain: `{domain.casefold().strip().rstrip('.')}`.")
+            return await self._send_private_ui(ctx, str(exc))
+        await self._send_private_ui(ctx, f"Allowlisted HTTPS domain: `{domain.casefold().strip().rstrip('.')}`.")
 
     @community_knowledge_source.command(name="disallow")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2592,7 +2832,7 @@ class CommunityCog(commands.Cog):
             self.assistant.knowledge_gaps.disallow_source_domain,
             int(ctx.guild.id), domain,
         )
-        await self._send_ui(ctx, 
+        await self._send_private_ui(ctx, 
             f"Removed `{domain}` from the allowlist and deleted its registered URLs."
         )
 
@@ -2605,8 +2845,8 @@ class CommunityCog(commands.Cog):
                 int(ctx.guild.id), url,
             )
         except (ValueError, RuntimeError) as exc:
-            return await self._send_ui(ctx, str(exc))
-        await self._send_ui(ctx, f"Registered external source: <{clean}>")
+            return await self._send_private_ui(ctx, str(exc))
+        await self._send_private_ui(ctx, f"Registered external source: <{clean}>")
 
     @community_knowledge_source.command(name="remove")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2617,8 +2857,8 @@ class CommunityCog(commands.Cog):
                 int(ctx.guild.id), url,
             )
         except ValueError as exc:
-            return await self._send_ui(ctx, str(exc))
-        await self._send_ui(ctx, "Source URL removed." if removed else "That source URL was not registered.")
+            return await self._send_private_ui(ctx, str(exc))
+        await self._send_private_ui(ctx, "Source URL removed." if removed else "That source URL was not registered.")
 
     @community_knowledge_source.command(name="list")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2632,7 +2872,7 @@ class CommunityCog(commands.Cog):
         lines = ["**ASTRIX · External Source Registry**",
                  "Allowed domains: " + (", ".join(f"`{x}`" for x in domains) if domains else "none")]
         lines.extend(f"• <{item['url']}>" for item in sources)
-        await self._send_ui(ctx, "\n".join(lines)[:1900])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1900])
 
     @community_knowledge_source.command(name="status")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2641,7 +2881,7 @@ class CommunityCog(commands.Cog):
             self.assistant.knowledge_gaps.list_source_snapshots, int(ctx.guild.id), limit=5
         )
         if not rows:
-            return await self._send_ui(ctx, "No source snapshots yet. The daily monitor records a baseline on its first check.")
+            return await self._send_private_ui(ctx, "No source snapshots yet. The daily monitor records a baseline on its first check.")
         lines = ["**ASTRIX · Source Monitor Status**"]
         for row in rows:
             title = discord.utils.escape_markdown(row.get("title") or row["url"])
@@ -2651,20 +2891,20 @@ class CommunityCog(commands.Cog):
                 f"Last checked: {checked} · updated: {row.get('updated_at') or 'unknown'}\n<{row['url']}>"
             )
         lines.append("The monitor checks registered URLs daily; change alerts go to this server's Owner by DM.")
-        await self._send_ui(ctx, "\n\n".join(lines)[:1900])
+        await self._send_private_ui(ctx, "\n\n".join(lines)[:1900])
 
     @community_knowledge_source.command(name="check")
     @commands.has_guild_permissions(manage_guild=True)
     async def community_knowledge_source_check(self, ctx):
-        await self._send_ui(ctx, "Checking registered sources now…")
+        await self._send_private_ui(ctx, "Checking registered sources now…")
         alerts = await self._refresh_registered_sources(ctx.guild)
         if alerts:
-            await self._send_ui(ctx, 
+            await self._send_private_ui(ctx, 
                 "**Source check finished.**\n" + "\n".join(alerts[:8]) +
                 "\nOwner notification was attempted by DM. Review each source before updating trusted knowledge."
             )
         else:
-            await self._send_ui(ctx, "Source check finished. No new changes or freshness transitions were detected.")
+            await self._send_private_ui(ctx, "Source check finished. No new changes or freshness transitions were detected.")
 
     @community_knowledge.command(name="external")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2675,7 +2915,7 @@ class CommunityCog(commands.Cog):
             int(ctx.guild.id), gap_id, self.assistant._command_catalog or (),
         )
         if not gap.get("available") or not gap.get("found"):
-            return await self._send_ui(ctx, f"Pending knowledge question #{gap_id} was not found or storage is unavailable.")
+            return await self._send_private_ui(ctx, f"Pending knowledge question #{gap_id} was not found or storage is unavailable.")
         sources = await asyncio.to_thread(
             self.assistant.knowledge_gaps.list_external_sources, int(ctx.guild.id)
         )
@@ -2683,7 +2923,7 @@ class CommunityCog(commands.Cog):
             self.assistant.knowledge_gaps.list_source_domains, int(ctx.guild.id)
         )
         if not sources:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 "No external URLs are registered. First allow a domain, then add a specific HTTPS URL."
             )
         from museum.community_external_sources import fetch_allowlisted_page, compare_sources
@@ -2733,7 +2973,7 @@ class CommunityCog(commands.Cog):
             "\nThis is a source dossier, not a verified answer. Compare the full sources and "
             "check the claims manually before using the separate approve command."
         )
-        await self._send_ui(ctx, "\n".join(lines)[:1950])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1950])
 
     @community_knowledge.command(name="proposals")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2743,7 +2983,7 @@ class CommunityCog(commands.Cog):
             int(ctx.guild.id), limit=5,
         )
         if not rows:
-            return await self._send_ui(ctx, "No pending external research proposals.")
+            return await self._send_private_ui(ctx, "No pending external research proposals.")
         lines = ["**ASTRIX · Pending Research Proposals**"]
         for row in rows:
             comparison = row["dossier"].get("comparison", {})
@@ -2754,7 +2994,7 @@ class CommunityCog(commands.Cog):
                 f"{discord.utils.escape_markdown(row['question'])[:160]}"
             )
         lines.append("These proposals do not change trusted knowledge automatically.")
-        await self._send_ui(ctx, "\n".join(lines)[:1900])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1900])
 
     @community_knowledge.command(name="proposal")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2765,7 +3005,7 @@ class CommunityCog(commands.Cog):
         )
         proposal = next((row for row in rows if int(row["id"]) == int(proposal_id)), None)
         if proposal is None:
-            return await self._send_ui(ctx, f"Pending research proposal #{proposal_id} was not found.")
+            return await self._send_private_ui(ctx, f"Pending research proposal #{proposal_id} was not found.")
         dossier = proposal["dossier"]
         comparison = dossier.get("comparison", {})
         lines = [
@@ -2788,7 +3028,7 @@ class CommunityCog(commands.Cog):
         for warning in comparison.get("warnings", [])[:4]:
             lines.append(f"\n⚠ {warning}")
         lines.append("\nEvidence only. This proposal has not been approved or added to trusted knowledge.")
-        await self._send_ui(ctx, "\n".join(lines)[:1950])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1950])
 
     @community_knowledge.command(name="approve")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2799,10 +3039,10 @@ class CommunityCog(commands.Cog):
                 int(ctx.guild.id), gap_id, answer,
             )
         except ValueError as exc:
-            return await self._send_ui(ctx, str(exc))
+            return await self._send_private_ui(ctx, str(exc))
         if entry_id is None:
-            return await self._send_ui(ctx, f"Pending question #{gap_id} was not found.")
-        await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, f"Pending question #{gap_id} was not found.")
+        await self._send_private_ui(ctx, 
             f"Approved as community knowledge #{entry_id}. ASTRIX will use it only for strong matches in the same language and game. "
             "Write the answer in the language shown by the pending question."
         )
@@ -2815,7 +3055,7 @@ class CommunityCog(commands.Cog):
             int(ctx.guild.id), limit=10,
         )
         if not rows:
-            return await self._send_ui(ctx, "No approved knowledge entries currently need source review.")
+            return await self._send_private_ui(ctx, "No approved knowledge entries currently need source review.")
         lines = ["**ASTRIX · Knowledge Requiring Source Review**"]
         for row in rows:
             flagged = [source for source in row["sources"] if source["needs_review"]]
@@ -2829,7 +3069,7 @@ class CommunityCog(commands.Cog):
             "\nInspect with 'a community knowledge sources <entry_id>', then reapprove "
             "with 'a community knowledge reapprove <entry_id> <updated answer>'."
         )
-        await self._send_ui(ctx, "\n".join(lines)[:1900])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1900])
 
     @community_knowledge.command(name="evidence")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2840,7 +3080,7 @@ class CommunityCog(commands.Cog):
             int(ctx.guild.id), limit=10,
         )
         if not rows:
-            return await self._send_ui(ctx, "No approved knowledge entries available for evidence assessment.")
+            return await self._send_private_ui(ctx, "No approved knowledge entries available for evidence assessment.")
         lines = ["**ASTRIX · Evidence Coverage**"]
         for row in rows:
             question = discord.utils.escape_markdown(
@@ -2858,7 +3098,7 @@ class CommunityCog(commands.Cog):
             "\nScore measures evidence coverage and maintenance, not probability of truth. "
             "Independent domains may repeat the same claim. Review low scores and source flags manually."
         )
-        await self._send_ui(ctx, "\n".join(lines)[:1950])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1950])
 
     @community_knowledge.command(name="validate")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2868,7 +3108,7 @@ class CommunityCog(commands.Cog):
             self.knowledge_evolution.validation_candidates, int(ctx.guild.id), limit=8,
         )
         if not rows:
-            return await self._send_ui(ctx, "**ASTRIX · Continuous Validation**\nNo current review candidates. This does not prove every entry is correct.")
+            return await self._send_private_ui(ctx, "**ASTRIX · Continuous Validation**\nNo current review candidates. This does not prove every entry is correct.")
         lines = ["**ASTRIX · Continuous Knowledge Validation**"]
         for row in rows:
             question = discord.utils.escape_markdown(discord.utils.escape_mentions(row["question"]))[:105]
@@ -2878,7 +3118,7 @@ class CommunityCog(commands.Cog):
                 + f"\nCurrent sources: {row['source_count']} · approved {row['age_days']} days ago"
             )
         lines.append("\nCreate a review candidate with `a community knowledge propose <entry_id> <new answer>`. Flags are review priorities, not proof of error.")
-        await self._send_ui(ctx, "\n".join(lines)[:1950])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1950])
 
     @community_knowledge.command(name="propose")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2890,10 +3130,10 @@ class CommunityCog(commands.Cog):
                 int(ctx.guild.id), entry_id, answer, created_by=int(ctx.author.id),
             )
         except ValueError as exc:
-            return await self._send_ui(ctx, str(exc))
+            return await self._send_private_ui(ctx, str(exc))
         if not proposal_id:
-            return await self._send_ui(ctx, f"Approved knowledge entry #{entry_id} was not found or storage is unavailable.")
-        await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, f"Approved knowledge entry #{entry_id} was not found or storage is unavailable.")
+        await self._send_private_ui(ctx, 
             f"Created review-only proposal **#{proposal_id}** for knowledge entry **#{entry_id}**. "
             "The trusted answer has not changed. Inspect with `a community knowledge update_proposal "
             f"{proposal_id}`, then approve or reject it explicitly."
@@ -2906,7 +3146,7 @@ class CommunityCog(commands.Cog):
             self.knowledge_evolution.list_proposals, int(ctx.guild.id), limit=10,
         )
         if not rows:
-            return await self._send_ui(ctx, "No knowledge evolution proposals have been created.")
+            return await self._send_private_ui(ctx, "No knowledge evolution proposals have been created.")
         lines = ["**ASTRIX · Knowledge Update Proposals**"]
         for row in rows:
             candidate = discord.utils.escape_markdown(row["proposed_answer"])[:130]
@@ -2914,7 +3154,7 @@ class CommunityCog(commands.Cog):
                 f"\n**Proposal #{row['id']}** → entry #{row['entry_id']} · **{row['status']}**\n{candidate}"
             )
         lines.append("\nInspect with `a community knowledge update_proposal <proposal_id>`.")
-        await self._send_ui(ctx, "\n".join(lines)[:1950])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1950])
 
     @community_knowledge.command(name="update_proposal")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2923,7 +3163,7 @@ class CommunityCog(commands.Cog):
             self.knowledge_evolution.get_proposal, int(ctx.guild.id), proposal_id,
         )
         if not item:
-            return await self._send_ui(ctx, f"Proposal #{proposal_id} was not found in this server.")
+            return await self._send_private_ui(ctx, f"Proposal #{proposal_id} was not found in this server.")
         old = discord.utils.escape_markdown(item["base_answer"])[:550]
         new = discord.utils.escape_markdown(item["proposed_answer"])[:550]
         lines = [
@@ -2945,7 +3185,7 @@ class CommunityCog(commands.Cog):
             "\nApprove: `a community knowledge approve_update <proposal_id>`"
             "\nReject: `a community knowledge reject_update <proposal_id>`"
         )
-        await self._send_ui(ctx, "\n".join(lines)[:1950])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1950])
 
     @community_knowledge.command(name="approve_update")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2955,7 +3195,7 @@ class CommunityCog(commands.Cog):
             int(ctx.guild.id), proposal_id, reviewer_id=int(ctx.author.id), approve=True,
         )
         if result.get("ok"):
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 f"Approved proposal #{proposal_id}. Knowledge entry #{result['entry_id']} now has a new version. "
                 "Its linked sources remain flagged for review because evidence must be checked against the revised wording."
             )
@@ -2965,7 +3205,7 @@ class CommunityCog(commands.Cog):
             "base_changed": "Approval blocked: the trusted answer changed after this proposal was created. No overwrite occurred; create a fresh proposal.",
             "storage_unavailable": "Knowledge evolution storage is unavailable.",
         }
-        await self._send_ui(ctx, messages.get(result.get("reason"), "The proposal could not be approved."))
+        await self._send_private_ui(ctx, messages.get(result.get("reason"), "The proposal could not be approved."))
 
     @community_knowledge.command(name="reject_update")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2975,8 +3215,8 @@ class CommunityCog(commands.Cog):
             int(ctx.guild.id), proposal_id, reviewer_id=int(ctx.author.id), approve=False,
         )
         if result.get("ok"):
-            return await self._send_ui(ctx, f"Rejected proposal #{proposal_id}. The approved knowledge entry was left unchanged.")
-        await self._send_ui(ctx, "Proposal not found, already reviewed, or evolution storage unavailable.")
+            return await self._send_private_ui(ctx, f"Rejected proposal #{proposal_id}. The approved knowledge entry was left unchanged.")
+        await self._send_private_ui(ctx, "Proposal not found, already reviewed, or evolution storage unavailable.")
 
     @community_knowledge.command(name="history")
     @commands.has_guild_permissions(manage_guild=True)
@@ -2985,7 +3225,7 @@ class CommunityCog(commands.Cog):
             self.knowledge_evolution.history, int(ctx.guild.id), entry_id, limit=8,
         )
         if not rows:
-            return await self._send_ui(ctx, f"Knowledge entry #{entry_id} was not found.")
+            return await self._send_private_ui(ctx, f"Knowledge entry #{entry_id} was not found.")
         lines = [f"**ASTRIX · Version History for Entry #{entry_id}**"]
         for row in rows:
             answer = discord.utils.escape_markdown(row["answer"])[:360]
@@ -2994,7 +3234,7 @@ class CommunityCog(commands.Cog):
                 f"{answer}\nReason: {discord.utils.escape_markdown(row['change_reason'])[:150]}"
             )
         lines.append("\nRestore a prior version with `a community knowledge rollback <entry_id> <version>`.")
-        await self._send_ui(ctx, "\n".join(lines)[:1950])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1950])
 
     @community_knowledge.command(name="rollback")
     @commands.has_guild_permissions(manage_guild=True)
@@ -3004,7 +3244,7 @@ class CommunityCog(commands.Cog):
             int(ctx.guild.id), entry_id, version, reviewer_id=int(ctx.author.id),
         )
         if result.get("ok"):
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 f"Restored the content of version {version} as new version {result['new_version']} "
                 f"for entry #{entry_id}. Previous history was preserved; linked evidence is flagged for review."
             )
@@ -3014,7 +3254,7 @@ class CommunityCog(commands.Cog):
             "base_changed": "The current answer changed during rollback; no update was made.",
             "storage_unavailable": "Knowledge evolution storage is unavailable.",
         }
-        await self._send_ui(ctx, reasons.get(result.get("reason"), "Rollback could not be completed."))
+        await self._send_private_ui(ctx, reasons.get(result.get("reason"), "Rollback could not be completed."))
 
     @community_knowledge.command(name="sources")
     @commands.has_guild_permissions(manage_guild=True)
@@ -3023,7 +3263,7 @@ class CommunityCog(commands.Cog):
             self.assistant.knowledge_gaps.list_entry_sources, int(ctx.guild.id), entry_id
         )
         if not rows:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 f"Knowledge entry #{entry_id} has no linked external research sources."
             )
         lines = [f"**ASTRIX · Sources for Knowledge #{entry_id}**"]
@@ -3031,7 +3271,7 @@ class CommunityCog(commands.Cog):
             state = "REVIEW REQUIRED" if row["needs_review"] else "linked"
             tracking = "monitored" if row.get("monitored") else "not monitored (removed from registry)"
             lines.append(f"• **{state}** · {tracking} · <{row['url']}>")
-        await self._send_ui(ctx, "\n".join(lines)[:1900])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1900])
 
     @community_knowledge.command(name="reapprove")
     @commands.has_guild_permissions(manage_guild=True)
@@ -3042,10 +3282,10 @@ class CommunityCog(commands.Cog):
                 int(ctx.guild.id), entry_id, answer,
             )
         except ValueError as exc:
-            return await self._send_ui(ctx, str(exc))
+            return await self._send_private_ui(ctx, str(exc))
         if not updated:
-            return await self._send_ui(ctx, f"Approved knowledge #{entry_id} was not found.")
-        await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, f"Approved knowledge #{entry_id} was not found.")
+        await self._send_private_ui(ctx, 
             f"Reapproved knowledge #{entry_id}. Its linked source review flags have been cleared "
             "after your manual review. Unregistered sources remain visible as historical provenance but are no longer monitored."
         )
@@ -3057,7 +3297,7 @@ class CommunityCog(commands.Cog):
             self.assistant.knowledge_gaps.list_entries, int(ctx.guild.id), limit=8
         )
         if not rows:
-            return await self._send_ui(ctx, "No approved community knowledge entries yet.")
+            return await self._send_private_ui(ctx, "No approved community knowledge entries yet.")
         lines = ["**ASTRIX · Approved Community Knowledge**"]
         for row in rows:
             question = discord.utils.escape_markdown(str(row["question"]))
@@ -3067,7 +3307,7 @@ class CommunityCog(commands.Cog):
                 f"#{row['id']} · {row['language']}{game}\n"
                 f"Q: {question}\nA: {answer[:350]}"
             )
-        await self._send_ui(ctx, "\n\n".join(lines)[:1900])
+        await self._send_private_ui(ctx, "\n\n".join(lines)[:1900])
 
     @community_knowledge.command(name="remove")
     @commands.has_guild_permissions(manage_guild=True)
@@ -3075,7 +3315,7 @@ class CommunityCog(commands.Cog):
         removed = await asyncio.to_thread(
             self.assistant.knowledge_gaps.remove_entry, int(ctx.guild.id), entry_id
         )
-        await self._send_ui(ctx, 
+        await self._send_private_ui(ctx, 
             f"Removed approved knowledge #{entry_id}." if removed
             else f"Approved knowledge #{entry_id} was not found."
         )
@@ -3086,7 +3326,7 @@ class CommunityCog(commands.Cog):
         deleted = await asyncio.to_thread(
             self.assistant.knowledge_gaps.clear, int(ctx.guild.id)
         )
-        await self._send_ui(ctx, f"Deleted {deleted} pending knowledge question(s).")
+        await self._send_private_ui(ctx, f"Deleted {deleted} pending knowledge question(s).")
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):

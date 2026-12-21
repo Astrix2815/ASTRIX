@@ -382,7 +382,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             self.assertIn(category, source)
         self.assertIn("Per-game Build Data", source)
         self.assertIn("Open the Museum Build Archive and its interactive character build pages.", source)
-        self.assertIn("Open the {game} character Build Data entry with artwork and source links.", source)
+        self.assertIn("Browse the {game} roster, or add a character name to open its Build Data entry with artwork and source links.", source)
         self.assertNotIn("Character Build Directory", source)
         self.assertNotIn("Build & Weapon Archive", source)
         self.assertIn("Suggestions & Feedback", source)

@@ -93,6 +93,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         from museum.help_i18n import HELP_PHRASES
 
         phrases = (
+            "Browse the {game} roster, or add a character name to open its Build Data entry with artwork and source links.",
             "Use any channel; each command selects its own game. These lookups are separate from the Museum's a build feature.",
             "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.",
         )

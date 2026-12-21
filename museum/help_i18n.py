@@ -888,3 +888,167 @@ _WEAPON_ARCHIVE_HELP = {
 }
 for _locale, _translation in _WEAPON_ARCHIVE_HELP.items():
     HELP_PHRASES.setdefault(_locale, {})["Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required."] = _translation
+
+
+# Keep private AI-memory management discoverable without advertising public prefix writes.
+_PRIVATE_MEMORY_HELP = {
+    "Open the private /memory manager to view, save, update or delete AI notes and control external AI sharing.": {
+        "vi": "Mở trình quản lý /memory riêng tư để xem, lưu, sửa hoặc xóa ghi chú AI và điều khiển chia sẻ với AI bên ngoài.",
+        "ja": "非公開の /memory 管理画面で、AIメモの表示・保存・更新・削除や外部AI共有を管理します。",
+        "zh-CN": "打开私密 /memory 管理器，查看、保存、更新或删除 AI 备忘，并控制是否与外部 AI 共享。",
+        "hi": "निजी /memory प्रबंधक से AI नोट देखें, सहेजें, अपडेट या हटाएँ और बाहरी AI साझाकरण नियंत्रित करें।",
+        "ko": "비공개 /memory 관리자를 열어 AI 메모를 보고, 저장·수정·삭제하고 외부 AI 공유를 제어합니다.",
+        "es": "Abre el gestor privado /memory para ver, guardar, actualizar o borrar notas de IA y controlar el uso compartido con IA externa.",
+        "fr": "Ouvrez le gestionnaire privé /memory pour consulter, enregistrer, modifier ou supprimer les notes IA et gérer le partage avec une IA externe.",
+        "de": "Öffne die private /memory-Verwaltung, um KI-Notizen anzusehen, zu speichern, zu bearbeiten oder zu löschen und die Weitergabe an externe KI zu steuern.",
+    },
+    "Learn how to chat with ASTRIX. Use /memory for private notes and provider-sharing controls.": {
+        "vi": "Tìm hiểu cách trò chuyện với ASTRIX. Dùng /memory để quản lý ghi chú riêng tư và quyền chia sẻ với nhà cung cấp AI.",
+        "ja": "ASTRIXとのチャット方法を確認できます。非公開メモとAIプロバイダーへの共有設定には /memory を使用してください。",
+        "zh-CN": "了解如何与 ASTRIX 对话。使用 /memory 管理私密备忘和 AI 服务提供商共享设置。",
+        "hi": "ASTRIX से चैट करना सीखें। निजी नोट और AI प्रदाता साझाकरण सेटिंग के लिए /memory उपयोग करें।",
+        "ko": "ASTRIX와 대화하는 방법을 확인하세요. 비공개 메모와 AI 제공업체 공유 설정은 /memory를 사용하세요.",
+        "es": "Aprende a conversar con ASTRIX. Usa /memory para gestionar notas privadas y el uso compartido con proveedores de IA.",
+        "fr": "Découvrez comment discuter avec ASTRIX. Utilisez /memory pour gérer les notes privées et le partage avec les fournisseurs d’IA.",
+        "de": "Erfahre, wie du mit ASTRIX chattest. Verwende /memory für private Notizen und Einstellungen zur Weitergabe an KI-Anbieter.",
+    },
+    "Mention @ASTRIX or reply to one of its messages to chat. Untagged messages are answered only in the configured assistant channel. Use /memory for private notes; external AI sharing requires separate consent.": {
+        "vi": "Nhắc @ASTRIX hoặc trả lời tin nhắn của bot để trò chuyện. Tin nhắn không nhắc tên chỉ được trả lời trong kênh trợ lý đã cấu hình. Dùng /memory cho ghi chú riêng tư; chia sẻ với AI bên ngoài cần đồng ý riêng.",
+        "ja": "@ASTRIX にメンションするか、ボットのメッセージに返信して会話できます。メンションなしのメッセージは設定済みのアシスタントチャンネルでのみ応答します。非公開メモには /memory を使用し、外部AI共有には別途同意が必要です。",
+        "zh-CN": "提及 @ASTRIX 或回复其消息即可聊天。未提及机器人的消息只会在配置的助手频道中获得回复。使用 /memory 管理私密备忘；与外部 AI 共享需单独授权。",
+        "hi": "चैट करने के लिए @ASTRIX को मेंशन करें या उसके संदेश का जवाब दें। बिना मेंशन वाले संदेशों का उत्तर केवल कॉन्फ़िगर किए गए सहायक चैनल में मिलेगा। निजी नोट के लिए /memory उपयोग करें; बाहरी AI साझाकरण के लिए अलग सहमति आवश्यक है।",
+        "ko": "@ASTRIX를 멘션하거나 봇 메시지에 답장해 대화하세요. 멘션 없는 메시지는 설정된 어시스턴트 채널에서만 답변합니다. 비공개 메모에는 /memory를 사용하고 외부 AI 공유에는 별도 동의가 필요합니다.",
+        "es": "Menciona a @ASTRIX o responde a uno de sus mensajes para chatear. Los mensajes sin mención solo reciben respuesta en el canal de asistente configurado. Usa /memory para notas privadas; compartir con IA externa requiere consentimiento independiente.",
+        "fr": "Mentionnez @ASTRIX ou répondez à l’un de ses messages pour discuter. Les messages sans mention ne reçoivent une réponse que dans le salon d’assistance configuré. Utilisez /memory pour les notes privées ; le partage avec une IA externe nécessite un consentement distinct.",
+        "de": "Erwähne @ASTRIX oder antworte auf eine Bot-Nachricht, um zu chatten. Nachrichten ohne Erwähnung werden nur im konfigurierten Assistentenkanal beantwortet. Verwende /memory für private Notizen; die Weitergabe an externe KI erfordert eine separate Zustimmung.",
+    },
+}
+for _source, _translations in _PRIVATE_MEMORY_HELP.items():
+    for _locale, _translation in _translations.items():
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
+
+
+_PRIVATE_COMMAND_ACK = {
+    "vi": "Lệnh này gửi thông tin riêng tư hoặc biểu mẫu báo cáo vào DM của bạn. Hãy kiểm tra DM; nếu đã khóa DM, làm theo thông báo gửi riêng trong kênh.",
+    "ja": "このコマンドは非公開情報または報告フォームをDMに送信します。DMを確認してください。DMを受け取れない場合は、チャンネル内の非公開配信に関する案内に従ってください。",
+    "zh-CN": "此命令会将私密信息或举报表单发送到你的私信。请检查私信；如果无法接收，请按照频道中的私密发送提示操作。",
+    "hi": "यह कमांड निजी विवरण या रिपोर्ट फ़ॉर्म आपके DM में भेजता है। अपना DM देखें; यदि DM बंद हैं, तो चैनल में दिए गए निजी डिलीवरी संदेश का पालन करें।",
+    "ko": "이 명령어는 비공개 정보 또는 신고 양식을 DM으로 보냅니다. DM을 확인하세요. DM을 받을 수 없다면 채널의 비공개 전달 안내를 따르세요.",
+    "es": "Este comando envía información privada o un formulario de informe a tus mensajes directos. Revisa tus mensajes; si están cerrados, sigue el aviso de entrega privada del canal.",
+    "fr": "Cette commande envoie les détails privés ou le formulaire de signalement par message privé. Consultez vos messages ; s’ils sont fermés, suivez l’avis de livraison privée dans le salon.",
+    "de": "Dieser Befehl sendet private Informationen oder ein Meldeformular per Direktnachricht. Prüfe deine DMs; falls sie geschlossen sind, folge dem Hinweis zur privaten Zustellung im Kanal.",
+}
+for _locale, _translation in _PRIVATE_COMMAND_ACK.items():
+    HELP_PHRASES.setdefault(_locale, {})["This command sends private details or a report form to your DMs. Check your DMs; if they are closed, follow the private-delivery notice in the channel."] = _translation
+
+
+# The bot's currently selectable help languages are English plus these five
+# offline locales. Keep the registry in lockstep with language_policy.
+for _locale in ("es", "fr", "de"):
+    HELP_PHRASES.pop(_locale, None)
+
+_PRIVATE_COMMAND_HELP_COPY = {
+    "Usage: a pulse_results <survey_id> — view aggregated results privately. Requires Manage Messages, Manage Server or Administrator.": {
+        "vi": "Cách dùng: `a pulse_results <survey_id>` — xem kết quả tổng hợp ở chế độ riêng tư. Cần quyền Manage Messages, Manage Server hoặc Administrator.",
+        "ja": "使い方：`a pulse_results <survey_id>` — 集計結果を非公開で確認します。Manage Messages、Manage Server、またはAdministrator権限が必要です。",
+        "zh-CN": "用法：`a pulse_results <survey_id>` — 私密查看汇总结果。需要 Manage Messages、Manage Server 或 Administrator 权限。",
+        "hi": "उपयोग: `a pulse_results <survey_id>` — एकत्रित परिणाम निजी रूप से देखें। Manage Messages, Manage Server या Administrator अनुमति आवश्यक है।",
+        "ko": "사용법: `a pulse_results <survey_id>` — 집계 결과를 비공개로 확인합니다. Manage Messages, Manage Server 또는 Administrator 권한이 필요합니다.",
+    },
+    "Usage: a pulse_end <survey_id> — close an active survey. Requires Manage Messages, Manage Server or Administrator.": {
+        "vi": "Cách dùng: `a pulse_end <survey_id>` — đóng khảo sát đang hoạt động. Cần quyền Manage Messages, Manage Server hoặc Administrator.",
+        "ja": "使い方：`a pulse_end <survey_id>` — 実施中のアンケートを終了します。Manage Messages、Manage Server、またはAdministrator権限が必要です。",
+        "zh-CN": "用法：`a pulse_end <survey_id>` — 结束正在进行的调查。需要 Manage Messages、Manage Server 或 Administrator 权限。",
+        "hi": "उपयोग: `a pulse_end <survey_id>` — सक्रिय सर्वेक्षण बंद करें। Manage Messages, Manage Server या Administrator अनुमति आवश्यक है。",
+        "ko": "사용법: `a pulse_end <survey_id>` — 진행 중인 설문을 종료합니다. Manage Messages, Manage Server 또는 Administrator 권한이 필요합니다.",
+    },
+    "Submit a private bug, exploit, player-safety or server report using a private form.": {
+        "vi": "Gửi báo cáo riêng tư về lỗi, khai thác, an toàn người chơi hoặc sự cố máy chủ bằng biểu mẫu riêng.",
+        "ja": "非公開フォームから、バグ、脆弱性悪用、プレイヤーの安全、サーバーの問題を報告します。",
+        "zh-CN": "使用私密表单提交错误、漏洞利用、玩家安全或服务器问题的报告。",
+        "hi": "निजी फ़ॉर्म से बग, शोषण, खिलाड़ी सुरक्षा या सर्वर समस्या की रिपोर्ट भेजें।",
+        "ko": "비공개 양식을 사용해 버그, 악용, 플레이어 안전 또는 서버 문제를 신고합니다.",
+    },
+    "Review the private moderator inbox. Requires Manage Messages, Manage Server or Administrator.": {
+        "vi": "Xem hộp thư báo cáo riêng của moderator. Cần quyền Manage Messages, Manage Server hoặc Administrator.",
+        "ja": "モデレーター用の非公開受信箱を確認します。Manage Messages、Manage Server、またはAdministrator権限が必要です。",
+        "zh-CN": "查看版主私密收件箱。需要 Manage Messages、Manage Server 或 Administrator 权限。",
+        "hi": "निजी मॉडरेटर इनबॉक्स देखें। Manage Messages, Manage Server या Administrator अनुमति आवश्यक है।",
+        "ko": "비공개 모더레이터 받은 편지함을 확인합니다. Manage Messages, Manage Server 또는 Administrator 권한이 필요합니다.",
+    },
+    "Review aggregated command errors privately (defaults to the last 7 days). Requires moderator permissions.": {
+        "vi": "Xem thống kê lỗi lệnh ở chế độ riêng tư (mặc định 7 ngày gần nhất). Cần quyền moderator.",
+        "ja": "コマンドエラーの集計を非公開で確認します（既定では直近7日間）。モデレーター権限が必要です。",
+        "zh-CN": "私密查看命令错误汇总（默认最近 7 天）。需要版主权限。",
+        "hi": "कमांड त्रुटियों का सारांश निजी रूप से देखें (डिफ़ॉल्ट रूप से पिछले 7 दिन)। मॉडरेटर अनुमति आवश्यक है।",
+        "ko": "명령어 오류 집계를 비공개로 확인합니다(기본값: 최근 7일). 모더레이터 권한이 필요합니다.",
+    },
+    "Usage: a report_status <report_id> <open|investigating|resolved|wont_fix> — update report triage privately.": {
+        "vi": "Cách dùng: `a report_status <report_id> <open|investigating|resolved|wont_fix>` — cập nhật trạng thái xử lý báo cáo ở chế độ riêng tư.",
+        "ja": "使い方：`a report_status <report_id> <open|investigating|resolved|wont_fix>` — 報告の対応状況を非公開で更新します。",
+        "zh-CN": "用法：`a report_status <report_id> <open|investigating|resolved|wont_fix>` — 私密更新报告处理状态。",
+        "hi": "उपयोग: `a report_status <report_id> <open|investigating|resolved|wont_fix>` — रिपोर्ट की स्थिति निजी रूप से अपडेट करें।",
+        "ko": "사용법: `a report_status <report_id> <open|investigating|resolved|wont_fix>` — 신고 처리 상태를 비공개로 업데이트합니다.",
+    },
+    "Usage: a report_channel #private-channel — set a private moderator inbox. @everyone must not be able to view it.": {
+        "vi": "Cách dùng: `a report_channel #private-channel` — đặt kênh inbox riêng cho moderator. @everyone không được phép xem kênh này.",
+        "ja": "使い方：`a report_channel #private-channel` — モデレーター用の非公開受信箱を設定します。@everyone に閲覧権限を与えないでください。",
+        "zh-CN": "用法：`a report_channel #private-channel` — 设置版主私密收件箱。必须禁止 @everyone 查看该频道。",
+        "hi": "उपयोग: `a report_channel #private-channel` — निजी मॉडरेटर इनबॉक्स सेट करें। @everyone को इसे देखने की अनुमति नहीं होनी चाहिए।",
+        "ko": "사용법: `a report_channel #private-channel` — 비공개 모더레이터 받은 편지함을 설정합니다. @everyone이 채널을 볼 수 없어야 합니다.",
+    },
+    "Review the knowledge-gap collection and its server-manager controls. Private review output.": {
+        "vi": "Xem danh sách nội dung còn thiếu và các công cụ quản lý máy chủ. Kết quả được gửi riêng tư.",
+        "ja": "不足しているナレッジ項目とサーバー管理者向け機能を確認します。結果は非公開で送信されます。",
+        "zh-CN": "查看知识缺口收集列表及服务器管理工具。审核结果将私密发送。",
+        "hi": "ज्ञान-अंतर संग्रह और सर्वर प्रबंधक नियंत्रण देखें। समीक्षा परिणाम निजी रूप से भेजे जाते हैं।",
+        "ko": "지식 공백 항목과 서버 관리자 기능을 확인합니다. 검토 결과는 비공개로 전달됩니다.",
+    },
+}
+for _source, _translations in _PRIVATE_COMMAND_HELP_COPY.items():
+    for _locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translations[_locale]
+
+
+_PUBLIC_COMMAND_HELP_COPY = {
+    "Usage: a redeem <code> — redeem an active one-time ASTRIX gift code. Each account can claim a code once.": {
+        "vi": "Cách dùng: `a redeem <code>` — đổi mã quà tặng ASTRIX còn hiệu lực. Mỗi tài khoản chỉ nhận mỗi mã một lần.",
+        "ja": "使い方：`a redeem <code>` — 有効なASTRIXギフトコードを引き換えます。各アカウントはコードごとに1回のみ受け取れます。",
+        "zh-CN": "用法：`a redeem <code>` — 兑换有效的 ASTRIX 礼品码。每个账号每个代码只能领取一次。",
+        "hi": "उपयोग: `a redeem <code>` — सक्रिय ASTRIX गिफ्ट कोड भुनाएँ। प्रत्येक खाते में हर कोड केवल एक बार भुनाया जा सकता है।",
+        "ko": "사용법: `a redeem <code>` — 활성 ASTRIX 선물 코드를 사용합니다. 각 계정은 코드당 한 번만 받을 수 있습니다.",
+    },
+    "Create the self-assignable notification-role panel. Requires Manage Roles and the bot role above the notification roles.": {
+        "vi": "Tạo bảng tự chọn vai trò thông báo. Cần quyền Manage Roles và vai trò cao nhất của bot phải nằm trên các vai trò thông báo.",
+        "ja": "通知ロールのセルフ選択パネルを作成します。Manage Roles権限と、通知ロールより上にあるボットの最高ロールが必要です。",
+        "zh-CN": "创建可自行选择的通知身份组面板。需要 Manage Roles 权限，并确保机器人最高身份组高于通知身份组。",
+        "hi": "स्वयं चुनने योग्य सूचना-भूमिका पैनल बनाएँ। Manage Roles अनुमति और सूचना भूमिकाओं से ऊपर बॉट की भूमिका आवश्यक है।",
+        "ko": "셀프 선택 알림 역할 패널을 만듭니다. Manage Roles 권한과 알림 역할보다 높은 봇 역할이 필요합니다.",
+    },
+}
+for _source, _translations in _PUBLIC_COMMAND_HELP_COPY.items():
+    for _locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translations[_locale]
+
+
+# Keep the no-argument recommendation action discoverable in every selectable UI language.
+_RECOMMEND_COMMAND_HELP = {
+    "vi": "So sánh vũ khí bạn sở hữu với các nhân vật đã khôi phục. Không cần nhập tên nhân vật.",
+    "ja": "所持している武器を復元済みキャラクターの推奨と比較します。キャラクター名の入力は不要です。",
+    "zh-CN": "将你拥有的武器与已恢复角色的推荐进行匹配。无需输入角色名称。",
+    "hi": "अपने स्वामित्व वाले हथियारों की तुलना पुनर्स्थापित पात्रों की सिफारिशों से करें। पात्र का नाम देना आवश्यक नहीं है।",
+    "ko": "보유한 무기를 복원한 캐릭터와 비교해 추천합니다. 캐릭터 이름을 입력할 필요가 없습니다.",
+}
+for _locale, _translation in _RECOMMEND_COMMAND_HELP.items():
+    HELP_PHRASES.setdefault(_locale, {})["Compare your owned Armaments with your restored Characters. No character name is needed."] = _translation
+
+
+_BUILD_ROSTER_ACTION_HELP = {
+    "vi": "Duyệt danh sách {game} hoặc thêm tên nhân vật để mở mục Build Data kèm hình minh họa và liên kết nguồn.",
+    "ja": "{game}のキャラクター一覧を表示します。名前を追加すると、アートワークと参照リンク付きのBuild Dataを開けます。",
+    "zh-CN": "浏览 {game} 角色列表，或输入角色名称打开包含图片和资料来源链接的 Build Data 条目。",
+    "hi": "{game} की पात्र सूची देखें, या नाम जोड़कर आर्टवर्क और स्रोत लिंक वाला Build Data खोलें।",
+    "ko": "{game} 캐릭터 목록을 보거나 이름을 추가해 아트워크 및 출처 링크가 포함된 Build Data를 여세요.",
+}
+for _locale, _translation in _BUILD_ROSTER_ACTION_HELP.items():
+    HELP_PHRASES.setdefault(_locale, {})["Browse the {game} roster, or add a character name to open its Build Data entry with artwork and source links."] = _translation

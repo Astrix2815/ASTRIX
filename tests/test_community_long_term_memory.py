@@ -218,5 +218,101 @@ class LongTermMemoryStoreTests(unittest.TestCase):
         self.store.disable(1, 10)
         self.assertEqual(self.store.local_preference_concepts(1, 10), frozenset())
 
+class PrivateMemoryCommandSurfaceTests(unittest.TestCase):
+    def test_private_slash_memory_manager_and_modal_are_registered(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('@app_commands.command(name="memory"', source)
+        self.assertIn("class PrivateMemoryModal(AstrixModal)", source)
+        for action in ("status", "enable", "disable", "show", "remember", "update", "forget", "share_on", "share_off"):
+            with self.subTest(action=action):
+                self.assertIn(f'app_commands.Choice(name=', source)
+                self.assertIn(f'value="{action}"', source)
+        self.assertIn("await interaction.response.send_modal(", source)
+        self.assertIn("ephemeral=True", source)
+
+    def test_memory_slash_actions_ack_before_storage_and_modal_lookup(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
+            encoding="utf-8"
+        )
+        handler = source.split("async def private_memory(", 1)[1].split(
+            "@commands.Cog.listener()", 1
+        )[0]
+        modal = handler.split('if selected in {"remember", "update", "forget"}:', 1)[1].split(
+            "# Every non-modal action", 1
+        )[0]
+        self.assertLess(
+            modal.index("await interaction.response.send_modal("),
+            modal.index("self._get_message_profile_context"),
+        )
+        actions = handler.split("# Every non-modal action", 1)[1]
+        self.assertLess(
+            actions.index("await defer_interaction(interaction, ephemeral=True, thinking=True)"),
+            actions.index("self._get_message_profile_context"),
+        )
+        self.assertIn("await interaction.followup.send(", actions)
+        self.assertNotIn("await interaction.response.send_message(", actions)
+
+
+    def test_private_dm_delivery_strips_channel_only_send_options(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
+            encoding="utf-8"
+        )
+        helper = source.split("async def _send_private_ui", 1)[1].split(
+            '@app_commands.command(name="memory"', 1
+        )[0]
+        self.assertIn('kwargs.pop("delete_after", None)', helper)
+        self.assertIn('kwargs.pop("ephemeral", None)', helper)
+        self.assertIn('kwargs.setdefault("allowed_mentions", discord.AllowedMentions.none())', helper)
+        self.assertIn('return await ctx.author.send(content, **kwargs)', helper)
+
+    def test_prefix_memory_content_is_not_saved_or_shown_in_public_channel(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
+            encoding="utf-8"
+        )
+        block = source.split('@community_memory.command(name="remember")', 1)[1].split(
+            '@community_memory.command(name="show")', 1
+        )[0]
+        self.assertIn("does not save notes", block)
+        self.assertIn("does not update notes", block)
+        self.assertNotIn("long_term_memory.remember", block)
+        self.assertNotIn("long_term_memory.update", block)
+        self.assertIn("await self._send_private_ui(", source)
+        self.assertIn("await ctx.author.send(", source)
+
+
+    def test_private_memory_modal_copy_is_localized_for_all_active_languages(self):
+        from museum.i18n import ui_text
+
+        phrases = (
+            "Save a private ASTRIX memory",
+            "Update a private ASTRIX memory",
+            "Forget a private ASTRIX memory",
+            "Memory kind",
+            "Memory note",
+            "Memory ID",
+            "Replacement note",
+            "Memory ID or all",
+            "Write only information you want ASTRIX to remember.",
+            "Enter one memory ID, or type all to clear your notes.",
+            "Enter the ID shown by /memory → Show",
+            "Privately manage your saved ASTRIX AI memory",
+            "preference / playstyle / goal / context",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+                    self.assertTrue(ui_text(locale, phrase).strip())
+
 if __name__ == "__main__":
     unittest.main()

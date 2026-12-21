@@ -462,18 +462,37 @@ bot = AstrixBot()
 _feedback_lock = asyncio.Lock()
 
 
+# Hybrid commands that return report bodies, moderator inboxes, or server
+# error digests must create an ephemeral deferred response. Discord fixes the
+# visibility of the first follow-up when the interaction is deferred; setting
+# ephemeral=True only on a later send is too late.
+_PRIVATE_HYBRID_COMMANDS = frozenset({
+    "report",
+    "reports",
+    "pulse_results",
+    "pulse_end",
+    "runtime_errors",
+    "report_status",
+    "report_channel",
+})
+
+
 @bot.before_invoke
 async def _defer_slash_commands(ctx: commands.Context):
-  """Acknowledge slash commands immediately.
+  """Acknowledge slash commands promptly, preserving private-command visibility.
 
-  Discord drops a slash interaction that is not answered within 3 seconds
-  ("The application did not respond"). Rendering panels, reading the save file
-  or a cold start can exceed that, so defer first; replies become follow-ups.
+  Discord drops an interaction that is not acknowledged within 3 seconds.
+  Defer before storage/rendering, and defer sensitive hybrid commands
+  ephemerally so private report/moderator data can never become public.
   """
   interaction = ctx.interaction
   if interaction is not None and not interaction_is_done(interaction):
+    qualified_name = str(
+        getattr(getattr(ctx, "command", None), "qualified_name", "") or ""
+    ).strip().lower()
+    ephemeral = qualified_name in _PRIVATE_HYBRID_COMMANDS
     try:
-      await ctx.defer()
+      await ctx.defer(ephemeral=ephemeral)
     except discord.HTTPException as exc:
       print(f"[ASTRIX] defer skipped: {exc}")
 
@@ -2213,6 +2232,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a pull", "Open Supply Crates. Add a count and currency to pull.", "pull", True),
           ("a geode", "View all three Geode Stone types and purchase them.", "geode", True),
           ("a crack", "Open the interactive Geode selector and crack stones.", "crack", True),
+          ("a redeem <code>", "Usage: a redeem <code> — redeem an active one-time ASTRIX gift code. Each account can claim a code once.", "redeem", False),
       ),
       "museum_team": (
           ("a team", "Open your four-slot team editor.", "team", True),
@@ -2223,7 +2243,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a build (a charbuild)", "Open the Museum Build Archive and its interactive character build pages.", "build", True),
           ("a weapon (a armament)", "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.", "weapon", False),
           ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
-          ("a recommend", "View character and team recommendations. Supply a character name.", "recommend", False),
+          ("a recommend", "Compare your owned Armaments with your restored Characters. No character name is needed.", "recommend", True),
       ),
       "museum_events": (
           ("a event", "View active and upcoming events.", "event", True),
@@ -2231,8 +2251,9 @@ class HelpMenuView(AstrixLayoutView):
           ("a top", "View the leaderboard.", "top", True),
           ("a vote (a vt)", "Open the community voting page.", "vote", True),
           ("a pulse", "Create a survey for the server. Usage: a pulse #channel \"Question text\" \"Option A, Option B\". Requires Manage Server.", "pulse", False),
+          ("a pulse_results <id>", "Usage: a pulse_results <survey_id> — view aggregated results privately. Requires Manage Messages, Manage Server or Administrator.", "pulse_results", False),
+          ("a pulse_end <id>", "Usage: a pulse_end <survey_id> — close an active survey. Requires Manage Messages, Manage Server or Administrator.", "pulse_end", False),
           ("a servercheck", "Check basic server and ASTRIX connectivity.", "servercheck", True),
-          ("a report", "Privately report a bug, exploit, player-safety concern or server issue.", "report", True),
       ),
       "museum_controls": (
           ("a menu", "Open the Interactive Hub.", "menu", True),
@@ -2255,9 +2276,16 @@ class HelpMenuView(AstrixLayoutView):
       "museum_community": (
           ("a community", "Open the server setup, role menu, AI memory and knowledge command guide.", "community", True),
           ("a community memory", "Review optional saved AI memory, retention and provider-sharing controls.", "community memory", True),
-          ("a community knowledge", "Review the knowledge-gap collection and its server-manager controls.", "community knowledge", True),
-          ("a community setup", "Create the Game Museum channels and game roles. Requires server-management permissions.", "community", False),
-          ("a community roles", "Post the self-assign game-role menu. Requires Manage Server.", "community", False),
+          ("/memory", "Open the private /memory manager to view, save, update or delete AI notes and control external AI sharing.", "memory", False),
+          ("a report", "Submit a private bug, exploit, player-safety or server report using a private form.", "report", True),
+          ("a reports", "Review the private moderator inbox. Requires Manage Messages, Manage Server or Administrator.", "reports", True),
+          ("a runtime_errors", "Review aggregated command errors privately (defaults to the last 7 days). Requires moderator permissions.", "runtime_errors", True),
+          ("a report_status <id> <status>", "Usage: a report_status <report_id> <open|investigating|resolved|wont_fix> — update report triage privately.", "report_status", False),
+          ("a report_channel #channel", "Usage: a report_channel #private-channel — set a private moderator inbox. @everyone must not be able to view it.", "report_channel", False),
+          ("a community knowledge", "Review the knowledge-gap collection and its server-manager controls. Private review output.", "community knowledge", True),
+          ("a community setup", "Create the Game Museum channels and game roles. Requires server-management permissions.", "community setup", True),
+          ("a community roles", "Post the self-assign game-role menu. Requires Manage Server.", "community roles", True),
+          ("a rolepanel (a notificationroles)", "Create the self-assignable notification-role panel. Requires Manage Roles and the bot role above the notification roles.", "rolepanel", True),
       ),
   }
 
@@ -2325,7 +2353,11 @@ class HelpMenuView(AstrixLayoutView):
           self._copy(f"Command {command_name} is not currently registered. Use the Help Center for the guide."),
           ephemeral=True,
       )
-    await defer_interaction(interaction, thinking=True)
+    # The command response is dispatched through a synthetic prefix Context
+    # into the channel. Keep this component interaction's own acknowledgement
+    # ephemeral so public command output and the Help Center status stay
+    # separate, and sensitive command status never becomes a public placeholder.
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
     # Component interactions have no application-command payload; Context.from_interaction() raises ValueError.
     if interaction.message is None:
       return await interaction.followup.send(
@@ -2355,6 +2387,26 @@ class HelpMenuView(AstrixLayoutView):
       # Calling prepare() here as well consumed cooldowns twice and could make
       # Help Center Run buttons fail before the callback was reached.
       await command.invoke(ctx)
+      # A few commands intentionally deliver private data through DMs. Finish
+      # the Help Center interaction with a private acknowledgement rather than
+      # leaving its deferred response in a permanent loading state.
+      private_commands = {
+          "report", "reports", "runtime_errors", "report_status",
+          "report_channel", "community memory", "community knowledge",
+      }
+      if command_name in private_commands:
+        acknowledgement = self._copy(
+            "This command sends private details or a report form to your DMs. Check your DMs; if they are closed, follow the private-delivery notice in the channel."
+        )
+      else:
+        acknowledgement = self._copy(
+            "The command was run. See its response in the current channel."
+        )
+      await interaction.followup.send(
+          acknowledgement,
+          ephemeral=True,
+          allowed_mentions=discord.AllowedMentions.none(),
+      )
     except Exception as exc:
       print(f"[ASTRIX] Help Center command {command_name!r} failed: {type(exc).__name__}: {exc}")
       traceback.print_exc()
@@ -2367,8 +2419,13 @@ class HelpMenuView(AstrixLayoutView):
   async def _show_usage(self, interaction: discord.Interaction, usage: str):
     if not await self._check_owner(interaction):
       return
+    instruction = (
+        "Use this slash command from Discord's command picker."
+        if usage.strip().startswith("/")
+        else "Run this command in chat after replacing the placeholders."
+    )
     await interaction.response.send_message(
-        self._copy(f"**Usage**\n{usage}\n\nRun this command in chat after replacing the placeholders."),
+        self._copy(f"**Usage**\n{usage}\n\n{instruction}"),
         ephemeral=True,
     )
 
@@ -2380,7 +2437,7 @@ class HelpMenuView(AstrixLayoutView):
       self._section("🗂️ Per-game Build Data", "Look up character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. Separate from the Museum Build feature.", "Open", lambda i: self._switch(i, "build"), "🗂️", discord.ButtonStyle.primary)
       self._section("🏛️ Museum Guide", "Nine short categories for gameplay, collection, community tools and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
       self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
-      self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX and control optional long-term AI memory and provider sharing.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
+      self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX. Use /memory for private notes and provider-sharing controls.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
       self._section("🌐 Language", "Change the language used by ASTRIX interfaces and messages.", "Open", self._open_language, "🌐")
       self._section("🎛️ Interactive Hub", "Open the visual Museum dashboard and its interactive modules.", "Open", self._open_hub, "🎛️")
       localize_view(self, self.language)
@@ -2399,7 +2456,7 @@ class HelpMenuView(AstrixLayoutView):
       category = next((item for item in self.MUSEUM_CATEGORIES if item[0] == self.mode), None)
       title = category[1] if category else "Museum Commands"
       section_description = (
-          "Mention @ASTRIX or reply to one of its messages to chat. Untagged messages are answered only in the configured assistant channel. Long-term memory is opt-in, and external AI sharing requires separate consent."
+          "Mention @ASTRIX or reply to one of its messages to chat. Untagged messages are answered only in the configured assistant channel. Use /memory for private notes; external AI sharing requires separate consent."
           if self.mode == "museum_community"
           else "Choose an action on the right. Commands requiring arguments show their usage instead of running with missing information."
       )
@@ -2409,7 +2466,7 @@ class HelpMenuView(AstrixLayoutView):
         if command_name == "weapon":
           usage_text = "a weapon <character>"
         elif command_name == "recommend":
-          usage_text = "a recommend <character>"
+          usage_text = "a recommend"
         callback = ((lambda i, name=command_name: self._run_command(i, name)) if runnable
                     else (lambda i, usage=usage_text: self._show_usage(i, usage)))
         self._section(label, description, "Run" if runnable else "Usage", callback,
@@ -2426,11 +2483,12 @@ class HelpMenuView(AstrixLayoutView):
       )
       for alias, game in (("hsr", "Honkai: Star Rail"), ("gi", "Genshin Impact"), ("wuwa", "Wuthering Waves"), ("zzz", "Zenless Zone Zero"), ("ae", "Arknights: Endfield")):
         self._section(
-            f"a {alias} <name>",
-            f"Open the {game} character Build Data entry with artwork and source links.",
-            "Usage",
-            lambda i, cmd=f"a {alias} <name>": self._show_usage(i, cmd),
-            "📚",
+            f"a {alias} [name]",
+            f"Browse the {game} roster, or add a character name to open its Build Data entry with artwork and source links.",
+            "Run",
+            lambda i, cmd=alias: self._run_command(i, cmd),
+            "▶️",
+            discord.ButtonStyle.success,
         )
       self._nav("Back to Help", lambda i: self._switch(i, "home"))
       localize_view(self, self.language)
@@ -2588,10 +2646,19 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
       message = ui_text(language, "⏳ Slow down! Try again in **{seconds}s**.").format(
           seconds=f"{error.retry_after:.1f}"
       )
+    elif error.__class__.__name__ == "BotMissingPermissions":
+      missing = getattr(error, "missing_permissions", ()) or ()
+      permissions = ", ".join(str(value).replace("_", " ").title() for value in missing)
+      message = ui_text(
+          language,
+          "❌ ASTRIX is missing required permissions: {permissions}. Ask an administrator to check the bot role and channel overwrites.",
+      ).format(permissions=permissions or "Discord permissions")
+    elif error.__class__.__name__ == "NoPrivateMessage":
+      message = ui_text(language, "❌ This command must be used inside a server, not in a DM.")
     elif isinstance(error, app_commands.TransformerError):
       message = ui_text(language, "❌ Invalid input. See `a help` for the usage.")
     elif isinstance(error, (app_commands.MissingPermissions, app_commands.CheckFailure)):
-      message = ui_text(language, "❌ You don't have permission.")
+      message = ui_text(language, "❌ You don't have permission to use this command.")
     else:
       original = getattr(error, "original", error)
       command = getattr(interaction, "command", None)
@@ -2647,8 +2714,26 @@ async def on_command_error(ctx: commands.Context, error):
     return await ctx.send(
         ui_text(language, "❌ Invalid input. See `a help` for the usage."), delete_after=12
     )
+  if error.__class__.__name__ == "BotMissingPermissions":
+    missing = getattr(error, "missing_permissions", ()) or ()
+    permissions = ", ".join(str(value).replace("_", " ").title() for value in missing)
+    return await ctx.send(
+        ui_text(
+            language,
+            "❌ ASTRIX is missing required permissions: {permissions}. Ask an administrator to check the bot role and channel overwrites.",
+        ).format(permissions=permissions or "Discord permissions"),
+        delete_after=20,
+    )
+  if error.__class__.__name__ == "NoPrivateMessage":
+    return await ctx.send(
+        ui_text(language, "❌ This command must be used inside a server, not in a DM."),
+        delete_after=12,
+    )
   if isinstance(error, (commands.MissingPermissions, commands.CheckFailure)):
-    return await ctx.send(ui_text(language, "❌ You don't have permission."), delete_after=10)
+    return await ctx.send(
+        ui_text(language, "❌ You don't have permission to use this command."),
+        delete_after=10,
+    )
 
   orig = getattr(error, "original", error)
   command_name = getattr(ctx.command, "qualified_name", None) or "unknown"

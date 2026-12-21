@@ -30,7 +30,6 @@ from museum.config import (
     TITLE_TO_ACH,
     VOTE_URL,
     DIG_REST_HOURS,
-    is_allowed_gameplay_channel,
 )
 from museum.storage import SaveStorage
 from museum.community_timezone import validate_timezone, get_timezone as get_iana_timezone
@@ -532,35 +531,15 @@ class RedeemCodeCopyView(AstrixView):
 class MuseumGame(commands.Cog):
 
   async def interaction_check(self, interaction: discord.Interaction) -> bool:
-    if is_allowed_gameplay_channel(interaction.channel):
-      return True
-    if not interaction_is_done(interaction):
-      try:
-        data = await asyncio.to_thread(self._load_saves)
-        player = self._get_player(str(interaction.user.id), data)
-        language = normalize_language(player.get("language"))
-      except Exception:
-        language = "en"
-      await interaction.response.send_message(
-          ui_text(language, "🎮 Gameplay commands are only available in the designated ASTRIX game categories."),
-          ephemeral=True,
-      )
-    return False
+    # ASTRIX is a public bot. Discord category IDs are guild-local and must
+    # never be used as an access-control boundary for public Museum commands.
+    # Owner-only operations retain their own @commands.is_owner checks.
+    return True
 
   async def cog_check(self, ctx: commands.Context) -> bool:
-    # Only explicitly owner-only admin commands bypass the gameplay
-    # category gate. Regular gameplay commands remain category-restricted
-    # even when invoked by the configured bot owner.
-    command_name = str(getattr(getattr(ctx, "command", None), "name", "") or "")
-    if command_name.startswith("admin_") and await self.bot.is_owner(ctx.author):
-      return True
-    if is_allowed_gameplay_channel(ctx.channel):
-      return True
-    await self._send_localized(
-        ctx,
-        "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
-    )
-    return False
+    # Channel placement is a server preference, not command authorization.
+    # Each privileged command enforces its own owner/permission checks.
+    return True
 
   def __init__(self, bot: commands.Bot):
     globals()["discord"] = discord

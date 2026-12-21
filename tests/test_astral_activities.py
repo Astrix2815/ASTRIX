@@ -1020,7 +1020,7 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(activities._reward_eligible({"played": [], "points": 120}, game))
                 self.assertFalse(activities._reward_eligible({"played": [], "points": 400}, game))
 
-    async def test_cipher_answer_submission_rechecks_gameplay_category(self):
+    async def test_cipher_answer_submission_stops_when_shared_authorization_guard_rejects(self):
         class FakeCog:
             def __init__(self):
                 self.checked = False
@@ -1584,9 +1584,13 @@ class ConstellationMemoryTests(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         interaction_allowed = source.split("async def _interaction_allowed", 1)[1].split("async def cog_check", 1)[0]
-        self.assertLess(interaction_allowed.index("await defer_interaction"), interaction_allowed.index("await self._language"))
+        self.assertIn("return True", interaction_allowed)
+        self.assertNotIn("designated ASTRIX game categories", interaction_allowed)
         cog_interaction_check = source.split("async def interaction_check", 1)[1].split("def _game", 1)[0]
-        self.assertLess(cog_interaction_check.index("await defer_interaction"), cog_interaction_check.index("await self._language"))
+        self.assertIn("return True", cog_interaction_check)
+        self.assertNotIn("designated ASTRIX game categories", cog_interaction_check)
+        # The public Arcade command still acknowledges slash interactions
+        # before any player-preference or save-storage lookup.
         command = source.split("async def activities(self, ctx):", 1)[1].split("@activities.group", 1)[0]
         self.assertLess(command.index("await defer_interaction"), command.index("await self._language"))
 
@@ -1645,7 +1649,23 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("required_first_line", preview_source)
         self.assertIn("QUESTION_TYPE_CATALOG", preview_source)
         self.assertIn("answer_contract_version", preview_source)
-        self.assertIn('qualified.startswith("activities admin")', source)
+        # Cog-level category checks are intentionally open for a public bot;
+        # privileged Arcade administration is enforced by each command itself.
+        admin_group = source.split('async def activities_admin(self, ctx):', 1)[1].split(
+            '@activities_admin.command', 1
+        )[0]
+        self.assertIn("if not await _is_progression_owner(ctx):", admin_group)
+        for method_name in (
+            "activities_admin_telemetry",
+            "activities_admin_player",
+            "activities_admin_reset",
+            "activities_admin_preview",
+        ):
+            block = source.split(f"async def {method_name}(", 1)[1].split(
+                "@activities_admin.command", 1
+            )[0]
+            with self.subTest(command=method_name):
+                self.assertIn("if not await _is_progression_owner(ctx):", block)
         self.assertIn('daily["played"] = []', source)
         self.assertIn("Lifetime AP, spendable AP and weekly leaderboard scores were not changed.", source)
 

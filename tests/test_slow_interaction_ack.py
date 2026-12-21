@@ -90,6 +90,44 @@ class SlowCallbackAcknowledgementTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(events[2][0], "followup")
         self.assertTrue(events[2][2]["ephemeral"])
 
+    def test_private_moderator_hybrid_commands_defer_ephemerally(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+
+        private_names = next(
+            node for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "_PRIVATE_HYBRID_COMMANDS"
+                    for target in node.targets)
+        )
+        self.assertIsInstance(private_names.value, ast.Call)
+        self.assertEqual(ast.unparse(private_names.value.func), "frozenset")
+        configured = {
+            item.value for item in private_names.value.args[0].elts
+            if isinstance(item, ast.Constant)
+        }
+        self.assertEqual(
+            configured,
+            {
+                "report", "reports", "pulse_results", "pulse_end",
+                "runtime_errors", "report_status", "report_channel",
+            },
+        )
+
+        handler = next(
+            node for node in tree.body
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "_defer_slash_commands"
+        )
+        calls = [node for node in ast.walk(handler) if isinstance(node, ast.Call)]
+        defer = next(node for node in calls if ast.unparse(node.func) == "ctx.defer")
+        self.assertEqual(
+            {kw.arg: ast.unparse(kw.value) for kw in defer.keywords},
+            {"ephemeral": "ephemeral"},
+        )
+        self.assertIn("_PRIVATE_HYBRID_COMMANDS", ast.unparse(handler))
+        self.assertIn("qualified_name", ast.unparse(handler))
+
     def test_timezone_save_defers_before_loading_and_saving_player_data(self):
         source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
@@ -118,12 +156,18 @@ class SlowCallbackAcknowledgementTests(unittest.IsolatedAsyncioTestCase):
         self.assertLess(defer.lineno, load.lineno)
 
 
-    def test_arcade_cog_check_defers_disallowed_slash_commands_before_storage(self):
+    def test_arcade_cog_checks_do_not_gate_public_channels_or_load_storage(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
-        check = source.split("async def cog_check", 1)[1].split("async def interaction_check", 1)[0]
-        self.assertLess(check.index("await defer_interaction"), check.index("await self._language"))
-        self.assertIn("interaction.followup.send", check)
+        cog_check = source.split("async def cog_check", 1)[1].split("async def interaction_check", 1)[0]
+        interaction_check = source.split("async def interaction_check", 1)[1].split("def _game", 1)[0]
+        for check in (cog_check, interaction_check):
+            with self.subTest(check=check[:40]):
+                self.assertIn("return True", check)
+                self.assertNotIn("is_allowed_gameplay_channel", check)
+                self.assertNotIn("designated ASTRIX game categories", check)
+                self.assertNotIn("await self._language", check)
+                self.assertNotIn("await defer_interaction", check)
 
     def test_owner_reload_button_defers_before_loading_extension(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")

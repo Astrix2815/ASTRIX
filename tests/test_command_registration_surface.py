@@ -99,14 +99,87 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         )[0]
         for command in (
             '"guide"', '"collection"', '"timezone"', '"pulse"',
-            '"servercheck"', '"community"',
+            '"servercheck"', '"community"', '"a redeem <code>"',
+            '"a rolepanel (a notificationroles)"',
         ):
             self.assertIn(command, help_view)
+        self.assertIn('"redeem", False', help_view)
+        self.assertIn('"rolepanel", True', help_view)
         self.assertIn('"museum_community"', help_view)
         self.assertIn("Community Assistant & Privacy", help_view)
         self.assertIn("Untagged messages are answered only in the configured assistant channel", help_view)
         self.assertIn("external AI sharing requires separate consent", help_view)
         self.assertEqual(help_view.count('"a vote (a vt)"'), 1)
+        self.assertIn(
+            '("a recommend", "Compare your owned Armaments with your restored Characters. No character name is needed.", "recommend", True)',
+            help_view,
+        )
+
+    def test_per_game_build_data_help_buttons_run_the_roster_command(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_view = source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        build = help_view.split('if self.mode == "build":', 1)[1].split(
+            'if self.mode == "suggestions":', 1
+        )[0]
+        self.assertIn('f"a {alias} [name]"', build)
+        for command in ("hsr", "gi", "wuwa", "zzz", "ae"):
+            with self.subTest(command=command):
+                self.assertIn(f'("{command}",', build)
+        self.assertIn("lambda i, cmd=alias: self._run_command(i, cmd)", build)
+        self.assertNotIn('"Usage"', build)
+        self.assertIn('"Run"', build)
+
+
+    def test_private_ai_memory_manager_is_registered_and_discoverable(self):
+        community = (ROOT / "museum" / "community.py").read_text(encoding="utf-8")
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_i18n = (ROOT / "museum" / "help_i18n.py").read_text(encoding="utf-8")
+
+        self.assertIn('@app_commands.command(name="memory"', community)
+        self.assertIn("class PrivateMemoryModal(AstrixModal)", community)
+        self.assertIn("await self._send_private_ui(", community)
+        self.assertIn('("/memory", "Open the private /memory manager', bot_source)
+        self.assertIn("Use this slash command from Discord's command picker.", bot_source)
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                self.assertIn(f'"{locale}":', help_i18n)
+        self.assertIn("Open the private /memory manager to view, save, update or delete AI notes and control external AI sharing.", help_i18n)
+
+    def test_help_center_finishes_private_command_button_interactions(self):
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_view = bot_source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        for command in ("report", "reports", "runtime_errors", "community memory", "community knowledge"):
+            with self.subTest(command=command):
+                self.assertIn(f'"{command}"', help_view)
+        self.assertIn("await defer_interaction(interaction, ephemeral=True, thinking=True)", help_view)
+        self.assertIn("interaction.followup.send(", help_view)
+        self.assertIn(
+            "This command sends private details or a report form to your DMs.",
+            help_view,
+        )
+        self.assertIn("The command was run. See its response in the current channel.", help_view)
+        run_block = help_view.split("await command.invoke(ctx)", 1)[1].split(
+            "except Exception as exc:", 1
+        )[0]
+        self.assertIn("if command_name in private_commands:", run_block)
+        self.assertIn("else:", run_block)
+        self.assertLess(
+            run_block.index("else:"),
+            run_block.index("await interaction.followup.send("),
+        )
+
+    def test_private_help_acknowledgement_is_localized_in_all_ui_languages(self):
+        from museum.help_i18n import HELP_PHRASES
+
+        phrase = "This command sends private details or a report form to your DMs. Check your DMs; if they are closed, follow the private-delivery notice in the channel."
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertIn(phrase, HELP_PHRASES.get(locale, {}))
+                self.assertTrue(HELP_PHRASES[locale][phrase].strip())
 
     def test_geode_view_exposes_all_stone_types_and_buy_crack_actions(self):
         config = (ROOT / "museum" / "config.py").read_text(encoding="utf-8")
