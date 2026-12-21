@@ -182,6 +182,9 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             "Open your Curio-only Museum and manage displayed Curios.",
             "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.",
             "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.",
+            "07 / Interactive & Phone Mode",
+            "Open the Hub, choose language, set your timezone and toggle Phone Mode.",
+            "Open Phone Mode settings, or use `a phone on/off` to switch layouts immediately.",
         )
         for locale in SELECTABLE_LANGUAGE_CODES[1:]:
             with self.subTest(locale=locale):
