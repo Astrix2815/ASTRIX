@@ -5127,13 +5127,18 @@ class MuseumGame(commands.Cog):
     # Weapon dossiers use their own Build/Weapon artwork only. Per-game
     # Build Data commands are registered separately in bot.py.
     from museum.build_view import _resolve_build_artwork
-    art_path = _resolve_build_artwork({
-        "name": data.get("name", character), "game": data.get("game")
-    })
-    player_locale = self._get_player(str(ctx.author.id), await asyncio.to_thread(self._load_saves)).get("language", "en")
+    player_snapshot = self._get_player(
+        str(ctx.author.id), await asyncio.to_thread(self._load_saves)
+    )
+    player_locale = player_snapshot.get("language", "en")
+    art_path = await asyncio.to_thread(
+        _resolve_build_artwork,
+        {"name": data.get("name", character), "game": data.get("game")},
+    )
     view = BuildGuideView(
         data, owner_id=ctx.author.id, art_path=art_path,
         initial_tab=1, archive_mode="weapon", language=player_locale, cog=self,
+        player_snapshot=player_snapshot,
     )
     embed, file = await asyncio.to_thread(view.build_payload)
     await self._send_localized(ctx, embed=embed, file=file, view=view, _language=player_locale)
@@ -5164,11 +5169,18 @@ class MuseumGame(commands.Cog):
     # Prefer a dedicated Build banner, then use the verified character portrait
     # so every Build page has the same artwork fallback as Weapon / Index.
     from museum.build_view import _resolve_build_artwork
-    art_path = _resolve_build_artwork({
-        "name": data.get("name", character), "game": data.get("game")
-    })
-    player_locale = self._get_player(str(ctx.author.id), await asyncio.to_thread(self._load_saves)).get("language", "en")
-    view = BuildGuideView(data, owner_id=ctx.author.id, art_path=art_path, language=player_locale, cog=self)
+    player_snapshot = self._get_player(
+        str(ctx.author.id), await asyncio.to_thread(self._load_saves)
+    )
+    player_locale = player_snapshot.get("language", "en")
+    art_path = await asyncio.to_thread(
+        _resolve_build_artwork,
+        {"name": data.get("name", character), "game": data.get("game")},
+    )
+    view = BuildGuideView(
+        data, owner_id=ctx.author.id, art_path=art_path,
+        language=player_locale, cog=self, player_snapshot=player_snapshot,
+    )
     embed, file = await asyncio.to_thread(view.build_payload)
     await self._send_localized(ctx, embed=embed, file=file, view=view, _language=player_locale)
 
