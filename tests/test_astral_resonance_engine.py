@@ -33,9 +33,9 @@ class AstralResonanceEngineTests(unittest.TestCase):
 
     def test_current_curated_profiles_are_separate_from_external_build_directory(self):
         stats = get_directory_stats()
-        self.assertEqual(stats["curated"], 51)
+        self.assertEqual(stats["curated"], 53)
         self.assertGreaterEqual(stats["weapon_family_verified"], 383)
-        self.assertEqual(stats["signature_assigned"], 50)
+        self.assertEqual(stats["signature_assigned"], 52)
         self.assertGreaterEqual(stats["primary_fit_assigned"], 330)
         self.assertEqual(
             stats["weapon_family_pending"] + stats["weapon_family_verified"],
@@ -122,7 +122,7 @@ class AstralResonanceEngineTests(unittest.TestCase):
             self.assertTrue(all(item["score"] < 100 for item in ranked if not item["is_signature"]))
             self.assertEqual(ranked[0]["name"], profile["signature"])
             checked += 1
-        self.assertEqual(checked, 50)
+        self.assertEqual(checked, 52)
 
     def test_score_weights_are_explicit_and_sum_to_one(self):
         self.assertAlmostEqual(sum(SCORE_WEIGHTS.values()), 1.0)
@@ -266,6 +266,20 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertFalse(second["awarded"])
         self.assertEqual(player["resonance_exp"], 100)
         self.assertEqual(len(player["resonance_bonds"]), 1)
+
+    def test_robin_and_summeretto_have_distinct_curated_paths_and_signatures(self):
+        robin = get_character_profile("HSR Robin")
+        summer = get_character_profile("HSR Robin Summeretto")
+        self.assertEqual(robin["weapon_class"], "Harmony")
+        self.assertEqual(robin["signature"], "Flowing Nightglow")
+        self.assertEqual(summer["weapon_class"], "Remembrance")
+        self.assertEqual(summer["signature"], "Rise and Sing")
+        self.assertTrue(evaluate_weapon("HSR Robin", "Flowing Nightglow")["is_signature"])
+        self.assertTrue(evaluate_weapon("HSR Robin Summeretto", "Rise and Sing")["is_signature"])
+        self.assertEqual(
+            rank_compatible_weapons("HSR Robin Summeretto")[0]["name"],
+            "Rise and Sing",
+        )
 
     def test_unverified_zzz_entries_have_no_guessed_weapon_or_signature(self):
         for name in ("Cecilia", "Hugie", "The Storyteller"):

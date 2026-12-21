@@ -503,9 +503,39 @@ ASTRAL_CHARACTER_PROFILES = {
     },
 }
 
-# Version 7.3 Genshin build profiles. These recommendations are sourced from
-# current character guides; ASTRIX weapon-fit scores remain separate from game DPS rankings.
+# Additional character-specific build profiles. Source-game equipment references
+# are kept separate from ASTRIX's own weapon-fit scoring and collection Bonds.
 ASTRAL_CHARACTER_PROFILES.update({
+    "robin": {
+        "game": "HSR", "weapon_class": "Harmony",
+        "role": "Concert Team Support",
+        "focus": ("team_amp", "action_advance", "energy", "coordinated_attack"),
+        "stat_priority": ("Team Amplification", "Energy", "Uptime"),
+        "signature": "Flowing Nightglow",
+        "alternatives": ("For Tomorrow's Journey", "But the Battle Isn't Over", "Past and Future"),
+        "signature_note": "Catalogued Robin signature Light Cone; supports the team-wide Concerto and coordinated-hit play pattern.",
+        "equipment_sets": (
+            "Musketeer of Wild Wheat",
+            "Lushaka, the Sunken Seas",
+        ),
+    },
+    "robinsummer": {
+        "game": "HSR", "weapon_class": "Remembrance",
+        "role": "Summer Remembrance Support",
+        "focus": ("summon", "team_amp", "energy", "action_advance", "coordinated_attack"),
+        "stat_priority": ("Energy", "Team Amplification", "Ultimate Uptime"),
+        "signature": "Rise and Sing",
+        "alternatives": ("Long May Rainbows Adorn the Sky", "Memory's Curtain Never Falls", "Victory In a Blink"),
+        "signature_note": "Robin Summeretto's separate Remembrance signature entry from the ASTRIX character catalogue.",
+        "equipment_sets": (
+            "World-Remaking Deliverer",
+            "Amphoreus, The Eternal Land",
+        ),
+        "situational_recommendations": (
+            "Summer Songbirds restore team Energy and advance allies; keep this support window available.",
+            "Use the Remembrance weapon family only; do not share Robin's Harmony Light Cone recommendations.",
+        ),
+    },
     "anastasya": {
         "game": "GI", "weapon_class": "Bow",
         "role": "Cryo Main DPS / Off-field Stellar Glimmer Support",
@@ -573,10 +603,11 @@ PROFILE_NAME_ALIASES = {
     "raiden": "Raiden Shogun",
     "danhengil": "Dan Heng Imbibitor Lunae",
     "robinsummer": "Robin Summeretto",
+    "robin": "Robin",
     "sw999": "Silver Wolf Lv 999",
 }
 
-# Build the complete 386-name directory from the maintained roster index.
+# Build the complete directory from the maintained roster index.
 # A character without a verified weapon family remains searchable but is never
 # offered an incompatible weapon. Add a profile here only after class checking.
 def _norm(value: str) -> str:

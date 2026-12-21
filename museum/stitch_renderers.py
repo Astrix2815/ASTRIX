@@ -1861,6 +1861,15 @@ def _render_build_phone_page(d: dict, tab: int, art_path: str | None,
         for i, value in enumerate(stats[:4]):
             _stat_row(draw, x, y+594+i*42, w, f"gem", f"PRIORITY {i+1}", value,
                       ui.SECONDARY, size=16, height=38)
+        catalog_weapons = d.get("catalog_reference_weapons") or []
+        if catalog_weapons:
+            _section_title(draw, x, y+760, "SOURCE WEAPON REFERENCES", ui.SECONDARY)
+            body(x, y+792, w, " • ".join(str(v) for v in catalog_weapons[:4]),
+                 14, ui.ON_MUTED, 2)
+        if focus:
+            body(x, y+844, w, "Focus tags: " + " • ".join(
+                str(v).replace("_", " ").title() for v in focus[:5]
+            ), 14, ui.ON_MUTED, 2)
 
     elif tab == 2:
         x, y, w = panel(CONTENT_TOP, 520, "BEST TEAM / SYNERGY LOGIC", ui.CYAN)
@@ -2347,8 +2356,23 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         _section_title(draw,x,y+116,"ASTRIX STAT PRIORITY",ui.PRIMARY)
         for i,val in enumerate(stats[:6]):
             _stat_row(draw,x,y+150+i*54,w,"gem",f"{_banner_text('PRIORITY')} {i+1}",val,ui.SECONDARY,size=17,height=44)
-        _section_title(draw,x,y+490,"FOCUS TAGS",ui.PRIMARY)
-        body(x,y+522,w,"  •  ".join(str(v).replace("_"," ").title() for v in focus) or "Not indexed",15,ui.ON_MUTED,3)
+        _section_title(draw,x,y+490,"CATALOG BUILD REFERENCES",ui.PRIMARY)
+        catalog_weapons = d.get("catalog_reference_weapons") or []
+        equipment_sets = d.get("catalog_reference_equipment_sets") or []
+        reference_lines = []
+        if catalog_weapons:
+            reference_lines.append(
+                "Source weapon references (not ASTRIX-scored): " + " • ".join(str(v) for v in catalog_weapons[:4])
+            )
+        if equipment_sets:
+            reference_lines.append(
+                "Equipment sets: " + " • ".join(str(v) for v in equipment_sets[:3])
+            )
+        if focus:
+            reference_lines.append(
+                "Focus tags: " + " • ".join(str(v).replace("_", " ").title() for v in focus[:5])
+            )
+        body(x,y+522,w,"\n".join(reference_lines) or "No legacy catalogue build references are available.",14,ui.ON_MUTED,4)
     elif tab == 2:
         left=(38,top,770,814); right=(790,top,1162,814)
         x,y,w=panel(left,"TEAM SYNERGY BLUEPRINT",ui.CYAN)

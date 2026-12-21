@@ -14,7 +14,7 @@ from museum.astral_resonance import (
     active_character_bonds,
     get_directory_stats,
 )
-from museum.build_guides import GAME_GUIDE_SOURCES
+from museum.build_guides import GAME_GUIDE_SOURCES, _legacy_catalog_build_data
 
 
 def character_matches(query: str) -> list[str]:
@@ -103,6 +103,7 @@ def get_recommendations(query: str):
     profile = get_character_profile(query)
     if not profile:
         return None
+    catalog_data = _legacy_catalog_build_data(profile)
     character_key = f"{profile['game']} {profile['name']}"
     ranked = rank_compatible_weapons(character_key)
     signature = next(
@@ -115,6 +116,8 @@ def get_recommendations(query: str):
     )
     source = GAME_GUIDE_SOURCES.get(profile["game"], {})
     play_pattern = _astrix_play_pattern(profile)
+    legacy_equipment = catalog_data.get("equipment_sets", ()) if catalog_data else ()
+    legacy_weapons = catalog_data.get("weapons", ()) if catalog_data else ()
     return {
         **profile,
         **play_pattern,
@@ -127,9 +130,13 @@ def get_recommendations(query: str):
         "game_name": source.get("name", profile["game"]),
         "reference_url": source.get("index_url"),
         "bonds": active_character_bonds(character_key),
-        # Optional structured Build fields are passed through only when a
-        # curator has supplied them in the source profile. Empty defaults keep
-        # the renderer honest rather than manufacturing game-specific data.
+        # Older character records already contain source-game weapon/set names.
+        # Surface them as references only; never convert them into scored fits.
+        "catalog_reference_weapons": legacy_weapons,
+        "catalog_reference_equipment_sets": legacy_equipment,
+        "catalog_description": catalog_data.get("description", "") if catalog_data else "",
+        # Optional structured Build fields prefer the newer curated profile,
+        # then reuse the existing legacy catalogue rather than dropping it.
         "build_schema_version": 2,
         "equipment_sets": profile.get("equipment_sets") or (),
         "main_stats": profile.get("main_stats") or {},
@@ -138,7 +145,6 @@ def get_recommendations(query: str):
         "alternative_teams": profile.get("alternative_teams") or (),
         "situational_recommendations": profile.get("situational_recommendations") or (),
     }
-
 
 def _score_breakdown(item: dict) -> str:
     components = item.get("components", {})

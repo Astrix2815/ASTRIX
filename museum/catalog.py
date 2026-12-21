@@ -116,6 +116,7 @@ SLUG_ALIASES = {
     "danhengpt": "danheng",
     "himekonova": "himeko",
     "robinsummer": "robin",
+    "robinsummeretto": "robinsummer",
     "waveflair": "aventurine",
     "mblade": "blade",
 }
@@ -129,6 +130,7 @@ ARTWORK_SLUG_ALIASES = {
     "danhengpt": "danhengpt",
     "himekonova": "himekonova",
     "robinsummer": "robinsummer",
+    "robinsummeretto": "robinsummer",
     "waveflair": "waveflair",
     "mblade": "mblade",
 }
