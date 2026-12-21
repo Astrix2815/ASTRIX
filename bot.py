@@ -2606,7 +2606,7 @@ async def guide_slash_cmd(interaction: discord.Interaction):
   await interaction.response.defer(thinking=True)
   language = normalize_language(await _astrix_locale_for_async(interaction.user.id))
   view = HelpMenuView(str(interaction.user.id), language=language)
-  view.message = await interaction.followup.send(view=view)
+  view.message = await interaction.followup.send(view=view, wait=True)
 
 
 @bot.command(name="feedback_digest", hidden=True)
