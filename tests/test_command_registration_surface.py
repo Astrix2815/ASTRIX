@@ -98,13 +98,14 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             '@bot.hybrid_command(name="help"', 1
         )[0]
         for command in (
-            '"help"', '"collection"', '"timezone"', '"pulse"',
+            '"collection"', '"timezone"', '"pulse"',
             '"servercheck"', '"community"', '"a redeem <code>"',
             '"a rolepanel (a notificationroles)"',
         ):
             self.assertIn(command, help_view)
         self.assertIn('"redeem", False', help_view)
-        self.assertIn('"a help (a guide / a manual)"', help_view)
+        self.assertIn('aliases=["guide", "manual"]', source)
+        self.assertIn('@bot.tree.command(name="guide"', source)
         self.assertIn('"rolepanel", True', help_view)
         self.assertIn('"museum_community"', help_view)
         self.assertIn("Community Assistant & Privacy", help_view)
