@@ -539,12 +539,13 @@ class PhoneOverviewView(discord.ui.View):
     async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
         await defer_interaction(interaction)
         from museum.views import MuseumHubView
-        data = await asyncio.to_thread(self.cog._load_saves)
-        player = self.cog._get_player(self.requester_id, data)
+        player = await asyncio.to_thread(
+            self.cog._load_player_snapshot, self.requester_id
+        )
+        locale = normalize_language(player.get("language", "en"))
         hub = MuseumHubView(
             self.cog, self.requester_id, self.display_name, language=locale
         )
-        locale = normalize_language(player.get("language", "en"))
         localize_view(hub, locale)
         await interaction.edit_original_response(
             content=None,
