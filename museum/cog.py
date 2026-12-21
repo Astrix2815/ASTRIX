@@ -5170,7 +5170,7 @@ class MuseumGame(commands.Cog):
     player_locale = self._get_player(str(ctx.author.id), await asyncio.to_thread(self._load_saves)).get("language", "en")
     view = BuildGuideView(data, owner_id=ctx.author.id, art_path=art_path, language=player_locale, cog=self)
     embed, file = await asyncio.to_thread(view.build_payload)
-    await self._send_localized(ctx, embed=embed, file=file, view=view)
+    await self._send_localized(ctx, embed=embed, file=file, view=view, _language=player_locale)
 
   @commands.hybrid_command(
       name="recommend",
