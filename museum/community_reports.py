@@ -492,7 +492,7 @@ class ReportModal(AstrixModal):
     @single_flight_view_callback
     async def on_submit(self, interaction: discord.Interaction):
         guild_id = int(getattr(interaction, "guild_id", 0) or self.guild_id or 0)
-        source_channel_id = int(getattr(interaction, "channel_id", 0) or self.channel_id or 0)
+        source_channel_id = int(self.channel_id or getattr(interaction, "channel_id", 0) or 0)
         if guild_id <= 0 or source_channel_id <= 0:
             return await interaction.response.send_message(
                 ui_text(self.language, "Reports must be started from a server. Open the report form from that server first."),
