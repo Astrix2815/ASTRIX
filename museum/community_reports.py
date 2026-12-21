@@ -452,10 +452,21 @@ def inspect_server_snapshot(guild, bot_member, latency_ms: int | None = None) ->
 
 
 class ReportModal(AstrixModal):
-    def __init__(self, store: CommunityReportStore, language: str = "en"):
+    def __init__(
+        self,
+        store: CommunityReportStore,
+        language: str = "en",
+        *,
+        guild_id: int | None = None,
+        channel_id: int | None = None,
+        bot=None,
+    ):
         self.language = normalize_language(language)
-        super().__init__(title=ui_text(self.language, "ASTRIX • Private issue report"), timeout=300)
         self.store = store
+        self.guild_id = int(guild_id or 0)
+        self.channel_id = int(channel_id or 0)
+        self.bot = bot
+        super().__init__(title=ui_text(self.language, "ASTRIX • Private issue report"), timeout=300)
         self.category = discord.ui.TextInput(
             placeholder=ui_text(self.language, "bug / exploit / player_safety / server / suggestion / other"),
             max_length=24,
@@ -480,25 +491,33 @@ class ReportModal(AstrixModal):
 
     @single_flight_view_callback
     async def on_submit(self, interaction: discord.Interaction):
-        if interaction.guild is None:
-            return await interaction.response.send_message(ui_text(self.language, "Reports can only be sent inside a server."),ephemeral=True)
+        guild_id = int(getattr(interaction, "guild_id", 0) or self.guild_id or 0)
+        source_channel_id = int(getattr(interaction, "channel_id", 0) or self.channel_id or 0)
+        if guild_id <= 0 or source_channel_id <= 0:
+            return await interaction.response.send_message(
+                ui_text(self.language, "Reports must be started from a server. Open the report form from that server first."),
+                ephemeral=True,
+            )
+        guild = getattr(interaction, "guild", None)
+        if guild is None and self.bot is not None:
+            guild = self.bot.get_guild(guild_id)
         category = str(self.category.value or "").strip().casefold().replace(" ","_")
         category = {"bug_report":"bug","safety":"player_safety","harassment":"player_safety",
                     "server_issue":"server","idea":"suggestion"}.get(category,category)
         await defer_interaction(interaction, ephemeral=True, thinking=True)
         try:
             result = await asyncio.to_thread(
-                self.store.submit,interaction.guild.id,interaction.user.id,interaction.channel_id,
+                self.store.submit,guild_id,interaction.user.id,source_channel_id,
                 category,self.title_input.value,self.details.value,
             )
         except (ReportRateLimited,ReportUnavailable,ValueError) as exc:
             return await interaction.followup.send(ui_text(self.language, str(exc)),ephemeral=True)
-        channel_id = await asyncio.to_thread(self.store.get_channel,interaction.guild.id)
-        if channel_id:
-            channel = interaction.guild.get_channel(channel_id)
+        channel_id = await asyncio.to_thread(self.store.get_channel,guild_id)
+        if channel_id and guild is not None:
+            channel = guild.get_channel(channel_id)
             if channel is None:
                 try:
-                    channel = await interaction.guild.fetch_channel(channel_id)
+                    channel = await guild.fetch_channel(channel_id)
                 except (discord.NotFound,discord.Forbidden,discord.HTTPException):
                     channel = None
             if channel is not None and hasattr(channel,"send"):
@@ -510,7 +529,7 @@ class ReportModal(AstrixModal):
                 embed.add_field(name=ui_text(self.language, "Category"),value=ui_text(self.language, REPORT_CATEGORIES[category]),inline=True)
                 embed.add_field(name=ui_text(self.language, "Status"),value=ui_text(self.language, "Open"),inline=True)
                 embed.add_field(name=ui_text(self.language, "Reporter"),value=f"{interaction.user.mention} ({interaction.user.id})",inline=False)
-                embed.add_field(name=ui_text(self.language, "Channel"),value=f"<#{interaction.channel_id}>",inline=True)
+                embed.add_field(name=ui_text(self.language, "Channel"),value=f"<#{source_channel_id}>",inline=True)
                 embed.set_footer(text=ui_text(self.language, "A report is an allegation, not a finding. Review before taking action."))
                 try:
                     await channel.send(embed=localize_embed(embed, self.language),allowed_mentions=discord.AllowedMentions.none())
@@ -524,11 +543,21 @@ class ReportModal(AstrixModal):
 
 
 class ReportLaunchView(AstrixView):
-    def __init__(self,store:CommunityReportStore,requester_id:int,language:str="en"):
+    def __init__(
+        self,
+        store: CommunityReportStore,
+        requester_id: int,
+        language: str = "en",
+        *,
+        guild_id: int = 0,
+        channel_id: int = 0,
+        bot=None,
+    ):
         super().__init__(timeout=300)
-        self.store,self.requester_id=store,int(requester_id)
-        self.language=normalize_language(language)
-        localize_view(self,self.language)
+        self.store, self.requester_id = store, int(requester_id)
+        self.language = normalize_language(language)
+        self.guild_id, self.channel_id, self.bot = int(guild_id or 0), int(channel_id or 0), bot
+        localize_view(self, self.language)
 
     @discord.ui.button(label="Submit a private report",style=discord.ButtonStyle.primary,emoji="📝")
     @single_flight_view_callback
@@ -537,7 +566,7 @@ class ReportLaunchView(AstrixView):
             return await interaction.response.send_message(ui_text(self.language, "Run a report command yourself to open your own form."),ephemeral=True)
         if interaction.guild is None:
             return await interaction.response.send_message(ui_text(self.language, "Reports must be submitted inside a server."),ephemeral=True)
-        await interaction.response.send_modal(ReportModal(self.store, self.language))
+        await interaction.response.send_modal(ReportModal(\n            self.store, self.language, guild_id=self.guild_id,\n            channel_id=self.channel_id, bot=self.bot,\n        ))
 
 
 class PulseSelect(discord.ui.Select):
@@ -615,6 +644,38 @@ class CommunityReportsCog(commands.Cog):
         if view is not None:
             view.message = sent
         return sent
+
+    async def _send_private_localized(self, ctx, content=None, **kwargs):
+        """Send moderator/report content ephemerally or by DM, never to a public channel."""
+        language = await self._language(ctx.author.id)
+        if isinstance(content, str):
+            content = ui_text(language, content)
+        if kwargs.get("embed") is not None:
+            kwargs["embed"] = localize_embed(kwargs["embed"], language)
+        if kwargs.get("embeds") is not None:
+            kwargs["embeds"] = [localize_embed(item, language) for item in kwargs["embeds"]]
+        view = kwargs.get("view")
+        if view is not None:
+            view.language = language
+            localize_view(view, language)
+        kwargs.pop("ephemeral", None)
+        if ctx.interaction is not None:
+            sent = await ctx.send(content, ephemeral=True, **kwargs)
+            if view is not None:
+                view.message = sent
+            return sent
+        try:
+            sent = await ctx.author.send(content, **kwargs)
+            if view is not None:
+                view.message = sent
+            return sent
+        except (discord.Forbidden, discord.HTTPException):
+            # No report body, reporter identity or error digest is ever posted publicly.
+            return await ctx.send(
+                ui_text(language, "I couldn't DM you. Enable server-member DMs and retry; private moderator data was not posted here."),
+                delete_after=20,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
 
     async def cog_load(self):
         if not self.store.available:
