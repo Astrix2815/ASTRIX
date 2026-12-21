@@ -2353,7 +2353,11 @@ class HelpMenuView(AstrixLayoutView):
           self._copy(f"Command {command_name} is not currently registered. Use the Help Center for the guide."),
           ephemeral=True,
       )
-    await defer_interaction(interaction, thinking=True)
+    # The command response is dispatched through a synthetic prefix Context
+    # into the channel. Keep this component interaction's own acknowledgement
+    # ephemeral so public command output and the Help Center status stay
+    # separate, and sensitive command status never becomes a public placeholder.
+    await defer_interaction(interaction, ephemeral=True, thinking=True)
     # Component interactions have no application-command payload; Context.from_interaction() raises ValueError.
     if interaction.message is None:
       return await interaction.followup.send(
@@ -2391,11 +2395,18 @@ class HelpMenuView(AstrixLayoutView):
           "report_channel", "community memory", "community knowledge",
       }
       if command_name in private_commands:
-        await interaction.followup.send(
-            self._copy("This command sends private details or a report form to your DMs. Check your DMs; if they are closed, follow the private-delivery notice in the channel."),
-            ephemeral=True,
-            allowed_mentions=discord.AllowedMentions.none(),
+        acknowledgement = self._copy(
+            "This command sends private details or a report form to your DMs. Check your DMs; if they are closed, follow the private-delivery notice in the channel."
         )
+      else:
+        acknowledgement = self._copy(
+            "The command was run. See its response in the current channel."
+        )
+      await interaction.followup.send(
+          acknowledgement,
+          ephemeral=True,
+          allowed_mentions=discord.AllowedMentions.none(),
+      )
     except Exception as exc:
       print(f"[ASTRIX] Help Center command {command_name!r} failed: {type(exc).__name__}: {exc}")
       traceback.print_exc()
