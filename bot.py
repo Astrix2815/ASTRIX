@@ -2367,8 +2367,13 @@ class HelpMenuView(AstrixLayoutView):
   async def _show_usage(self, interaction: discord.Interaction, usage: str):
     if not await self._check_owner(interaction):
       return
+    instruction = (
+        "Use this slash command from Discord's command picker."
+        if usage.strip().startswith("/")
+        else "Run this command in chat after replacing the placeholders."
+    )
     await interaction.response.send_message(
-        self._copy(f"**Usage**\n{usage}\n\nRun this command in chat after replacing the placeholders."),
+        self._copy(f"**Usage**\n{usage}\n\n{instruction}"),
         ephemeral=True,
     )
 
