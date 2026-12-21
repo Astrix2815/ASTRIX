@@ -441,7 +441,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             "class SectionedUnlockView", 1
         )[0]
         init = catalog.split("def __init__", 1)[1].split(
-            "def _local_art", 1
+            "async def _render_async", 1
         )[0]
         self.assertIn("self._render()", init)
         self.assertNotIn("self._make_banner", init)
