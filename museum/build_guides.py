@@ -97,6 +97,8 @@ _NAME_ALIASES = {
     "Miyabi": ("ZZZ", "Miyabi"),
     "Silver Wolf Lv.999": ("HSR", "Silver Wolf Lv 999"),
     "Robin • Summeretto": ("HSR", "Robin Summeretto"),
+    "RobinSummeretto": ("HSR", "Robin Summeretto"),
+    "robinsummer": ("HSR", "Robin Summeretto"),
     "Aventurine • Waveflair": ("HSR", "Aventurine Waveflair"),
     "Himeko • Nova": ("HSR", "Himeko Nova"),
     "Dan Heng • Imbibitor Lunae": ("HSR", "Dan Heng Imbibitor Lunae"),
@@ -109,6 +111,11 @@ def _key(value: str) -> str:
     return re.sub(r"[^a-z0-9]", "", value.lower())
 
 
+_NORMALIZED_NAME_ALIASES = {
+    _key(alias): target for alias, target in _NAME_ALIASES.items()
+}
+
+
 def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[str, ...]]:
     """Discover new character portraits from top-level game folders.
 
@@ -119,6 +126,7 @@ def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[s
     root = root or os.path.dirname(os.path.dirname(__file__))
     extensions = {".png", ".jpg", ".jpeg", ".webp"}
     aliases = {
+        # HSR display variants whose image filenames are short Path/form slugs.
         "kazuha": "Kaedehara Kazuha",
         "mblade": "Mortenax Blade",
         "robinsummer": "Robin Summeretto",
@@ -126,6 +134,12 @@ def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[s
         "sw999": "Silver Wolf Lv 999",
         "danhengil": "Dan Heng Imbibitor Lunae",
         "danhengpt": "Dan Heng Permansor Terrae",
+        "elation": "Trailblazer Elation",
+        "evernight": "March 7th Evernight",
+        "fugue": "Tingyun Fugue",
+        "harmony": "Trailblazer Harmony",
+        "remembrance": "Trailblazer Remembrance",
+        "rin": "Rin Tohsaka",
         "anemotraveler": "Traveler Anemo",
         "cryotraveler": "Traveler Cryo",
         "dendrotraveler": "Traveler Dendro",
@@ -133,6 +147,46 @@ def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[s
         "geotraveler": "Traveler Geo",
         "hydrotraveler": "Traveler Hydro",
         "pyrotraveler": "Traveler Pyro",
+        # ZZZ artwork files often use full Agent names rather than roster names.
+        "alexandrinasabastianerina": "Rina",
+        "alicethymefield": "Alice",
+        "anbydemara": "Anby",
+        "antonivanov": "Anton",
+        "asabaharumasa": "Harumasa",
+        "benbigger": "Ben",
+        "billykid": "Billy",
+        "billystarlight": "Billy Starlight",
+        "burnicewhite": "Burnice",
+        "caesarking": "Caesar",
+        "claretflint": "Claret",
+        "corinwickes": "Corin",
+        "ellenjoe": "Ellen",
+        "evelynchevalier": "Evelyn",
+        "gracehoward": "Grace",
+        "hoshimimiyabi": "Miyabi",
+        "hugovlad": "Hugo",
+        "koledabelobog": "Koleda",
+        "komanomanato": "Manato",
+        "luciaelowen": "Lucia",
+        "nekomiyamananekomata": "Nekomata",
+        "nicoledemara": "Nicole",
+        "normahollowell": "Norma",
+        "orphiemagnussonmagus": "Orphie and Magus",
+        "piperwheel": "Piper",
+        "pulchrafellini": "Pulchra",
+        "sethlowell": "Seth",
+        "soldier0anby": "Anby Soldier 0",
+        "tsukishiroyanagi": "Yanagi",
+        "ukinamiyuzuha": "Yuzuha",
+        "velinaairgid": "Velina",
+        "vivianbanshee": "Vivian",
+        "vonlycaon": "Lycaon",
+    }
+    # These files are not playable characters in the folder they appear in.
+    # Keep the image assets in the repository, but never create cross-game or
+    # unverified roster entries from them.
+    ignored_stems = {
+        "ZZZ": {"robin", "thanhtoan"},
     }
     discovered: dict[str, tuple[str, ...]] = {}
     for game, names in GUIDE_ROSTERS.items():
@@ -148,10 +202,17 @@ def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[s
             if extension.lower() not in extensions:
                 continue
             key = _key(stem)
-            if not key or key in known:
+            if not key or key in known or key in ignored_stems.get(game, set()):
                 continue
             name = aliases.get(key)
             if not name:
+                # Do not turn opaque one-word asset slugs (for example,
+                # "thanhtoan.png") into guessed character names. New entries
+                # must have an explicit word boundary or CamelCase spelling.
+                has_word_boundary = bool(re.search(r"[\\s_-]", stem))
+                has_camel_case = bool(re.search(r"(?<=[a-z])(?=[A-Z])", stem))
+                if not (has_word_boundary or has_camel_case):
+                    continue
                 readable = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", stem)
                 readable = re.sub(r"[_-]+", " ", readable).strip()
                 name = " ".join(part.capitalize() for part in readable.split())
@@ -199,7 +260,7 @@ def resolve_build_guide(query: str, preferred_game: str | None = None) -> dict |
             game = code
             raw = raw[len(prefix):].strip()
             break
-    alias = _NAME_ALIASES.get(raw)
+    alias = _NAME_ALIASES.get(raw) or _NORMALIZED_NAME_ALIASES.get(_key(raw))
     if alias:
         alias_game, canonical = alias
         if game and game != alias_game:
@@ -342,7 +403,7 @@ def make_build_guide_lookup(name: str, game: str) -> dict | None:
 
 
 def get_all_build_records() -> list[dict]:
-    """Return all 386 indexed ASTRIX name/form entries with multi-site links."""
+    """Return all indexed ASTRIX name/form entries with multi-site links."""
     records = []
     for game, names in GUIDE_ROSTERS.items():
         for name in names:
