@@ -2350,43 +2350,75 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
             _text_right(draw,x+w,ry,f"{item.get('score','—')}/100",15,ui.MYTHIC,True,True)
             body(x+38,ry+22,w-40,catalog_text(item.get("reason","")),13,ui.ON_SUBTLE,1)
         x,y,w=panel(right,"EQUIPMENT AFFINITY & STAT PRIORITY",ui.SECONDARY)
-        body(x,y,w,catalog_text(d.get("equipment_affinity","No equipment affinity has been curated yet.")),16,ui.ON_MUTED,4)
-        stats=d.get("stat_priority") or []
+        body(x,y,w,catalog_text(d.get("equipment_affinity","No equipment affinity has been curated yet.")),15,ui.ON_MUTED,3)
+        cursor=y+78
+        equipment_sets=d.get("equipment_sets") or []
+        catalog_sets=d.get("catalog_reference_equipment_sets") or []
+        shown_sets=[]
+        for item in list(equipment_sets)+list(catalog_sets):
+            label=(item.get("name") or item.get("set") or "") if isinstance(item,dict) else str(item)
+            if label and label not in shown_sets:
+                shown_sets.append(label)
+        if shown_sets:
+            _section_title(draw,x,cursor,"CURATED / CATALOG EQUIPMENT SETS",ui.PRIMARY)
+            cursor+=30
+            for index,label in enumerate(shown_sets[:3]):
+                body(x+4,cursor+index*36,w-8,f"{index+1}. {label}",15,ui.ON_SURFACE,2,True)
+            cursor+=min(3,len(shown_sets))*38+8
+        main_stats=d.get("main_stats") or {}
+        if isinstance(main_stats,dict) and main_stats:
+            _section_title(draw,x,cursor,"MAIN STAT PRIORITY",ui.PRIMARY)
+            cursor+=28
+            for index,(slot,value) in enumerate(list(main_stats.items())[:3]):
+                _stat_row(draw,x,cursor+index*40,w,"gem",str(slot),str(value),ui.SECONDARY,size=15,height=36)
+            cursor+=min(3,len(main_stats))*40+8
+        stats=d.get("substat_priority") or d.get("stat_priority") or []
         if isinstance(stats,str): stats=[stats]
-        _section_title(draw,x,y+116,"ASTRIX STAT PRIORITY",ui.PRIMARY)
-        for i,val in enumerate(stats[:6]):
-            _stat_row(draw,x,y+150+i*54,w,"gem",f"{_banner_text('PRIORITY')} {i+1}",val,ui.SECONDARY,size=17,height=44)
-        _section_title(draw,x,y+490,"CATALOG BUILD REFERENCES",ui.PRIMARY)
-        catalog_weapons = d.get("catalog_reference_weapons") or []
-        equipment_sets = d.get("catalog_reference_equipment_sets") or []
-        reference_lines = []
-        if catalog_weapons:
-            reference_lines.append(
-                "Source weapon references (not ASTRIX-scored): " + " • ".join(str(v) for v in catalog_weapons[:4])
-            )
-        if equipment_sets:
-            reference_lines.append(
-                "Equipment sets: " + " • ".join(str(v) for v in equipment_sets[:3])
-            )
-        if focus:
-            reference_lines.append(
-                "Focus tags: " + " • ".join(str(v).replace("_", " ").title() for v in focus[:5])
-            )
-        body(x,y+522,w,"\n".join(reference_lines) or "No legacy catalogue build references are available.",14,ui.ON_MUTED,4)
+        if stats:
+            _section_title(draw,x,cursor,"SUBSTAT / STAT PRIORITY",ui.PRIMARY)
+            cursor+=28
+            for index,value in enumerate(stats[:4]):
+                _stat_row(draw,x,cursor+index*34,w,"gem",f"{_banner_text('PRIORITY')} {index+1}",value,ui.SECONDARY,size=14,height=32)
+            cursor+=min(4,len(stats))*34+6
+        catalog_weapons=d.get("catalog_reference_weapons") or []
+        if catalog_weapons and cursor < 690:
+            _section_title(draw,x,cursor,"SOURCE WEAPON REFERENCES",ui.SECONDARY)
+            body(x,cursor+28,w," • ".join(str(v) for v in catalog_weapons[:4]),13,ui.ON_MUTED,2)
     elif tab == 2:
         left=(38,top,770,814); right=(790,top,1162,814)
         x,y,w=panel(left,"TEAM SYNERGY BLUEPRINT",ui.CYAN)
         _text(draw,(x,y),"01  CORE CHARACTER",15,ui.SECONDARY,True,True)
         body(x+26,y+30,w-26,name,22,ui.ON_SURFACE,1,True)
+        cursor=y+82
+        recommended_team=d.get("recommended_team") or []
+        if recommended_team:
+            _section_title(draw,x,cursor,"CURATED RECOMMENDED TEAM",ui.PRIMARY)
+            cursor+=28
+            for index,member in enumerate(recommended_team[:4]):
+                label=(member.get("name") or "Unknown member") if isinstance(member,dict) else str(member)
+                body(x+6,cursor,w-12,f"{index+1}. {label}",16,ui.ON_SURFACE,1,True)
+                cursor+=38
         synergies=d.get("team_synergy") or []
         if isinstance(synergies,str): synergies=[synergies]
-        _section_title(draw,x,y+92,"ASTRIX SYNERGY LOGIC",ui.PRIMARY)
-        for i,line in enumerate(synergies[:5]):
-            body(x+8,y+126+i*82,w-16,f"0{i+1}  {catalog_text(line)}",16,ui.ON_MUTED,3)
-        if not synergies:
-            body(x+8,y+130,w-16,"No character-specific team pairing has been curated. This panel shows the role logic only; it does not invent teammate names.",16,ui.ON_MUTED,5)
-        _section_title(draw,x,y+555,"ROLE",ui.SECONDARY)
-        body(x+8,y+590,w-16,role,20,ui.ON_SURFACE,1,True)
+        if synergies and cursor < 590:
+            _section_title(draw,x,cursor,"ASTRIX SYNERGY LOGIC",ui.PRIMARY)
+            cursor+=26
+            for i,line in enumerate(synergies[:2]):
+                body(x+8,cursor+i*48,w-16,f"0{i+1}  {catalog_text(line)}",14,ui.ON_MUTED,2)
+            cursor+=min(2,len(synergies))*48+6
+        elif not recommended_team:
+            body(x+8,cursor,w-16,"No character-specific team pairing has been curated. This panel shows role logic only; it does not invent teammate names.",15,ui.ON_MUTED,4)
+        alternative_teams=d.get("alternative_teams") or []
+        if alternative_teams and cursor < 620:
+            _section_title(draw,x,cursor,"ALTERNATIVE TEAMS",ui.SECONDARY)
+            cursor+=24
+            for index,team in enumerate(alternative_teams[:2]):
+                label=(team.get("name") or team.get("members") or "Alternative team") if isinstance(team,dict) else str(team)
+                body(x+6,cursor+index*30,w-12,f"{index+1}. {label}",13,ui.ON_SURFACE,1,True)
+            cursor+=min(2,len(alternative_teams))*30
+        if cursor < 700:
+            _section_title(draw,x,cursor,"ROLE",ui.SECONDARY)
+            body(x+8,cursor+28,w-16,role,18,ui.ON_SURFACE,1,True)
         x,y,w=panel(right,"CROSS-GAME BONDS",ui.CYAN)
         bonds=[b for b in (d.get("bonds") or []) if isinstance(b,dict)]
         if not bonds:

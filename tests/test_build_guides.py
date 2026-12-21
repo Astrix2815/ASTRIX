@@ -1,6 +1,7 @@
 import unittest
 import os
 import tempfile
+from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
 
@@ -203,15 +204,18 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertEqual(result["equipment_sets"], ())
         self.assertEqual(result["recommended_team"], ())
 
-    def test_build_art_resolver_never_reuses_root_character_portraits(self):
+    def test_build_art_resolver_accepts_root_game_folder_artwork(self):
         with tempfile.TemporaryDirectory() as root:
             game_dir = os.path.join(root, "hsr")
             os.makedirs(game_dir)
-            portrait = os.path.join(game_dir, "Acheron.png")
-            Image.new("RGB", (600, 900)).save(portrait)
+            build_art = os.path.join(game_dir, "Acheron.png")
+            Image.new("RGB", (600, 900)).save(build_art)
             fake_file = os.path.join(root, "museum", "build_view.py")
             with patch("museum.build_view.os.path.abspath", return_value=fake_file):
-                self.assertIsNone(_find_uploaded_build_art({"game": "HSR", "name": "Acheron"}))
+                self.assertEqual(
+                    _find_uploaded_build_art({"game": "HSR", "name": "Acheron"}),
+                    build_art,
+                )
 
     def test_build_art_resolver_accepts_explicit_build_assets_only(self):
         with tempfile.TemporaryDirectory() as root:
@@ -226,16 +230,27 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                     build_art,
                 )
 
-    def test_build_art_falls_back_to_game_scoped_character_portrait(self):
+    def test_robin_summeretto_build_art_accepts_compact_variant_slug(self):
+        with tempfile.TemporaryDirectory() as root:
+            build_dir = os.path.join(root, "hsr")
+            os.makedirs(build_dir)
+            build_art = os.path.join(build_dir, "robinsummer.png")
+            # The five game-root folders contain Build data, regardless of
+            # whether an image is landscape or portrait.
+            Image.new("RGB", (700, 1200)).save(build_art)
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                self.assertEqual(
+                    _find_uploaded_build_art({"game": "HSR", "name": "Robin Summeretto"}),
+                    build_art,
+                )
+
+    def test_build_art_never_falls_back_to_images_character_portraits(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value=None):
-            with patch("museum.build_view._readable_artwork", side_effect=lambda path: path):
-                with patch("museum.catalog.find_local_artwork", return_value="/assets/hsr/acheron.webp") as resolver:
-                    with patch("museum.catalog.find_local_character_art", return_value=None):
-                        result = _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
-        self.assertEqual(result, "/assets/hsr/acheron.webp")
-        resolver.assert_called_once_with(
-            "Acheron", {"game": "HSR", "name": "Acheron", "section": "Characters"}
-        )
+            with patch("museum.build_view._readable_artwork", return_value=None):
+                self.assertIsNone(
+                    _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
+                )
 
     def test_build_art_prefers_dedicated_build_asset(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value="/assets/acheron_build.webp"):
@@ -444,21 +459,18 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             _character_art_slug_candidates("Robin Summeretto"),
         )
 
-    def test_robin_summeretto_build_art_uses_its_variant_portrait(self):
-        with patch("museum.build_view._find_uploaded_build_art", return_value=None):
+    def test_robin_summeretto_build_art_uses_root_game_folder_variant_asset(self):
+        with patch(
+            "museum.build_view._find_uploaded_build_art",
+            return_value="/assets/robinsummer.png",
+        ):
             with patch("museum.build_view._readable_artwork", side_effect=lambda path: path):
-                with patch(
-                    "museum.catalog.find_local_character_art",
-                    return_value="/assets/RobinSummer.png",
-                ) as resolver:
-                    with patch("museum.catalog.find_local_artwork", return_value=None):
-                        self.assertEqual(
-                            _resolve_build_artwork(
-                                {"game": "HSR", "name": "Robin Summeretto"}
-                            ),
-                            "/assets/RobinSummer.png",
-                        )
-        resolver.assert_called_once()
+                self.assertEqual(
+                    _resolve_build_artwork(
+                        {"game": "HSR", "name": "Robin Summeretto"}
+                    ),
+                    "/assets/robinsummer.png",
+                )
 
     def test_legacy_catalog_build_sets_are_exposed_to_the_new_build_archive(self):
         from museum.resonance import get_recommendations
@@ -471,11 +483,64 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             ("World-Remaking Deliverer", "Amphoreus, The Eternal Land"),
         )
 
+    def test_desktop_build_renderer_exposes_curated_equipment_stats_and_teams(self):
+        source = (Path(__file__).resolve().parents[1] / "museum" / "stitch_renderers.py").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("CURATED / CATALOG EQUIPMENT SETS", source)
+        self.assertIn("MAIN STAT PRIORITY", source)
+        self.assertIn("SUBSTAT / STAT PRIORITY", source)
+        self.assertIn("CURATED RECOMMENDED TEAM", source)
+        self.assertIn("ALTERNATIVE TEAMS", source)
+
+    def test_local_build_profiles_cover_each_supported_game_without_guessing_pending_classes(self):
+        from museum.resonance import get_recommendations
+
+        cases = (
+            ("HSR Robin Summeretto", "HSR"),
+            ("GI Anastasya", "GI"),
+            ("WUWA Camellya", "WUWA"),
+            ("ZZZ Miyabi", "ZZZ"),
+            ("AE Perlica", "AE"),
+        )
+        for query, game in cases:
+            with self.subTest(query=query):
+                data = get_recommendations(query)
+                self.assertIsNotNone(data)
+                self.assertEqual(data["game"], game)
+                self.assertTrue(data["curated"])
+
+        pending = get_recommendations("ZZZ Cecilia")
+        self.assertIsNotNone(pending)
+        self.assertIsNone(pending["weapon_class"])
+        self.assertIsNone(pending["signature"])
+        self.assertFalse(pending["curated"])
+
+    def test_robin_summeretto_build_alias_resolves_in_hsr_roster(self):
+        from museum.build_guides import resolve_build_guide
+
+        by_canonical = resolve_build_guide("Robin Summeretto", preferred_game="HSR")
+        by_asset_slug = resolve_build_guide("robinsummer", preferred_game="HSR")
+        self.assertEqual(by_canonical["name"], "Robin Summeretto")
+        self.assertEqual(by_asset_slug["name"], "Robin Summeretto")
+        self.assertEqual(by_asset_slug["game"], "HSR")
+
+    def test_robin_summeretto_profile_remains_distinct_from_standard_robin(self):
+        from museum.astral_resonance import get_character_profile
+
+        summer = get_character_profile("HSR Robin Summeretto")
+        robin = get_character_profile("HSR Robin")
+        self.assertEqual(summer["slug"], "robinsummeretto")
+        self.assertEqual(summer["weapon_class"], "Remembrance")
+        self.assertEqual(summer["signature"], "Rise and Sing")
+        self.assertEqual(robin["weapon_class"], "Harmony")
+        self.assertEqual(robin["signature"], "Flowing Nightglow")
+
     def test_unknown_names_do_not_create_fabricated_guides(self):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))
 
 
-    def test_build_art_resolves_packaged_acheron_portrait_when_catalog_misses(self):
+    def test_images_character_portraits_are_not_used_as_build_art(self):
         with tempfile.TemporaryDirectory() as root:
             portrait_dir = os.path.join(root, "images", "hsr", "character")
             os.makedirs(portrait_dir)
@@ -483,14 +548,13 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             Image.new("RGB", (600, 900), (80, 40, 120)).save(portrait)
             fake_file = os.path.join(root, "museum", "build_view.py")
             with patch("museum.build_view.os.path.abspath", return_value=fake_file):
-                with patch("museum.catalog.find_local_character_art", return_value=None):
-                    with patch("museum.catalog.find_local_artwork", return_value=None):
-                        self.assertEqual(
-                            _resolve_build_artwork({"game": "HSR", "name": "Acheron"}),
-                            portrait,
+                with patch("museum.catalog.find_local_character_art", return_value=portrait):
+                    with patch("museum.catalog.find_local_artwork", return_value=portrait):
+                        self.assertIsNone(
+                            _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
                         )
 
-    def test_build_art_normalizes_full_game_names_and_finds_portraits_for_all_games(self):
+    def test_build_art_normalizes_full_game_names_and_finds_root_assets_for_all_games(self):
         cases = (
             ("Honkai: Star Rail", "hsr", "Acheron"),
             ("Genshin Impact", "gi", "Furina"),
@@ -501,7 +565,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             fake_file = os.path.join(root, "museum", "build_view.py")
             for game_name, folder, character in cases:
-                portrait_dir = os.path.join(root, "images", folder, "character")
+                portrait_dir = os.path.join(root, folder)
                 os.makedirs(portrait_dir, exist_ok=True)
                 Image.new("RGB", (600, 900), (80, 40, 120)).save(
                     os.path.join(portrait_dir, f"{character}.png")

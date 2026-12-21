@@ -33,13 +33,29 @@ def _norm_asset_name(value: str) -> str:
 
 
 def _find_uploaded_build_art(profile: dict) -> str | None:
-    """Find a dedicated per-character build image without reusing character art.
+    """Find the per-character Build artwork stored in the game's root folder.
 
-    Legacy game folders (for example ./zzz) may contain uploaded build cards.
-    Only inspect files at that folder's root or in explicit build/guide folders;
-    never select images from character-art directories.
+    The legacy game folders (./hsr, ./gi, ./wuwa, ./zzz, ./ae) are the
+    Build-data image archive. Do not confuse them with ./images/<game>,
+    which contains ordinary Index/character artwork.
     """
-    game = str((profile or {}).get("game") or "").strip().lower()
+    raw_game = str((profile or {}).get("game") or "").strip()
+    game_key = _norm_asset_name(raw_game)
+    game = {
+        "hsr": "hsr",
+        "honkaistarrail": "hsr",
+        "gi": "gi",
+        "genshin": "gi",
+        "genshinimpact": "gi",
+        "wuwa": "wuwa",
+        "wutheringwaves": "wuwa",
+        "zzz": "zzz",
+        "zenless": "zzz",
+        "zenlesszonezero": "zzz",
+        "ae": "ae",
+        "endfield": "ae",
+        "arknightsendfield": "ae",
+    }.get(game_key, "")
     name = str((profile or {}).get("name") or "").strip()
     if not game or not name:
         return None
@@ -48,41 +64,44 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
     if not os.path.isdir(game_root):
         return None
 
-    target = _norm_asset_name(name)
+    target_names = {_norm_asset_name(name)}
+    slug = str((profile or {}).get("slug") or "").strip()
+    if slug:
+        target_names.add(_norm_asset_name(slug))
+    try:
+        from museum.catalog import _character_art_slug_candidates
+        target_names.update(
+            _norm_asset_name(candidate)
+            for candidate in _character_art_slug_candidates(name)
+            if candidate
+        )
+        if slug:
+            target_names.update(
+                _norm_asset_name(candidate)
+                for candidate in _character_art_slug_candidates(slug)
+                if candidate
+            )
+    except Exception:
+        pass
+
     extensions = {".png", ".jpg", ".jpeg", ".webp"}
     matches = []
-    for current, dirs, files in os.walk(game_root):
-        rel_parts = os.path.relpath(current, game_root).replace(os.sep, "/").lower().split("/")
-        rel_parts = [] if rel_parts == ["."] else rel_parts
-        # Character artwork and Build artwork are separate asset classes.
-        # Nested files must live in an explicit build/guide folder. At the game
-        # root, accept only files explicitly suffixed with _build or _guide.
-        explicit_build_folder = any(
-            part in {"build", "builds", "guide", "guides"} for part in rel_parts
-        )
-        if rel_parts and not explicit_build_folder:
-            dirs[:] = []
+    for filename in os.listdir(game_root):
+        stem, ext = os.path.splitext(filename)
+        if ext.lower() not in extensions or filename.startswith("."):
             continue
-        dirs.sort(key=str.casefold)
-        for filename in files:
-            stem, ext = os.path.splitext(filename)
-            if ext.lower() not in extensions or filename.startswith("."):
-                continue
-            normalized = _norm_asset_name(stem)
-            has_build_suffix = normalized.endswith(("build", "guide"))
-            if not rel_parts and not has_build_suffix:
-                continue
-            if not rel_parts:
-                try:
-                    with Image.open(os.path.join(current, filename)) as image:
-                        if image.width / max(1, image.height) < 1.25:
-                            continue
-                except Exception:
-                    continue
-            candidate = re.sub(r"(?:build|guide)$", "", normalized)
-            if normalized == target or candidate == target:
-                priority = 0 if not rel_parts else 1
-                matches.append((priority, filename.casefold(), os.path.join(current, filename)))
+        normalized = _norm_asset_name(stem)
+        candidate = re.sub(r"(?:build|guide)$", "", normalized)
+        if normalized not in target_names and candidate not in target_names:
+            continue
+        path = os.path.join(game_root, filename)
+        try:
+            with Image.open(path) as image:
+                image.verify()
+        except Exception:
+            continue
+        priority = 0 if normalized in target_names else 1
+        matches.append((priority, filename.casefold(), path))
     if not matches:
         return None
     matches.sort()
@@ -104,74 +123,14 @@ def _readable_artwork(path: str | None) -> str | None:
 
 
 def _resolve_build_artwork(profile: dict) -> str | None:
-    """Resolve Build art through the catalog and a verified on-disk portrait fallback.
+    """Resolve only the Build artwork stored in the five game-root folders.
 
-    The Build view is a separate command surface from Index. Keep its dedicated
-    landscape Build uploads first, then use the same character portrait shipped
-    under images/<game>/character. The final direct lookup deliberately stays
-    inside the selected game's character folder and validates the image bytes,
-    so it cannot accidentally display a weapon or another game's duplicate.
+    The root-level hsr/, gi/, wuwa/, zzz/, and ae/ assets are the Build archive.
+    The separate images/ tree is reserved for Index/character portraits and
+    must never be used as a substitute in the Build dossier.
     """
     record = profile if isinstance(profile, dict) else {}
-    name = str(record.get("name") or "").strip()
-    raw_game = str(record.get("game") or "").strip()
-    game_key = _norm_asset_name(raw_game)
-    game_aliases = {
-        "hsr": "HSR", "honkaistarrail": "HSR",
-        "gi": "GI", "genshin": "GI", "genshinimpact": "GI",
-        "wuwa": "WUWA", "wutheringwaves": "WUWA",
-        "zzz": "ZZZ", "zenless": "ZZZ", "zenlesszonezero": "ZZZ",
-        "ae": "AE", "endfield": "AE", "arknightsendfield": "AE",
-    }
-    game = game_aliases.get(game_key, raw_game.upper())
-    dedicated = _readable_artwork(_find_uploaded_build_art(record))
-    if dedicated:
-        return dedicated
-    if not name:
-        return None
-
-    try:
-        from museum.catalog import (
-            find_local_artwork, find_local_character_art, infer_character_game,
-        )
-        if game not in {"HSR", "GI", "WUWA", "ZZZ", "AE"}:
-            game = infer_character_game(name, record) or ""
-        if game:
-            lookup = {**record, "game": game, "section": "Characters"}
-            for resolver in (find_local_character_art, find_local_artwork):
-                try:
-                    resolved = _readable_artwork(resolver(name, lookup))
-                    if resolved:
-                        return resolved
-                except Exception:
-                    continue
-    except Exception:
-        pass
-
-    # Last-resort lookup for a packaged character portrait. This covers a
-    # catalog-index miss without requiring a network request or GitHub cache.
-    if game in {"HSR", "GI", "WUWA", "ZZZ", "AE"}:
-        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        target_names = {_norm_asset_name(name)}
-        slug = str(record.get("slug") or "").strip()
-        if slug:
-            target_names.add(_norm_asset_name(slug))
-        for folder in (
-            os.path.join(project_root, "images", game.lower(), "character"),
-            os.path.join(project_root, game.lower(), "character"),
-        ):
-            if not os.path.isdir(folder):
-                continue
-            for filename in sorted(os.listdir(folder), key=str.casefold):
-                stem, ext = os.path.splitext(filename)
-                if ext.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
-                    continue
-                if _norm_asset_name(stem) not in target_names:
-                    continue
-                resolved = _readable_artwork(os.path.join(folder, filename))
-                if resolved:
-                    return resolved
-    return None
+    return _readable_artwork(_find_uploaded_build_art(record))
 
 
 def _clean(value, fallback="Not indexed yet"):
@@ -610,8 +569,8 @@ class BuildCharacterPickerView(AstrixLayoutView):
                         build_text(self.language, "I couldn't load this character's Build profile. Please try again later."),
                         ephemeral=True,
                     )
-                # Build dossier artwork is a separate asset class. Never borrow
-                # character portraits or image-archive URLs for this research page.
+                # Build artwork is resolved only from the game's root archive;
+                # images/ character portraits are intentionally excluded.
                 art_path = _resolve_build_artwork({
                     "name": profile.get("name", data.get("name", "")),
                     "game": profile.get("game", data.get("game")),

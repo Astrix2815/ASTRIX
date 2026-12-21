@@ -853,8 +853,63 @@ async def _send_character_lookup(
         "❌ No Build Data entry found for **{name}** in **{game_title}**.{hint}"
     ).format(name=clean_query[:80], game_title=game_title, hint=hint))
   canonical_name = guide["name"]
-  # Character art belongs to this game's Build Data presentation only. The
-  # Museum's separate `a build` feature resolves its own Build artwork.
+
+  # Prefer the local ASTRIX build profile / legacy catalogue data whenever it
+  # exists. The old per-game command only returned external search links, so
+  # uploaded/catalogued build information was invisible from `a hsr`, `a gi`,
+  # `a wuwa`, `a zzz` and `a ae`.
+  try:
+    from museum.resonance import get_recommendations
+    build_data = get_recommendations(f"{game_key} {canonical_name}")
+  except Exception as exc:
+    print(f"[ASTRIX] Per-game Build profile fallback: {type(exc).__name__}: {exc}")
+    build_data = None
+
+  from museum.build_view import BuildGuideView, _resolve_build_artwork
+  art_path = _resolve_build_artwork({
+      "name": canonical_name,
+      "game": game_key,
+  })
+  has_local_build_data = bool(art_path) or bool(
+      build_data and (
+          build_data.get("curated")
+          or build_data.get("catalog_reference_weapons")
+          or build_data.get("catalog_reference_equipment_sets")
+      )
+  )
+  if has_local_build_data:
+    # A game-root Build image is itself a valid local Build entry, even when
+    # no structured weapon/stat profile has been curated for that character.
+    build_data = dict(build_data or {})
+    build_data.setdefault("name", canonical_name)
+    build_data.setdefault("game", game_key)
+    build_data.setdefault("role", "Build data archive")
+    build_data["game_name"] = game_title
+    build_data["reference_url"] = guide.get("index_url")
+    view = BuildGuideView(
+        build_data,
+        owner_id=ctx.author.id,
+        art_path=art_path,
+        language=language,
+    )
+    embed, file_obj = await asyncio.to_thread(view.build_payload)
+    source_links = [
+        f"[{str(source.get('name') or 'Build source')}]({source.get('url')})"
+        for source in guide.get("sources", [])[:4]
+        if str(source.get("url") or "").startswith("https://")
+    ]
+    if source_links:
+      embed.add_field(
+          name=ui_text(language, "External build references"),
+          value=" · ".join(source_links),
+          inline=False,
+      )
+    message = await ctx.send(embed=embed, file=file_obj, view=view)
+    view.message = message
+    return message
+
+  # Characters without a curated profile or legacy build data retain the
+  # external research directory; never manufacture stats or equipment.
   img_path, _ = _find_character_file(game_code, canonical_name)
   embed = discord.Embed(
       title=ui_text(
@@ -864,7 +919,7 @@ async def _send_character_lookup(
           language,
           "**Equipment:** {equipment}\\n"
           "**Reference directory:** [{source}]({url})\\n"
-          "External references are research links; open a source to review the current build.",
+          "No local build profile is curated yet; use the source links to review the current build.",
       ).format(
           equipment=guide.get("equipment", "See source guide"),
           source=guide.get("source", "Build source"),
