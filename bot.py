@@ -2387,7 +2387,7 @@ class HelpMenuView(AstrixLayoutView):
       return
     # Acknowledge the component interaction before doing the saved-locale lookup.
     # This read may involve disk/database fallback and must not block Discord's ACK.
-    await interaction.response.defer()
+    await defer_interaction(interaction)
     self.language = normalize_language(await _astrix_locale_for_async(self.uid))
     self.mode = mode
     self._render()
