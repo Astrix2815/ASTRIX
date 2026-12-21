@@ -8854,7 +8854,11 @@ class MuseumHubView(AstrixView):
           embed, files = await asyncio.to_thread(target_view._build_tab_payload)
 
         elif destination == "index":
-          index_logic = MuseumIndexView(self.cog, int(self.uid))
+          index_logic = MuseumIndexView(
+              self.cog, int(self.uid),
+              language=player.get("language", "en"),
+              phone_mode=is_phone_mode(player),
+          )
           target_view = SectionedIndexView(index_logic)
           await target_view._render_async()
           embed, files = None, []
@@ -8888,6 +8892,8 @@ class MuseumHubView(AstrixView):
               self.cog, requester_id=self.uid, target_user=interaction.user,
               entries=entries, unlocked_chars=unlocked_chars,
               unlocked_arms=unlocked_arms, fragments=player.get("fragments") or {},
+              language=player.get("language", "en"),
+              phone_mode=is_phone_mode(player),
           )
           target_view = SectionedUnlockView(unlock_logic)
           await target_view._render_async()
