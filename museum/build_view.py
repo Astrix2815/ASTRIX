@@ -64,25 +64,27 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
     if not os.path.isdir(game_root):
         return None
 
-    target_names = {_norm_asset_name(name)}
     slug = str((profile or {}).get("slug") or "").strip()
-    if slug:
-        target_names.add(_norm_asset_name(slug))
+    # Preserve the catalog's candidate order. Variant-specific filenames must
+    # outrank their base character (e.g. robinsummer.png before robin.png).
+    candidate_names = []
+    for value in (name, slug):
+        normalized = _norm_asset_name(value)
+        if normalized and normalized not in candidate_names:
+            candidate_names.append(normalized)
     try:
         from museum.catalog import _character_art_slug_candidates
-        target_names.update(
-            _norm_asset_name(candidate)
-            for candidate in _character_art_slug_candidates(name)
-            if candidate
-        )
-        if slug:
-            target_names.update(
-                _norm_asset_name(candidate)
-                for candidate in _character_art_slug_candidates(slug)
-                if candidate
-            )
+        for value in (name, slug):
+            if not value:
+                continue
+            for candidate_name in _character_art_slug_candidates(value):
+                normalized = _norm_asset_name(candidate_name)
+                if normalized and normalized not in candidate_names:
+                    candidate_names.append(normalized)
     except Exception:
         pass
+    candidate_priority = {value: index for index, value in enumerate(candidate_names)}
+    candidate_count = max(1, len(candidate_names))
 
     extensions = {".png", ".jpg", ".jpeg", ".webp"}
     matches = []
@@ -92,7 +94,11 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
             continue
         normalized = _norm_asset_name(stem)
         candidate = re.sub(r"(?:build|guide)$", "", normalized)
-        if normalized not in target_names and candidate not in target_names:
+        if normalized in candidate_priority:
+            priority = candidate_priority[normalized]
+        elif candidate in candidate_priority:
+            priority = candidate_count + candidate_priority[candidate]
+        else:
             continue
         path = os.path.join(game_root, filename)
         try:
@@ -100,7 +106,6 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
                 image.verify()
         except Exception:
             continue
-        priority = 0 if normalized in target_names else 1
         matches.append((priority, filename.casefold(), path))
     if not matches:
         return None
