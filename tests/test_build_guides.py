@@ -97,6 +97,8 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             "Browse the {game} roster, or add a character name to open its Build Data entry with artwork and source links.",
             "Use any channel; each command selects its own game. These lookups are separate from the Museum's a build feature.",
             "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.",
+            "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.",
+            "Enable or disable private DMs when game cooldowns end.",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             for phrase in phrases:
@@ -251,6 +253,92 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                 self.assertIsNone(
                     _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
                 )
+
+    def test_archive_art_resolver_uses_only_images_character_artwork(self):
+        from museum.build_view import _find_archive_artwork, _resolve_archive_artwork
+
+        with tempfile.TemporaryDirectory() as root:
+            image_dir = os.path.join(root, "images", "HSR", "character")
+            game_dir = os.path.join(root, "hsr")
+            os.makedirs(image_dir)
+            os.makedirs(game_dir)
+            archive_art = os.path.join(image_dir, "Acheron.webp")
+            build_data_art = os.path.join(game_dir, "Acheron_build.png")
+            Image.new("RGB", (600, 900)).save(archive_art)
+            Image.new("RGB", (1200, 700)).save(build_data_art)
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                self.assertEqual(
+                    _find_archive_artwork({"game": "HSR", "name": "Acheron"}),
+                    archive_art,
+                )
+                self.assertEqual(
+                    _resolve_archive_artwork({"game": "HSR", "name": "Acheron"}),
+                    archive_art,
+                )
+
+    def test_archive_art_resolver_never_falls_back_to_external_build_data(self):
+        from museum.build_view import _find_archive_artwork, _resolve_archive_artwork
+
+        with tempfile.TemporaryDirectory() as root:
+            game_dir = os.path.join(root, "hsr")
+            os.makedirs(game_dir)
+            Image.new("RGB", (1200, 700)).save(
+                os.path.join(game_dir, "Acheron_build.png")
+            )
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                self.assertIsNone(
+                    _find_archive_artwork({"game": "HSR", "name": "Acheron"})
+                )
+                self.assertIsNone(
+                    _resolve_archive_artwork({"game": "HSR", "name": "Acheron"})
+                )
+
+    def test_build_data_file_lookup_does_not_scan_the_images_tree(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "bot.py").read_text(
+            encoding="utf-8"
+        )
+        lookup = source.split("def _get_game_files", 1)[1].split(
+            "def _find_character_file", 1
+        )[0]
+        self.assertIn('os.path.join(root_dir, game_code)', lookup)
+        self.assertNotIn('"images"', lookup)
+        self.assertNotIn('os.path.join("images"', lookup)
+
+    def test_robin_summeretto_build_data_uses_external_game_folder_file(self):
+        from museum.build_view import _find_uploaded_build_art, _resolve_build_artwork
+
+        with tempfile.TemporaryDirectory() as root:
+            game_dir = os.path.join(root, "hsr")
+            os.makedirs(game_dir)
+            build_data_art = os.path.join(game_dir, "robinsummer.png")
+            Image.new("RGB", (1200, 700)).save(build_data_art)
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                profile = {"game": "HSR", "name": "Robin Summeretto"}
+                self.assertEqual(_find_uploaded_build_art(profile), build_data_art)
+                self.assertEqual(_resolve_build_artwork(profile), build_data_art)
+
+    def test_robin_summeretto_archive_uses_images_art_not_external_build_card(self):
+        from museum.build_view import _find_archive_artwork, _resolve_archive_artwork
+
+        with tempfile.TemporaryDirectory() as root:
+            archive_dir = os.path.join(root, "images", "hsr", "character")
+            game_dir = os.path.join(root, "hsr")
+            os.makedirs(archive_dir)
+            os.makedirs(game_dir)
+            archive_art = os.path.join(archive_dir, "RobinSummer.png")
+            build_data_art = os.path.join(game_dir, "robinsummer.png")
+            Image.new("RGB", (600, 900)).save(archive_art)
+            Image.new("RGB", (1200, 700)).save(build_data_art)
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                profile = {"game": "HSR", "name": "Robin Summeretto"}
+                self.assertEqual(_find_archive_artwork(profile), archive_art)
+                self.assertEqual(_resolve_archive_artwork(profile), archive_art)
 
     def test_build_art_prefers_dedicated_build_asset(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value="/assets/acheron_build.webp"):
@@ -593,7 +681,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         build_command = source.split("async def build_cmd", 1)[1].split(
             '@commands.hybrid_command(', 1
         )[0]
-        self.assertIn("from museum.build_view import _resolve_build_artwork", build_command)
+        self.assertIn("from museum.build_view import _resolve_archive_artwork", build_command)
         self.assertNotIn("_find_uploaded_build_art", build_command)
 
     def test_build_art_rejects_corrupt_packaged_portrait(self):

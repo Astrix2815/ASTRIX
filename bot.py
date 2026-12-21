@@ -573,11 +573,11 @@ def _scan_image_dir(base_dir: str) -> list[tuple[str, str]]:
 
 
 def _get_game_files(game_code: str) -> list[tuple[str, str]]:
-  """List build-card images for a game (cached for a minute).
+  """List external Build Data images for one game (cached for a minute).
 
-  The first folder that actually contains images wins; an empty top-level
-  ``gi/`` or ``zzz/`` (only a .gitkeep) falls back to ``images/<game>/character``
-  instead of making the lookup look empty.
+  Only the uploaded game-root folder (hsr/, gi/, wuwa/, zzz/ or ae/) is
+  searched. The images/ artwork tree is reserved for the Build Archive.
+  An empty game folder correctly returns no Build Data image.
   """
   now = time.monotonic()
   cached = _GAME_FILES_CACHE.get(game_code)
@@ -585,12 +585,12 @@ def _get_game_files(game_code: str) -> list[tuple[str, str]]:
     return cached[2]
 
   root_dir = os.path.dirname(os.path.abspath(__file__))
+  # Build Data artwork lives only in the uploaded game-root folders
+  # (hsr/, gi/, wuwa/, zzz/, ae/). The images/ tree belongs to the
+  # separate game-specific Build Archive / Index and is never a Build Data fallback.
   candidates = [
       os.path.join(root_dir, game_code),
-      os.path.join(root_dir, "images", game_code, "character"),
-      os.path.join(root_dir, "images", game_code),
       game_code,
-      os.path.join("images", game_code),
   ]
   entries: list[tuple[str, str]] = []
   used = ""
@@ -2318,7 +2318,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a equipweapon (a eqw)", "Equip an owned Armament with ASTRAL RESONANCE compatibility checks. A Signature or Primary Fit may activate a Character Bond. Usage: a equipweapon <character> | <armament>.", "equipweapon", False),
           ("a unequipweapon (a uqw)", "Unequip an Armament from a Character. Usage: a unequipweapon <character>.", "unequipweapon", False),
           ("a team clear", "Clear the active lineup. Usage: a team clear.", "team", False),
-          ("a build (a charbuild)", "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.", "build", True),
+          ("a build (a charbuild)", "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.", "build", True),
           ("a weapon (a armament)", "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.", "weapon", False),
           ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
           ("a recommend", "Compare your owned Armaments with your restored Characters. No character name is needed.", "recommend", True),
@@ -2326,6 +2326,7 @@ class HelpMenuView(AstrixLayoutView):
       "museum_events": (
           ("a event", "View active and upcoming events.", "event", True),
           ("a cooldown (a cd)", "Check event, expedition and reward timers.", "cooldown", True),
+          ("a notifications (a notify)", "Enable or disable private DMs when game cooldowns end.", "notifications", True),
           ("a top", "View the leaderboard.", "top", True),
           ("a vote (a vt)", "Open the community voting page.", "vote", True),
           ("a pulse", "Create a survey for the server. Usage: a pulse #channel \"Question text\" \"Option A, Option B\". Requires Manage Server.", "pulse", False),
@@ -2518,7 +2519,7 @@ class HelpMenuView(AstrixLayoutView):
           + self._copy('Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.')
       ))
       self.add_item(discord.ui.Separator())
-      self._section("🎮 Game Build Data · 5 games", "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.", "Open", lambda i: self._switch(i, "build"), "🎮", discord.ButtonStyle.primary)
+      self._section("🎮 Build Archive · 5 games", "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.", "Open", lambda i: self._switch(i, "build"), "🎮", discord.ButtonStyle.primary)
       self._section("🏛️ Museum Guide", "Nine short categories for gameplay, collection, community tools and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
       self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
       self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX. Use /memory for private notes and provider-sharing controls.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")

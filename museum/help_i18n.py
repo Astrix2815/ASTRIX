@@ -767,10 +767,10 @@ HELP_PHRASES.setdefault("vi", {}).update({
     "Command format": "Cú pháp lệnh",
     "Replace the placeholders, then send the command in chat.": "Thay các phần giữ chỗ bằng thông tin của bạn rồi gửi lệnh trong khung chat.",
     "View syntax": "Xem cú pháp",
-    "🎮 Game Build Data · 5 games": "🎮 Dữ liệu Build theo game · 5 trò chơi",
-    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "Dữ liệu Build nhân vật của HSR, Genshin, Wuthering Waves, ZZZ và Endfield. Để xem kho Build tuyển chọn đa game của ASTRIX, mở Museum Guide → Team & Armaments → a build.",
+    "🎮 Build Archive · 5 games": "🎮 Kho Build đa game · 5 trò chơi",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "Dữ liệu Build nhân vật của HSR, Genshin, Wuthering Waves, ZZZ và Endfield. Để xem kho Build đa game do ASTRIX tuyển chọn, mở Museum Guide → Team & Armaments → a build.",
     "Open your Curio-only Museum and manage displayed Curios.": "Mở Bảo tàng chỉ dành cho Curio và quản lý các Curio đang trưng bày.",
-    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "Mở Kho Build đa game được ASTRIX tuyển chọn. Để xem dữ liệu nhân vật riêng từng game, dùng a hsr, a gi, a wuwa, a zzz hoặc a ae.",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "Mở Kho Build đa game do ASTRIX tuyển chọn. Để xem dữ liệu nhân vật riêng từng game, dùng a hsr, a gi, a wuwa, a zzz hoặc a ae.",
     "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "Trang này dành cho dữ liệu Build nhân vật theo từng game. Dùng a build trong Museum Guide để mở kho Build đa game do ASTRIX tuyển chọn.",
 })
 HELP_PHRASES.setdefault("ja", {}).update({
@@ -783,11 +783,11 @@ HELP_PHRASES.setdefault("ja", {}).update({
     "Command format": "コマンド形式",
     "Replace the placeholders, then send the command in chat.": "プレースホルダーを置き換えてから、チャットでコマンドを送信してください。",
     "View syntax": "構文を表示",
-    "🎮 Game Build Data · 5 games": "🎮 ゲーム別Build Data・5作品",
-    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR、Genshin、Wuthering Waves、ZZZ、Endfieldのキャラクター別Build Dataです。ASTRIX厳選のクロスゲームBuild ArchiveはMuseum Guide → Team & Armaments → a buildから開けます。",
+    "🎮 Build Archive · 5 games": "🎮 クロスゲームBuild Archive・5作品",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR、Genshin、Wuthering Waves、ZZZ、Endfieldのキャラクター別Build Dataです。ASTRIXが厳選したクロスゲームBuild ArchiveはMuseum Guide → Team & Armaments → a buildから開けます。",
     "Open your Curio-only Museum and manage displayed Curios.": "Curio専用のMuseumを開き、展示中のCurioを管理します。",
-    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIX厳選のクロスゲームBuild Archiveを開きます。ゲーム別キャラクターデータにはa hsr、a gi、a wuwa、a zzz、a aeを使用してください。",
-    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "このページはゲーム別キャラクターBuild Data用です。ASTRIX厳選のクロスゲームアーカイブはMuseum Guideのa buildを使用してください。",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIXが厳選したクロスゲームBuild Archiveを開きます。ゲーム別キャラクターデータにはa hsr、a gi、a wuwa、a zzz、a aeを使用してください。",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "このページはゲーム別キャラクターBuild Data用です。ASTRIXが厳選したクロスゲームアーカイブはMuseum Guideのa buildを使用してください。",
 })
 HELP_PHRASES.setdefault("zh-CN", {}).update({
     "Quick start": "快速开始",
@@ -799,7 +799,7 @@ HELP_PHRASES.setdefault("zh-CN", {}).update({
     "Command format": "命令格式",
     "Replace the placeholders, then send the command in chat.": "将占位内容替换为实际信息，然后在聊天中发送命令。",
     "View syntax": "查看用法",
-    "🎮 Game Build Data · 5 games": "🎮 游戏角色 Build Data · 5 款游戏",
+    "🎮 Build Archive · 5 games": "🎮 跨游戏 Build Archive · 5 款游戏",
     "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "查询 HSR、Genshin、Wuthering Waves、ZZZ 和 Endfield 的角色 Build Data。要查看 ASTRIX 精选的跨游戏 Build Archive，请打开 Museum Guide → Team & Armaments → a build。",
     "Open your Curio-only Museum and manage displayed Curios.": "打开仅展示 Curio 的 Museum，并管理正在展示的 Curio。",
     "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "打开 ASTRIX 精选的跨游戏 Build Archive。查询各游戏角色数据请使用 a hsr、a gi、a wuwa、a zzz 或 a ae。",
@@ -815,11 +815,11 @@ HELP_PHRASES.setdefault("hi", {}).update({
     "Command format": "कमांड फ़ॉर्मैट",
     "Replace the placeholders, then send the command in chat.": "प्लेसहोल्डर की जगह अपनी जानकारी भरें और चैट में कमांड भेजें।",
     "View syntax": "सिंटैक्स देखें",
-    "🎮 Game Build Data · 5 games": "🎮 गेम के अनुसार Build Data · 5 गेम",
-    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR, Genshin, Wuthering Waves, ZZZ और Endfield के कैरेक्टर Build Data देखें। ASTRIX का चुना हुआ cross-game Build Archive खोलने के लिए Museum Guide → Team & Armaments → a build पर जाएँ।",
+    "🎮 Build Archive · 5 games": "🎮 क्रॉस-गेम Build Archive · 5 गेम",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR, Genshin, Wuthering Waves, ZZZ और Endfield के कैरेक्टर Build Data देखें। ASTRIX का चुना हुआ क्रॉस-गेम Build Archive खोलने के लिए Museum Guide → Team & Armaments → a build पर जाएँ।",
     "Open your Curio-only Museum and manage displayed Curios.": "केवल Curio वाला Museum खोलें और प्रदर्शित Curios प्रबंधित करें।",
-    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIX का चुना हुआ cross-game Build Archive खोलें। किसी खास गेम का कैरेक्टर डेटा देखने के लिए a hsr, a gi, a wuwa, a zzz या a ae चलाएँ।",
-    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "यह पेज गेम के अनुसार कैरेक्टर Build Data के लिए है। ASTRIX का चुना हुआ cross-game archive खोलने के लिए Museum Guide में a build चलाएँ।",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIX का चुना हुआ क्रॉस-गेम Build Archive खोलें। किसी खास गेम का कैरेक्टर डेटा देखने के लिए a hsr, a gi, a wuwa, a zzz या a ae चलाएँ।",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "यह पेज गेम के अनुसार कैरेक्टर Build Data के लिए है। ASTRIX का चुना हुआ क्रॉस-गेम archive खोलने के लिए Museum Guide में a build चलाएँ।",
 })
 HELP_PHRASES.setdefault("ko", {}).update({
     "Quick start": "빠른 시작",
@@ -831,12 +831,128 @@ HELP_PHRASES.setdefault("ko", {}).update({
     "Command format": "명령어 형식",
     "Replace the placeholders, then send the command in chat.": "자리표시자를 실제 값으로 바꾼 뒤 채팅에서 명령어를 보내세요.",
     "View syntax": "사용법 보기",
-    "🎮 Game Build Data · 5 games": "🎮 게임별 캐릭터 Build Data · 5개 게임",
+    "🎮 Build Archive · 5 games": "🎮 크로스 게임 Build Archive · 5개 게임",
     "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR, Genshin, Wuthering Waves, ZZZ, Endfield의 게임별 캐릭터 Build Data입니다. ASTRIX가 선별한 크로스 게임 Build Archive는 Museum Guide → Team & Armaments → a build에서 여세요.",
     "Open your Curio-only Museum and manage displayed Curios.": "Curio 전용 Museum을 열고 전시 중인 Curio를 관리합니다.",
     "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIX의 크로스 게임 Build Archive를 엽니다. 게임별 캐릭터 데이터는 a hsr, a gi, a wuwa, a zzz 또는 a ae를 사용하세요.",
     "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "이 페이지는 게임별 캐릭터 Build Data용입니다. ASTRIX의 크로스 게임 아카이브는 Museum Guide의 a build를 사용하세요.",
 })
+
+_BUILD_ARCHIVE_AND_COOLDOWN_HELP = {
+    "vi": {
+        "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.": "Mở Build Archive và chọn game (HSR, GI, WUWA, ZZZ hoặc AE). Archive dùng artwork trong images/; ảnh build ở thư mục game bên ngoài chỉ dành cho các lệnh Build Data theo từng game.",
+        "Enable or disable private DMs when game cooldowns end.": "Bật hoặc tắt tin nhắn riêng khi các thời gian hồi chiêu trong game kết thúc.",
+    },
+    "ja": {
+        "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.": "Build Archiveを開き、対象ゲーム（HSR、GI、WUWA、ZZZ、AE）を選択します。Archiveはimages/のアートワークを使用し、外部ゲームフォルダーの画像はゲーム別Build Dataコマンド専用です。",
+        "Enable or disable private DMs when game cooldowns end.": "ゲーム内クールダウン終了時の個別DM通知をオンまたはオフにします。",
+    },
+    "zh-CN": {
+        "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.": "打开 Build Archive 并选择游戏（HSR、GI、WUWA、ZZZ 或 AE）。Archive 使用 images/ 中的美术图；外部游戏文件夹中的构筑图片仅供各游戏的 Build Data 命令使用。",
+        "Enable or disable private DMs when game cooldowns end.": "开启或关闭游戏冷却结束时的私信提醒。",
+    },
+    "hi": {
+        "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.": "Build Archive खोलें और गेम चुनें (HSR, GI, WUWA, ZZZ या AE)। यह images/ की artwork इस्तेमाल करता है; बाहरी गेम फ़ोल्डर की build images केवल हर गेम के Build Data कमांड के लिए हैं।",
+        "Enable or disable private DMs when game cooldowns end.": "गेम कूलडाउन समाप्त होने पर निजी DM रिमाइंडर चालू या बंद करें।",
+    },
+    "ko": {
+        "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.": "Build Archive를 열고 게임(HSR, GI, WUWA, ZZZ 또는 AE)을 선택하세요. Archive는 images/의 아트워크를 사용하며, 외부 게임 폴더의 빌드 이미지는 게임별 Build Data 명령 전용입니다.",
+        "Enable or disable private DMs when game cooldowns end.": "게임 쿨다운이 끝날 때 개인 DM 알림을 켜거나 끕니다.",
+    },
+}
+for _locale, _phrases in _BUILD_ARCHIVE_AND_COOLDOWN_HELP.items():
+    HELP_PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+
+# Active Help copy for the compact command navigator and the Build Data split.
+_ACTIVE_HELP_NAV_COPY = {
+    "Quick start": {
+        "vi": "Bắt đầu nhanh", "ja": "クイックスタート", "zh-CN": "快速入门",
+        "hi": "त्वरित शुरुआत", "ko": "빠른 시작",
+    },
+    "First time here? Follow this path:": {
+        "vi": "Lần đầu sử dụng? Hãy làm theo lộ trình này:",
+        "ja": "初めてですか？この手順に沿って進めましょう：",
+        "zh-CN": "第一次使用？请按照以下步骤开始：",
+        "hi": "पहली बार आए हैं? इस क्रम का पालन करें:",
+        "ko": "처음 이용하시나요? 다음 순서대로 시작하세요:",
+    },
+    "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.": {
+        "vi": "Tạo hồ sơ → nhận thưởng hằng ngày → hoàn thành nhiệm vụ → khám phá Index chung → xem bộ sưu tập của bạn.",
+        "ja": "プロフィール作成 → デイリー報酬受取 → クエスト達成 → 全体インデックス閲覧 → 自分のコレクション確認。",
+        "zh-CN": "创建档案 → 领取每日奖励 → 完成任务 → 浏览全局索引 → 查看个人收藏。",
+        "hi": "प्रोफ़ाइल बनाएँ → दैनिक पुरस्कार लें → मिशन पूरे करें → वैश्विक Index देखें → अपना संग्रह खोलें।",
+        "ko": "프로필 생성 → 일일 보상 수령 → 퀘스트 완료 → 전체 Index 탐색 → 내 컬렉션 확인。",
+    },
+    "Choose a system below. Each section explains its features and opens the relevant commands.": {
+        "vi": "Chọn một hệ thống bên dưới. Mỗi mục giải thích tính năng và mở các lệnh liên quan.",
+        "ja": "以下からシステムを選択してください。各セクションで機能を説明し、関連コマンドを開きます。",
+        "zh-CN": "请选择下方的系统。每个部分都会介绍功能并打开相关命令。",
+        "hi": "नीचे कोई सिस्टम चुनें। हर अनुभाग उसकी सुविधाएँ बताता है और संबंधित कमांड खोलता है।",
+        "ko": "아래에서 시스템을 선택하세요. 각 섹션에서 기능을 설명하고 관련 명령을 엽니다.",
+    },
+    "Pick a system to see its commands and what each one does.": {
+        "vi": "Chọn một hệ thống để xem các lệnh và chức năng của từng lệnh.",
+        "ja": "システムを選択すると、コマンドと各機能を確認できます。",
+        "zh-CN": "选择一个系统，查看其中的命令及其功能。",
+        "hi": "कमांड और उनके काम देखने के लिए कोई सिस्टम चुनें।",
+        "ko": "시스템을 선택해 명령어와 각 기능을 확인하세요.",
+    },
+    "Run executes a command that needs no extra input. View syntax shows the exact format for commands that require arguments.": {
+        "vi": "Chạy sẽ thực thi lệnh không cần nhập thêm. Xem cú pháp hiển thị định dạng chính xác cho lệnh cần tham số.",
+        "ja": "「実行」は追加入力なしでコマンドを実行します。「構文表示」は引数が必要なコマンドの形式を示します。",
+        "zh-CN": "“运行”会执行无需额外输入的命令；“查看语法”会显示需要参数的命令格式。",
+        "hi": "Run बिना अतिरिक्त इनपुट वाले कमांड को चलाता है। View syntax आवश्यक तर्कों वाले कमांड का सही प्रारूप दिखाता है।",
+        "ko": "실행은 추가 입력이 필요 없는 명령을 실행합니다. 구문 보기는 인수가 필요한 명령의 정확한 형식을 표시합니다.",
+    },
+    "Command format": {
+        "vi": "Cú pháp lệnh", "ja": "コマンド形式", "zh-CN": "命令格式",
+        "hi": "कमांड प्रारूप", "ko": "명령 형식",
+    },
+    "Replace the placeholders, then send the command in chat.": {
+        "vi": "Thay các phần giữ chỗ bằng giá trị thực tế rồi gửi lệnh trong khung chat.",
+        "ja": "プレースホルダーを実際の値に置き換えてから、チャットでコマンドを送信してください。",
+        "zh-CN": "将占位符替换为实际内容，然后在聊天中发送命令。",
+        "hi": "प्लेसहोल्डर को वास्तविक मान से बदलें और फिर चैट में कमांड भेजें।",
+        "ko": "자리표시자를 실제 값으로 바꾼 다음 채팅에서 명령어를 보내세요.",
+    },
+    "View syntax": {
+        "vi": "Xem cú pháp", "ja": "構文を表示", "zh-CN": "查看语法",
+        "hi": "वाक्य-विन्यास देखें", "ko": "구문 보기",
+    },
+    "🎮 Build Archive · 5 games": {
+        "vi": "🎮 Build Archive đa game · 5 trò chơi",
+        "ja": "🎮 クロスゲームBuild Archive · 5タイトル",
+        "zh-CN": "🎮 跨游戏 Build Archive · 5 款游戏",
+        "hi": "🎮 क्रॉस-गेम Build Archive · 5 गेम",
+        "ko": "🎮 크로스 게임 Build Archive · 5개 게임",
+    },
+    "Open your Curio-only Museum and manage displayed Curios.": {
+        "vi": "Mở Bảo tàng chỉ dành cho Curio và quản lý các Curio đang trưng bày.",
+        "ja": "Curio専用ミュージアムを開き、展示中のCurioを管理します。",
+        "zh-CN": "打开仅展示 Curio 的博物馆，并管理正在陈列的 Curio。",
+        "hi": "केवल Curio वाले Museum को खोलें और प्रदर्शित Curio प्रबंधित करें।",
+        "ko": "Curio 전용 박물관을 열고 전시 중인 Curio를 관리합니다.",
+    },
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": {
+        "vi": "Mở Build Archive đa trò chơi do ASTRIX tuyển chọn. Để xem dữ liệu nhân vật riêng từng game, dùng a hsr, a gi, a wuwa, a zzz hoặc a ae.",
+        "ja": "ASTRIXが編集した全ゲーム共通のBuild Archiveを開きます。ゲーム別キャラクターデータには a hsr、a gi、a wuwa、a zzz、a ae を使用してください。",
+        "zh-CN": "打开 ASTRIX 精选的跨游戏 Build Archive。查询各游戏角色数据请使用 a hsr、a gi、a wuwa、a zzz 或 a ae。",
+        "hi": "ASTRIX का चुना हुआ क्रॉस-गेम Build Archive खोलें। गेम-विशिष्ट कैरेक्टर डेटा के लिए a hsr, a gi, a wuwa, a zzz या a ae चलाएँ।",
+        "ko": "ASTRIX가 선별한 게임 통합 Build Archive를 엽니다. 게임별 캐릭터 데이터는 a hsr, a gi, a wuwa, a zzz 또는 a ae를 사용하세요.",
+    },
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": {
+        "vi": "Trang này dành cho Build Data nhân vật theo từng game. Dùng a build trong Museum Guide để mở kho Build đa trò chơi do ASTRIX tuyển chọn.",
+        "ja": "このページはゲーム別キャラクターBuild Data用です。ASTRIXの全ゲーム共通アーカイブはMuseum Guideの a build を使用してください。",
+        "zh-CN": "此页面用于查询各游戏的角色 Build Data。要查看 ASTRIX 精选的跨游戏档案，请在博物馆指南中使用 a build。",
+        "hi": "यह पेज गेम-विशिष्ट कैरेक्टर Build Data के लिए है। ASTRIX के चुने हुए क्रॉस-गेम आर्काइव के लिए Museum Guide में a build चलाएँ।",
+        "ko": "이 페이지는 게임별 캐릭터 Build Data용입니다. ASTRIX의 통합 아카이브는 Museum Guide에서 a build를 사용하세요.",
+    },
+}
+for _source, _translations in _ACTIVE_HELP_NAV_COPY.items():
+    for _locale, _translation in _translations.items():
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
 
 def help_text(language: str, value: str, fallback=None) -> str:
     """Translate Help Center copy before it is combined into a text component."""

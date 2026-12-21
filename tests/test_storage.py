@@ -605,3 +605,33 @@ class PlayerContextReadTests(unittest.TestCase):
       again, _ = st.load_player_context("42", 700)
       self.assertEqual(again["coins"], 10)
       self.assertEqual(again["fragments"]["stellar"], 2)
+
+
+class DailyProgressMergeTests(unittest.TestCase):
+  def test_newer_claim_date_keeps_its_legitimate_reset(self):
+    local = {"last_daily": "2026-12-20", "streak": 1, "daily_streak": 1}
+    neon = {"last_daily": "2026-12-19", "streak": 12, "daily_streak": 12}
+    merged = storage.SaveStorage._merge_daily_progress(local, neon)
+    self.assertEqual(merged["last_daily"], "2026-12-20")
+    self.assertEqual(merged["streak"], 1)
+    self.assertEqual(merged["daily_streak"], 1)
+
+  def test_same_claim_date_keeps_highest_streak(self):
+    local = {"last_daily": "2026-12-20", "streak": 1, "daily_streak": 1}
+    neon = {"last_daily": "2026-12-20", "streak": 12, "daily_streak": 12}
+    merged = storage.SaveStorage._merge_daily_progress(local, neon)
+    self.assertEqual(merged["streak"], 12)
+    self.assertEqual(merged["daily_streak"], 12)
+
+  def test_startup_snapshot_reconciliation_merges_daily_progress_as_a_unit(self):
+    local = {
+        "1": {"last_daily": "2026-12-20", "streak": 1, "daily_streak": 1}
+    }
+    neon = {
+        "1": {"last_daily": "2026-12-19", "streak": 12, "daily_streak": 12}
+    }
+    merged, _conflicts = storage.SaveStorage._merge_startup_snapshots(local, neon)
+    self.assertEqual(merged["1"]["last_daily"], "2026-12-20")
+    self.assertEqual(merged["1"]["streak"], 1)
+    self.assertEqual(merged["1"]["daily_streak"], 1)
+

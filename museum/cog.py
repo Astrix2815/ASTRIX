@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 import io
 import json
@@ -578,6 +578,8 @@ class MuseumGame(commands.Cog):
     if getattr(self.bot, "_astrix_save_pulled", False):
       await self.storage.initialize_postgres()
       await self._cleanup_legacy_curio_saves()
+      if not self.cooldown_dm_task.is_running():
+        self.cooldown_dm_task.start()
       return
 
     # Kéo save mới nhất từ GitHub một lần khi bot khởi động (tránh rollback khi
@@ -592,6 +594,8 @@ class MuseumGame(commands.Cog):
       await self.storage.initialize_postgres()
       await self._cleanup_legacy_curio_saves()
       self.bot._astrix_save_pulled = True
+      if not self.cooldown_dm_task.is_running():
+        self.cooldown_dm_task.start()
       return
     print(
         "[ASTRIX] Checking private player backup: "
@@ -634,9 +638,12 @@ class MuseumGame(commands.Cog):
     await self.storage.initialize_postgres()
     await self._cleanup_legacy_curio_saves()
     self.bot._astrix_save_pulled = True
+    if not self.cooldown_dm_task.is_running():
+      self.cooldown_dm_task.start()
 
   async def cog_unload(self):
     self.auto_geode_event_task.cancel()
+    self.cooldown_dm_task.cancel()
     await self.storage.close()
 
   @staticmethod
@@ -1264,6 +1271,7 @@ class MuseumGame(commands.Cog):
           "stones_cracked": 0,
           "pity": 0,
           "full_character_pity": 0,
+          "full_character_pity_coins": 0,
           "pity_tiers": {"Epic": 0, "Legendary": 0, "Mythic": 0},
           "streak": 0,
           "daily_streak": 0,
@@ -1307,8 +1315,12 @@ class MuseumGame(commands.Cog):
     p.setdefault("equipped_title", None)
     p.setdefault("expedition_end", None)
     p.setdefault("stones_cracked", 0)
+    p.setdefault("cooldown_dm_notifications", True)
     p.setdefault("pity", 0)
     p["full_character_pity"] = pity_lib.clean_full_character_counter(p.get("full_character_pity", 0))
+    p["full_character_pity_coins"] = pity_lib.clean_coin_full_character_counter(
+        p.get("full_character_pity_coins", 0)
+    )
     if not isinstance(p.get("pity_tiers"), dict):
       p["pity_tiers"] = {
           "Epic": max(0, int(p.get("pity") or 0)),
@@ -1831,14 +1843,35 @@ class MuseumGame(commands.Cog):
     )
     coins = int(player["coins"])
     pool = self.artifact_pool
-    full_character_pity = pity_lib.clean_full_character_counter(player.get("full_character_pity", 0))
+    # The legacy full_character_pity field is the Shards-only track.
+    # Coins have an independent 5x longer guarantee; currencies never share
+    # progress and a pity reward resets only the track that triggered it.
+    full_character_pity = pity_lib.clean_full_character_counter(
+        player.get("full_character_pity", 0)
+    )
+    full_character_pity_coins = pity_lib.clean_coin_full_character_counter(
+        player.get("full_character_pity_coins", 0)
+    )
 
     for _ in range(pull_count):
-      full_pity_trigger = False
       if cur_type == "shards":
-        full_character_pity = min(pity_lib.FULL_CHARACTER_PITY_CAP, full_character_pity + 1)
-        full_pity_chance = pity_lib.full_character_soft_pity_chance(full_character_pity)
-        full_pity_trigger = full_character_pity >= pity_lib.FULL_CHARACTER_PITY_CAP or random.random() < full_pity_chance
+        full_character_pity, full_pity_chance = pity_lib.advance_full_character_pity(
+            full_character_pity, cur_type
+        )
+        full_pity_trigger = (
+            full_character_pity >= pity_lib.FULL_CHARACTER_PITY_CAP
+            or random.random() < full_pity_chance
+        )
+      else:
+        full_character_pity_coins, full_pity_chance = (
+            pity_lib.advance_coin_full_character_pity(
+                full_character_pity_coins, cur_type
+            )
+        )
+        full_pity_trigger = (
+            full_character_pity_coins >= pity_lib.FULL_CHARACTER_COIN_PITY_CAP
+            or random.random() < full_pity_chance
+        )
       min_t = pity_lib.step(pity_counters, pity_caps)
       if soft_cfg and random.random() < pity_lib.soft_force_chance(
           pity_counters, soft_cfg, soft_base
@@ -1952,10 +1985,14 @@ class MuseumGame(commands.Cog):
               "rarity": reward_rarity, "emoji": reward_emoji,
               "tag": reward_tag, "local_image": reward_info.get("local_image"),
           })
-          full_character_pity = 0
+          if pity_lib.should_reset_full_character_pity(cur_type):
+            full_character_pity = 0
+          elif cur_type == "coins":
+            full_character_pity_coins = 0
 
     pity_lib.write_counters(player, pity_counters)
     player["full_character_pity"] = full_character_pity
+    player["full_character_pity_coins"] = full_character_pity_coins
     pity_line = pity_lib.format_line(pity_counters, pity_caps, language=player.get("language"))
     player["coins"] = coins
     self._add_quest_progress(player, "astral_pulls", pull_count)
@@ -1995,10 +2032,20 @@ class MuseumGame(commands.Cog):
             "Luck multiplies Rare+ weights; it does not add percentage points."
         )
         ),
-        ui_text(player.get("language"), "Full Character Pity: Astral Shards only · soft pity starts at 900 (1% trigger chance, +1% per pull) · guaranteed complete Character at 1,000. Natural full drops do not reset this counter."),
         ui_text(player.get("language"), "Natural full drop chance after a Character is rolled (Coins / Shards): Common 1.80% / 2.25% · Rare 1.00% / 1.25% · Epic 0.40% / 0.50% · Legendary 0.18% / 0.225% · Mythic 0.08% / 0.10%."),
-        pity_lib.full_character_progress_line(full_character_pity, language=player.get("language")),
     ]
+    if cur_type == "shards":
+      summary_lines.extend([
+          ui_text(player.get("language"), "Shards Full Character Pity is separate from Coins · soft pity starts at 900 (1% trigger chance, +1% per pull) · guaranteed complete Character at 1,000. Natural full drops do not reset this counter."),
+          pity_lib.full_character_progress_line(full_character_pity, language=player.get("language")),
+      ])
+    else:
+      summary_lines.extend([
+          ui_text(player.get("language"), "Coin Full Character Pity is separate from Shards and has a 5x higher guarantee · soft pity starts at 4,501 (0.2% trigger chance, +0.2% per pull) · guaranteed complete Character at 5,000. Natural full drops do not reset this counter."),
+          pity_lib.coin_full_character_progress_line(
+              full_character_pity_coins, language=player.get("language")
+          ),
+      ])
     summary_lines.extend(results)
     if auto_equip_logs:
       summary_lines.extend(auto_equip_logs)
@@ -2033,6 +2080,7 @@ class MuseumGame(commands.Cog):
         "pity": player["pity"],
         "pity_tiers": dict(pity_counters),
         "full_character_pity": full_character_pity,
+        "full_character_pity_coins": full_character_pity_coins,
         "results": results,
         "entries": pulled_entries,
         "notes": notes,
@@ -2103,6 +2151,232 @@ class MuseumGame(commands.Cog):
 
   @auto_geode_event_task.before_loop
   async def _before_auto_event(self):
+    await self.bot.wait_until_ready()
+
+  def _due_cooldown_notifications(self, player: dict, now: datetime) -> list[tuple[str, str]]:
+    """Return due player cooldown messages with stable de-duplication keys."""
+    if not isinstance(player, dict) or not player.get("cooldown_dm_notifications", True):
+      return []
+    sent = player.get("_cooldown_dm_notified")
+    if not isinstance(sent, dict):
+      sent = {}
+    due_items: list[tuple[str, str]] = []
+
+    current = now
+    if current.tzinfo is None:
+      current = current.replace(tzinfo=timezone.utc)
+    else:
+      current = current.astimezone(timezone.utc)
+
+    def parse_local(raw):
+      try:
+        value = datetime.fromisoformat(str(raw))
+        # Legacy naive timestamps were written by the UTC Railway runtime.
+        # Interpret them as UTC instead of the host's mutable local timezone.
+        if value.tzinfo is None:
+          value = value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+      except (TypeError, ValueError, OverflowError):
+        return None
+
+    expedition_raw = player.get("expedition_end") or player.get("dig_start")
+    if expedition_raw:
+      started = parse_local(expedition_raw)
+      key = f"claim:{expedition_raw}"
+      if started and current >= started + timedelta(seconds=180) and key not in sent:
+        due_items.append((key, "Expedition claim is ready. Run a claim to collect your rewards."))
+
+    rest_raw = player.get("_dig_rest_until")
+    if rest_raw:
+      rest_until = parse_local(rest_raw)
+      key = f"dig:{rest_raw}"
+      if rest_until and current >= rest_until and key not in sent:
+        due_items.append((key, "Your Dig recovery cooldown has ended. You can start another expedition with a dig."))
+
+    vote_raw = player.get("last_vote")
+    if vote_raw:
+      last_vote = parse_local(vote_raw)
+      key = f"vote:{vote_raw}"
+      if last_vote and current >= last_vote + timedelta(hours=12) and key not in sent:
+        due_items.append((key, "Your Vote reward cooldown has ended. You can claim another reward with a vote."))
+
+    daily_raw = player.get("last_daily")
+    if daily_raw:
+      try:
+        from datetime import date, time as datetime_time
+        from zoneinfo import ZoneInfo
+        last_daily = date.fromisoformat(str(daily_raw))
+        timezone_name = str(player.get("timezone") or "UTC").strip() or "UTC"
+        try:
+          tz = ZoneInfo(timezone_name)
+        except Exception:
+          tz = ZoneInfo("UTC")
+        local_now = current.astimezone(tz)
+        next_reset = datetime.combine(last_daily + timedelta(days=1), datetime_time.min).replace(tzinfo=tz)
+        key = f"daily:{daily_raw}"
+        if local_now >= next_reset and key not in sent:
+          due_items.append((key, "Your Daily Check-In cooldown has ended. Claim your next reward with a daily." ))
+      except (TypeError, ValueError, OverflowError):
+        pass
+
+    return due_items
+
+  async def _release_cooldown_notification_markers(
+      self, user_id: int, marker_keys: tuple[str, ...], marker_value: str
+  ) -> None:
+    """Release markers after a transient Discord failure so the next scan retries."""
+    from contextlib import AsyncExitStack
+
+    async with AsyncExitStack() as stack:
+      if "__fissure__" in marker_keys:
+        await stack.enter_async_context(self._global_lock())
+      await stack.enter_async_context(self._user_lock(str(user_id)))
+      latest = await asyncio.to_thread(self._load_saves)
+      changed = False
+      if "__fissure__" in marker_keys and latest.get("_fissure_cooldown_notified") == marker_value:
+        latest.pop("_fissure_cooldown_notified", None)
+        changed = True
+      player = latest.get(str(user_id))
+      sent = player.get("_cooldown_dm_notified") if isinstance(player, dict) else None
+      if isinstance(sent, dict):
+        for key in marker_keys:
+          if key != "__fissure__" and sent.get(key) == marker_value:
+            sent.pop(key, None)
+            changed = True
+      if changed:
+        await self._save_data(latest)
+
+  @tasks.loop(minutes=1)
+  async def cooldown_dm_task(self):
+    """Privately notify each player once when a persistent game cooldown ends."""
+    try:
+      snapshot = await asyncio.to_thread(self._load_saves)
+      now = datetime.now(timezone.utc)
+      candidates = []
+      for uid, player in snapshot.items():
+        if not str(uid).isdigit() or not isinstance(player, dict):
+          continue
+        if self._due_cooldown_notifications(player, now):
+          candidates.append(str(uid))
+
+      fissure_raw = snapshot.get("_fissure_cooldown_until")
+      fissure_owner = str(snapshot.get("_fissure_cooldown_owner") or "")
+      fissure_until = None
+      if fissure_raw and fissure_owner.isdigit():
+        try:
+          fissure_until = datetime.fromisoformat(str(fissure_raw))
+          if fissure_until.tzinfo is None:
+            fissure_until = fissure_until.replace(tzinfo=timezone.utc)
+          else:
+            fissure_until = fissure_until.astimezone(timezone.utc)
+        except (TypeError, ValueError, OverflowError):
+          fissure_until = None
+      fissure_due = bool(
+          fissure_until and now >= fissure_until
+          and snapshot.get("_fissure_cooldown_notified") != fissure_raw
+      )
+
+      if not candidates and not fissure_due:
+        return
+
+      # Acquire locks in the documented global -> user order. The scan only
+      # locks users whose timers are due, then commits all reminder markers in
+      # one storage transaction rather than writing the full save per player.
+      from contextlib import AsyncExitStack
+      deliveries: list[tuple[int, str, str, tuple[str, ...], str]] = []
+      async with AsyncExitStack() as stack:
+        if fissure_due:
+          await stack.enter_async_context(self._global_lock())
+        for uid in sorted(set(candidates + ([fissure_owner] if fissure_due else []))):
+          await stack.enter_async_context(self._user_lock(uid))
+
+        latest = await asyncio.to_thread(self._load_saves)
+        changed = False
+        for uid in candidates:
+          player = latest.get(uid)
+          if not isinstance(player, dict):
+            continue
+          due = self._due_cooldown_notifications(player, now)
+          if not due:
+            continue
+          sent = player.setdefault("_cooldown_dm_notified", {})
+          for key, _message in due:
+            sent[key] = now.isoformat()
+          if len(sent) > 32:
+            for old_key in list(sent)[:-24]:
+              sent.pop(old_key, None)
+          language = normalize_language(player.get("language"))
+          body = "\n".join(
+              ui_text(language, message) for _key, message in due
+          )
+          deliveries.append((
+              int(uid),
+              language,
+              ui_text(language, "⏰ **ASTRIX Cooldown Update**") + "\n" + body,
+              tuple(key for key, _message in due),
+              now.isoformat(),
+          ))
+          changed = True
+
+        if fissure_due:
+          owner = str(latest.get("_fissure_cooldown_owner") or "")
+          owner_player = latest.get(owner) if owner.isdigit() else None
+          current_raw = latest.get("_fissure_cooldown_until")
+          if (
+              owner == fissure_owner
+              and current_raw == fissure_raw
+              and latest.get("_fissure_cooldown_notified") != fissure_raw
+              and isinstance(owner_player, dict)
+              and owner_player.get("cooldown_dm_notifications", True)
+          ):
+            latest["_fissure_cooldown_notified"] = fissure_raw
+            language = normalize_language(owner_player.get("language"))
+            deliveries.append((
+                int(owner),
+                language,
+                ui_text(
+                    language,
+                    "⏰ Your Fissure Beacon cooldown has ended. You can ignite another Beacon."
+                ),
+                ("__fissure__",),
+                str(fissure_raw),
+            ))
+            changed = True
+
+        if changed:
+          await self._save_data(latest)
+
+      # Send after the one atomic save. Markers are committed first to avoid
+      # duplicate DMs if Discord accepts a message but the network times out.
+      for user_id, _language, message, marker_keys, marker_value in deliveries:
+        try:
+          user = self.bot.get_user(user_id)
+          if user is None:
+            user = await self.bot.fetch_user(user_id)
+          await user.send(message)
+        except (discord.Forbidden, discord.NotFound):
+          # The user has DMs closed or blocked the bot; keep the marker so the
+          # bot does not repeatedly attempt an impossible delivery.
+          continue
+        except discord.HTTPException as exc:
+          status = int(getattr(exc, "status", 0) or 0)
+          if status == 429 or status >= 500:
+            try:
+              await self._release_cooldown_notification_markers(
+                  user_id, marker_keys, marker_value
+              )
+            except Exception as release_exc:
+              print(
+                  "[ASTRIX] Could not release transient cooldown DM marker "
+                  f"({type(release_exc).__name__})."
+              )
+          print(f"[ASTRIX] Cooldown DM delivery failed ({type(exc).__name__}, status={status}).")
+
+    except Exception as exc:
+      print(f"[ASTRIX] cooldown_dm_task error: {type(exc).__name__}: {exc}")
+
+  @cooldown_dm_task.before_loop
+  async def _before_cooldown_dm_task(self):
     await self.bot.wait_until_ready()
 
   def _get_active_event(self, data: dict) -> dict | None:
@@ -2263,6 +2537,37 @@ class MuseumGame(commands.Cog):
             "Could not send cooldown dashboard error response"
         )
 
+  @commands.hybrid_command(
+      name="notifications",
+      aliases=["notify"],
+      description="Enable or disable private cooldown reminders",
+  )
+  async def notifications_cmd(self, ctx: commands.Context, mode: str = "status"):
+    if ctx.interaction and not interaction_is_done(ctx.interaction):
+      await ctx.defer()
+    choice = str(mode or "status").strip().lower()
+    if choice not in {"on", "off", "status"}:
+      return await self._send_localized(ctx, "Usage: a notifications on|off|status.")
+    async with self._user_lock(ctx.author.id):
+      data = await asyncio.to_thread(self._load_saves)
+      player = self._get_player(str(ctx.author.id), data)
+      language = normalize_language(player.get("language"))
+      if choice == "status":
+        enabled = bool(player.get("cooldown_dm_notifications", True))
+        message = ui_text(
+            language,
+            "Private cooldown reminders are currently **{status}**.",
+        ).format(status="ON" if enabled else "OFF")
+        return await self._send_localized(ctx, message, _language=language)
+      enabled = choice == "on"
+      player["cooldown_dm_notifications"] = enabled
+      await self._save_data(data)
+    message = ui_text(
+        language,
+        "Private cooldown reminders are now **{status}**.",
+    ).format(status="ON" if enabled else "OFF")
+    return await self._send_localized(ctx, message, _language=language)
+
   def get_cooldowns_lines(
       self, uid: str, player: dict, data: dict, language: str = "en"
   ) -> list[str]:
@@ -2325,10 +2630,19 @@ class MuseumGame(commands.Cog):
       else:
         lines.append(ui_text(language, "⛏️ **Expedition (`a dig`):** ✅ Ready"))
 
-    today_str = now.date().isoformat()
+    today_date = player_local_date(player.get("timezone"))
+    today_str = today_date.isoformat()
     if player.get("last_daily") == today_str:
-      tomorrow = datetime.combine(now.date() + timedelta(days=1), datetime.min.time())
-      rem_daily = (tomorrow - now).total_seconds()
+      from zoneinfo import ZoneInfo
+      try:
+        daily_zone = ZoneInfo(str(player.get("timezone") or "UTC"))
+      except Exception:
+        daily_zone = ZoneInfo("UTC")
+      daily_now = datetime.now(daily_zone)
+      tomorrow = datetime.combine(
+          today_date + timedelta(days=1), datetime.min.time(), tzinfo=daily_zone
+      )
+      rem_daily = (tomorrow - daily_now).total_seconds()
       lines.append(ui_text(
           language, "📅 **Daily Check-In:** ⏳ `{remaining}`"
       ).format(remaining=self._format_hms(rem_daily)))
@@ -3543,6 +3857,8 @@ class MuseumGame(commands.Cog):
               data["_fissure_cooldown_until"] = (
                   datetime.now() + timedelta(hours=6)
               ).isoformat()
+              data["_fissure_cooldown_owner"] = str(ctx.author.id)
+              data.pop("_fissure_cooldown_notified", None)
               await self._save_data(data)
         if err:
           return await self._send_localized(ctx, err)
@@ -5157,13 +5473,13 @@ class MuseumGame(commands.Cog):
     # Weapon opens directly on Equipment; the remaining tabs stay available.
     # Weapon dossiers use their own Build/Weapon artwork only. Per-game
     # Build Data commands are registered separately in bot.py.
-    from museum.build_view import _resolve_build_artwork
+    from museum.build_view import _resolve_archive_artwork
     player_snapshot = await asyncio.to_thread(
         self._load_player_snapshot, str(ctx.author.id)
     )
     player_locale = player_snapshot.get("language", "en")
     art_path = await asyncio.to_thread(
-        _resolve_build_artwork,
+        _resolve_archive_artwork,
         {"name": data.get("name", character), "game": data.get("game")},
     )
     view = BuildGuideView(
@@ -5181,8 +5497,8 @@ class MuseumGame(commands.Cog):
       description="Open the Museum Build Archive game; separate from per-game Build Data commands.",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
-    # Museum Build is the cross-game Museum feature. The separate per-game
-    # Build Data commands live in bot.py and use their own channel/source routing.
+    # The Museum Build Archive is browsed one game at a time through its picker.
+    # Per-game Build Data commands live in bot.py and read external game folders.
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await defer_interaction(ctx.interaction, thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
@@ -5203,16 +5519,15 @@ class MuseumGame(commands.Cog):
       matches = character_matches(character)
       hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
       return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
-    # Do not enforce a channel/game match here: the Museum archive spans all games.
-    # Prefer a dedicated Build banner, then use the verified character portrait
-    # so every Build page has the same artwork fallback as Weapon / Index.
-    from museum.build_view import _resolve_build_artwork
+    # Resolve the selected game's Archive artwork from images/ only.
+    # External game-folder Build Data images are intentionally not a fallback.
+    from museum.build_view import _resolve_archive_artwork
     player_snapshot = await asyncio.to_thread(
         self._load_player_snapshot, str(ctx.author.id)
     )
     player_locale = player_snapshot.get("language", "en")
     art_path = await asyncio.to_thread(
-        _resolve_build_artwork,
+        _resolve_archive_artwork,
         {"name": data.get("name", character), "game": data.get("game")},
     )
     view = BuildGuideView(

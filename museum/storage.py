@@ -747,6 +747,58 @@ class SaveStorage:
     return False, None
 
   @staticmethod
+  def _merge_daily_progress(preferred: dict, fallback: dict) -> dict:
+    """Merge the daily streak as one date-bound unit, never as three unrelated fields.
+
+    The streak belongs to its last-claim date. A snapshot with the newer
+    last_daily wins even when its streak is lower (a genuine missed-day reset);
+    snapshots for the same date keep the larger streak to resist stale writes.
+    """
+    fields = ("last_daily", "streak", "daily_streak")
+
+    def claim_date(record):
+      try:
+        from datetime import date
+        raw = record.get("last_daily")
+        return date.fromisoformat(str(raw)) if raw else None
+      except (TypeError, ValueError):
+        return None
+
+    def streak_value(record):
+      try:
+        return max(0, int(record.get("streak", 0) or 0),
+                   int(record.get("daily_streak", 0) or 0))
+      except (TypeError, ValueError):
+        return 0
+
+    left = preferred if isinstance(preferred, dict) else {}
+    right = fallback if isinstance(fallback, dict) else {}
+    left_date, right_date = claim_date(left), claim_date(right)
+    if left_date is None and right_date is not None:
+      chosen = right
+      streak = streak_value(right)
+    elif right_date is None and left_date is not None:
+      chosen = left
+      streak = streak_value(left)
+    elif left_date is not None and right_date is not None and left_date != right_date:
+      chosen = left if left_date > right_date else right
+      streak = streak_value(chosen)
+    else:
+      chosen = left
+      streak = max(streak_value(left), streak_value(right))
+
+    merged = copy.deepcopy(left)
+    for field in fields:
+      if field in chosen:
+        merged[field] = copy.deepcopy(chosen[field])
+      else:
+        merged.pop(field, None)
+    if left_date is not None or right_date is not None:
+      merged["streak"] = streak
+      merged["daily_streak"] = streak
+    return merged
+
+  @staticmethod
   def _merge_startup_snapshots(preferred: dict, fallback: dict) -> tuple[dict, int]:
     """Merge recoverable fields from two startup snapshots without guessing at conflicts.
 
@@ -767,6 +819,14 @@ class SaveStorage:
             merged[key] = merge_value(merged[key], remote_child)
           else:
             merged[key] = copy.deepcopy(remote_child)
+        if any(field in local_value or field in remote_value
+               for field in ("last_daily", "streak", "daily_streak")):
+          daily = SaveStorage._merge_daily_progress(local_value, remote_value)
+          for field in ("last_daily", "streak", "daily_streak"):
+            if field in daily:
+              merged[field] = daily[field]
+            else:
+              merged.pop(field, None)
         return merged
       conflicts += 1
       return copy.deepcopy(local_value)
@@ -1017,7 +1077,21 @@ class SaveStorage:
                 )
               merged = copy.deepcopy(remote)
               missing = object()
+              daily_fields = {"last_daily", "streak", "daily_streak"}
+              daily_changed = any(
+                  base.get(field, missing) != mine.get(field, missing)
+                  for field in daily_fields
+              )
+              if daily_changed:
+                daily = self._merge_daily_progress(mine, remote)
+                for field in daily_fields:
+                  if field in daily:
+                    merged[field] = daily[field]
+                  else:
+                    merged.pop(field, None)
               for field in set(base) | set(mine):
+                if daily_changed and field in daily_fields:
+                  continue
                 old_value = base.get(field, missing)
                 new_value = mine.get(field, missing)
                 if old_value == new_value:

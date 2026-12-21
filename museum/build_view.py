@@ -123,14 +123,87 @@ def _readable_artwork(path: str | None) -> str | None:
 
 
 def _resolve_build_artwork(profile: dict) -> str | None:
-    """Resolve only the Build artwork stored in the five game-root folders.
+    """Resolve Build Data artwork stored only in the five game-root folders.
 
-    The root-level hsr/, gi/, wuwa/, zzz/, and ae/ assets are the Build archive.
-    The separate images/ tree is reserved for Index/character portraits and
-    must never be used as a substitute in the Build dossier.
+    The root-level hsr/, gi/, wuwa/, zzz/, and ae/ files are external per-game
+    Build Data assets. The images/ tree belongs to the separate Build Archive
+    and must never be used as a Build Data substitute.
     """
     record = profile if isinstance(profile, dict) else {}
     return _readable_artwork(_find_uploaded_build_art(record))
+
+
+def _find_archive_artwork(profile: dict) -> str | None:
+    """Find Index/Archive artwork only; never borrow game-root Build Data files."""
+    raw_game = str((profile or {}).get("game") or "").strip()
+    game_key = _norm_asset_name(raw_game)
+    game = {
+        "hsr": "HSR", "honkaistarrail": "HSR",
+        "gi": "GI", "genshin": "GI", "genshinimpact": "GI",
+        "wuwa": "WUWA", "wutheringwaves": "WUWA",
+        "zzz": "ZZZ", "zenless": "ZZZ", "zenlesszonezero": "ZZZ",
+        "ae": "AE", "endfield": "AE", "arknightsendfield": "AE",
+    }.get(game_key, "")
+    name = str((profile or {}).get("name") or "").strip()
+    if not game or not name:
+        return None
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    images_root = os.path.join(project_root, "images")
+    game_dir = next(
+        (os.path.join(images_root, folder) for folder in os.listdir(images_root)
+         if os.path.isdir(os.path.join(images_root, folder))
+         and _norm_asset_name(folder) == _norm_asset_name(game)),
+        None,
+    ) if os.path.isdir(images_root) else None
+    if not game_dir:
+        return None
+    character_dir = os.path.join(game_dir, "character")
+    if not os.path.isdir(character_dir):
+        return None
+
+    target_names = {_norm_asset_name(name)}
+    slug = str((profile or {}).get("slug") or "").strip()
+    if slug:
+        target_names.add(_norm_asset_name(slug))
+    try:
+        from museum.catalog import _character_art_slug_candidates
+        target_names.update(
+            _norm_asset_name(candidate)
+            for candidate in _character_art_slug_candidates(name)
+            if candidate
+        )
+        if slug:
+            target_names.update(
+                _norm_asset_name(candidate)
+                for candidate in _character_art_slug_candidates(slug)
+                if candidate
+            )
+    except Exception:
+        pass
+
+    extensions = {".png", ".jpg", ".jpeg", ".webp"}
+    matches = []
+    for filename in os.listdir(character_dir):
+        stem, ext = os.path.splitext(filename)
+        if ext.lower() not in extensions or filename.startswith("."):
+            continue
+        normalized = _norm_asset_name(stem)
+        if normalized not in target_names:
+            continue
+        path = os.path.join(character_dir, filename)
+        try:
+            with Image.open(path) as image:
+                image.verify()
+        except Exception:
+            continue
+        matches.append((filename.casefold(), path))
+    matches.sort()
+    return matches[0][1] if matches else None
+
+
+def _resolve_archive_artwork(profile: dict) -> str | None:
+    """Resolve Archive artwork exclusively from images/<game>/character."""
+    return _readable_artwork(_find_archive_artwork(profile))
 
 
 def _clean(value, fallback="Not indexed yet"):
@@ -583,10 +656,10 @@ class BuildCharacterPickerView(AstrixLayoutView):
                         build_text(self.language, "I couldn't load this character's Build profile. Please try again later."),
                         ephemeral=True,
                     )
-                # Build artwork is resolved only from the game's root archive;
-                # images/ character portraits are intentionally excluded.
+                # The selected game's Build Archive uses its Index artwork.
+                # Uploaded game-root build cards belong only to per-game Build Data.
                 art_path = await asyncio.to_thread(
-                    _resolve_build_artwork,
+                    _resolve_archive_artwork,
                     {
                         "name": profile.get("name", data.get("name", "")),
                         "game": profile.get("game", data.get("game")),

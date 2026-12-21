@@ -175,6 +175,10 @@ def roll_bounds(min_tier: str, currency: str) -> tuple[str, str | None]:
 # Independent Shards-only full-character pity system.
 FULL_CHARACTER_PITY_START = 900
 FULL_CHARACTER_PITY_CAP = 1000
+# Coins are far easier to replenish, so their full-character guarantee uses
+# a separate 5x longer track and never advances the Shards counter.
+FULL_CHARACTER_COIN_PITY_START = 4501
+FULL_CHARACTER_COIN_PITY_CAP = 5000
 FULL_CHARACTER_PITY_TIER_WEIGHTS = {"Common": 55.0, "Rare": 28.0, "Epic": 12.0, "Legendary": 4.0, "Mythic": 1.0}
 
 
@@ -183,12 +187,54 @@ def clean_full_character_counter(value, cap: int = FULL_CHARACTER_PITY_CAP) -> i
   return min(max(0, _to_int(value)), max(1, int(cap)))
 
 
+def should_reset_full_character_pity(currency: str) -> bool:
+  """Only Shards rewards can reset the Shards-only full-character pity."""
+  selected = str(currency or "coins").strip().lower()
+  return selected in {"shard", "shards", "astral", "astral_shards"}
+
+
+def advance_full_character_pity(counter: int, currency: str) -> tuple[int, float]:
+  """Advance the full-Character guarantee only for Astral Shard pulls.
+
+  Coin pulls keep their own natural full-drop odds but do not progress or
+  consume the Shards-only full-character guarantee.
+  """
+  current = clean_full_character_counter(counter)
+  selected = str(currency or "coins").strip().lower()
+  if selected not in {"shard", "shards", "astral", "astral_shards"}:
+    return current, 0.0
+  updated = min(FULL_CHARACTER_PITY_CAP, current + 1)
+  return updated, full_character_soft_pity_chance(updated)
+
+
 def full_character_soft_pity_chance(counter: int) -> float:
   """Pity trigger chance: 1% at pull 900, +1pp per pull, 100% at 1000."""
   current = clean_full_character_counter(counter)
   if current < FULL_CHARACTER_PITY_START:
     return 0.0
   return min(1.0, (current - FULL_CHARACTER_PITY_START + 1) / 100.0)
+
+
+def clean_coin_full_character_counter(value) -> int:
+  """Normalize the separate Coin-only full-character counter."""
+  return clean_full_character_counter(value, FULL_CHARACTER_COIN_PITY_CAP)
+
+
+def advance_coin_full_character_pity(counter: int, currency: str) -> tuple[int, float]:
+  """Advance the Coin full-character guarantee on Coins pulls only."""
+  current = clean_coin_full_character_counter(counter)
+  if str(currency or "").strip().lower() not in {"coin", "coins", "c"}:
+    return current, 0.0
+  updated = min(FULL_CHARACTER_COIN_PITY_CAP, current + 1)
+  return updated, coin_full_character_soft_pity_chance(updated)
+
+
+def coin_full_character_soft_pity_chance(counter: int) -> float:
+  """0.2% at pull 4,501, increasing to a guaranteed full Character at 5,000."""
+  current = clean_coin_full_character_counter(counter)
+  if current < FULL_CHARACTER_COIN_PITY_START:
+    return 0.0
+  return min(1.0, (current - FULL_CHARACTER_COIN_PITY_START + 1) / 500.0)
 
 
 def full_character_natural_rate(currency: str, rarity: str) -> float:
@@ -208,6 +254,31 @@ def full_character_tier_weights(available_tiers=None) -> dict[str, float]:
   return weights or {"Common": 1.0}
 
 
+def coin_full_character_progress_line(counter: int, language: str | None = None) -> str:
+  """Localized progress bar for the longer Coin-only complete-Character guarantee."""
+  from museum.i18n import ui_text
+
+  current = clean_coin_full_character_counter(counter)
+  filled = min(10, current // 500)
+  bar = "▰" * filled + "▱" * (10 - filled)
+  if current >= FULL_CHARACTER_COIN_PITY_CAP:
+    status = ui_text(language, "GUARANTEED")
+  elif current >= FULL_CHARACTER_COIN_PITY_START:
+    status = ui_text(
+        language, "Soft pity active · {chance}% trigger chance"
+    ).format(chance=f"{coin_full_character_soft_pity_chance(current) * 100:.1f}")
+  else:
+    status = ui_text(language, "Soft pity at {start}").format(
+        start=f"{FULL_CHARACTER_COIN_PITY_START:,}"
+    )
+  heading = ui_text(
+      language, "Coin Full Character: **{current}/{cap}**"
+  ).format(
+      current=f"{current:,}", cap=f"{FULL_CHARACTER_COIN_PITY_CAP:,}"
+  )
+  return f"{heading}\n{bar}  **{current / FULL_CHARACTER_COIN_PITY_CAP * 100:.1f}%** · {status}"
+
+
 def full_character_progress_line(counter: int, language: str | None = None) -> str:
   """Readable, localized progress bar for the independent Shards-only guarantee."""
   from museum.i18n import ui_text
@@ -216,13 +287,18 @@ def full_character_progress_line(counter: int, language: str | None = None) -> s
   filled = min(10, current // 100)
   bar = "▰" * filled + "▱" * (10 - filled)
   if current >= FULL_CHARACTER_PITY_CAP:
-    status = "GUARANTEED"
+    status = ui_text(language, "GUARANTEED")
   elif current >= FULL_CHARACTER_PITY_START:
-    status = f"Soft pity active · {full_character_soft_pity_chance(current) * 100:.0f}% trigger chance"
+    status = ui_text(
+        language, "Soft pity active · {chance}% trigger chance"
+    ).format(chance=f"{full_character_soft_pity_chance(current) * 100:.0f}")
   else:
-    status = f"Soft pity at {FULL_CHARACTER_PITY_START:,}"
-  status = ui_text(language, status)
+    status = ui_text(language, "Soft pity at {start}").format(
+        start=f"{FULL_CHARACTER_PITY_START:,}"
+    )
   heading = ui_text(
-      language, f"Full Character: **{current:,}/{FULL_CHARACTER_PITY_CAP:,}**"
+      language, "Full Character: **{current}/{cap}**"
+  ).format(
+      current=f"{current:,}", cap=f"{FULL_CHARACTER_PITY_CAP:,}"
   )
   return f"{heading}\n{bar}  **{current / FULL_CHARACTER_PITY_CAP * 100:.1f}%** · {status}"
