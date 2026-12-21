@@ -2276,7 +2276,7 @@ class HelpMenuView(AstrixLayoutView):
       ("museum_economy", "04 / Museum & Economy", "💎", "Manage the Museum, shop, currency, Geode Stones and summons."),
       ("museum_team", "05 / Team & Armaments", "⚔️", "Build your four-character lineup and manage compatible Armaments."),
       ("museum_events", "06 / Events & Community", "🎉", "View events, timers, rankings, surveys and community support."),
-      ("museum_controls", "07 / Interactive & Accessibility", "🎛️", "Open the Hub, choose language, set your timezone and configure accessible screens."),
+      ("museum_controls", "07 / Interactive & Phone Mode", "🎛️", "Open the Hub, choose language, set your timezone and toggle Phone Mode."),
       ("museum_community", "08 / Community Assistant & Privacy", "🤖", "Chat with ASTRIX, manage optional saved AI memory and review knowledge controls."),
       ("museum_activities", "09 / Astral Activities", "🎮", "Play four skill games, track daily and weekly scores, earn Astral Points and collect seasonal cosmetics."),
   )
@@ -2335,7 +2335,7 @@ class HelpMenuView(AstrixLayoutView):
       ),
       "museum_controls": (
           ("a menu", "Open the Interactive Hub.", "menu", True),
-          ("a phone (a mobile)", "Open compact phone-friendly settings.", "phone", True),
+          ("a phone (a mobile)", "Open Phone Mode settings, or use `a phone on/off` to switch layouts immediately.", "phone", True),
           ("a language (a lang)", "Choose your preferred ASTRIX language.", "language", True),
           ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
       ),
