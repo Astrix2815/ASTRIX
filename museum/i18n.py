@@ -11564,6 +11564,29 @@ def ui_text(language: str | None, value: str) -> str:
             "ko": "DM을 보낼 수 없습니다. 서버 구성원의 DM을 허용한 뒤 다시 시도하세요. 비공개 모더레이터 데이터는 이 채널에 게시되지 않았습니다.",
         },
     })
+    section_copy.update({
+        "❌ ASTRIX is missing required permissions: {permissions}. Ask an administrator to check the bot role and channel overwrites.": {
+            "vi": "❌ ASTRIX đang thiếu các quyền cần thiết: {permissions}. Hãy nhờ quản trị viên kiểm tra vai trò bot và quyền của kênh.",
+            "ja": "❌ ASTRIXに必要な権限がありません：{permissions}。管理者にボットのロールとチャンネル権限を確認してもらってください。",
+            "zh-CN": "❌ ASTRIX 缺少所需权限：{permissions}。请管理员检查机器人的身份组和频道覆盖权限。",
+            "hi": "❌ ASTRIX के पास आवश्यक अनुमतियाँ नहीं हैं: {permissions}। व्यवस्थापक से बॉट भूमिका और चैनल अनुमतियाँ जाँचने को कहें।",
+            "ko": "❌ ASTRIX에 필요한 권한이 없습니다: {permissions}. 관리자에게 봇 역할과 채널 권한 설정을 확인해 달라고 요청하세요.",
+        },
+        "❌ This command must be used inside a server, not in a DM.": {
+            "vi": "❌ Lệnh này phải được dùng trong máy chủ, không phải DM.",
+            "ja": "❌ このコマンドはDMではなくサーバー内で使用してください。",
+            "zh-CN": "❌ 此命令必须在服务器中使用，不能在私信中使用。",
+            "hi": "❌ इस कमांड का उपयोग DM में नहीं, बल्कि सर्वर के अंदर करना होगा。",
+            "ko": "❌ 이 명령어는 DM이 아닌 서버 안에서 사용해야 합니다.",
+        },
+        "❌ You don't have permission to use this command.": {
+            "vi": "❌ Bạn không có quyền sử dụng lệnh này.",
+            "ja": "❌ このコマンドを使用する権限がありません。",
+            "zh-CN": "❌ 你没有权限使用此命令。",
+            "hi": "❌ आपके पास इस कमांड का उपयोग करने की अनुमति नहीं है।",
+            "ko": "❌ 이 명령어를 사용할 권한이 없습니다.",
+        },
+    })
     translated_section = section_copy.get(value.strip(), {}).get(locale)
     if translated_section:
         return translated_section
