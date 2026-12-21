@@ -1052,3 +1052,51 @@ _BUILD_ROSTER_ACTION_HELP = {
 }
 for _locale, _translation in _BUILD_ROSTER_ACTION_HELP.items():
     HELP_PHRASES.setdefault(_locale, {})["Browse the {game} roster, or add a character name to open its Build Data entry with artwork and source links."] = _translation
+
+# Keep the two team equipment paths distinct: direct Team editing vs. ASTRAL RESONANCE.
+_TEAM_EQUIPMENT_HELP = {
+    "Equip a restored Armament from your Team editor. Usage: a team equip <character> | <armament>.": {
+        "vi": "Trang bị Vũ khí đã khôi phục trực tiếp trong trình chỉnh sửa Đội hình. Cú pháp: a team equip <character> | <armament>.",
+        "ja": "チーム編集画面から修復済み装備を直接装着します。使用方法：a team equip <character> | <armament>。",
+        "zh-CN": "在队伍编辑器中直接装备已修复的武装。用法：a team equip <character> | <armament>。",
+        "hi": "टीम एडिटर से पुनर्स्थापित हथियार सीधे लगाएँ। उपयोग: a team equip <character> | <armament>。",
+        "ko": "팀 편집기에서 복원한 무장을 직접 장착합니다. 사용법: a team equip <character> | <armament>.",
+        "es": "Equipa un Armamento restaurado desde el editor de equipo. Uso: a team equip <character> | <armament>.",
+        "fr": "Équipez un armement restauré depuis l’éditeur d’équipe. Utilisation : a team equip <character> | <armament>.",
+        "de": "Rüste ein wiederhergestelltes Armament direkt im Team-Editor aus. Verwendung: a team equip <character> | <armament>.",
+    },
+    "Remove an Armament from your Team. Usage: a team unequip <character>.": {
+        "vi": "Tháo Vũ khí của một nhân vật trong Đội hình. Cú pháp: a team unequip <character>.",
+        "ja": "チーム内のキャラクターから装備を外します。使用方法：a team unequip <character>。",
+        "zh-CN": "卸下队伍中某位角色的武装。用法：a team unequip <character>。",
+        "hi": "अपनी टीम के किसी पात्र से हथियार हटाएँ। उपयोग: a team unequip <character>。",
+        "ko": "팀의 캐릭터에게 장착된 무장을 해제합니다. 사용법: a team unequip <character>.",
+        "es": "Retira un Armamento de un personaje de tu equipo. Uso: a team unequip <character>.",
+        "fr": "Retirez l’armement d’un personnage de votre équipe. Utilisation : a team unequip <character>.",
+        "de": "Entferne ein Armament von einem Charakter in deinem Team. Verwendung: a team unequip <character>.",
+    },
+    "Equip an owned Armament with ASTRAL RESONANCE compatibility checks. A Signature or Primary Fit may activate a Character Bond. Usage: a equipweapon <character> | <armament>.": {
+        "vi": "Trang bị Vũ khí đang sở hữu kèm kiểm tra tương thích ASTRAL RESONANCE. Vũ khí Signature hoặc Primary Fit có thể kích hoạt Liên kết nhân vật. Cú pháp: a equipweapon <character> | <armament>.",
+        "ja": "所持している装備をASTRAL RESONANCEの互換性チェック付きで装着します。SignatureまたはPrimary Fitならキャラクターボンドが発動する場合があります。使用方法：a equipweapon <character> | <armament>。",
+        "zh-CN": "装备已拥有的武装并执行 ASTRAL RESONANCE 兼容性检查。Signature 或 Primary Fit 可能激活角色羁绊。用法：a equipweapon <character> | <armament>。",
+        "hi": "ASTRAL RESONANCE संगतता जाँच के साथ अपने स्वामित्व वाला हथियार लगाएँ। Signature या Primary Fit से Character Bond सक्रिय हो सकता है। उपयोग: a equipweapon <character> | <armament>。",
+        "ko": "보유한 무장을 ASTRAL RESONANCE 호환성 검사와 함께 장착합니다. Signature 또는 Primary Fit이면 캐릭터 본드가 활성화될 수 있습니다. 사용법: a equipweapon <character> | <armament>.",
+        "es": "Equipa un Armamento que posees con comprobaciones de compatibilidad de ASTRAL RESONANCE. Una Signature o Primary Fit puede activar un vínculo de personaje. Uso: a equipweapon <character> | <armament>.",
+        "fr": "Équipez un armement possédé avec les vérifications de compatibilité ASTRAL RESONANCE. Une Signature ou Primary Fit peut activer un lien de personnage. Utilisation : a equipweapon <character> | <armament>.",
+        "de": "Rüste ein eigenes Armament mit ASTRAL-RESONANCE-Kompatibilitätsprüfung aus. Eine Signature- oder Primary-Fit-Waffe kann eine Charakterbindung aktivieren. Verwendung: a equipweapon <character> | <armament>.",
+    },
+    "Unequip an Armament from a Character. Usage: a unequipweapon <character>.": {
+        "vi": "Tháo Vũ khí khỏi một nhân vật. Cú pháp: a unequipweapon <character>.",
+        "ja": "キャラクターから装備を外します。使用方法：a unequipweapon <character>。",
+        "zh-CN": "卸下某位角色的武装。用法：a unequipweapon <character>。",
+        "hi": "किसी पात्र से हथियार हटाएँ। उपयोग: a unequipweapon <character>。",
+        "ko": "캐릭터에게 장착된 무장을 해제합니다. 사용법: a unequipweapon <character>.",
+        "es": "Retira un Armamento de un personaje. Uso: a unequipweapon <character>.",
+        "fr": "Retirez un armement d’un personnage. Utilisation : a unequipweapon <character>.",
+        "de": "Entferne ein Armament von einem Charakter. Verwendung: a unequipweapon <character>.",
+    },
+}
+for _source, _translations in _TEAM_EQUIPMENT_HELP.items():
+    for _locale, _translation in _translations.items():
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
+
