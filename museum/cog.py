@@ -4986,6 +4986,7 @@ class MuseumGame(commands.Cog):
   async def equipweapon_cmd(self, ctx: commands.Context, *, loadout: str = ""):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
+    await asyncio.to_thread(self._sync_character_registry)
     if "|" not in loadout:
       return await self._send_localized(ctx, 
           "Usage: `a equipweapon <character> | <armament>`\n"
@@ -5084,6 +5085,7 @@ class MuseumGame(commands.Cog):
   async def unequipweapon_cmd(self, ctx: commands.Context, *, character: str = ""):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
+    await asyncio.to_thread(self._sync_character_registry)
     if not character.strip():
       return await self._send_localized(ctx, "Usage: `a unequipweapon <character>`.")
     async with self._user_lock(ctx.author.id):
@@ -5180,6 +5182,7 @@ class MuseumGame(commands.Cog):
   async def recommend_cmd(self, ctx: commands.Context):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await defer_interaction(ctx.interaction, thinking=True)
+    await asyncio.to_thread(self._sync_character_registry)
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     owned = self.get_unlocked_armaments(player)
