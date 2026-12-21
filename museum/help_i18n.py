@@ -771,7 +771,7 @@ HELP_PHRASES.setdefault("vi", {}).update({
     "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "Dữ liệu Build nhân vật của HSR, Genshin, Wuthering Waves, ZZZ và Endfield. Để xem kho Build đa game do ASTRIX tuyển chọn, mở Museum Guide → Team & Armaments → a build.",
     "Open your Curio-only Museum and manage displayed Curios.": "Mở Bảo tàng chỉ dành cho Curio và quản lý các Curio đang trưng bày.",
     "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "Mở Kho Build đa game do ASTRIX tuyển chọn. Để xem dữ liệu nhân vật riêng từng game, dùng a hsr, a gi, a wuwa, a zzz hoặc a ae.",
-    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "Trang này dành cho dữ liệu Build nhân vật theo từng game. Dùng a build trong Museum Guide để mở kho Build riêng từng game do ASTRIX tuyển chọn.",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "Trang này dành cho dữ liệu Build nhân vật theo từng game. Dùng a build trong Museum Guide để mở kho Build đa game do ASTRIX tuyển chọn.",
 })
 HELP_PHRASES.setdefault("ja", {}).update({
     "Quick start": "クイックスタート",
@@ -787,7 +787,7 @@ HELP_PHRASES.setdefault("ja", {}).update({
     "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR、Genshin、Wuthering Waves、ZZZ、Endfieldのキャラクター別Build Dataです。ASTRIXが厳選したクロスゲームBuild ArchiveはMuseum Guide → Team & Armaments → a buildから開けます。",
     "Open your Curio-only Museum and manage displayed Curios.": "Curio専用のMuseumを開き、展示中のCurioを管理します。",
     "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIXが厳選したクロスゲームBuild Archiveを開きます。ゲーム別キャラクターデータにはa hsr、a gi、a wuwa、a zzz、a aeを使用してください。",
-    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "このページはゲーム別キャラクターBuild Data用です。ASTRIXが厳選したゲーム別アーカイブはMuseum Guideのa buildを使用してください。",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "このページはゲーム別キャラクターBuild Data用です。ASTRIXが厳選したクロスゲームアーカイブはMuseum Guideのa buildを使用してください。",
 })
 HELP_PHRASES.setdefault("zh-CN", {}).update({
     "Quick start": "快速开始",
@@ -803,7 +803,7 @@ HELP_PHRASES.setdefault("zh-CN", {}).update({
     "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "查询 HSR、Genshin、Wuthering Waves、ZZZ 和 Endfield 的角色 Build Data。要查看 ASTRIX 精选的跨游戏 Build Archive，请打开 Museum Guide → Team & Armaments → a build。",
     "Open your Curio-only Museum and manage displayed Curios.": "打开仅展示 Curio 的 Museum，并管理正在展示的 Curio。",
     "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "打开 ASTRIX 精选的跨游戏 Build Archive。查询各游戏角色数据请使用 a hsr、a gi、a wuwa、a zzz 或 a ae。",
-    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "此页面用于查询各游戏的角色 Build Data。ASTRIX 精选的各游戏专属档案请在 Museum Guide 中使用 a build。",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "此页面用于查询各游戏的角色 Build Data。ASTRIX 精选的跨游戏档案请在 Museum Guide 中使用 a build。",
 })
 HELP_PHRASES.setdefault("hi", {}).update({
     "Quick start": "त्वरित शुरुआत",
@@ -835,7 +835,7 @@ HELP_PHRASES.setdefault("ko", {}).update({
     "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR, Genshin, Wuthering Waves, ZZZ, Endfield의 게임별 캐릭터 Build Data입니다. ASTRIX가 선별한 크로스 게임 Build Archive는 Museum Guide → Team & Armaments → a build에서 여세요.",
     "Open your Curio-only Museum and manage displayed Curios.": "Curio 전용 Museum을 열고 전시 중인 Curio를 관리합니다.",
     "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIX의 크로스 게임 Build Archive를 엽니다. 게임별 캐릭터 데이터는 a hsr, a gi, a wuwa, a zzz 또는 a ae를 사용하세요.",
-    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "이 페이지는 게임별 캐릭터 Build Data용입니다. ASTRIX의 게임별 아카이브는 Museum Guide의 a build를 사용하세요.",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "이 페이지는 게임별 캐릭터 Build Data용입니다. ASTRIX의 크로스 게임 아카이브는 Museum Guide의 a build를 사용하세요.",
 })
 
 _BUILD_ARCHIVE_AND_COOLDOWN_HELP = {
