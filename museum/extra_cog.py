@@ -6,7 +6,6 @@ import discord
 from discord.ext import commands
 from museum.abilities import format_character_display_name
 from museum.views import SectionedTeamView
-from museum.phone_mode import PhoneTextPager
 from museum.ui_policy import interaction_is_done
 from museum.i18n import localize_embed, localize_view, normalize_language, ui_text
 
@@ -368,95 +367,9 @@ class ExtraMuseumCommands(commands.Cog):
         for x in (player.get("completed") or [])
     )
 
-  @commands.hybrid_command(
-      name="guide",
-      aliases=["manual"],
-      description="Show the ASTRIX command guide and gameplay quick-start",
-  )
-  async def guide_cmd(self, ctx: commands.Context):
-    cog = self._get_museum()
-    language = "en"
-    player = {}
-    if cog is not None:
-      try:
-        data = cog._load_saves()
-        player = cog._get_player(str(ctx.author.id), data)
-        language = normalize_language(player.get("language"))
-      except Exception:
-        language = "en"
-
-    embed = discord.Embed(
-        title=ui_text(language, "✦ ASTRIX Field Guide"),
-        description=ui_text(
-            language,
-            "Use prefix **\`a \`** (for example, \`a index\`) or the matching slash command. Start with \`a start\`, then choose a module.",
-        ),
-        color=discord.Color.from_rgb(155, 123, 255),
-    )
-    embed.add_field(
-        name=ui_text(language, "📚 Index & Collection"),
-        value=ui_text(
-            language,
-            "\`a index\` — browse Characters, Armaments, Curios and Geodes\n"
-            "\`a unlock\` — view your restored entries and fragments\n"
-            "\`a profile\` — open your curator dashboard\n"
-            "\`a inventory\` / \`a progress\` — inspect items and progress",
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name=ui_text(language, "🏛️ Museum & Team"),
-        value="\n".join((
-            ui_text(language, "`a museum` — curate your restored ASTRIX Curios only"),
-            ui_text(language, "`a team` — manage your character lineup"),
-            ui_text(language, "`a team equip <character> | <armament>` — equip a restored Armament"),
-            ui_text(language, "`a team unequip <character>` — remove its Armament"),
-        )),
-        inline=False,
-    )
-    embed.add_field(
-        name=ui_text(language, "🎲 Gameplay & Rewards"),
-        value=ui_text(
-            language,
-            "\`a pull [count] [coins|shards]\` — open Supply Crates\n"
-            "\`a dig\` → \`a claim\` — start and claim an expedition\n"
-            "\`a geode\` / \`a crack\` — buy, select and crack Rough, Astral or event-only Primordial stones\n"
-            "\`a daily\`, \`a quest\`, \`a shop\`, \`a ach\`, \`a title\`",
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name=ui_text(language, "⚙️ Help & Status"),
-        value="\n".join((
-            ui_text(language, "`a cooldown` — view cooldowns, events and command rate limits"),
-            ui_text(language, "`a help` — browse the command list"),
-            ui_text(language, "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory."),
-        )),
-        inline=False,
-    )
-    embed.set_footer(text=ui_text(language, "ASTRIX • Explore the Multiverse Archive"))
-    if player.get("phone_mode"):
-      phone_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title=ui_text(language, "ASTRIX — Field Guide"),
-          description=ui_text(language, "Quick command reference. Use prefix a or the matching slash command."),
-          entries=[
-              ui_text(language, "Index & Collection — a index, a unlock, a profile, a inventory, a progress"),
-              ui_text(language, "Museum & Team — a museum, a team, a team equip, a team unequip"),
-              ui_text(language, "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title"),
-              ui_text(language, "Help & Status — a cooldown, a help, a phone, a language"),
-          ],
-          per_page=4,
-          language=language,
-      )
-      message = await self._send(ctx, cog, embed=phone_view.build_embed(), view=phone_view)
-      phone_view.message = message
-      return message
-    return await self._send(ctx, cog, embed=localize_embed(embed, language))
-
   @commands.hybrid_group(
       name="team",
-      aliases=["party", "squad"],
+      aliases=["party", "squad", "teamview", "teamui"],
       invoke_without_command=True,
       description=(
           "View or edit your 4-character horizontal team, abilities & armaments"
@@ -468,11 +381,11 @@ class ExtraMuseumCommands(commands.Cog):
       return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    cog._sync_character_registry()
+    await asyncio.to_thread(cog._sync_character_registry)
     async with cog._user_lock(ctx.author.id):
-      data = cog._load_saves()
+      data = await asyncio.to_thread(cog._load_saves)
       player = cog._get_player(str(ctx.author.id), data)
-      logs = cog._auto_equip_best_armaments(player, team_only=True)
+      logs = await asyncio.to_thread(cog._auto_equip_best_armaments, player, team_only=True)
       await cog._save_data(data)
     view = SectionedTeamView(
         cog,
@@ -498,14 +411,14 @@ class ExtraMuseumCommands(commands.Cog):
     if slot < 1 or slot > 4:
       return await self._send(ctx, cog, "❌ Slot must be between **1** and **4**.")
 
-    cog._sync_character_registry()
+    await asyncio.to_thread(cog._sync_character_registry)
     char_disp = self._resolve_character(cog, character_name)
     if not char_disp:
       return await self._send(ctx, cog, f"❌ Unknown character `{character_name}`.")
 
     error = None
     async with cog._user_lock(ctx.author.id):
-      data = cog._load_saves()
+      data = await asyncio.to_thread(cog._load_saves)
       player = cog._get_player(str(ctx.author.id), data)
       if not self._is_unlocked(cog, player, char_disp):
         error = f"❌ You haven't restored **{char_disp}** (`3/3`) yet!"
@@ -558,7 +471,7 @@ class ExtraMuseumCommands(commands.Cog):
       parts = raw.split()
       c_part, w_part = parts[0], " ".join(parts[1:])
 
-    cog._sync_character_registry()
+    await asyncio.to_thread(cog._sync_character_registry)
     c_disp = self._resolve_character(cog, c_part)
     if not c_disp:
       return await self._send(ctx, cog, f"❌ Unknown character `{c_part}`.")
@@ -569,7 +482,7 @@ class ExtraMuseumCommands(commands.Cog):
 
     error = None
     async with cog._user_lock(ctx.author.id):
-      data = cog._load_saves()
+      data = await asyncio.to_thread(cog._load_saves)
       player = cog._get_player(str(ctx.author.id), data)
       if not self._is_unlocked(cog, player, c_disp):
         error = f"❌ You haven't restored **{c_disp}** (`3/3`) yet!"
@@ -603,14 +516,14 @@ class ExtraMuseumCommands(commands.Cog):
     if not character_name.strip():
       return await self._send(ctx, cog, "❌ Usage: `a team unequip <character>`.")
 
-    cog._sync_character_registry()
+    await asyncio.to_thread(cog._sync_character_registry)
     c_disp = (
         self._resolve_character(cog, character_name)
         or format_character_display_name(character_name.strip())
     )
     c_norm = _norm_slug(format_character_display_name(c_disp))
     async with cog._user_lock(ctx.author.id):
-      data = cog._load_saves()
+      data = await asyncio.to_thread(cog._load_saves)
       player = cog._get_player(str(ctx.author.id), data)
       eq = player.get("equipped_armaments") or {}
 
@@ -638,7 +551,7 @@ class ExtraMuseumCommands(commands.Cog):
     if not cog:
       return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
     async with cog._user_lock(ctx.author.id):
-      data = cog._load_saves()
+      data = await asyncio.to_thread(cog._load_saves)
       player = cog._get_player(str(ctx.author.id), data)
       player["team"] = []
       player["equipped_armaments"] = {}
