@@ -498,6 +498,35 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("await target_view._render_async()", hub)
         self.assertNotIn("_saved_phone_mode(getattr(logic", catalog)
 
+    def test_curio_museum_initial_render_is_always_prepared_off_loop(self):
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        museum = views.split("class SectionedMuseumView", 1)[1].split(
+            "class ", 1
+        )[0]
+        render = museum.split("def _render(self, payload=None)", 1)[1].split(
+            "def _page_count", 1
+        )[0]
+        self.assertIn("self._pending_payload", render)
+        self.assertIn("raise RuntimeError(", render)
+        self.assertNotIn("self.logic.build_payload(", render)
+
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        command = cog.split("async def museum_cmd", 1)[1].split(
+            "@commands.hybrid_command", 1
+        )[0]
+        self.assertIn("await asyncio.to_thread(museum_logic.build_payload, player)", command)
+        self.assertIn("initial_payload=initial_payload", command)
+
+        hub = views.split("async def _open_destination", 1)[1].split(
+            "async def _open_language", 1
+        )[0]
+        museum_route = hub.split('elif destination == "museum":', 1)[1].split(
+            'elif destination == "team":', 1
+        )[0]
+        self.assertIn("await asyncio.to_thread(", museum_route)
+        self.assertIn("museum_logic.build_payload, player", museum_route)
+        self.assertIn("initial_payload=initial_payload", museum_route)
+
     def test_sectioned_team_artwork_renders_off_loop_and_navigation_reuses_it(self):
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         team = views.split("class SectionedTeamView", 1)[1].split(
