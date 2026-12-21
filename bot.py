@@ -2613,7 +2613,10 @@ class HelpMenuView(AstrixLayoutView):
     from museum.views import MuseumHubView
     data = await asyncio.to_thread(cog._load_saves)
     player = cog._get_player(self.uid, data)
-    hub = MuseumHubView(cog, self.uid, interaction.user.display_name)
+    hub = MuseumHubView(
+        cog, self.uid, interaction.user.display_name,
+        language=player.get("language", "en"),
+    )
     await interaction.followup.send(embed=hub.build_home_embed(player), view=hub, ephemeral=True)
 
   async def _open_suggestion(self, interaction: discord.Interaction):
