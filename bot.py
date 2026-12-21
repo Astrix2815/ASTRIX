@@ -215,6 +215,22 @@ async def _astrix_locale_for_async(user_id):
   return await asyncio.to_thread(_astrix_locale_for, user_id)
 
 
+async def _astrix_player_snapshot_for_async(user_id):
+  """Load only one player's preferences without blocking Discord's event loop."""
+  cog = bot.get_cog("MuseumGame")
+  if cog is None:
+    return {}
+  try:
+    loader = getattr(cog, "_load_player_snapshot", None)
+    if callable(loader):
+      return await asyncio.to_thread(loader, str(user_id))
+    data = await asyncio.to_thread(cog._load_saves)
+    return cog._get_player(str(user_id), data)
+  except Exception as exc:
+    print(f"[ASTRIX] Could not resolve player snapshot: {type(exc).__name__}: {exc}")
+    return {}
+
+
 def _astrix_localize_payload(language, args, kwargs):
   try:
     # Always pass through localization, including English, so a view or embed
@@ -830,7 +846,9 @@ async def _send_character_lookup(
     message = await ctx.send(embed=view.build_embed(), view=view)
     view.message = message
     return message
-  language = await _astrix_locale_for_async(ctx.author.id)
+  player_snapshot = await _astrix_player_snapshot_for_async(ctx.author.id)
+  from museum.i18n import normalize_language
+  language = normalize_language(player_snapshot.get("language", "en"))
   ctx._astrix_language = language
   guide = resolve_build_guide(clean_query, preferred_game=game_key)
   if not guide:
@@ -893,6 +911,7 @@ async def _send_character_lookup(
         owner_id=ctx.author.id,
         art_path=art_path,
         language=language,
+        player_snapshot=player_snapshot,
     )
     embed, file_obj = await asyncio.to_thread(view.build_payload)
     source_links = [
