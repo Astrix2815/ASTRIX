@@ -116,6 +116,46 @@ _NORMALIZED_NAME_ALIASES = {
 }
 
 
+def _legacy_catalog_build_data(profile: dict) -> dict | None:
+    """Return source-catalogued Light Cones / Relics for this exact game + character.
+
+    This bridges the older KNOWN_CHAR_DATA archive into the newer Build UI
+    without converting source-game references into ASTRIX fit scores.
+    """
+    try:
+        from museum.catalog import GAME_BY_SLUG, KNOWN_CHAR_DATA
+    except Exception:
+        return None
+
+    def key(value: str) -> str:
+        return "".join(
+            ch for ch in str(value or "").casefold()
+            if ch.isalnum()
+        )
+
+    target_name = key(profile.get("name"))
+    target_slug = key(profile.get("slug"))
+    target_game = str(profile.get("game") or "").upper()
+    for slug, record in KNOWN_CHAR_DATA.items():
+        if not isinstance(record, (tuple, list)) or len(record) < 3:
+            continue
+        record_game = str(GAME_BY_SLUG.get(slug, "HSR")).upper()
+        if record_game != target_game:
+            continue
+        # Some legacy entries use a display alias (e.g. Hoshimi Miyabi)
+        # while the roster uses a short canonical name (Miyabi). Match both
+        # within the already-verified game namespace.
+        if key(slug) == target_slug or key(record[0]) == target_name:
+            return {
+                "name": str(record[0]),
+                "weapons": tuple(str(item) for item in (record[1] or ()) if str(item).strip()),
+                "equipment_sets": tuple(str(item) for item in (record[2] or ()) if str(item).strip()),
+                "description": str(record[3] or "") if len(record) > 3 else "",
+            }
+    return None
+
+
+
 def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[str, ...]]:
     """Discover new character portraits from top-level game folders.
 
@@ -150,7 +190,7 @@ def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[s
         "hydrotraveler": "Traveler Hydro",
         "pyrotraveler": "Traveler Pyro",
         # ZZZ artwork files often use full Agent names rather than roster names.
-        "alexandrinasabastianerina": "Rina",
+        "alexandrinasebastianerina": "Rina",
         "alicethymefield": "Alice",
         "anbydemara": "Anby",
         "antonivanov": "Anton",
