@@ -307,7 +307,10 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             def _get_player(self, user_id, data):
                 return {"language": "en", "phone_mode": True}
 
-        view = BuildCharacterPickerView(FakeCog(), owner_id=123)
+        view = BuildCharacterPickerView(
+            FakeCog(), owner_id=123,
+            player_snapshot={"language": "en", "phone_mode": True},
+        )
         arrows = [
             item for row in view.children if isinstance(row, discord.ui.ActionRow)
             for item in row.children

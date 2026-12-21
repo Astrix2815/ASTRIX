@@ -8,7 +8,7 @@ from PIL import Image, ImageStat
 from museum.catalog import ASTRIX_CURIO_ARCHIVE
 from museum.interaction_ui import AstrixLayoutView
 from museum import stitch_renderers
-from museum.views import SectionedMuseumView
+from museum.views import MuseumView, SectionedMuseumView
 
 
 class _RenderMuseumCog:
@@ -71,8 +71,11 @@ class SectionedMuseumTests(unittest.TestCase):
             "museum.stitch_renderers._paste_art",
             wraps=stitch_renderers._paste_art,
         ) as paste_art:
+            logic = MuseumView(cog, 42, player, display_name="Silver")
+            initial_payload = logic.build_payload(player)
             view = SectionedMuseumView(
-                cog, 42, player, display_name="Silver"
+                cog, 42, player, display_name="Silver",
+                initial_payload=initial_payload,
             )
             self.assertIsInstance(view, AstrixLayoutView)
             self.assertTrue(view.banner_files)

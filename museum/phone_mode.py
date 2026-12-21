@@ -6,6 +6,7 @@ are never communicated by color alone.
 """
 from __future__ import annotations
 
+import asyncio
 import discord
 import textwrap
 from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
@@ -538,10 +539,13 @@ class PhoneOverviewView(discord.ui.View):
     async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
         await defer_interaction(interaction)
         from museum.views import MuseumHubView
-        data = self.cog._load_saves()
-        player = self.cog._get_player(self.requester_id, data)
-        hub = MuseumHubView(self.cog, self.requester_id, self.display_name)
+        player = await asyncio.to_thread(
+            self.cog._load_player_snapshot, self.requester_id
+        )
         locale = normalize_language(player.get("language", "en"))
+        hub = MuseumHubView(
+            self.cog, self.requester_id, self.display_name, language=locale
+        )
         localize_view(hub, locale)
         await interaction.edit_original_response(
             content=None,
@@ -554,18 +558,20 @@ class PhoneOverviewView(discord.ui.View):
     async def toggle_mode(self, interaction: discord.Interaction, button: discord.ui.Button):
         await defer_interaction(interaction)
         async with self.cog._user_lock(int(self.requester_id)):
-            data = self.cog._load_saves()
+            data = await asyncio.to_thread(self.cog._load_saves)
             player = self.cog._get_player(self.requester_id, data)
             set_phone_mode(player, not is_phone_mode(player))
             await self.cog._save_data(data)
             self.player = player
+            self.language = normalize_language(player.get("language", self.language))
         self._sync_buttons()
         if not is_phone_mode(self.player):
             # Turning Phone Mode off should immediately return the curator to
             # the full visual hub; do not leave the compact overview on screen.
             from museum.views import MuseumHubView
             hub = MuseumHubView(
-                self.cog, int(self.requester_id), self.display_name
+                self.cog, int(self.requester_id), self.display_name,
+                language=self.language,
             )
             localize_view(hub, self.language)
             await interaction.edit_original_response(

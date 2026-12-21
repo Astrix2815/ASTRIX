@@ -161,7 +161,8 @@ class BuildGuideView(AstrixView):
 
     def __init__(self, data: dict, owner_id: int, art_url: str | None = None,
                  *, art_path: str | None = None, initial_tab: int = 0,
-                 archive_mode: str = "build", language: str = "en", cog=None):
+                 archive_mode: str = "build", language: str = "en", cog=None,
+                 player_snapshot: dict | None = None):
         super().__init__(timeout=43200)
         self.data = data or {}
         self.owner_id = str(owner_id)
@@ -170,12 +171,16 @@ class BuildGuideView(AstrixView):
         self.archive_mode = "weapon" if archive_mode == "weapon" else "build"
         self.language = normalize_language(language)
         self.cog = cog
-        try:
-            saved_player = cog._get_player(self.owner_id, cog._load_saves()) if cog is not None else {}
-            self.phone_mode = is_phone_mode(saved_player)
-            self.language = normalize_language(saved_player.get("language", self.language))
-        except Exception:
-            self.phone_mode = False
+        self.player_snapshot = (
+            dict(player_snapshot) if isinstance(player_snapshot, dict) else {}
+        )
+        self._pending_player_snapshot = (
+            dict(self.player_snapshot) if self.player_snapshot else None
+        )
+        self.phone_mode = is_phone_mode(self.player_snapshot)
+        self.language = normalize_language(
+            self.player_snapshot.get("language", self.language)
+        )
         self.tab = max(0, min(3, int(initial_tab)))
         self.message = None
         self._rebuild()
@@ -193,9 +198,15 @@ class BuildGuideView(AstrixView):
         from museum import stitch_renderers
         if self.cog is not None:
             try:
-                latest = self.cog._get_player(self.owner_id, self.cog._load_saves())
-                self.language = normalize_language(latest.get("language", self.language))
-                self.phone_mode = is_phone_mode(latest)
+                if self._pending_player_snapshot is not None:
+                    latest = self._pending_player_snapshot
+                    self._pending_player_snapshot = None
+                else:
+                    latest = self.cog._load_player_snapshot(self.owner_id)
+                if isinstance(latest, dict):
+                    self.player_snapshot = dict(latest)
+                    self.language = normalize_language(latest.get("language", self.language))
+                    self.phone_mode = is_phone_mode(latest)
             except Exception as exc:
                 print(f"[ASTRIX] Build banner locale refresh fallback: {type(exc).__name__}: {exc}")
         image = stitch_renderers.render_build_page(
@@ -306,7 +317,10 @@ class BuildGuideView(AstrixView):
                 self._rebuild()
                 await self._refresh(interaction)
             async def open_character_search(interaction: discord.Interaction):
-                picker = BuildCharacterPickerView(self.cog, interaction.user.id)
+                picker = BuildCharacterPickerView(
+                    self.cog, interaction.user.id,
+                    player_snapshot=self.player_snapshot,
+                )
                 await interaction.response.send_message(
                     view=picker, ephemeral=True,
                 )
@@ -385,19 +399,19 @@ class BuildCharacterPickerView(AstrixLayoutView):
         "AE": "Arknights: Endfield",
     }
 
-    def __init__(self, cog, owner_id: int, initial_query: str = "", locked_game: str | None = None):
+    def __init__(
+        self, cog, owner_id: int, initial_query: str = "",
+        locked_game: str | None = None, player_snapshot: dict | None = None,
+    ):
         super().__init__(timeout=43200)
         self.cog = cog
         self.owner_id = str(owner_id)
-        try:
-            player = cog._get_player(self.owner_id, cog._load_saves())
-            self.language = normalize_language(player.get("language"))
-            self.phone_mode = is_phone_mode(player)
-            self.PER_PAGE = 5 if self.phone_mode else type(self).PER_PAGE
-        except Exception:
-            self.language = "en"
-            self.phone_mode = False
-            self.PER_PAGE = type(self).PER_PAGE
+        self.player_snapshot = (
+            dict(player_snapshot) if isinstance(player_snapshot, dict) else {}
+        )
+        self.language = normalize_language(self.player_snapshot.get("language", "en"))
+        self.phone_mode = is_phone_mode(self.player_snapshot)
+        self.PER_PAGE = 5 if self.phone_mode else type(self).PER_PAGE
         requested_game = str(locked_game or "").strip().upper()
         self.locked_game = requested_game if requested_game in self.GAME_LABELS and requested_game != "All" else None
         self.game_filter = self.locked_game or "All"
@@ -571,16 +585,23 @@ class BuildCharacterPickerView(AstrixLayoutView):
                     )
                 # Build artwork is resolved only from the game's root archive;
                 # images/ character portraits are intentionally excluded.
-                art_path = _resolve_build_artwork({
-                    "name": profile.get("name", data.get("name", "")),
-                    "game": profile.get("game", data.get("game")),
-                })
-                player_locale = self.cog._get_player(
-                    str(interaction.user.id), self.cog._load_saves()
-                ).get("language", "en")
+                art_path = await asyncio.to_thread(
+                    _resolve_build_artwork,
+                    {
+                        "name": profile.get("name", data.get("name", "")),
+                        "game": profile.get("game", data.get("game")),
+                    },
+                )
+                player_snapshot = await asyncio.to_thread(
+                    self.cog._load_player_snapshot, str(interaction.user.id)
+                )
+                player_locale = normalize_language(
+                    player_snapshot.get("language", "en")
+                )
                 guide = BuildGuideView(
                     data, owner_id=interaction.user.id,
                     art_path=art_path, language=player_locale, cog=self.cog,
+                    player_snapshot=player_snapshot,
                 )
                 embed, file = await asyncio.to_thread(guide.build_payload)
                 await interaction.followup.send(embed=embed, file=file, view=guide)

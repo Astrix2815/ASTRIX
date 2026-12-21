@@ -3033,7 +3033,10 @@ class SectionedMuseumView(AstrixLayoutView):
     if payload is None:
       payload = getattr(self, "_pending_payload", None)
     if payload is None:
-      payload = self.logic.build_payload(self.player)
+      raise RuntimeError(
+          "SectionedMuseumView requires a pre-rendered payload; "
+          "prepare MuseumView.build_payload with asyncio.to_thread first."
+      )
     self._pending_payload = None
     embed, files = payload
     self.banner_files = list(files or [])
@@ -4452,7 +4455,9 @@ class SectionedTeamView(AstrixLayoutView):
     self.message = None
     self.logic = TeamView(cog, user_id, player, display_name)
     self.banner_files: list[discord.File] = []
-    self._render()
+    # Component construction is cheap; render the Pillow banner in the
+    # asynchronous preparation step before this view is sent.
+    self._render(banner_files=[])
 
   async def _render_async(self):
     """Render artwork off the event loop, then rebuild Discord components."""
@@ -4478,7 +4483,9 @@ class SectionedTeamView(AstrixLayoutView):
     )
     # Preserve the existing illustrated team banner inside the V2 layout.
     if banner_files is None:
-      _, banner_files = self.logic.build_payload(player=self.player)
+      # Pagination and detail toggles do not change the team artwork. Reuse
+      # the last rendered banner; data-changing actions call _render_async().
+      banner_files = self.banner_files
     self.banner_files = banner_files
     if banner_files:
       gallery = discord.ui.MediaGallery()
@@ -4722,7 +4729,7 @@ class _SectionedCatalogSearchModal(AstrixModal):
     parent.logic.cursor = 0
     parent.logic.show_detail = False
     parent._clear_logic_cache()
-    parent._render()
+    await parent._render_async()
     # Modal submissions are not component-message callbacks. Update the
     # original catalog message through its stored message handle instead.
     message = getattr(parent, "message", None)
@@ -4759,10 +4766,19 @@ class _SectionedCatalogView(AstrixLayoutView):
     # Each Section contributes nested text + accessory components. With
     # filters, separators and navigation, six entries exceed Discord's
     # 40-child limit; four keeps the full tree safely below the hard cap.
-    self.phone_mode = _saved_phone_mode(getattr(logic, "cog", None), self.uid)
+    self.phone_mode = bool(getattr(logic, "phone_mode", False))
     self.logic.per_page = 2 if self.phone_mode else 4
     self.banner_files: list[discord.File] = []
+    # Build the component tree immediately; Pillow artwork is prepared by
+    # _render_async() after the caller has acknowledged the command.
     self._render()
+
+  async def _render_async(self):
+    items, chunk, total_pages = self._filtered()
+    banner_component = await asyncio.to_thread(
+        self._make_banner, items, chunk, total_pages
+    )
+    self._render(banner_component=banner_component)
 
   def _local_art(self, item):
     name = str((item or {}).get("name") or "").strip()
@@ -4952,12 +4968,11 @@ class _SectionedCatalogView(AstrixLayoutView):
     select.callback = single_flight_callback(self, callback)
     self.add_item(discord.ui.ActionRow(select))
 
-  def _render(self):
+  def _render(self, banner_component=None):
     self.clear_items()
     self.render_files = []
     items, chunk, total_pages = self._filtered()
-    # Restore the Stitch-designed artwork banner instead of a text-only heading.
-    banner_component = self._make_banner(items, chunk, total_pages)
+    # Restore the Stitch-designed artwork banner after its async render.
     if banner_component is not None:
       self.add_item(banner_component)
     self._header(items, total_pages)
@@ -5161,7 +5176,7 @@ class _SectionedCatalogView(AstrixLayoutView):
 
   async def _update(self, interaction):
     await defer_interaction(interaction)
-    self._render()
+    await self._render_async()
     if self.kind == "index" and self.image_message is not None:
       # Keep the generated artwork as a normal Discord image attachment rather
       # than a V2 MediaGallery item; update it alongside the interactive panel.
@@ -5782,12 +5797,21 @@ class MuseumIndexView(AstrixView):
       "Common",
   ]
 
-  def __init__(self, cog, user_id: int):
+  def __init__(
+      self, cog, user_id: int, *,
+      language: str | None = None, phone_mode: bool | None = None,
+  ):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
-    self.language = _saved_locale(cog, self.uid)
-    self.phone_mode = _saved_phone_mode(cog, self.uid)
+    self.language = (
+        normalize_language(language) if language is not None
+        else _saved_locale(cog, self.uid)
+    )
+    self.phone_mode = (
+        bool(phone_mode) if phone_mode is not None
+        else _saved_phone_mode(cog, self.uid)
+    )
     self.cat_key = "characters"
     self.game_filter = "All"
     self.tier_filter = "All"
@@ -7529,12 +7553,19 @@ class UnlockedCollectionView(AstrixView):
       unlocked_chars: list[str] | None = None,
       unlocked_arms: list[str] | None = None,
       fragments: dict | None = None,
+      *, language: str | None = None, phone_mode: bool | None = None,
   ):
     super().__init__(timeout=43200)
     self.cog = cog
     self.requester_id = str(requester_id)
-    self.language = _saved_locale(cog, self.requester_id)
-    self.phone_mode = _saved_phone_mode(cog, self.requester_id)
+    self.language = (
+        normalize_language(language) if language is not None
+        else _saved_locale(cog, self.requester_id)
+    )
+    self.phone_mode = (
+        bool(phone_mode) if phone_mode is not None
+        else _saved_phone_mode(cog, self.requester_id)
+    )
     self.target_user = target_user
     self.entries: list[dict] = list(entries or [])
     self.unlocked_chars: list[str] = list(unlocked_chars or [])
@@ -8048,13 +8079,14 @@ class RestorationProgressView(UnlockedCollectionView):
   def __init__(
       self, cog, requester_id, target_user, entries, fragments,
       *, total_entries: int, restored_count: int,
+      language: str | None = None, phone_mode: bool | None = None,
   ):
     self.total_entries = max(0, int(total_entries))
     self.restored_count = max(0, int(restored_count))
     super().__init__(
         cog, requester_id, target_user,
         entries=entries, unlocked_chars=[], unlocked_arms=[],
-        fragments=fragments,
+        fragments=fragments, language=language, phone_mode=phone_mode,
     )
     # Restoration has a larger two-card phone banner; keep its list page in sync.
     if self.phone_mode:
@@ -8789,6 +8821,7 @@ class MuseumHubView(AstrixView):
         )
       await defer_interaction(interaction)
       try:
+        await asyncio.to_thread(self.cog._sync_character_registry)
         data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         destination = interaction.data.get("values", [""])[0]
@@ -8825,8 +8858,13 @@ class MuseumHubView(AstrixView):
           embed, files = await asyncio.to_thread(target_view._build_tab_payload)
 
         elif destination == "index":
-          index_logic = MuseumIndexView(self.cog, int(self.uid))
+          index_logic = MuseumIndexView(
+              self.cog, int(self.uid),
+              language=player.get("language", "en"),
+              phone_mode=is_phone_mode(player),
+          )
           target_view = SectionedIndexView(index_logic)
+          await target_view._render_async()
           embed, files = None, []
 
         elif destination == "collection":
@@ -8858,12 +8896,20 @@ class MuseumHubView(AstrixView):
               self.cog, requester_id=self.uid, target_user=interaction.user,
               entries=entries, unlocked_chars=unlocked_chars,
               unlocked_arms=unlocked_arms, fragments=player.get("fragments") or {},
+              language=player.get("language", "en"),
+              phone_mode=is_phone_mode(player),
           )
           target_view = SectionedUnlockView(unlock_logic)
+          await target_view._render_async()
           embed, files = None, []
 
         elif destination == "pull":
-          target_view = PullBannerView(self.cog, user_id=int(self.uid))
+          target_view = PullBannerView(
+              self.cog,
+              user_id=int(self.uid),
+              phone_mode=is_phone_mode(player),
+              language=player.get("language", "en"),
+          )
           embed, files = await asyncio.to_thread(target_view.build_payload)
 
         elif destination == "museum":
@@ -8883,17 +8929,20 @@ class MuseumHubView(AstrixView):
 
         elif destination == "shop":
           target_view = MuseumShopView(self.cog, int(self.uid), player)
-          embed = target_view.build_embed()
+          embed = target_view.build_embed(refresh=False)
 
         elif destination == "team":
           target_view = SectionedTeamView(
               self.cog, int(self.uid), player,
               display_name=interaction.user.display_name,
           )
+          await target_view._render_async()
           embed, files = None, []
 
         elif destination == "geode":
-          target_view = GeodeSectionView(self.cog, int(self.uid), player)
+          target_view = GeodeSectionView(
+              self.cog, int(self.uid), player, data=data
+          )
           embed, files = None, []
 
         elif destination == "achievements":

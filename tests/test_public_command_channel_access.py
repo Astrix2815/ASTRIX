@@ -35,6 +35,62 @@ class PublicCommandChannelAccessTests(unittest.TestCase):
         self.assertIn("This command must be used inside a server, not in a DM.", source)
         self.assertIn("missing_permissions", source)
 
+    def test_unknown_prefix_command_returns_localized_public_suggestions(self):
+        from pathlib import Path
+        from museum.i18n import ui_text
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        source = (Path(__file__).resolve().parents[1] / "bot.py").read_text(
+            encoding="utf-8"
+        )
+        handler = source.split("@bot.event\nasync def on_command_error", 1)[1].split(
+            "if __name__ == \"__main__\":", 1
+        )[0]
+        block = handler.split("if isinstance(error, commands.CommandNotFound):", 1)[1].split(
+            "if isinstance(error, commands.NotOwner):", 1
+        )[0]
+        self.assertIn("bot.walk_commands()", block)
+        self.assertIn("get_close_matches", block)
+        self.assertIn('getattr(current, "hidden", False)', block)
+        self.assertIn("discord.AllowedMentions.none()", block)
+        self.assertIn("a help", block)
+        self.assertNotIn("return\n", block[:120])
+        import ast
+        tree = ast.parse(source)
+        error_handler = next(
+            node for node in tree.body
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "on_command_error"
+        )
+        suggestion_append = next(
+            node for node in ast.walk(error_handler)
+            if isinstance(node, ast.AugAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "message"
+        )
+        self.assertIsInstance(suggestion_append.value, ast.BinOp)
+        self.assertEqual(suggestion_append.value.left.value, "\n")
+        lookup_function = next(
+            node for node in tree.body
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "_send_character_lookup"
+        )
+        hint_assignment = next(
+            node for node in ast.walk(lookup_function)
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "hint"
+                    for target in node.targets)
+        )
+        self.assertEqual(hint_assignment.value.body.left.value, "\n")
+        self.assertEqual(hint_assignment.value.orelse.left.value, "\n")
+
+        unknown = "❓ I don't recognize `a {command}`. Run `a help` to browse available commands."
+        closest = "Closest matches: {suggestions}"
+        for locale in SELECTABLE_LANGUAGE_CODES[1:]:
+            with self.subTest(locale=locale):
+                self.assertNotEqual(ui_text(locale, unknown), unknown)
+                self.assertNotEqual(ui_text(locale, closest), closest)
+
     def test_museum_and_arcade_cogs_have_no_developer_category_gate(self):
         from pathlib import Path
 

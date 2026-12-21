@@ -11,7 +11,7 @@ HELP_PHRASES = {
         "⚔️ Build & Weapon Archive": "⚔️ Kho Build và Vũ khí",
         "Character build dossiers, Armament comparisons and game image archives.": "Hồ sơ build nhân vật, so sánh vũ khí và kho ảnh nhân vật trong các trò chơi.",
         "🏛️ Museum Guide": "🏛️ Hướng dẫn Bảo tàng",
-        "Eight short categories for gameplay, collection, community tools and every Museum system.": "Tám nhóm ngắn về lối chơi, bộ sưu tập, công cụ cộng đồng và các hệ thống của Bảo tàng.",
+        "Nine short categories for gameplay, collection, community tools and every Museum system.": "Chín nhóm ngắn hướng dẫn lối chơi, bộ sưu tập, công cụ cộng đồng và toàn bộ hệ thống Bảo tàng.",
         "💡 Suggestions & Feedback": "💡 Góp ý và phản hồi",
         "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.": "Gửi ý tưởng tính năng, góp ý cân bằng, đề xuất UI/UX hoặc báo lỗi.",
         "🤖 Community Assistant & Privacy": "🤖 Trợ lý cộng đồng và quyền riêng tư",
@@ -121,7 +121,7 @@ HELP_PHRASES = {
         "⚔️ Build & Weapon Archive": "⚔️ ビルド・武器アーカイブ",
         "Character build dossiers, Armament comparisons and game image archives.": "キャラクタービルド資料、装備比較、各ゲームのキャラクター画像アーカイブ。",
         "🏛️ Museum Guide": "🏛️ ミュージアムガイド",
-        "Eight short categories for gameplay, collection, community tools and every Museum system.": "ゲームプレイ、コレクション、コミュニティ機能、ミュージアム各システムを8つのカテゴリで案内します。",
+        "Nine short categories for gameplay, collection, community tools and every Museum system.": "ゲームプレイ、コレクション、コミュニティ機能、ミュージアムの各システムを9つのカテゴリで案内します。",
         "💡 Suggestions & Feedback": "💡 ご意見・フィードバック",
         "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.": "機能アイデア、バランス調整、UI/UX改善案、バグ報告を送信できます。",
         "🤖 Community Assistant & Privacy": "🤖 コミュニティアシスタントとプライバシー",
@@ -231,7 +231,7 @@ HELP_PHRASES = {
         "⚔️ Build & Weapon Archive": "⚔️ 配装与武装档案",
         "Character build dossiers, Armament comparisons and game image archives.": "角色配装资料、武装对比以及各游戏角色图片档案。",
         "🏛️ Museum Guide": "🏛️ 博物馆指南",
-        "Eight short categories for gameplay, collection, community tools and every Museum system.": "通过八个简明分类了解玩法、收藏、社区工具和博物馆各项系统。",
+        "Nine short categories for gameplay, collection, community tools and every Museum system.": "通过九个简明分类了解玩法、收藏、社区工具和博物馆的全部系统。",
         "💡 Suggestions & Feedback": "💡 建议与反馈",
         "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.": "提交功能创意、平衡性反馈、界面体验建议或错误报告。",
         "🤖 Community Assistant & Privacy": "🤖 社区助手与隐私",
@@ -341,7 +341,7 @@ HELP_PHRASES = {
         "⚔️ Build & Weapon Archive": "⚔️ बिल्ड और हथियार अभिलेखागार",
         "Character build dossiers, Armament comparisons and game image archives.": "पात्र बिल्ड गाइड, हथियार तुलना और गेम के पात्र चित्र अभिलेखागार।",
         "🏛️ Museum Guide": "🏛️ Museum मार्गदर्शिका",
-        "Eight short categories for gameplay, collection, community tools and every Museum system.": "गेमप्ले, संग्रह, समुदाय टूल और Museum की सभी प्रणालियों के लिए आठ संक्षिप्त श्रेणियाँ।",
+        "Nine short categories for gameplay, collection, community tools and every Museum system.": "गेमप्ले, संग्रह, समुदाय टूल और Museum की सभी प्रणालियों के लिए नौ संक्षिप्त श्रेणियाँ।",
         "💡 Suggestions & Feedback": "💡 सुझाव और प्रतिक्रिया",
         "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.": "फ़ीचर विचार, बैलेंस प्रतिक्रिया, UI/UX सुझाव या बग रिपोर्ट भेजें।",
         "🤖 Community Assistant & Privacy": "🤖 समुदाय सहायक और गोपनीयता",
@@ -451,7 +451,7 @@ HELP_PHRASES = {
         "⚔️ Build & Weapon Archive": "⚔️ 빌드 및 무기 아카이브",
         "Character build dossiers, Armament comparisons and game image archives.": "캐릭터 빌드 자료, 무장 비교 및 게임별 캐릭터 이미지 아카이브입니다.",
         "🏛️ Museum Guide": "🏛️ 박물관 가이드",
-        "Eight short categories for gameplay, collection, community tools and every Museum system.": "게임플레이, 컬렉션, 커뮤니티 도구 및 박물관 시스템을 여덟 가지 범주로 안내합니다.",
+        "Nine short categories for gameplay, collection, community tools and every Museum system.": "게임플레이, 컬렉션, 커뮤니티 도구와 박물관의 모든 시스템을 아홉 가지 범주로 안내합니다.",
         "💡 Suggestions & Feedback": "💡 제안 및 피드백",
         "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.": "기능 아이디어, 밸런스 의견, UI/UX 개선안 또는 버그 보고서를 보내세요.",
         "🤖 Community Assistant & Privacy": "🤖 커뮤니티 도우미 및 개인정보",
@@ -755,6 +755,89 @@ HELP_PHRASES.setdefault("zh-CN", {})["View your current four-week Arcade season 
 HELP_PHRASES.setdefault("hi", {})["View your current four-week Arcade season and Season Score. Use a arcade season claim to collect reached reward milestones, or a arcade season top to view the current season ranking."] = "अपना मौजूदा चार-सप्ताह का Arcade सीज़न और Season Score देखें। हासिल किए गए पुरस्कार माइलस्टोन लेने के लिए a arcade season claim और मौजूदा सीज़न रैंकिंग देखने के लिए a arcade season top उपयोग करें।"
 HELP_PHRASES.setdefault("ko", {})["View your current four-week Arcade season and Season Score. Use a arcade season claim to collect reached reward milestones, or a arcade season top to view the current season ranking."] = "현재 4주 Arcade 시즌과 Season Score를 확인합니다. 달성한 보상 마일스톤은 a arcade season claim으로 수령하고, 현재 시즌 순위는 a arcade season top으로 확인하세요."
 
+
+# Help Center navigation and readability copy for the six active UI locales.
+HELP_PHRASES.setdefault("vi", {}).update({
+    "Quick start": "Bắt đầu nhanh",
+    "First time here? Follow this path:": "Lần đầu dùng ASTRIX? Hãy bắt đầu theo thứ tự này:",
+    "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.": "Tạo hồ sơ → nhận thưởng hằng ngày → hoàn thành nhiệm vụ → khám phá Danh mục chung → xem bộ sưu tập của bạn.",
+    "Choose a system below. Each section explains its features and opens the relevant commands.": "Chọn hệ thống bên dưới. Mỗi mục giải thích chức năng và mở các lệnh liên quan.",
+    "Pick a system to see its commands and what each one does.": "Chọn một hệ thống để xem các lệnh và chức năng của hệ thống đó.",
+    "Run executes a command that needs no extra input. View syntax shows the exact format for commands that require arguments.": "Run thực thi lệnh không cần nhập thêm tham số. View syntax hiển thị cú pháp chính xác của các lệnh cần tham số.",
+    "Command format": "Cú pháp lệnh",
+    "Replace the placeholders, then send the command in chat.": "Thay các phần giữ chỗ bằng thông tin của bạn rồi gửi lệnh trong khung chat.",
+    "View syntax": "Xem cú pháp",
+    "🎮 Game Build Data · 5 games": "🎮 Dữ liệu Build theo game · 5 trò chơi",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "Dữ liệu Build nhân vật của HSR, Genshin, Wuthering Waves, ZZZ và Endfield. Để xem kho Build tuyển chọn đa game của ASTRIX, mở Museum Guide → Team & Armaments → a build.",
+    "Open your Curio-only Museum and manage displayed Curios.": "Mở Bảo tàng chỉ dành cho Curio và quản lý các Curio đang trưng bày.",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "Mở Kho Build đa game được ASTRIX tuyển chọn. Để xem dữ liệu nhân vật riêng từng game, dùng a hsr, a gi, a wuwa, a zzz hoặc a ae.",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "Trang này dành cho dữ liệu Build nhân vật theo từng game. Dùng a build trong Museum Guide để mở kho Build đa game do ASTRIX tuyển chọn.",
+})
+HELP_PHRASES.setdefault("ja", {}).update({
+    "Quick start": "クイックスタート",
+    "First time here? Follow this path:": "ASTRIXを初めて使う場合は、この順番で進めてください:",
+    "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.": "プロフィールを作成 → デイリー報酬を受け取る → クエストを完了 → 全体Indexを閲覧 → 自分のコレクションを確認。",
+    "Choose a system below. Each section explains its features and opens the relevant commands.": "下からシステムを選択してください。各項目で機能を確認し、関連コマンドを開けます。",
+    "Pick a system to see its commands and what each one does.": "システムを選ぶと、関連コマンドと各機能を確認できます。",
+    "Run executes a command that needs no extra input. View syntax shows the exact format for commands that require arguments.": "Runは追加入力なしで実行できるコマンドを実行します。View syntaxは引数が必要なコマンドの正確な形式を表示します。",
+    "Command format": "コマンド形式",
+    "Replace the placeholders, then send the command in chat.": "プレースホルダーを置き換えてから、チャットでコマンドを送信してください。",
+    "View syntax": "構文を表示",
+    "🎮 Game Build Data · 5 games": "🎮 ゲーム別Build Data・5作品",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR、Genshin、Wuthering Waves、ZZZ、Endfieldのキャラクター別Build Dataです。ASTRIX厳選のクロスゲームBuild ArchiveはMuseum Guide → Team & Armaments → a buildから開けます。",
+    "Open your Curio-only Museum and manage displayed Curios.": "Curio専用のMuseumを開き、展示中のCurioを管理します。",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIX厳選のクロスゲームBuild Archiveを開きます。ゲーム別キャラクターデータにはa hsr、a gi、a wuwa、a zzz、a aeを使用してください。",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "このページはゲーム別キャラクターBuild Data用です。ASTRIX厳選のクロスゲームアーカイブはMuseum Guideのa buildを使用してください。",
+})
+HELP_PHRASES.setdefault("zh-CN", {}).update({
+    "Quick start": "快速开始",
+    "First time here? Follow this path:": "第一次使用 ASTRIX？建议按以下顺序开始：",
+    "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.": "创建个人档案 → 领取每日奖励 → 完成任务 → 浏览全局 Index → 查看自己的收藏。",
+    "Choose a system below. Each section explains its features and opens the relevant commands.": "在下方选择一个系统。每个栏目都会说明功能并打开相关命令。",
+    "Pick a system to see its commands and what each one does.": "选择一个系统，查看它包含的命令及其用途。",
+    "Run executes a command that needs no extra input. View syntax shows the exact format for commands that require arguments.": "Run 会执行无需额外输入的命令；View syntax 会显示需要参数的命令准确格式。",
+    "Command format": "命令格式",
+    "Replace the placeholders, then send the command in chat.": "将占位内容替换为实际信息，然后在聊天中发送命令。",
+    "View syntax": "查看用法",
+    "🎮 Game Build Data · 5 games": "🎮 游戏角色 Build Data · 5 款游戏",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "查询 HSR、Genshin、Wuthering Waves、ZZZ 和 Endfield 的角色 Build Data。要查看 ASTRIX 精选的跨游戏 Build Archive，请打开 Museum Guide → Team & Armaments → a build。",
+    "Open your Curio-only Museum and manage displayed Curios.": "打开仅展示 Curio 的 Museum，并管理正在展示的 Curio。",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "打开 ASTRIX 精选的跨游戏 Build Archive。查询各游戏角色数据请使用 a hsr、a gi、a wuwa、a zzz 或 a ae。",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "此页面用于查询各游戏的角色 Build Data。ASTRIX 精选的跨游戏档案请在 Museum Guide 中使用 a build。",
+})
+HELP_PHRASES.setdefault("hi", {}).update({
+    "Quick start": "त्वरित शुरुआत",
+    "First time here? Follow this path:": "ASTRIX पहली बार इस्तेमाल कर रहे हैं? इस क्रम से शुरू करें:",
+    "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.": "अपनी प्रोफ़ाइल बनाएँ → दैनिक इनाम लें → क्वेस्ट पूरे करें → global Index देखें → अपना कलेक्शन खोलें।",
+    "Choose a system below. Each section explains its features and opens the relevant commands.": "नीचे एक सिस्टम चुनें। हर सेक्शन उसके फीचर समझाता है और संबंधित कमांड खोलता है।",
+    "Pick a system to see its commands and what each one does.": "किसी सिस्टम को चुनकर उसके कमांड और उनके काम देखें।",
+    "Run executes a command that needs no extra input. View syntax shows the exact format for commands that require arguments.": "Run ऐसे कमांड चलाता है जिनमें अतिरिक्त इनपुट नहीं चाहिए। View syntax उन कमांड का सही फ़ॉर्मैट दिखाता है जिनमें तर्क चाहिए।",
+    "Command format": "कमांड फ़ॉर्मैट",
+    "Replace the placeholders, then send the command in chat.": "प्लेसहोल्डर की जगह अपनी जानकारी भरें और चैट में कमांड भेजें।",
+    "View syntax": "सिंटैक्स देखें",
+    "🎮 Game Build Data · 5 games": "🎮 गेम के अनुसार Build Data · 5 गेम",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR, Genshin, Wuthering Waves, ZZZ और Endfield के कैरेक्टर Build Data देखें। ASTRIX का चुना हुआ cross-game Build Archive खोलने के लिए Museum Guide → Team & Armaments → a build पर जाएँ।",
+    "Open your Curio-only Museum and manage displayed Curios.": "केवल Curio वाला Museum खोलें और प्रदर्शित Curios प्रबंधित करें।",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIX का चुना हुआ cross-game Build Archive खोलें। किसी खास गेम का कैरेक्टर डेटा देखने के लिए a hsr, a gi, a wuwa, a zzz या a ae चलाएँ।",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "यह पेज गेम के अनुसार कैरेक्टर Build Data के लिए है। ASTRIX का चुना हुआ cross-game archive खोलने के लिए Museum Guide में a build चलाएँ।",
+})
+HELP_PHRASES.setdefault("ko", {}).update({
+    "Quick start": "빠른 시작",
+    "First time here? Follow this path:": "ASTRIX를 처음 사용하시나요? 다음 순서로 시작하세요:",
+    "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.": "프로필 만들기 → 일일 보상 받기 → 퀘스트 완료 → 전체 Index 둘러보기 → 내 컬렉션 확인.",
+    "Choose a system below. Each section explains its features and opens the relevant commands.": "아래에서 시스템을 선택하세요. 각 항목에서 기능을 확인하고 관련 명령을 열 수 있습니다.",
+    "Pick a system to see its commands and what each one does.": "시스템을 선택해 포함된 명령과 각 명령의 기능을 확인하세요.",
+    "Run executes a command that needs no extra input. View syntax shows the exact format for commands that require arguments.": "Run은 추가 입력이 필요 없는 명령을 실행합니다. View syntax는 인수가 필요한 명령의 정확한 형식을 표시합니다.",
+    "Command format": "명령어 형식",
+    "Replace the placeholders, then send the command in chat.": "자리표시자를 실제 값으로 바꾼 뒤 채팅에서 명령어를 보내세요.",
+    "View syntax": "사용법 보기",
+    "🎮 Game Build Data · 5 games": "🎮 게임별 캐릭터 Build Data · 5개 게임",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR, Genshin, Wuthering Waves, ZZZ, Endfield의 게임별 캐릭터 Build Data입니다. ASTRIX가 선별한 크로스 게임 Build Archive는 Museum Guide → Team & Armaments → a build에서 여세요.",
+    "Open your Curio-only Museum and manage displayed Curios.": "Curio 전용 Museum을 열고 전시 중인 Curio를 관리합니다.",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIX의 크로스 게임 Build Archive를 엽니다. 게임별 캐릭터 데이터는 a hsr, a gi, a wuwa, a zzz 또는 a ae를 사용하세요.",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "이 페이지는 게임별 캐릭터 Build Data용입니다. ASTRIX의 크로스 게임 아카이브는 Museum Guide의 a build를 사용하세요.",
+})
+
 def help_text(language: str, value: str, fallback=None) -> str:
     """Translate Help Center copy before it is combined into a text component."""
     locale = str(language or "en")
@@ -1052,3 +1135,98 @@ _BUILD_ROSTER_ACTION_HELP = {
 }
 for _locale, _translation in _BUILD_ROSTER_ACTION_HELP.items():
     HELP_PHRASES.setdefault(_locale, {})["Browse the {game} roster, or add a character name to open its Build Data entry with artwork and source links."] = _translation
+
+# Keep the two team equipment paths distinct: direct Team editing vs. ASTRAL RESONANCE.
+_TEAM_EQUIPMENT_HELP = {
+    "Equip a restored Armament from your Team editor. Usage: a team equip <character> | <armament>.": {
+        "vi": "Trang bị Vũ khí đã khôi phục trực tiếp trong trình chỉnh sửa Đội hình. Cú pháp: a team equip <character> | <armament>.",
+        "ja": "チーム編集画面から修復済み装備を直接装着します。使用方法：a team equip <character> | <armament>。",
+        "zh-CN": "在队伍编辑器中直接装备已修复的武装。用法：a team equip <character> | <armament>。",
+        "hi": "टीम एडिटर से पुनर्स्थापित हथियार सीधे लगाएँ। उपयोग: a team equip <character> | <armament>。",
+        "ko": "팀 편집기에서 복원한 무장을 직접 장착합니다. 사용법: a team equip <character> | <armament>.",
+        "es": "Equipa un Armamento restaurado desde el editor de equipo. Uso: a team equip <character> | <armament>.",
+        "fr": "Équipez un armement restauré depuis l’éditeur d’équipe. Utilisation : a team equip <character> | <armament>.",
+        "de": "Rüste ein wiederhergestelltes Armament direkt im Team-Editor aus. Verwendung: a team equip <character> | <armament>.",
+    },
+    "Remove an Armament from your Team. Usage: a team unequip <character>.": {
+        "vi": "Tháo Vũ khí của một nhân vật trong Đội hình. Cú pháp: a team unequip <character>.",
+        "ja": "チーム内のキャラクターから装備を外します。使用方法：a team unequip <character>。",
+        "zh-CN": "卸下队伍中某位角色的武装。用法：a team unequip <character>。",
+        "hi": "अपनी टीम के किसी पात्र से हथियार हटाएँ। उपयोग: a team unequip <character>。",
+        "ko": "팀의 캐릭터에게 장착된 무장을 해제합니다. 사용법: a team unequip <character>.",
+        "es": "Retira un Armamento de un personaje de tu equipo. Uso: a team unequip <character>.",
+        "fr": "Retirez l’armement d’un personnage de votre équipe. Utilisation : a team unequip <character>.",
+        "de": "Entferne ein Armament von einem Charakter in deinem Team. Verwendung: a team unequip <character>.",
+    },
+    "Equip an owned Armament with ASTRAL RESONANCE compatibility checks. A Signature or Primary Fit may activate a Character Bond. Usage: a equipweapon <character> | <armament>.": {
+        "vi": "Trang bị Vũ khí đang sở hữu kèm kiểm tra tương thích ASTRAL RESONANCE. Vũ khí Signature hoặc Primary Fit có thể kích hoạt Liên kết nhân vật. Cú pháp: a equipweapon <character> | <armament>.",
+        "ja": "所持している装備をASTRAL RESONANCEの互換性チェック付きで装着します。SignatureまたはPrimary Fitならキャラクターボンドが発動する場合があります。使用方法：a equipweapon <character> | <armament>。",
+        "zh-CN": "装备已拥有的武装并执行 ASTRAL RESONANCE 兼容性检查。Signature 或 Primary Fit 可能激活角色羁绊。用法：a equipweapon <character> | <armament>。",
+        "hi": "ASTRAL RESONANCE संगतता जाँच के साथ अपने स्वामित्व वाला हथियार लगाएँ। Signature या Primary Fit से Character Bond सक्रिय हो सकता है। उपयोग: a equipweapon <character> | <armament>。",
+        "ko": "보유한 무장을 ASTRAL RESONANCE 호환성 검사와 함께 장착합니다. Signature 또는 Primary Fit이면 캐릭터 본드가 활성화될 수 있습니다. 사용법: a equipweapon <character> | <armament>.",
+        "es": "Equipa un Armamento que posees con comprobaciones de compatibilidad de ASTRAL RESONANCE. Una Signature o Primary Fit puede activar un vínculo de personaje. Uso: a equipweapon <character> | <armament>.",
+        "fr": "Équipez un armement possédé avec les vérifications de compatibilité ASTRAL RESONANCE. Une Signature ou Primary Fit peut activer un lien de personnage. Utilisation : a equipweapon <character> | <armament>.",
+        "de": "Rüste ein eigenes Armament mit ASTRAL-RESONANCE-Kompatibilitätsprüfung aus. Eine Signature- oder Primary-Fit-Waffe kann eine Charakterbindung aktivieren. Verwendung: a equipweapon <character> | <armament>.",
+    },
+    "Unequip an Armament from a Character. Usage: a unequipweapon <character>.": {
+        "vi": "Tháo Vũ khí khỏi một nhân vật. Cú pháp: a unequipweapon <character>.",
+        "ja": "キャラクターから装備を外します。使用方法：a unequipweapon <character>。",
+        "zh-CN": "卸下某位角色的武装。用法：a unequipweapon <character>。",
+        "hi": "किसी पात्र से हथियार हटाएँ। उपयोग: a unequipweapon <character>。",
+        "ko": "캐릭터에게 장착된 무장을 해제합니다. 사용법: a unequipweapon <character>.",
+        "es": "Retira un Armamento de un personaje. Uso: a unequipweapon <character>.",
+        "fr": "Retirez un armement d’un personnage. Utilisation : a unequipweapon <character>.",
+        "de": "Entferne ein Armament von einem Charakter. Verwendung: a unequipweapon <character>.",
+    },
+}
+for _source, _translations in _TEAM_EQUIPMENT_HELP.items():
+    for _locale, _translation in _translations.items():
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
+
+# The Museum Guide has nine categories, including the Astral Activities module.
+_MUSEUM_GUIDE_COUNT_HELP = {
+    "vi": "Chín danh mục ngắn về lối chơi, bộ sưu tập, công cụ cộng đồng và mọi hệ thống của Bảo tàng.",
+    "ja": "ゲームプレイ、コレクション、コミュニティ機能、ミュージアムの全システムを9つのカテゴリで案内します。",
+    "zh-CN": "通过九个简明类别介绍玩法、收藏、社区工具和博物馆的所有系统。",
+    "hi": "गेमप्ले, संग्रह, समुदाय टूल और Museum की सभी प्रणालियों के लिए नौ संक्षिप्त श्रेणियाँ।",
+    "ko": "게임플레이, 컬렉션, 커뮤니티 도구 및 모든 박물관 시스템을 안내하는 9개의 간단한 카테고리입니다.",
+    "es": "Nueve categorías breves para el juego, la colección, las herramientas de comunidad y todos los sistemas del Museo.",
+    "fr": "Neuf catégories concises pour le gameplay, la collection, les outils communautaires et tous les systèmes du Musée.",
+    "de": "Neun kurze Kategorien für Gameplay, Sammlung, Community-Tools und alle Museumssysteme.",
+}
+for _locale, _translation in _MUSEUM_GUIDE_COUNT_HELP.items():
+    HELP_PHRASES.setdefault(_locale, {})[
+        "Nine short categories for gameplay, collection, community tools and every Museum system."
+    ] = _translation
+# Phone Mode is an explicit saved preference; do not describe it as generic
+# device detection or legacy accessibility mode.
+_PHONE_MODE_HELP = {
+    "07 / Interactive & Phone Mode": {
+        "vi": "07 / Tương tác và Chế độ Điện thoại",
+        "ja": "07 / 操作とスマホモード",
+        "zh-CN": "07 / 交互与手机模式",
+        "hi": "07 / इंटरैक्शन और फ़ोन मोड",
+        "ko": "07 / 상호작용 및 휴대폰 모드",
+    },
+    "Open the Hub, choose language, set your timezone and toggle Phone Mode.": {
+        "vi": "Mở Hub, chọn ngôn ngữ, đặt múi giờ và bật/tắt Chế độ Điện thoại.",
+        "ja": "ハブを開き、言語やタイムゾーンを設定してスマホモードを切り替えます。",
+        "zh-CN": "打开交互中心、选择语言、设置时区并切换手机模式。",
+        "hi": "हब खोलें, भाषा चुनें, समय क्षेत्र सेट करें और फ़ोन मोड चालू या बंद करें।",
+        "ko": "허브를 열고 언어와 시간대를 설정한 뒤 휴대폰 모드를 켜거나 끄세요.",
+    },
+    "Open Phone Mode settings, or use `a phone on/off` to switch layouts immediately.": {
+        "vi": "Mở cài đặt Chế độ Điện thoại hoặc dùng `a phone on/off` để đổi bố cục ngay.",
+        "ja": "スマホモードの設定を開くか、`a phone on/off`ですぐにレイアウトを切り替えます。",
+        "zh-CN": "打开手机模式设置，或使用 `a phone on/off` 立即切换布局。",
+        "hi": "फ़ोन मोड सेटिंग खोलें या लेआउट तुरंत बदलने के लिए `a phone on/off` चलाएँ。",
+        "ko": "휴대폰 모드 설정을 열거나 `a phone on/off`로 레이아웃을 바로 전환하세요.",
+    },
+}
+for _source, _translations in _PHONE_MODE_HELP.items():
+    for _locale, _translation in _translations.items():
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
+# The Help Center serves only the six selectable UI languages. Older
+# Spanish, French and German drafts remain future packs, not active Help locales.
+for _inactive_locale in ("es", "fr", "de"):
+    HELP_PHRASES.pop(_inactive_locale, None)

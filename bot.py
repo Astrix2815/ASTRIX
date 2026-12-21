@@ -215,6 +215,22 @@ async def _astrix_locale_for_async(user_id):
   return await asyncio.to_thread(_astrix_locale_for, user_id)
 
 
+async def _astrix_player_snapshot_for_async(user_id):
+  """Load only one player's preferences without blocking Discord's event loop."""
+  cog = bot.get_cog("MuseumGame")
+  if cog is None:
+    return {}
+  try:
+    loader = getattr(cog, "_load_player_snapshot", None)
+    if callable(loader):
+      return await asyncio.to_thread(loader, str(user_id))
+    data = await asyncio.to_thread(cog._load_saves)
+    return cog._get_player(str(user_id), data)
+  except Exception as exc:
+    print(f"[ASTRIX] Could not resolve player snapshot: {type(exc).__name__}: {exc}")
+    return {}
+
+
 def _astrix_localize_payload(language, args, kwargs):
   try:
     # Always pass through localization, including English, so a view or embed
@@ -830,7 +846,9 @@ async def _send_character_lookup(
     message = await ctx.send(embed=view.build_embed(), view=view)
     view.message = message
     return message
-  language = await _astrix_locale_for_async(ctx.author.id)
+  player_snapshot = await _astrix_player_snapshot_for_async(ctx.author.id)
+  from museum.i18n import normalize_language
+  language = normalize_language(player_snapshot.get("language", "en"))
   ctx._astrix_language = language
   guide = resolve_build_guide(clean_query, preferred_game=game_key)
   if not guide:
@@ -840,10 +858,10 @@ async def _send_character_lookup(
         key in _normalize_key(name) or _normalize_key(name) in key
     )][:8]
     hint = (
-        "\\n" + ui_text(language, "Did you mean: {names}").format(
+        "\n" + ui_text(language, "Did you mean: {names}").format(
             names=", ".join("`%s`" % name for name in suggestions)
         )
-        if suggestions else "\\n" + ui_text(
+        if suggestions else "\n" + ui_text(
             language,
             "Run `a {game_code}` to browse this game's Build Data roster.",
         ).format(game_code=game_code)
@@ -860,16 +878,18 @@ async def _send_character_lookup(
   # `a wuwa`, `a zzz` and `a ae`.
   try:
     from museum.resonance import get_recommendations
-    build_data = get_recommendations(f"{game_key} {canonical_name}")
+    build_data = await asyncio.to_thread(
+        get_recommendations, f"{game_key} {canonical_name}"
+    )
   except Exception as exc:
     print(f"[ASTRIX] Per-game Build profile fallback: {type(exc).__name__}: {exc}")
     build_data = None
 
   from museum.build_view import BuildGuideView, _resolve_build_artwork
-  art_path = _resolve_build_artwork({
-      "name": canonical_name,
-      "game": game_key,
-  })
+  art_path = await asyncio.to_thread(
+      _resolve_build_artwork,
+      {"name": canonical_name, "game": game_key},
+  )
   has_local_build_data = bool(art_path) or bool(
       build_data and (
           build_data.get("curated")
@@ -891,6 +911,7 @@ async def _send_character_lookup(
         owner_id=ctx.author.id,
         art_path=art_path,
         language=language,
+        player_snapshot=player_snapshot,
     )
     embed, file_obj = await asyncio.to_thread(view.build_payload)
     source_links = [
@@ -910,7 +931,9 @@ async def _send_character_lookup(
 
   # Characters without a curated profile or legacy build data retain the
   # external research directory; never manufacture stats or equipment.
-  img_path, _ = _find_character_file(game_code, canonical_name)
+  img_path, _ = await asyncio.to_thread(
+      _find_character_file, game_code, canonical_name
+  )
   embed = discord.Embed(
       title=ui_text(
           language, "✦ {character} — {game_title} Build Data"
@@ -1162,7 +1185,7 @@ class OwnerSecretView(AstrixView):
           ui_text(self.language, "❌ Museum cog is not loaded."), ephemeral=True
       )
     await defer_interaction(interaction, ephemeral=True)
-    file = cog.admin_make_backup_file()
+    file = await asyncio.to_thread(cog.admin_make_backup_file)
     if file is None:
       return await interaction.followup.send(
           ui_text(self.language, "❌ No local save file found."), ephemeral=True
@@ -2080,7 +2103,7 @@ class SuggestionModal(AstrixModal):
             ui_text(self.language, "The feedback system is temporarily unavailable. Please try again later."),
             ephemeral=True,
         )
-      data = cog._load_saves()
+      data = await asyncio.to_thread(cog._load_saves)
       records = data.get("_suggestions", [])
       if not isinstance(records, list):
         records = []
@@ -2200,7 +2223,7 @@ async def _deliver_feedback_digest(force: bool = False) -> bool:
     cog = bot.get_cog("MuseumGame")
     if cog is None:
       return False
-    data = cog._load_saves()
+    data = await asyncio.to_thread(cog._load_saves)
     records = data.get("_suggestions", [])
     if not isinstance(records, list) or not records:
       return False
@@ -2244,7 +2267,7 @@ async def _before_feedback_digest():
 
 
 class HelpMenuView(AstrixLayoutView):
-  """Section-first Help Center: each description has its action on the right."""
+  """Quick-start Help Center with grouped commands and clear right-aligned actions."""
 
   MUSEUM_CATEGORIES = (
       ("museum_start", "01 / Start & Daily", "🌱", "Create your profile, claim daily rewards, track quests and read the quick-start guide."),
@@ -2253,7 +2276,7 @@ class HelpMenuView(AstrixLayoutView):
       ("museum_economy", "04 / Museum & Economy", "💎", "Manage the Museum, shop, currency, Geode Stones and summons."),
       ("museum_team", "05 / Team & Armaments", "⚔️", "Build your four-character lineup and manage compatible Armaments."),
       ("museum_events", "06 / Events & Community", "🎉", "View events, timers, rankings, surveys and community support."),
-      ("museum_controls", "07 / Interactive & Accessibility", "🎛️", "Open the Hub, choose language, set your timezone and configure accessible screens."),
+      ("museum_controls", "07 / Interactive & Phone Mode", "🎛️", "Open the Hub, choose language, set your timezone and toggle Phone Mode."),
       ("museum_community", "08 / Community Assistant & Privacy", "🤖", "Chat with ASTRIX, manage optional saved AI memory and review knowledge controls."),
       ("museum_activities", "09 / Astral Activities", "🎮", "Play four skill games, track daily and weekly scores, earn Astral Points and collect seasonal cosmetics."),
   )
@@ -2264,7 +2287,6 @@ class HelpMenuView(AstrixLayoutView):
           ("a daily (a dy)", "Claim daily rewards.", "daily", True),
           ("a quest", "View daily quests and claim completed rewards.", "quest", True),
           ("a profile", "Open your Curator dashboard.", "profile", True),
-          ("a guide (a manual)", "Read the gameplay quick-start and command guide.", "guide", True),
       ),
       "museum_collection": (
           ("a index (a dex)", "Browse and search Characters, Armaments, Curios and Geodes.", "index", True),
@@ -2278,10 +2300,9 @@ class HelpMenuView(AstrixLayoutView):
       "museum_expedition": (
           ("a dig", "Dispatch your expedition team.", "dig", True),
           ("a claim", "Collect expedition rewards when ready.", "claim", True),
-          ("a quest", "Track expedition-related objectives.", "quest", True),
       ),
       "museum_economy": (
-          ("a museum", "Open your Museum and manage displayed relics.", "museum", True),
+          ("a museum", "Open your Curio-only Museum and manage displayed Curios.", "museum", True),
           ("a shop", "Browse Passes, effects and consumable items.", "shop", True),
           ("a balance", "View your Coins and Astral Shards.", "balance", True),
           ("a pull", "Open Supply Crates. Add a count and currency to pull.", "pull", True),
@@ -2292,10 +2313,12 @@ class HelpMenuView(AstrixLayoutView):
       "museum_team": (
           ("a team", "Open your four-slot team editor.", "team", True),
           ("a team set", "Assign a restored character to a slot. Usage: a team set <slot> <character>.", "team", False),
-          ("a team equip (a eqw)", "Equip a restored Armament. Usage: a team equip <character> | <armament>.", "team", False),
-          ("a team unequip (a uqw)", "Remove an Armament. Usage: a team unequip <character>.", "team", False),
+          ("a team equip", "Equip a restored Armament from your Team editor. Usage: a team equip <character> | <armament>.", "team", False),
+          ("a team unequip", "Remove an Armament from your Team. Usage: a team unequip <character>.", "team", False),
+          ("a equipweapon (a eqw)", "Equip an owned Armament with ASTRAL RESONANCE compatibility checks. A Signature or Primary Fit may activate a Character Bond. Usage: a equipweapon <character> | <armament>.", "equipweapon", False),
+          ("a unequipweapon (a uqw)", "Unequip an Armament from a Character. Usage: a unequipweapon <character>.", "unequipweapon", False),
           ("a team clear", "Clear the active lineup. Usage: a team clear.", "team", False),
-          ("a build (a charbuild)", "Open the Museum Build Archive and its interactive character build pages.", "build", True),
+          ("a build (a charbuild)", "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.", "build", True),
           ("a weapon (a armament)", "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.", "weapon", False),
           ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
           ("a recommend", "Compare your owned Armaments with your restored Characters. No character name is needed.", "recommend", True),
@@ -2312,7 +2335,7 @@ class HelpMenuView(AstrixLayoutView):
       ),
       "museum_controls": (
           ("a menu", "Open the Interactive Hub.", "menu", True),
-          ("a phone (a mobile)", "Open compact phone-friendly settings.", "phone", True),
+          ("a phone (a mobile)", "Open Phone Mode settings, or use `a phone on/off` to switch layouts immediately.", "phone", True),
           ("a language (a lang)", "Choose your preferred ASTRIX language.", "language", True),
           ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
       ),
@@ -2344,23 +2367,13 @@ class HelpMenuView(AstrixLayoutView):
       ),
   }
 
-  def __init__(self, uid: str):
+  def __init__(self, uid: str, language: str = "en"):
     super().__init__(timeout=600)
     self.uid = str(uid)
+    self.language = normalize_language(language)
     self.mode = "home"
     self.message = None
     self._render()
-
-  def _locale(self) -> str:
-    try:
-      cog = bot.get_cog("MuseumGame")
-      if cog is not None:
-        data = cog._load_saves()
-        player = cog._get_player(self.uid, data)
-        return normalize_language(player.get("language"))
-    except Exception:
-      pass
-    return "en"
 
   def _copy(self, value: str) -> str:
     """Translate a complete Help Center phrase before composing Components V2 text."""
@@ -2395,9 +2408,13 @@ class HelpMenuView(AstrixLayoutView):
   async def _switch(self, interaction: discord.Interaction, mode: str):
     if not await self._check_owner(interaction):
       return
+    # Acknowledge the component interaction before doing the saved-locale lookup.
+    # This read may involve disk/database fallback and must not block Discord's ACK.
+    await defer_interaction(interaction)
+    self.language = normalize_language(await _astrix_locale_for_async(self.uid))
     self.mode = mode
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.edit_original_response(view=self)
 
   async def _run_command(self, interaction: discord.Interaction, command_name: str):
     if not await self._check_owner(interaction):
@@ -2477,19 +2494,31 @@ class HelpMenuView(AstrixLayoutView):
     instruction = (
         "Use this slash command from Discord's command picker."
         if usage.strip().startswith("/")
-        else "Run this command in chat after replacing the placeholders."
+        else "Replace the placeholders, then send the command in chat."
     )
-    await interaction.response.send_message(
-        self._copy(f"**Usage**\n{usage}\n\n{instruction}"),
-        ephemeral=True,
+    message = (
+        f"**{self._copy('Command format')}**\n"
+        f"{chr(96)}{usage}{chr(96)}\n\n"
+        f"{self._copy(instruction)}"
     )
+    await interaction.response.send_message(message, ephemeral=True)
 
   def _render(self):
-    self.language = self._locale()
     self.clear_items()
     if self.mode == "home":
-      self._header("✦ ASTRIX | Help Center", "Choose a module. Each row explains what it does; use the button on the right to open it.")
-      self._section("🗂️ Per-game Build Data", "Look up character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. Separate from the Museum Build feature.", "Open", lambda i: self._switch(i, "build"), "🗂️", discord.ButtonStyle.primary)
+      self._header("✦ ASTRIX | Help Center", "Choose a system below. Each section explains its features and opens the relevant commands.")
+      quick_start_path = " → ".join(
+          f"{chr(96)}{command}{chr(96)}"
+          for command in ("a start", "a daily", "a quest", "a index", "a unlock")
+      )
+      self.add_item(discord.ui.TextDisplay(
+          f"## {self._copy('Quick start')}\n"
+          f"**{self._copy('First time here? Follow this path:')}**\n"
+          + quick_start_path + "\n"
+          + self._copy('Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.')
+      ))
+      self.add_item(discord.ui.Separator())
+      self._section("🎮 Game Build Data · 5 games", "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.", "Open", lambda i: self._switch(i, "build"), "🎮", discord.ButtonStyle.primary)
       self._section("🏛️ Museum Guide", "Nine short categories for gameplay, collection, community tools and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
       self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
       self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX. Use /memory for private notes and provider-sharing controls.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
@@ -2499,7 +2528,7 @@ class HelpMenuView(AstrixLayoutView):
       return
 
     if self.mode == "museum":
-      self._header("🏛️ Museum Guide", "Choose a category. The action button is aligned to the right of each description.")
+      self._header("🏛️ Museum Guide", "Pick a system to see its commands and what each one does.")
       for key, title, emoji, description in self.MUSEUM_CATEGORIES:
         self._section(f"{emoji} {title}", description, "Open", lambda i, target=key: self._switch(i, target), emoji,
             discord.ButtonStyle.primary if key in {"museum_collection", "museum_team", "museum_economy"} else discord.ButtonStyle.secondary)
@@ -2510,10 +2539,12 @@ class HelpMenuView(AstrixLayoutView):
     if self.mode in self.MUSEUM_COMMANDS:
       category = next((item for item in self.MUSEUM_CATEGORIES if item[0] == self.mode), None)
       title = category[1] if category else "Museum Commands"
+      button_guide = "Run executes a command that needs no extra input. View syntax shows the exact format for commands that require arguments."
+      community_guide = self._copy("Mention @ASTRIX or reply to one of its messages to chat. Untagged messages are answered only in the configured assistant channel. Long-term memory is opt-in, and external AI sharing requires separate consent.")
       section_description = (
-          "Mention @ASTRIX or reply to one of its messages to chat. Untagged messages are answered only in the configured assistant channel. Use /memory for private notes; external AI sharing requires separate consent."
+          f"{community_guide}\n\n{self._copy(button_guide)}"
           if self.mode == "museum_community"
-          else "Choose an action on the right. Commands requiring arguments show their usage instead of running with missing information."
+          else button_guide
       )
       self._header(f"🏛️ {title}", section_description)
       for label, description, command_name, runnable in self.MUSEUM_COMMANDS[self.mode]:
@@ -2524,7 +2555,7 @@ class HelpMenuView(AstrixLayoutView):
           usage_text = "a recommend"
         callback = ((lambda i, name=command_name: self._run_command(i, name)) if runnable
                     else (lambda i, usage=usage_text: self._show_usage(i, usage)))
-        self._section(label, description, "Run" if runnable else "Usage", callback,
+        self._section(label, description, "Run" if runnable else "View syntax", callback,
             "▶️" if runnable else "ℹ️",
             discord.ButtonStyle.success if runnable else discord.ButtonStyle.secondary)
       self._nav("Back to Categories", lambda i: self._switch(i, "museum"))
@@ -2534,7 +2565,7 @@ class HelpMenuView(AstrixLayoutView):
     if self.mode == "build":
       self._header(
           "✦ Per-game Build Data",
-          "Use any channel; each command selects its own game. These lookups are separate from the Museum's a build feature."
+          "Use any channel; each command selects its own game. This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive."
       )
       for alias, game in (("hsr", "Honkai: Star Rail"), ("gi", "Genshin Impact"), ("wuwa", "Wuthering Waves"), ("zzz", "Zenless Zone Zero"), ("ae", "Arknights: Endfield")):
         self._section(
@@ -2567,8 +2598,7 @@ class HelpMenuView(AstrixLayoutView):
     if cog is None:
       return await interaction.followup.send(self._copy("The Museum systems are still loading. Please try again."), ephemeral=True)
     from museum.views import LanguageSettingsView
-    data = await asyncio.to_thread(cog._load_saves)
-    player = cog._get_player(self.uid, data)
+    player = await _astrix_player_snapshot_for_async(self.uid)
     view = LanguageSettingsView(cog, self.uid, player.get("language", "en"))
     await interaction.followup.send(embed=view.build_embed(), view=view, ephemeral=True)
 
@@ -2580,9 +2610,11 @@ class HelpMenuView(AstrixLayoutView):
     if cog is None:
       return await interaction.followup.send(self._copy("The Museum systems are still loading. Please try again."), ephemeral=True)
     from museum.views import MuseumHubView
-    data = await asyncio.to_thread(cog._load_saves)
-    player = cog._get_player(self.uid, data)
-    hub = MuseumHubView(cog, self.uid, interaction.user.display_name)
+    player = await _astrix_player_snapshot_for_async(self.uid)
+    hub = MuseumHubView(
+        cog, self.uid, interaction.user.display_name,
+        language=player.get("language", "en"),
+    )
     await interaction.followup.send(embed=hub.build_home_embed(player), view=hub, ephemeral=True)
 
   async def _open_suggestion(self, interaction: discord.Interaction):
@@ -2596,10 +2628,25 @@ class HelpMenuView(AstrixLayoutView):
   async def on_timeout(self):
     await _disable_bot_view_on_timeout(self)
 
-@bot.hybrid_command(name="help", description="Open the ASTRIX Help Center")
+@bot.hybrid_command(
+    name="help",
+    aliases=["guide", "manual"],
+    description="Open the ASTRIX Help Center",
+)
 async def help_cmd(ctx: commands.Context):
-  view = HelpMenuView(str(ctx.author.id))
+  language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
+  view = HelpMenuView(str(ctx.author.id), language=language)
   view.message = await ctx.send(view=view)
+
+
+@bot.tree.command(name="guide", description="Open the ASTRIX Help Center")
+async def guide_slash_cmd(interaction: discord.Interaction):
+  # Preserve the former hybrid /guide entry point while routing it to the
+  # consolidated Help Center. Acknowledge before resolving the saved locale.
+  await defer_interaction(interaction, thinking=True)
+  language = normalize_language(await _astrix_locale_for_async(interaction.user.id))
+  view = HelpMenuView(str(interaction.user.id), language=language)
+  view.message = await interaction.followup.send(view=view, wait=True)
 
 
 @bot.command(name="feedback_digest", hidden=True)
@@ -2732,9 +2779,56 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
 
 @bot.event
 async def on_command_error(ctx: commands.Context, error):
-  if isinstance(error, commands.CommandNotFound):
-    return
   language = normalize_language(await _astrix_locale_for_async(ctx.author.id))
+  if isinstance(error, commands.CommandNotFound):
+    raw = str(getattr(getattr(ctx, "message", None), "content", "") or "").strip()
+    prefix = str(getattr(ctx, "prefix", "") or "")
+    if prefix and raw.casefold().startswith(prefix.casefold()):
+      raw = raw[len(prefix):].strip()
+    typed = " ".join(raw.split()[:2]) or str(getattr(ctx, "invoked_with", "") or "unknown")
+    typed = typed[:80]
+
+    visible_commands = []
+    for command in bot.walk_commands():
+      current = command
+      hidden = False
+      while current is not None:
+        if bool(getattr(current, "hidden", False)):
+          hidden = True
+          break
+        current = getattr(current, "parent", None)
+      if hidden:
+        continue
+      qualified = str(getattr(command, "qualified_name", "") or "").strip().casefold()
+      if qualified:
+        visible_commands.append(qualified)
+      parent = getattr(command, "parent", None)
+      for alias in (getattr(command, "aliases", None) or ()):
+        alias_name = str(alias).strip().casefold()
+        if not alias_name:
+          continue
+        visible_commands.append(
+            f"{getattr(parent, 'qualified_name', '').strip().casefold()} {alias_name}".strip()
+        )
+
+    matches = difflib.get_close_matches(
+        typed.casefold(), list(dict.fromkeys(visible_commands)), n=3, cutoff=0.48
+    )
+    command_label = discord.utils.escape_markdown(
+        discord.utils.escape_mentions(typed)
+    )
+    message = ui_text(
+        language,
+        "❓ I don't recognize `a {command}`. Run `a help` to browse available commands.",
+    ).format(command=command_label)
+    if matches:
+      suggestions = ", ".join(f"`a {name}`" for name in matches)
+      message += "\n" + ui_text(
+          language, "Closest matches: {suggestions}"
+      ).format(suggestions=suggestions)
+    return await ctx.send(
+        message, delete_after=18, allowed_mentions=discord.AllowedMentions.none()
+    )
   if isinstance(error, commands.NotOwner):
     return await ctx.send(
         ui_text(

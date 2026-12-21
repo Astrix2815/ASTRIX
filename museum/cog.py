@@ -71,10 +71,8 @@ from museum.views import (
     PullBannerView,
     MuseumHubView,
     CuratorProfileView,
-    TeamView,
     SectionedUnlockView,
     SectionedIndexView,
-    SectionedTeamView,
     SectionedMuseumView,
     GeodeView,
     GeodeSectionView,
@@ -2465,7 +2463,7 @@ class MuseumGame(commands.Cog):
 
   async def grant_full_unlock(self, uid: str, language: str = "en") -> str:
     language = normalize_language(language)
-    self._sync_character_registry(force=True)
+    await asyncio.to_thread(self._sync_character_registry, force=True)
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(uid, data)
     shard_k = self._shard_key()
@@ -2637,9 +2635,12 @@ class MuseumGame(commands.Cog):
         unlocked_chars=unlocked_chars,
         unlocked_arms=unlocked_arms,
         fragments=player.get("fragments") or {},
+        language=player.get("language", "en"),
+        phone_mode=is_phone_mode(player),
     )
     section_view = SectionedUnlockView(view)
-    message = await self._send_localized(ctx, files=section_view.banner_files, view=section_view)
+    await section_view._render_async()
+    message = await self._send_localized(ctx, files=section_view.banner_files + section_view.render_files, view=section_view)
     section_view.message = message
     return message
 
@@ -2999,7 +3000,7 @@ class MuseumGame(commands.Cog):
         )
       amount = min(amount, 1_000_000_000_000)
 
-      self._sync_character_registry()
+      await asyncio.to_thread(self._sync_character_registry)
       target = self._admin_resolve_target(name)
       if not target:
         return await self._send_localized(ctx, 
@@ -3035,7 +3036,7 @@ class MuseumGame(commands.Cog):
             " for passes and characters/armaments, which are revoked).",
             delete_after=20,
         )
-      self._sync_character_registry()
+      await asyncio.to_thread(self._sync_character_registry)
       target = self._admin_resolve_target(name)
       if not target:
         return await self._send_localized(ctx, f"❌ Unknown name `{name}`.", delete_after=15)
@@ -3193,7 +3194,7 @@ class MuseumGame(commands.Cog):
     """Generate an owner-only Supply Crate economy stress report."""
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     trial_count = max(3, min(25, int(trials)))
     pool_snapshot = {
         name: dict(info)
@@ -3256,7 +3257,7 @@ class MuseumGame(commands.Cog):
       self, ctx: commands.Context, user: discord.Member = None
   ):
     target = user or ctx.author
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(target.id), data)
     requester = data.get(str(ctx.author.id), {})
@@ -3559,7 +3560,7 @@ class MuseumGame(commands.Cog):
       )
 
     view = MuseumShopView(self, ctx.author.id, player)
-    await self._send_localized(ctx, embed=view.build_embed(), view=view)
+    await self._send_localized(ctx, embed=view.build_embed(refresh=False), view=view)
 
   @commands.hybrid_command(
       name="phone",
@@ -3569,35 +3570,48 @@ class MuseumGame(commands.Cog):
   async def phone_cmd(self, ctx: commands.Context, mode: str = ""):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
-    async with self._user_lock(ctx.author.id):
-      data = await asyncio.to_thread(self._load_saves)
-      player = self._get_player(str(ctx.author.id), data)
-      selected = (mode or "").strip().lower()
-      if selected in {"on", "enable", "phone", "mobile"}:
-        set_phone_mode(player, True)
-        await self._save_data(data)
-      elif selected in {"off", "disable", "visual"}:
-        set_phone_mode(player, False)
-        await self._save_data(data)
-        # Complete the mode switch in the same response so players do not
-        # need to run a second command just to reach the standard visual hub.
-        hub = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
-        message = await self._send_localized(
-            ctx, embed=hub.build_home_embed(player), view=hub
-        )
-        hub.message = message
-        return message
-      elif selected:
-        return await self._send_localized(ctx, 
-            "Use `a phone on` to enable Phone Mode or `a phone off` to disable it."
-        )
-      overview = PhoneOverviewView(
-          self, ctx.author.id, ctx.author.display_name, player,
-          len(self.artifact_pool),
+    selected = (mode or "").strip().lower()
+    enable_modes = {"on", "enable", "phone", "mobile"}
+    disable_modes = {"off", "disable", "visual"}
+    if selected and selected not in enable_modes | disable_modes:
+      return await self._send_localized(
+          ctx,
+          'Use `a phone on` to enable Phone Mode or `a phone off` to disable it.',
       )
-      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
-      overview.message = message
+
+    if selected in enable_modes | disable_modes:
+      async with self._user_lock(ctx.author.id):
+        data = await asyncio.to_thread(self._load_saves)
+        player = self._get_player(str(ctx.author.id), data)
+        set_phone_mode(player, selected in enable_modes)
+        await self._save_data(data)
+    else:
+      # Opening the settings overview is read-only; only this curator's
+      # preference snapshot is needed, not the complete player-save file.
+      player = await asyncio.to_thread(
+          self._load_player_snapshot, str(ctx.author.id)
+      )
+
+    language = normalize_language(player.get("language", "en"))
+    if selected in disable_modes:
+      hub = MuseumHubView(
+          self, ctx.author.id, ctx.author.display_name, language=language
+      )
+      message = await self._send_localized(
+          ctx, embed=hub.build_home_embed(player), view=hub, _language=language
+      )
+      hub.message = message
       return message
+
+    overview = PhoneOverviewView(
+        self, ctx.author.id, ctx.author.display_name, player,
+        len(self.artifact_pool),
+    )
+    message = await self._send_localized(
+        ctx, embed=overview.build_embed(), view=overview, _language=language
+    )
+    overview.message = message
+    return message
 
   @commands.hybrid_command(
       name="menu",
@@ -3608,21 +3622,28 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     await asyncio.to_thread(self._sync_character_registry)
-    data = await asyncio.to_thread(self._load_saves)
-    player = self._get_player(str(ctx.author.id), data)
+    player = await asyncio.to_thread(
+        self._load_player_snapshot, str(ctx.author.id)
+    )
     if is_phone_mode(player):
       overview = PhoneOverviewView(
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
-      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
+      message = await self._send_localized(
+          ctx, embed=overview.build_embed(), view=overview,
+          _language=player.get("language", "en"),
+      )
       overview.message = message
       return message
     view = MuseumHubView(
         self, ctx.author.id, ctx.author.display_name,
         language=player.get("language", "en"),
     )
-    message = await self._send_localized(ctx, embed=view.build_home_embed(player), view=view)
+    message = await self._send_localized(
+        ctx, embed=view.build_home_embed(player), view=view,
+        _language=player.get("language", "en"),
+    )
     view.message = message
 
   @commands.hybrid_command(
@@ -3900,9 +3921,12 @@ class MuseumGame(commands.Cog):
     from museum.views import LanguageSettingsView
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
-    view = LanguageSettingsView(self, ctx.author.id, player.get("language", "en"))
+    language = normalize_language(player.get("language", "en"))
+    view = LanguageSettingsView(self, ctx.author.id, language)
     embed = view.build_embed()
-    await self._send_localized(ctx, embed=embed, view=view, ephemeral=bool(ctx.interaction))
+    await self._send_localized(
+        ctx, embed=embed, view=view, ephemeral=bool(ctx.interaction), _language=language
+    )
 
   @commands.hybrid_command(
       name="museum",
@@ -4037,10 +4061,15 @@ class MuseumGame(commands.Cog):
     await asyncio.to_thread(self._sync_character_registry)
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
-    view = MuseumIndexView(self, ctx.author.id)
+    view = MuseumIndexView(
+        self, ctx.author.id,
+        language=player.get("language", "en"),
+        phone_mode=is_phone_mode(player),
+    )
     if query:
       view.apply_search(query)
     section_view = SectionedIndexView(view)
+    await section_view._render_async()
     # Send the generated Index artwork as a regular image attachment. Discord
     # clients have been failing to render the same local attachment when it is
     # nested inside a Components V2 MediaGallery.
@@ -4108,6 +4137,8 @@ class MuseumGame(commands.Cog):
           fragments,
           total_entries=total,
           restored_count=done,
+          language=player.get("language", "en"),
+          phone_mode=is_phone_mode(player),
       )
       embeds, files = await asyncio.to_thread(progress_view.build_payload)
       message = await self._send_localized(
@@ -4391,13 +4422,18 @@ class MuseumGame(commands.Cog):
         player["coins"] -= st["cost"]
         player["stones"][key] = player["stones"].get(key, 0) + 1
         await self._save_data(data)
-      return await self._send_localized(ctx, f"🛍️ Purchased **1x {st['emoji']} {st['name']}**!")
+      return await self._send_localized(
+          ctx, f"🛍️ Purchased **1x {st['emoji']} {st['name']}**!",
+          _language=player.get("language", "en"),
+      )
 
     async with self._user_lock(ctx.author.id):
       data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
     view = GeodeSectionView(self, ctx.author.id, player, data=data)
-    message = await self._send_localized(ctx, view=view)
+    message = await self._send_localized(
+        ctx, view=view, _language=player.get("language", "en")
+    )
     view.message = message
     return message
 
@@ -4643,16 +4679,19 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     data = await asyncio.to_thread(self._load_saves)
+    player = self._get_player(str(ctx.author.id), data)
+    language = normalize_language(player.get("language", "en"))
     ev = self._get_active_event(data)
     if not ev:
       return await self._send_localized(ctx, 
           "💤 No active Global Event right now. Events trigger automatically,"
-          " via `a shop use fissure_beacon`, or via Admin!"
+          " via `a shop use fissure_beacon`, or via Admin!", _language=language
       )
     await self._send_localized(ctx, 
         f"🌋 **ACTIVE EVENT: `{ev['name']}`** (`x{ev['multiplier']:.2f}`"
         f" multiplier)\n⏳ Time Remaining: **{ev['time_left']}**\n"
-        "• **Primordial Relic Core (`🌟`)** unlocked in `a geode`!"
+        "• **Primordial Relic Core (`🌟`)** unlocked in `a geode`!",
+        _language=language,
     )
 
   @commands.hybrid_command(
@@ -4976,6 +5015,7 @@ class MuseumGame(commands.Cog):
   async def equipweapon_cmd(self, ctx: commands.Context, *, loadout: str = ""):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
+    await asyncio.to_thread(self._sync_character_registry)
     if "|" not in loadout:
       return await self._send_localized(ctx, 
           "Usage: `a equipweapon <character> | <armament>`\n"
@@ -5074,6 +5114,7 @@ class MuseumGame(commands.Cog):
   async def unequipweapon_cmd(self, ctx: commands.Context, *, character: str = ""):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
+    await asyncio.to_thread(self._sync_character_registry)
     if not character.strip():
       return await self._send_localized(ctx, "Usage: `a unequipweapon <character>`.")
     async with self._user_lock(ctx.author.id):
@@ -5089,28 +5130,6 @@ class MuseumGame(commands.Cog):
         return await self._send_localized(ctx, f"**{char_name}** has no armament equipped.")
       await self._save_data(data)
       await self._send_localized(ctx, f"↩️ Unequipped **{removed}** from **{char_name}**.")
-
-  @commands.hybrid_command(
-      name="teamview",
-      aliases=["teamui"],
-      description="Open your team and equip its highest-scoring owned Armaments",
-  )
-  async def team_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not interaction_is_done(ctx.interaction):
-      await ctx.defer()
-    async with self._user_lock(ctx.author.id):
-      data = await asyncio.to_thread(self._load_saves)
-      player = self._get_player(str(ctx.author.id), data)
-      logs = self._auto_equip_best_armaments(player, team_only=True)
-      await self._save_data(data)
-    view = SectionedTeamView(
-        self, ctx.author.id, player, display_name=ctx.author.display_name
-    )
-    view.message = await self._send_localized(
-        ctx, files=view.banner_files, view=view
-    )
-    if logs:
-      await self._send_localized(ctx, "\n".join(logs), delete_after=20)
 
   @commands.hybrid_command(
       name="weapon",
@@ -5139,16 +5158,21 @@ class MuseumGame(commands.Cog):
     # Weapon dossiers use their own Build/Weapon artwork only. Per-game
     # Build Data commands are registered separately in bot.py.
     from museum.build_view import _resolve_build_artwork
-    art_path = _resolve_build_artwork({
-        "name": data.get("name", character), "game": data.get("game")
-    })
-    player_locale = self._get_player(str(ctx.author.id), await asyncio.to_thread(self._load_saves)).get("language", "en")
+    player_snapshot = await asyncio.to_thread(
+        self._load_player_snapshot, str(ctx.author.id)
+    )
+    player_locale = player_snapshot.get("language", "en")
+    art_path = await asyncio.to_thread(
+        _resolve_build_artwork,
+        {"name": data.get("name", character), "game": data.get("game")},
+    )
     view = BuildGuideView(
         data, owner_id=ctx.author.id, art_path=art_path,
         initial_tab=1, archive_mode="weapon", language=player_locale, cog=self,
+        player_snapshot=player_snapshot,
     )
     embed, file = await asyncio.to_thread(view.build_payload)
-    await self._send_localized(ctx, embed=embed, file=file, view=view)
+    await self._send_localized(ctx, embed=embed, file=file, view=view, _language=player_locale)
 
 
   @commands.hybrid_command(
@@ -5163,8 +5187,15 @@ class MuseumGame(commands.Cog):
       await defer_interaction(ctx.interaction, thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
     if not character.strip():
-      picker = BuildCharacterPickerView(self, ctx.author.id)
-      picker.message = await self._send_localized(ctx, view=picker)
+      player_snapshot = await asyncio.to_thread(
+          self._load_player_snapshot, str(ctx.author.id)
+      )
+      picker = BuildCharacterPickerView(
+          self, ctx.author.id, player_snapshot=player_snapshot
+      )
+      picker.message = await self._send_localized(
+          ctx, view=picker, _language=player_snapshot.get("language", "en")
+      )
       return
     data = await asyncio.to_thread(get_recommendations, character)
     if not data:
@@ -5176,13 +5207,20 @@ class MuseumGame(commands.Cog):
     # Prefer a dedicated Build banner, then use the verified character portrait
     # so every Build page has the same artwork fallback as Weapon / Index.
     from museum.build_view import _resolve_build_artwork
-    art_path = _resolve_build_artwork({
-        "name": data.get("name", character), "game": data.get("game")
-    })
-    player_locale = self._get_player(str(ctx.author.id), await asyncio.to_thread(self._load_saves)).get("language", "en")
-    view = BuildGuideView(data, owner_id=ctx.author.id, art_path=art_path, language=player_locale, cog=self)
+    player_snapshot = await asyncio.to_thread(
+        self._load_player_snapshot, str(ctx.author.id)
+    )
+    player_locale = player_snapshot.get("language", "en")
+    art_path = await asyncio.to_thread(
+        _resolve_build_artwork,
+        {"name": data.get("name", character), "game": data.get("game")},
+    )
+    view = BuildGuideView(
+        data, owner_id=ctx.author.id, art_path=art_path,
+        language=player_locale, cog=self, player_snapshot=player_snapshot,
+    )
     embed, file = await asyncio.to_thread(view.build_payload)
-    await self._send_localized(ctx, embed=embed, file=file, view=view)
+    await self._send_localized(ctx, embed=embed, file=file, view=view, _language=player_locale)
 
   @commands.hybrid_command(
       name="recommend",
@@ -5192,6 +5230,7 @@ class MuseumGame(commands.Cog):
   async def recommend_cmd(self, ctx: commands.Context):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await defer_interaction(ctx.interaction, thinking=True)
+    await asyncio.to_thread(self._sync_character_registry)
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
     owned = self.get_unlocked_armaments(player)
@@ -5208,10 +5247,11 @@ class MuseumGame(commands.Cog):
       if qualified not in owned_character_keys:
         owned_character_keys.append(qualified)
     matches = owned_recommendations(owned, owned_character_keys)
+    language = normalize_language(player.get("language", "en"))
     if not matches:
       return await self._send_localized(ctx, 
           "No compatible owned armaments were found for your verified character weapon families. "
-          "Unlock more items, then try `a recommend` again."
+          "Unlock more items, then try `a recommend` again.", _language=language
       )
     lines = []
     for item in matches[:20]:
@@ -5236,7 +5276,7 @@ class MuseumGame(commands.Cog):
     )
     embed.description += "\n\n" + "\n\n".join(lines)
     embed.set_footer(text="ASTRIX fit score · Signature is optional; compatible alternatives remain valid.")
-    await self._send_localized(ctx, embed=embed)
+    await self._send_localized(ctx, embed=embed, _language=language)
 
 
   @commands.hybrid_command(
@@ -5361,7 +5401,10 @@ class MuseumGame(commands.Cog):
       hint = " · ".join(dict.fromkeys(suggestions)) if suggestions else "Try a shorter character name."
       return await self._send_localized(ctx, f"🔎 **No Bonds found for “{character[:80]}”.**\n{hint}")
     embed, file = await asyncio.to_thread(view.build_payload)
-    message = await self._send_localized(ctx, embed=embed, file=file, view=view)
+    message = await self._send_localized(
+        ctx, embed=embed, file=file, view=view,
+        _language=normalize_language(viewer_player.get("language")),
+    )
     view.message = message
 
 
@@ -5370,14 +5413,15 @@ class MuseumGame(commands.Cog):
     """Choose a personal timezone interactively, or manage an IANA timezone."""
     parts = setting.strip().split()
     if parts and parts[0].casefold() in {"now", "time", "show"}:
+      data = await asyncio.to_thread(self._load_saves)
+      player = self._get_player(str(ctx.author.id), data)
+      language = normalize_language(player.get("language", "en"))
       if len(parts) > 1:
         try:
           zone_name = validate_timezone(parts[1])
         except ValueError as exc:
-          return await self._send_localized(ctx, str(exc))
+          return await self._send_localized(ctx, str(exc), _language=language)
       else:
-        data = await asyncio.to_thread(self._load_saves)
-        player = self._get_player(str(ctx.author.id), data)
         guild_zone = (
             data.get("_guild_timezones", {}).get(str(ctx.guild.id))
             if ctx.guild else None
@@ -5385,9 +5429,6 @@ class MuseumGame(commands.Cog):
         zone_name = get_iana_timezone(player.get("timezone") or guild_zone or "UTC").key
       zone = get_iana_timezone(zone_name)
       local_now = datetime.now(zone)
-      data = await asyncio.to_thread(self._load_saves)
-      player = self._get_player(str(ctx.author.id), data)
-      language = normalize_language(player.get("language", "en"))
       return await self._send_localized(
           ctx,
           ui_text(language, "🕒 **{zone_name}**\\n{local_time} (UTC{utc_offset})").format(
@@ -5395,6 +5436,7 @@ class MuseumGame(commands.Cog):
               local_time=local_now.strftime("%A, %d %B %Y · %H:%M:%S %Z"),
               utc_offset=local_now.strftime("%z"),
           ),
+          _language=language,
       )
     if not parts:
       async with self._global_lock():

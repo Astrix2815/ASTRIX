@@ -368,7 +368,7 @@ class PhoneInteractionAcknowledgementTests(unittest.TestCase):
                 self.assertIn("await interaction.edit_original_response", body)
         for method, expensive_call in (
             ("toggle_details", "self.build_embed()"),
-            ("open_visual_hub", "self.cog._load_saves()"),
+            ("open_visual_hub", "self.cog._load_player_snapshot"),
             ("toggle_mode", "await self.cog._save_data(data)"),
         ):
             body = overview.split(f"async def {method}", 1)[1]
@@ -388,8 +388,11 @@ class PhoneModeNavigationTests(unittest.TestCase):
             "@commands.hybrid_command", 1
         )[0]
         self.assertIn("await ctx.defer()", command)
-        self.assertIn("set_phone_mode(player, False)", command)
-        self.assertIn("MuseumHubView(self, ctx.author.id, ctx.author.display_name)", command)
+        self.assertIn('disable_modes = {"off", "disable", "visual"}', command)
+        self.assertIn("set_phone_mode(player, selected in enable_modes)", command)
+        self.assertIn("if selected in disable_modes:", command)
+        self.assertIn("self, ctx.author.id, ctx.author.display_name,", command)
+        self.assertIn("language=language", command)
         self.assertIn("embed=hub.build_home_embed(player), view=hub", command)
 
 
@@ -452,7 +455,6 @@ class PhoneCommandAcknowledgementCoverageTests(unittest.TestCase):
             "collection_cmd": "self._user_lock(ctx.author.id)",
             "ach_cmd": "self._user_lock(ctx.author.id)",
             "top_cmd": "await asyncio.to_thread(self._load_saves)",
-            "team_cmd": "self._user_lock(ctx.author.id)",
         }
         for name, expensive_call in commands.items():
             block = source.split(f"async def {name}", 1)[1].split(
@@ -462,17 +464,25 @@ class PhoneCommandAcknowledgementCoverageTests(unittest.TestCase):
                 self.assertIn("await ctx.defer()", block)
                 self.assertLess(block.index("await ctx.defer()"), block.index(expensive_call))
 
-    def test_phone_guide_uses_the_localized_embed_and_retains_its_view(self):
+        extra = (root / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        team = extra.split("async def team_cmd", 1)[1].split(
+            "\n  @discord.app_commands.command", 1
+        )[0]
+        self.assertIn("await ctx.defer()", team)
+        self.assertLess(team.index("await ctx.defer()"), team.index("await self._build_team_dashboard("))
+
+    def test_phone_guide_uses_the_unified_help_center(self):
         from pathlib import Path
 
         root = Path(__file__).resolve().parents[1]
-        source = (root / "museum" / "extra_cog.py").read_text(encoding="utf-8")
-        guide = source.split("async def guide_cmd", 1)[1].split(
-            "@commands.hybrid_group", 1
+        source = (root / "bot.py").read_text(encoding="utf-8")
+        guide = source.split("async def guide_slash_cmd", 1)[1].split(
+            '@bot.command(name="feedback_digest"', 1
         )[0]
-        self.assertIn("embed=phone_view.build_embed(), view=phone_view", guide)
-        self.assertIn("phone_view.message = message", guide)
-
+        self.assertIn("HelpMenuView", guide)
+        self.assertIn("defer_interaction(interaction, thinking=True)", guide)
+        self.assertIn("view=view", guide)
+        self.assertIn("wait=True", guide)
 class FullPhoneModeCoverageTests(unittest.TestCase):
     def test_interactive_shop_and_geode_views_read_saved_phone_mode(self):
         from pathlib import Path
@@ -500,7 +510,9 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         guide = source.split("class BuildGuideView", 1)[1].split(
             "class _BuildSearchModal", 1
         )[0]
-        self.assertIn("self.phone_mode = is_phone_mode(saved_player)", guide)
+        self.assertIn("player_snapshot: dict | None = None", guide)
+        self.assertIn("self.phone_mode = is_phone_mode(self.player_snapshot)", guide)
+        self.assertIn("self.phone_mode = is_phone_mode(latest)", guide)
         self.assertIn('if self.phone_mode and self.archive_mode == "build":', guide)
         self.assertIn("discord.ui.Select(", guide)
         self.assertIn("self._refresh(interaction)", guide)

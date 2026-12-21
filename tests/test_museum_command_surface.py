@@ -359,7 +359,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("GUIDE_ROSTERS.get(game_key", bot_source)
         # Per-game commands must surface local curated / legacy build data,
         # rather than silently returning only external search links.
-        self.assertIn("get_recommendations(f\"{game_key} {canonical_name}\")", bot_source)
+        self.assertIn("await asyncio.to_thread(", bot_source)
+        self.assertIn("get_recommendations, f\"{game_key} {canonical_name}\"", bot_source)
         self.assertIn("BuildGuideView(", bot_source)
         self.assertIn("has_local_build_data", bot_source)
         self.assertIn("bool(art_path) or bool(", bot_source)
@@ -388,13 +389,13 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         ):
             self.assertIn(category, source)
         self.assertIn("Per-game Build Data", source)
-        self.assertIn("Open the Museum Build Archive and its interactive character build pages.", source)
+        self.assertIn("Open ASTRIX's curated cross-game Build Archive.", source)
         self.assertIn("Browse the {game} roster, or add a character name to open its Build Data entry with artwork and source links.", source)
         self.assertNotIn("Character Build Directory", source)
         self.assertNotIn("Build & Weapon Archive", source)
         self.assertIn("Suggestions & Feedback", source)
         help_view = source.split("class HelpMenuView", 1)[1].split(
-            '@bot.hybrid_command(name="help"', 1
+            '@bot.hybrid_command(', 1
         )[0]
         self.assertIn("discord.ui.Section(", help_view)
         self.assertIn("accessory=button", help_view)
@@ -404,10 +405,11 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
     def test_help_actions_open_the_existing_museum_hub_and_commands(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = source.split("class HelpMenuView", 1)[1].split(
-            '@bot.hybrid_command(name="help"', 1
+            '@bot.hybrid_command(', 1
         )[0]
         self.assertIn("from museum.views import MuseumHubView", help_view)
-        self.assertIn("MuseumHubView(cog, self.uid, interaction.user.display_name)", help_view)
+        self.assertIn("cog, self.uid, interaction.user.display_name,", help_view)
+        self.assertIn('language=player.get("language", "en")', help_view)
         for command in ("index", "unlock", "team", "crack", "menu"):
             self.assertIn(f'"{command}"', help_view)
         self.assertIn("async def _run_command", help_view)
@@ -433,6 +435,161 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             self.assertIn(shortcut, help_source)
         self.assertNotIn("a stats", help_source)
         self.assertNotIn("a alias", help_source)
+
+
+    def test_museum_hub_reuses_loaded_player_for_geode_and_pull_preferences(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        hub = source.split("async def _open_destination", 1)[1].split(
+            "class _SectionedCatalogSearchModal", 1
+        )[0]
+        pull = hub.split('elif destination == "pull":', 1)[1].split(
+            'elif destination == "museum":', 1
+        )[0]
+        self.assertIn("phone_mode=is_phone_mode(player)", pull)
+        self.assertIn('language=player.get("language", "en")', pull)
+        geode = hub.split('elif destination == "geode":', 1)[1].split(
+            'elif destination == "achievements":', 1
+        )[0]
+        self.assertIn("data=data", geode)
+        self.assertNotIn("GeodeSectionView(self.cog, int(self.uid), player)", geode)
+
+    def test_sectioned_catalog_artwork_renders_off_loop_for_index_and_unlock(self):
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        catalog = views.split("class _SectionedCatalogView", 1)[1].split(
+            "class SectionedUnlockView", 1
+        )[0]
+        init = catalog.split("def __init__", 1)[1].split(
+            "async def _render_async", 1
+        )[0]
+        self.assertIn("self._render()", init)
+        self.assertNotIn("self._make_banner", init)
+        render_async = catalog.split("async def _render_async", 1)[1].split(
+            "def _local_art", 1
+        )[0]
+        self.assertIn("asyncio.to_thread", render_async)
+        self.assertIn("self._make_banner", render_async)
+        render = catalog.split("def _render(self, banner_component=None)", 1)[1].split(
+            "async def _update", 1
+        )[0]
+        self.assertNotIn("self._make_banner(", render)
+        update = catalog.split("async def _update", 1)[1].split(
+            "async def _show_detail", 1
+        )[0]
+        self.assertIn("await self._render_async()", update)
+
+        modal = views.split("class _SectionedCatalogSearchModal", 1)[1].split(
+            "class _SectionedCatalogView", 1
+        )[0]
+        self.assertIn("await parent._render_async()", modal)
+
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        index = cog.split("async def index_cmd", 1)[1].split(
+            "@commands.hybrid_command", 1
+        )[0]
+        unlock = cog.split("async def unlock_cmd", 1)[1].split(
+            "async def _claim_quest_rewards", 1
+        )[0]
+        self.assertIn("await section_view._render_async()", index)
+        self.assertIn("await section_view._render_async()", unlock)
+        self.assertIn("language=player.get(", index)
+        self.assertIn("phone_mode=is_phone_mode(player)", unlock)
+
+        hub = views.split("async def _open_destination", 1)[1].split(
+            "class _SectionedCatalogSearchModal", 1
+        )[0]
+        self.assertIn("await target_view._render_async()", hub)
+        self.assertNotIn("_saved_phone_mode(getattr(logic", catalog)
+
+    def test_curio_museum_initial_render_is_always_prepared_off_loop(self):
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        museum = views.split("class SectionedMuseumView", 1)[1].split(
+            "class ", 1
+        )[0]
+        render = museum.split("def _render(self, payload=None)", 1)[1].split(
+            "def _page_count", 1
+        )[0]
+        self.assertIn("self._pending_payload", render)
+        self.assertIn("raise RuntimeError(", render)
+        self.assertNotIn("self.logic.build_payload(", render)
+
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        command = cog.split("async def museum_cmd", 1)[1].split(
+            "@commands.hybrid_command", 1
+        )[0]
+        self.assertIn("await asyncio.to_thread(museum_logic.build_payload, player)", command)
+        self.assertIn("initial_payload=initial_payload", command)
+
+        hub = views.split("async def _open_destination", 1)[1].split(
+            "async def _open_language", 1
+        )[0]
+        museum_route = hub.split('elif destination == "museum":', 1)[1].split(
+            'elif destination == "team":', 1
+        )[0]
+        self.assertIn("await asyncio.to_thread(", museum_route)
+        self.assertIn("museum_logic.build_payload, player", museum_route)
+        self.assertIn("initial_payload=initial_payload", museum_route)
+
+    def test_sectioned_team_artwork_renders_off_loop_and_navigation_reuses_it(self):
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        team = views.split("class SectionedTeamView", 1)[1].split(
+            "class _SectionedCatalogSearchModal", 1
+        )[0]
+        init = team.split("def __init__", 1)[1].split(
+            "async def _render_async", 1
+        )[0]
+        self.assertIn("self._render(banner_files=[])", init)
+        self.assertNotIn("self.logic.build_payload", init)
+        render_async = team.split("async def _render_async", 1)[1].split(
+            "def _team_slots", 1
+        )[0]
+        self.assertIn("asyncio.to_thread(self.logic.build_payload, self.player)", render_async)
+        render = team.split("def _render(self, banner_files=None)", 1)[1].split(
+            "async def _previous_slots", 1
+        )[0]
+        self.assertIn("banner_files = self.banner_files", render)
+        self.assertNotIn("self.logic.build_payload", render)
+
+        extra = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        dashboard = extra.split("async def _build_team_dashboard", 1)[1].split(
+            "@commands.hybrid_group", 1
+        )[0]
+        self.assertIn("await view._render_async()", dashboard)
+        hub_team = views.split('elif destination == "team":', 1)[1].split(
+            'elif destination == "geode":', 1
+        )[0]
+        self.assertIn("await target_view._render_async()", hub_team)
+
+    def test_legacy_teamview_slash_route_shares_the_async_team_dashboard(self):
+        source = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        self.assertIn('@discord.app_commands.command(', source)
+        self.assertIn('name="teamview"', source)
+        self.assertIn("async def teamview_slash_cmd", source)
+        helper = source.split("async def _build_team_dashboard", 1)[1].split(
+            '@commands.hybrid_group(', 1
+        )[0]
+        self.assertIn("asyncio.to_thread(cog._sync_character_registry)", helper)
+        self.assertIn("asyncio.to_thread(cog._load_saves)", helper)
+        slash = source.split("async def teamview_slash_cmd", 1)[1].split(
+            "  @team_cmd.command(", 1
+        )[0]
+        self.assertIn("defer_interaction(interaction, thinking=True)", slash)
+        self.assertIn("self._build_team_dashboard(", slash)
+        self.assertIn("wait=True", slash)
+        self.assertNotIn("interaction.original_response()", slash)
+        self.assertNotIn("cog._load_saves()", slash)
+        self.assertNotIn("cog._sync_character_registry()", slash)
+
+    def test_duplicate_teamview_is_merged_into_team_and_guide_uses_help_center(self):
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        extra_source = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        self.assertIn('aliases=["guide", "manual"]', bot_source)
+        self.assertIn('aliases=["party", "squad", "teamview", "teamui"]', extra_source)
+        self.assertNotIn('name="teamview"', cog_source)
+        self.assertNotIn('name="guide"', extra_source)
+        self.assertNotIn("async def guide_cmd", extra_source)
+        self.assertIn('@bot.tree.command(name="guide"', bot_source)
+        self.assertNotIn('"a help (a guide / a manual)"', bot_source)
 
     def test_hsr_roster_pagination_buttons_omit_problematic_arrow_emojis(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
@@ -637,7 +794,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
     def test_help_center_component_actions_build_a_context_without_command_payload(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = source.split("class HelpMenuView", 1)[1].split(
-            '@bot.hybrid_command(name="help"', 1
+            '@bot.hybrid_command(', 1
         )[0]
         self.assertIn('StringView("")', help_view)
         self.assertNotIn("interaction=interaction", help_view)
