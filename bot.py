@@ -2436,7 +2436,7 @@ class HelpMenuView(AstrixLayoutView):
         if command_name == "weapon":
           usage_text = "a weapon <character>"
         elif command_name == "recommend":
-          usage_text = "a recommend <character>"
+          usage_text = "a recommend"
         callback = ((lambda i, name=command_name: self._run_command(i, name)) if runnable
                     else (lambda i, usage=usage_text: self._show_usage(i, usage)))
         self._section(label, description, "Run" if runnable else "Usage", callback,
