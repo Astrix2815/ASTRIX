@@ -39,7 +39,23 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
     Build-data image archive. Do not confuse them with ./images/<game>,
     which contains ordinary Index/character artwork.
     """
-    game = str((profile or {}).get("game") or "").strip().lower()
+    raw_game = str((profile or {}).get("game") or "").strip()
+    game_key = _norm_asset_name(raw_game)
+    game = {
+        "hsr": "hsr",
+        "honkaistarrail": "hsr",
+        "gi": "gi",
+        "genshin": "gi",
+        "genshinimpact": "gi",
+        "wuwa": "wuwa",
+        "wutheringwaves": "wuwa",
+        "zzz": "zzz",
+        "zenless": "zzz",
+        "zenlesszonezero": "zzz",
+        "ae": "ae",
+        "endfield": "ae",
+        "arknightsendfield": "ae",
+    }.get(game_key, "")
     name = str((profile or {}).get("name") or "").strip()
     if not game or not name:
         return None
@@ -82,8 +98,6 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
         try:
             with Image.open(path) as image:
                 image.verify()
-            with Image.open(path) as image:
-                width, height = image.size
         except Exception:
             continue
         priority = 0 if normalized in target_names else 1
