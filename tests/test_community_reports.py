@@ -168,6 +168,19 @@ class PrivateCommunityReportCommandTests(unittest.TestCase):
         self.assertIn("self.channel_id or getattr(interaction, \"channel_id\", 0)", modal)
         self.assertIn("self.bot.get_guild(guild_id)", modal)
 
+    def test_report_inbox_must_be_private_and_report_forwarding_rechecks_privacy(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community_reports.py").read_text(
+            encoding="utf-8"
+        )
+        modal = source.split("class ReportModal", 1)[1].split("class ReportLaunchView", 1)[0]
+        command = source.split("async def report_channel", 1)[1].split("async def setup", 1)[0]
+        self.assertIn("private_channel = bool(everyone_permissions and not everyone_permissions.view_channel)", modal)
+        self.assertIn("if channel is not None and hasattr(channel,\"send\") and private_channel and bot_can_post:", modal)
+        self.assertIn("everyone_perms.view_channel", command)
+        self.assertIn("That channel is visible to @everyone", command)
+
     def test_private_report_content_is_not_fallback_posted_to_a_public_channel(self):
         from pathlib import Path
 
