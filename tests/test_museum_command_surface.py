@@ -357,14 +357,17 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertTrue(per_game.isdisjoint(registered_hybrid_commands(museum_source, "museum/cog.py")))
         self.assertIn("resolve_build_guide(clean_query, preferred_game=game_key)", bot_source)
         self.assertIn("GUIDE_ROSTERS.get(game_key", bot_source)
-        # Per-game commands must surface local curated / legacy build data,
-        # rather than silently returning only external search links.
+        # Per-game Build Data must attach the original image from its game
+        # folder. Structured Museum profile data alone must never select the
+        # four-page Archive renderer when no Build Data card exists.
         self.assertIn("await asyncio.to_thread(", bot_source)
-        self.assertIn("get_recommendations, f\"{game_key} {canonical_name}\"", bot_source)
+        self.assertIn('get_recommendations, f"{game_key} {canonical_name}"', bot_source)
         self.assertIn("BuildGuideView(", bot_source)
-        self.assertIn("has_local_build_data", bot_source)
-        self.assertIn("bool(art_path) or bool(", bot_source)
+        self.assertIn("if art_path:", bot_source)
+        self.assertNotIn("has_local_build_data", bot_source)
+        self.assertNotIn("bool(art_path) or bool(", bot_source)
         self.assertIn('build_data.setdefault("name", canonical_name)', bot_source)
+        self.assertIn("build_data_mode=True", bot_source)
         self.assertNotIn("_send_character_image_archive", museum_source)
 
     def test_modal_search_edits_the_stored_catalog_message(self):

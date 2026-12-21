@@ -2221,9 +2221,8 @@ def render_bond_archive_banner(entries, page, total_pages, query="", phone_mode=
 
 @_localized_banner
 def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
-                      weapon_mode: bool = False, phone_mode: bool = False,
-                      build_data_mode: bool = False):
-    """Render the four Stitch Build screens with the caller-selected art source and identity."""
+                      weapon_mode: bool = False, phone_mode: bool = False):
+    """Render the four Museum Build Archive screens; per-game Build Data uses its original card file."""
     d = data if isinstance(data, dict) else {}
     tab = max(0, min(3, int(tab)))
     name = str(d.get("name") or "Character")
@@ -2245,15 +2244,11 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
             chips.append((f"{_banner_text('TOP FIT')}  {score_label}", ui.MYTHIC))
     else:
         title = name.upper()
-        if build_data_mode:
-            eyebrow = "GAME BUILD DATA"
-            subtitle = "Uploaded per-game artwork • source-specific build references"
-        else:
-            eyebrow = ("BUILD OVERVIEW", "BUILD EQUIPMENT", "BUILD SYNERGY", "BUILD ADVANCED")[tab]
-            subtitle = ("Museum Build Archive • ASTRIX Multiverse Museum" if tab == 0 else
-                        "Weapon compatibility • equipment affinity • stat priorities" if tab == 1 else
-                        "Team role blueprint • synergy • cross-game bonds" if tab == 2 else
-                        "Combat loop • skill order • scoring methodology")
+        eyebrow = ("BUILD OVERVIEW", "BUILD EQUIPMENT", "BUILD SYNERGY", "BUILD ADVANCED")[tab]
+        subtitle = ("Museum Build Archive • ASTRIX Multiverse Museum" if tab == 0 else
+                    "Weapon compatibility • equipment affinity • stat priorities" if tab == 1 else
+                    "Team role blueprint • synergy • cross-game bonds" if tab == 2 else
+                    "Combat loop • skill order • scoring methodology")
         chips.append((f"{_banner_text('PAGE')}  0{tab+1}/04", ui.SECONDARY))
     if phone_mode:
         return _render_build_phone_page(d, tab, art_path, weapon_mode, eyebrow, title, subtitle, chips)

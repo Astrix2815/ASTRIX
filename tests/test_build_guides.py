@@ -340,8 +340,10 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             "@bot.hybrid_command(", 1
         )[0]
         self.assertIn("_resolve_build_artwork", lookup)
+        self.assertIn("if art_path:", lookup)
         self.assertIn("build_data_mode=True", lookup)
         self.assertNotIn("_resolve_archive_artwork", lookup)
+        self.assertNotIn("has_local_build_data", lookup)
 
     def test_per_game_build_data_identity_is_localized_for_all_active_locales(self):
         from museum.build_i18n import build_text
@@ -352,6 +354,18 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                 self.assertNotEqual(build_text(locale, "GAME BUILD DATA"), "GAME BUILD DATA")
                 self.assertNotEqual(build_text(locale, "BUILD DATA CONTROLS"), "BUILD DATA CONTROLS")
                 self.assertNotEqual(
+                    build_text(locale, "ASTRIX GAME BUILD DATA • Original uploaded build card"),
+                    "ASTRIX GAME BUILD DATA • Original uploaded build card",
+                )
+                self.assertNotEqual(
+                    build_text(locale, "Select a character below to open its original Build Data card."),
+                    "Select a character below to open its original Build Data card.",
+                )
+                self.assertNotEqual(
+                    build_text(locale, "No uploaded Build Data card is available for this character yet. Please choose another character with a Build Data image."),
+                    "No uploaded Build Data card is available for this character yet. Please choose another character with a Build Data image.",
+                )
+                self.assertNotEqual(
                     build_text(
                         locale,
                         "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls",
@@ -359,29 +373,59 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                     "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls",
                 )
 
-    def test_robin_summeretto_build_data_view_keeps_build_art_and_build_data_identity(self):
+    def test_robin_summeretto_build_data_view_attaches_the_original_card_without_archive_rendering(self):
+        import discord
         from museum.build_view import BuildGuideView
 
-        profile = {"name": "Robin Summeretto", "game": "HSR"}
-        build_art = "/tmp/astrix-test/hsr/robinsummer.png"
-        view = BuildGuideView(
-            profile, owner_id=123, art_path=build_art, build_data_mode=True,
-        )
-        with patch(
-            "museum.stitch_renderers.render_build_page",
-            return_value=Image.new("RGB", (8, 8)),
-        ) as renderer:
-            with patch("museum.stitch_renderers.to_png_bytes", return_value=b"png"):
+        profile = {
+            "name": "Robin Summeretto",
+            "game": "HSR",
+            "game_name": "Honkai: Star Rail",
+            "role": "Summer Remembrance Support",
+        }
+        with tempfile.TemporaryDirectory() as root:
+            build_art = os.path.join(root, "robinsummer.png")
+            original_image = Image.new("RGB", (1200, 675), (21, 24, 42))
+            original_image.save(build_art)
+            original_bytes = Path(build_art).read_bytes()
+            view = BuildGuideView(
+                profile, owner_id=123, art_path=build_art, build_data_mode=True,
+            )
+            with patch("museum.stitch_renderers.render_build_page") as renderer:
                 embed, file_obj = view.build_payload()
-        try:
-            self.assertEqual(renderer.call_args.kwargs["art_path"], build_art)
-            self.assertTrue(renderer.call_args.kwargs["build_data_mode"])
-            self.assertIn("Build Data", embed.title)
-            self.assertNotIn("Build Archive", embed.title)
-            self.assertIn("ASTRIX GAME BUILD DATA", embed.footer.text)
-            self.assertEqual(file_obj.filename, "astrix_build_data_overview.png")
-        finally:
-            file_obj.close()
+            try:
+                renderer.assert_not_called()
+                self.assertEqual(file_obj.fp.read(), original_bytes)
+                self.assertEqual(file_obj.filename, "astrix_game_build_data.png")
+                self.assertIn("Build Data", embed.title)
+                self.assertNotIn("Build Archive", embed.title)
+                self.assertNotIn("Page", embed.description)
+                self.assertIn("Honkai: Star Rail", embed.description)
+                self.assertIn("ASTRIX GAME BUILD DATA", embed.footer.text)
+                self.assertEqual(
+                    embed.image.url,
+                    "attachment://astrix_game_build_data.png",
+                )
+                self.assertEqual(
+                    [item.custom_id for item in view.children if isinstance(item, discord.ui.Button)],
+                    ["astrix_build_data_search"],
+                )
+            finally:
+                file_obj.close()
+
+    def test_build_data_view_never_falls_back_to_archive_when_card_is_missing(self):
+        from museum.build_view import BuildGuideView
+
+        view = BuildGuideView(
+            {"name": "Robin Summeretto", "game": "HSR"},
+            owner_id=123,
+            art_path=None,
+            build_data_mode=True,
+        )
+        with patch("museum.stitch_renderers.render_build_page") as renderer:
+            with self.assertRaises(FileNotFoundError):
+                view.build_payload()
+            renderer.assert_not_called()
 
     def test_robin_summeretto_build_data_uses_external_game_folder_file(self):
         from museum.build_view import _find_uploaded_build_art, _resolve_build_artwork

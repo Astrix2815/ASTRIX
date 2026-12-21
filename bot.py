@@ -890,16 +890,10 @@ async def _send_character_lookup(
       _resolve_build_artwork,
       {"name": canonical_name, "game": game_key},
   )
-  has_local_build_data = bool(art_path) or bool(
-      build_data and (
-          build_data.get("curated")
-          or build_data.get("catalog_reference_weapons")
-          or build_data.get("catalog_reference_equipment_sets")
-      )
-  )
-  if has_local_build_data:
-    # A game-root Build image is itself a valid local Build entry, even when
-    # no structured weapon/stat profile has been curated for that character.
+  if art_path:
+    # Per-game Build Data is a complete uploaded card image. Only open this
+    # view when the original game-root card exists; structured Museum profile
+    # data alone must never route a per-game command into an Archive renderer.
     build_data = dict(build_data or {})
     build_data.setdefault("name", canonical_name)
     build_data.setdefault("game", game_key)
@@ -912,6 +906,7 @@ async def _send_character_lookup(
         art_path=art_path,
         build_data_mode=True,
         language=language,
+        cog=bot.get_cog("MuseumGame"),
         player_snapshot=player_snapshot,
     )
     embed, file_obj = await asyncio.to_thread(view.build_payload)
