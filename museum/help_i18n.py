@@ -1029,3 +1029,15 @@ _PUBLIC_COMMAND_HELP_COPY = {
 for _source, _translations in _PUBLIC_COMMAND_HELP_COPY.items():
     for _locale in ("vi", "ja", "zh-CN", "hi", "ko"):
         HELP_PHRASES.setdefault(_locale, {})[_source] = _translations[_locale]
+
+
+# Keep the no-argument recommendation action discoverable in every selectable UI language.
+_RECOMMEND_COMMAND_HELP = {
+    "vi": "So sánh vũ khí bạn sở hữu với các nhân vật đã khôi phục. Không cần nhập tên nhân vật.",
+    "ja": "所持している武器を復元済みキャラクターの推奨と比較します。キャラクター名の入力は不要です。",
+    "zh-CN": "将你拥有的武器与已恢复角色的推荐进行匹配。无需输入角色名称。",
+    "hi": "अपने स्वामित्व वाले हथियारों की तुलना पुनर्स्थापित पात्रों की सिफारिशों से करें। पात्र का नाम देना आवश्यक नहीं है।",
+    "ko": "보유한 무기를 복원한 캐릭터와 비교해 추천합니다. 캐릭터 이름을 입력할 필요가 없습니다.",
+}
+for _locale, _translation in _RECOMMEND_COMMAND_HELP.items():
+    HELP_PHRASES.setdefault(_locale, {})["Compare your owned Armaments with your restored Characters. No character name is needed."] = _translation
