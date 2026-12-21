@@ -86,10 +86,6 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
                 width, height = image.size
         except Exception:
             continue
-        # Build archive artwork is a wide card. Ignore portrait-only assets,
-        # which belong to the character index rather than the Build dossier.
-        if width / max(1, height) < 1.25:
-            continue
         priority = 0 if normalized in target_names else 1
         matches.append((priority, filename.casefold(), path))
     if not matches:
