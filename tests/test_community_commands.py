@@ -80,6 +80,22 @@ class CommunityPrivacySurfaceTests(unittest.TestCase):
         self.assertNotIn("await self._send_ui(", block)
         self.assertIn("@commands.has_guild_permissions(manage_guild=True)", block)
 
+    def test_inactive_public_memory_write_stubs_are_not_registered(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
+            encoding="utf-8"
+        )
+        memory = source.split('@community.group(name="memory"', 1)[1].split(
+            '@community.group(name="knowledge"', 1
+        )[0]
+        self.assertNotIn('@community_memory.command(name="remember")', memory)
+        self.assertNotIn('@community_memory.command(name="update")', memory)
+        self.assertNotIn("async def community_memory_remember", memory)
+        self.assertNotIn("async def community_memory_update", memory)
+        self.assertIn('@app_commands.command(name="memory"', source)
+        self.assertIn("class PrivateMemoryModal", source)
+
     def test_personal_memory_status_and_saved_notes_use_private_delivery(self):
         from pathlib import Path
 
