@@ -4726,7 +4726,7 @@ class _SectionedCatalogSearchModal(AstrixModal):
     parent.logic.cursor = 0
     parent.logic.show_detail = False
     parent._clear_logic_cache()
-    parent._render()
+    await parent._render_async()
     # Modal submissions are not component-message callbacks. Update the
     # original catalog message through its stored message handle instead.
     message = getattr(parent, "message", None)
@@ -4766,7 +4766,16 @@ class _SectionedCatalogView(AstrixLayoutView):
     self.phone_mode = _saved_phone_mode(getattr(logic, "cog", None), self.uid)
     self.logic.per_page = 2 if self.phone_mode else 4
     self.banner_files: list[discord.File] = []
+    # Build the component tree immediately; Pillow artwork is prepared by
+    # _render_async() after the caller has acknowledged the command.
     self._render()
+
+  async def _render_async(self):
+    items, chunk, total_pages = self._filtered()
+    banner_component = await asyncio.to_thread(
+        self._make_banner, items, chunk, total_pages
+    )
+    self._render(banner_component=banner_component)
 
   def _local_art(self, item):
     name = str((item or {}).get("name") or "").strip()
@@ -4956,12 +4965,11 @@ class _SectionedCatalogView(AstrixLayoutView):
     select.callback = single_flight_callback(self, callback)
     self.add_item(discord.ui.ActionRow(select))
 
-  def _render(self):
+  def _render(self, banner_component=None):
     self.clear_items()
     self.render_files = []
     items, chunk, total_pages = self._filtered()
-    # Restore the Stitch-designed artwork banner instead of a text-only heading.
-    banner_component = self._make_banner(items, chunk, total_pages)
+    # Restore the Stitch-designed artwork banner after its async render.
     if banner_component is not None:
       self.add_item(banner_component)
     self._header(items, total_pages)
@@ -5165,7 +5173,7 @@ class _SectionedCatalogView(AstrixLayoutView):
 
   async def _update(self, interaction):
     await defer_interaction(interaction)
-    self._render()
+    await self._render_async()
     if self.kind == "index" and self.image_message is not None:
       # Keep the generated artwork as a normal Discord image attachment rather
       # than a V2 MediaGallery item; update it alongside the interactive panel.
