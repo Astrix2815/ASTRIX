@@ -27,6 +27,10 @@ jobs:
           sparse-checkout-cone-mode: true
       - name: Install Unicode fonts used by production renderers
         run: |
+          # GitHub-hosted runners may inject a Microsoft apt source that can
+          # temporarily return 403. These tests only need Ubuntu font packages,
+          # so remove that unrelated source before updating package indexes.
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -iname '*microsoft*' -delete
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-core fonts-noto-extra
       - name: Set up Python
