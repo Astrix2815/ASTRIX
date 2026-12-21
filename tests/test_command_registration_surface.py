@@ -123,9 +123,10 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         build = help_view.split('if self.mode == "build":', 1)[1].split(
             'if self.mode == "suggestions":', 1
         )[0]
+        self.assertIn('f"a {alias} [name]"', build)
         for command in ("hsr", "gi", "wuwa", "zzz", "ae"):
             with self.subTest(command=command):
-                self.assertIn(f'f"a {command} [name]"', build)
+                self.assertIn(f'("{command}",', build)
         self.assertIn("lambda i, cmd=alias: self._run_command(i, cmd)", build)
         self.assertNotIn('"Usage"', build)
         self.assertIn('"Run"', build)
