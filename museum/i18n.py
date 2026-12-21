@@ -11131,6 +11131,27 @@ for _locale, _phrases in _COOLDOWN_DM_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
 
+_PITY_CURRENCY_COPY = {
+    "vi": {
+        "Coin rolls have no full-character pity guarantee; only natural full drops apply. Shards pity is unchanged.": "Roll bằng Coins không có bảo đảm pity nhân vật hoàn chỉnh; chỉ áp dụng tỷ lệ rơi tự nhiên. Pity Shards không thay đổi.",
+    },
+    "ja": {
+        "Coin rolls have no full-character pity guarantee; only natural full drops apply. Shards pity is unchanged.": "Coinsでのロールには完全キャラクターの天井保証はありません。通常の排出率のみ適用され、Shardsの天井カウントは変わりません。",
+    },
+    "zh-CN": {
+        "Coin rolls have no full-character pity guarantee; only natural full drops apply. Shards pity is unchanged.": "Coins 抽取没有完整角色保底，仅适用自然掉落概率。Shards 保底计数保持不变。",
+    },
+    "hi": {
+        "Coin rolls have no full-character pity guarantee; only natural full drops apply. Shards pity is unchanged.": "Coins रोल में पूरे Character की pity गारंटी नहीं है; केवल प्राकृतिक ड्रॉप दर लागू होती है। Shards pity अपरिवर्तित रहती है।",
+    },
+    "ko": {
+        "Coin rolls have no full-character pity guarantee; only natural full drops apply. Shards pity is unchanged.": "Coins 뽑기에는 완전한 캐릭터 천장 보장이 없으며 자연 획득 확률만 적용됩니다. Shards 천장 수치는 변경되지 않습니다.",
+    },
+}
+for _locale, _phrases in _PITY_CURRENCY_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
