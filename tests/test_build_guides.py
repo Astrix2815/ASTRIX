@@ -242,16 +242,12 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                     build_art,
                 )
 
-    def test_build_art_falls_back_to_game_scoped_character_portrait(self):
+    def test_build_art_never_falls_back_to_images_character_portraits(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value=None):
-            with patch("museum.build_view._readable_artwork", side_effect=lambda path: path):
-                with patch("museum.catalog.find_local_artwork", return_value="/assets/hsr/acheron.webp") as resolver:
-                    with patch("museum.catalog.find_local_character_art", return_value=None):
-                        result = _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
-        self.assertEqual(result, "/assets/hsr/acheron.webp")
-        resolver.assert_called_once_with(
-            "Acheron", {"game": "HSR", "name": "Acheron", "section": "Characters"}
-        )
+            with patch("museum.build_view._readable_artwork", return_value=None):
+                self.assertIsNone(
+                    _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
+                )
 
     def test_build_art_prefers_dedicated_build_asset(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value="/assets/acheron_build.webp"):
