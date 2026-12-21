@@ -281,5 +281,16 @@ class CommandStorageOffloadTests(unittest.TestCase):
         )
 
 
+    def test_build_and_weapon_reuse_the_loaded_player_locale(self):
+        source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        for command in ("weapon_cmd", "build_cmd"):
+            with self.subTest(command=command):
+                method = source.split(f"async def {command}", 1)[1].split(
+                    "\n  @commands.", 1
+                )[0]
+                self.assertIn("player_locale =", method)
+                self.assertIn("_language=player_locale", method)
+
+
 if __name__ == "__main__":
     unittest.main()
