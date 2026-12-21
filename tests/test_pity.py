@@ -82,6 +82,39 @@ class FullCharacterPityTests(unittest.TestCase):
     self.assertTrue(pity.should_reset_full_character_pity("shards"))
     self.assertFalse(pity.should_reset_full_character_pity("coins"))
 
+  def test_coin_full_character_pity_is_separate_and_five_times_higher(self):
+    self.assertEqual(pity.FULL_CHARACTER_COIN_PITY_START, 4501)
+    self.assertEqual(pity.FULL_CHARACTER_COIN_PITY_CAP, 5000)
+    self.assertEqual(pity.coin_full_character_soft_pity_chance(4500), 0.0)
+    self.assertAlmostEqual(pity.coin_full_character_soft_pity_chance(4501), 0.002)
+    self.assertAlmostEqual(pity.coin_full_character_soft_pity_chance(4750), 0.5)
+    self.assertEqual(pity.coin_full_character_soft_pity_chance(5000), 1.0)
+
+  def test_coin_pulls_advance_only_coin_full_character_pity(self):
+    counter, chance = pity.advance_coin_full_character_pity(4500, "coins")
+    self.assertEqual(counter, 4501)
+    self.assertAlmostEqual(chance, 0.002)
+
+    counter, chance = pity.advance_coin_full_character_pity(4500, "shards")
+    self.assertEqual(counter, 4500)
+    self.assertEqual(chance, 0.0)
+
+  def test_shard_pulls_do_not_advance_coin_full_character_pity(self):
+    self.assertEqual(
+        pity.clean_coin_full_character_counter(4999),
+        4999,
+    )
+    self.assertEqual(
+        pity.advance_coin_full_character_pity(4999, "shards"),
+        (4999, 0.0),
+    )
+
+  def test_coin_full_character_counter_clamps_to_its_own_cap(self):
+    self.assertEqual(pity.clean_coin_full_character_counter(9000), 5000)
+    self.assertEqual(pity.clean_coin_full_character_counter(-1), 0)
+    self.assertIn("5,000/5,000", pity.coin_full_character_progress_line(5000))
+    self.assertIn("GUARANTEED", pity.coin_full_character_progress_line(5000))
+
   def test_natural_full_character_rates_match_currency_bonus(self):
     self.assertEqual(pity.full_character_natural_rate("coins", "Mythic"), 0.0008)
     self.assertEqual(pity.full_character_natural_rate("shards", "Mythic"), 0.001)
