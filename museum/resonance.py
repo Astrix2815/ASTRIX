@@ -99,10 +99,46 @@ def _astrix_play_pattern(profile: dict) -> dict:
     }
 
 
+def _legacy_catalog_build_data(profile: dict) -> dict | None:
+    """Return source-catalogued Light Cones / Relics for this exact game + character.
+
+    This bridges the older KNOWN_CHAR_DATA archive into the newer Build UI
+    without converting source-game references into ASTRIX fit scores.
+    """
+    try:
+        from museum.catalog import GAME_BY_SLUG, KNOWN_CHAR_DATA
+    except Exception:
+        return None
+
+    def key(value: str) -> str:
+        return "".join(
+            ch for ch in str(value or "").casefold()
+            if ch.isalnum()
+        )
+
+    target_name = key(profile.get("name"))
+    target_game = str(profile.get("game") or "").upper()
+    for slug, record in KNOWN_CHAR_DATA.items():
+        if not isinstance(record, (tuple, list)) or len(record) < 3:
+            continue
+        record_game = str(GAME_BY_SLUG.get(slug, "HSR")).upper()
+        if record_game != target_game:
+            continue
+        if key(record[0]) == target_name:
+            return {
+                "name": str(record[0]),
+                "weapons": tuple(str(item) for item in (record[1] or ()) if str(item).strip()),
+                "equipment_sets": tuple(str(item) for item in (record[2] or ()) if str(item).strip()),
+                "description": str(record[3] or "") if len(record) > 3 else "",
+            }
+    return None
+
+
 def get_recommendations(query: str):
     profile = get_character_profile(query)
     if not profile:
         return None
+    catalog_data = _legacy_catalog_build_data(profile)
     character_key = f"{profile['game']} {profile['name']}"
     ranked = rank_compatible_weapons(character_key)
     signature = next(
@@ -115,6 +151,8 @@ def get_recommendations(query: str):
     )
     source = GAME_GUIDE_SOURCES.get(profile["game"], {})
     play_pattern = _astrix_play_pattern(profile)
+    legacy_equipment = catalog_data.get("equipment_sets", ()) if catalog_data else ()
+    legacy_weapons = catalog_data.get("weapons", ()) if catalog_data else ()
     return {
         **profile,
         **play_pattern,
@@ -127,18 +165,20 @@ def get_recommendations(query: str):
         "game_name": source.get("name", profile["game"]),
         "reference_url": source.get("index_url"),
         "bonds": active_character_bonds(character_key),
-        # Optional structured Build fields are passed through only when a
-        # curator has supplied them in the source profile. Empty defaults keep
-        # the renderer honest rather than manufacturing game-specific data.
+        # Older character records already contain source-game weapon/set names.
+        # Surface them as references only; never convert them into scored fits.
+        "catalog_reference_weapons": legacy_weapons,
+        "catalog_description": catalog_data.get("description", "") if catalog_data else "",
+        # Optional structured Build fields prefer the newer curated profile,
+        # then reuse the existing legacy catalogue rather than dropping it.
         "build_schema_version": 2,
-        "equipment_sets": profile.get("equipment_sets") or (),
+        "equipment_sets": profile.get("equipment_sets") or legacy_equipment,
         "main_stats": profile.get("main_stats") or {},
         "substat_priority": profile.get("substat_priority") or profile.get("stat_priority") or (),
         "recommended_team": profile.get("recommended_team") or (),
         "alternative_teams": profile.get("alternative_teams") or (),
         "situational_recommendations": profile.get("situational_recommendations") or (),
     }
-
 
 def _score_breakdown(item: dict) -> str:
     components = item.get("components", {})
