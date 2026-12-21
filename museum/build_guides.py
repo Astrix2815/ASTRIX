@@ -209,7 +209,7 @@ def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[s
                 # Do not turn opaque one-word asset slugs (for example,
                 # "thanhtoan.png") into guessed character names. New entries
                 # must have an explicit word boundary or CamelCase spelling.
-                has_word_boundary = bool(re.search(r"[\\s_-]", stem))
+                has_word_boundary = bool(re.search(r"[\s_-]", stem))
                 has_camel_case = bool(re.search(r"(?<=[a-z])(?=[A-Z])", stem))
                 if not (has_word_boundary or has_camel_case):
                     continue
