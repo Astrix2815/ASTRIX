@@ -120,8 +120,10 @@ def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[s
     """Discover new character portraits from top-level game folders.
 
     Upload <game-code>/<character-name>.png (or jpg/webp) and the name is
-    added to the Build Guide directory on the next bot start. Unverified
-    weapon families remain blocked from compatibility recommendations.
+    added to the Build Guide directory on the next bot start when the filename
+    has a known alias, an explicit word separator, or CamelCase. Opaque
+    one-word slugs must be registered explicitly to avoid false characters.
+    Unverified weapon families remain blocked from compatibility recommendations.
     """
     root = root or os.path.dirname(os.path.dirname(__file__))
     extensions = {".png", ".jpg", ".jpeg", ".webp"}
