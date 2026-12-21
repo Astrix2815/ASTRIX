@@ -572,6 +572,8 @@ class MuseumGame(commands.Cog):
     # must remain safe).
     if not self.auto_geode_event_task.is_running():
       self.auto_geode_event_task.start()
+    if not self.cooldown_dm_task.is_running():
+      self.cooldown_dm_task.start()
 
     # A Neon database already containing data is restored by initialize_postgres.
     # On a fresh database, the current JSON/verified GitHub snapshot is migrated.
@@ -637,6 +639,7 @@ class MuseumGame(commands.Cog):
 
   async def cog_unload(self):
     self.auto_geode_event_task.cancel()
+    self.cooldown_dm_task.cancel()
     await self.storage.close()
 
   @staticmethod
@@ -1307,6 +1310,7 @@ class MuseumGame(commands.Cog):
     p.setdefault("equipped_title", None)
     p.setdefault("expedition_end", None)
     p.setdefault("stones_cracked", 0)
+    p.setdefault("cooldown_dm_notifications", True)
     p.setdefault("pity", 0)
     p["full_character_pity"] = pity_lib.clean_full_character_counter(p.get("full_character_pity", 0))
     if not isinstance(p.get("pity_tiers"), dict):
@@ -2104,6 +2108,109 @@ class MuseumGame(commands.Cog):
   @auto_geode_event_task.before_loop
   async def _before_auto_event(self):
     await self.bot.wait_until_ready()
+
+  def _due_cooldown_notifications(self, player: dict, now: datetime) -> list[tuple[str, str]]:
+    """Return due player cooldown messages with stable de-duplication keys."""
+    if not isinstance(player, dict) or not player.get("cooldown_dm_notifications", True):
+      return []
+    sent = player.setdefault("_cooldown_dm_notified", {})
+    if not isinstance(sent, dict):
+      sent = player["_cooldown_dm_notified"] = {}
+    due_items: list[tuple[str, str]] = []
+
+    def parse_local(raw):
+      try:
+        value = datetime.fromisoformat(str(raw))
+        return value.astimezone() if value.tzinfo is None else value
+      except (TypeError, ValueError, OverflowError):
+        return None
+
+    expedition_raw = player.get("expedition_end") or player.get("dig_start")
+    if expedition_raw:
+      started = parse_local(expedition_raw)
+      key = f"claim:{expedition_raw}"
+      if started and now >= started + timedelta(seconds=180) and key not in sent:
+        due_items.append((key, "Expedition claim is ready. Run a claim to collect your rewards."))
+
+    rest_raw = player.get("_dig_rest_until")
+    if rest_raw:
+      rest_until = parse_local(rest_raw)
+      key = f"dig:{rest_raw}"
+      if rest_until and now >= rest_until and key not in sent:
+        due_items.append((key, "Your Dig recovery cooldown has ended. You can start another expedition with a dig."))
+
+    vote_raw = player.get("last_vote")
+    if vote_raw:
+      last_vote = parse_local(vote_raw)
+      key = f"vote:{vote_raw}"
+      if last_vote and now >= last_vote + timedelta(hours=12) and key not in sent:
+        due_items.append((key, "Your Vote reward cooldown has ended. You can claim another reward with a vote."))
+
+    daily_raw = player.get("last_daily")
+    if daily_raw:
+      try:
+        from datetime import date, time as datetime_time
+        from zoneinfo import ZoneInfo
+        last_daily = date.fromisoformat(str(daily_raw))
+        timezone_name = str(player.get("timezone") or "").strip()
+        try:
+          tz = ZoneInfo(timezone_name) if timezone_name else now.astimezone().tzinfo
+        except Exception:
+          tz = now.astimezone().tzinfo
+        local_now = now.astimezone(tz)
+        next_reset = datetime.combine(last_daily + timedelta(days=1), datetime_time.min).replace(tzinfo=tz)
+        key = f"daily:{daily_raw}"
+        if local_now >= next_reset and key not in sent:
+          due_items.append((key, "Your Daily Check-In cooldown has ended. Claim your next reward with a daily." ))
+      except (TypeError, ValueError, OverflowError):
+        pass
+
+    return due_items
+
+  @tasks.loop(minutes=1)
+  async def cooldown_dm_task(self):
+    """Privately notify each player once when a persistent game cooldown ends."""
+    try:
+      data = await asyncio.to_thread(self._load_saves)
+      player_ids = [
+          str(uid) for uid, value in data.items()
+          if str(uid).isdigit() and isinstance(value, dict)
+      ]
+      now = datetime.now().astimezone()
+      for uid in player_ids:
+        async with self._user_lock(uid):
+          latest = await asyncio.to_thread(self._load_saves)
+          player = self._get_player(uid, latest)
+          due = self._due_cooldown_notifications(player, now)
+          if not due:
+            continue
+          sent = player.setdefault("_cooldown_dm_notified", {})
+          for key, _message in due:
+            sent[key] = now.isoformat()
+          if len(sent) > 32:
+            for old_key in list(sent)[:-24]:
+              sent.pop(old_key, None)
+          language = normalize_language(player.get("language"))
+          await self._save_data(latest)
+          try:
+            user = self.bot.get_user(int(uid))
+            if user is None:
+              user = await self.bot.fetch_user(int(uid))
+            lines = [ui_text(language, message) for _key, message in due]
+            await user.send(
+                ui_text(language, "⏰ **ASTRIX Cooldown Update**") + "\n" + "\n".join(lines)
+            )
+          except (discord.Forbidden, discord.NotFound):
+            continue
+          except discord.HTTPException as exc:
+            print(f"[ASTRIX] Cooldown DM delivery failed ({type(exc).__name__}).")
+    except Exception as exc:
+      print(f"[ASTRIX] cooldown_dm_task error: {type(exc).__name__}: {exc}")
+
+  @cooldown_dm_task.before_loop
+  async def _before_cooldown_dm_task(self):
+    await self.bot.wait_until_ready()
+    await asyncio.sleep(20)
 
   def _get_active_event(self, data: dict) -> dict | None:
     ev = data.get("_global_event")
@@ -3543,6 +3650,7 @@ class MuseumGame(commands.Cog):
               data["_fissure_cooldown_until"] = (
                   datetime.now() + timedelta(hours=6)
               ).isoformat()
+              data["_fissure_cooldown_owner"] = str(ctx.author.id)
               await self._save_data(data)
         if err:
           return await self._send_localized(ctx, err)
