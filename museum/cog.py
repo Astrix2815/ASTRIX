@@ -3901,9 +3901,12 @@ class MuseumGame(commands.Cog):
     from museum.views import LanguageSettingsView
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
-    view = LanguageSettingsView(self, ctx.author.id, player.get("language", "en"))
+    language = normalize_language(player.get("language", "en"))
+    view = LanguageSettingsView(self, ctx.author.id, language)
     embed = view.build_embed()
-    await self._send_localized(ctx, embed=embed, view=view, ephemeral=bool(ctx.interaction))
+    await self._send_localized(
+        ctx, embed=embed, view=view, ephemeral=bool(ctx.interaction), _language=language
+    )
 
   @commands.hybrid_command(
       name="museum",
@@ -4399,13 +4402,18 @@ class MuseumGame(commands.Cog):
         player["coins"] -= st["cost"]
         player["stones"][key] = player["stones"].get(key, 0) + 1
         await self._save_data(data)
-      return await self._send_localized(ctx, f"🛍️ Purchased **1x {st['emoji']} {st['name']}**!")
+      return await self._send_localized(
+          ctx, f"🛍️ Purchased **1x {st['emoji']} {st['name']}**!",
+          _language=player.get("language", "en"),
+      )
 
     async with self._user_lock(ctx.author.id):
       data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
     view = GeodeSectionView(self, ctx.author.id, player, data=data)
-    message = await self._send_localized(ctx, view=view)
+    message = await self._send_localized(
+        ctx, view=view, _language=player.get("language", "en")
+    )
     view.message = message
     return message
 
@@ -4651,16 +4659,19 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     data = await asyncio.to_thread(self._load_saves)
+    player = self._get_player(str(ctx.author.id), data)
+    language = normalize_language(player.get("language", "en"))
     ev = self._get_active_event(data)
     if not ev:
       return await self._send_localized(ctx, 
           "💤 No active Global Event right now. Events trigger automatically,"
-          " via `a shop use fissure_beacon`, or via Admin!"
+          " via `a shop use fissure_beacon`, or via Admin!", _language=language
       )
     await self._send_localized(ctx, 
         f"🌋 **ACTIVE EVENT: `{ev['name']}`** (`x{ev['multiplier']:.2f}`"
         f" multiplier)\n⏳ Time Remaining: **{ev['time_left']}**\n"
-        "• **Primordial Relic Core (`🌟`)** unlocked in `a geode`!"
+        "• **Primordial Relic Core (`🌟`)** unlocked in `a geode`!",
+        _language=language,
     )
 
   @commands.hybrid_command(
@@ -5209,10 +5220,11 @@ class MuseumGame(commands.Cog):
       if qualified not in owned_character_keys:
         owned_character_keys.append(qualified)
     matches = owned_recommendations(owned, owned_character_keys)
+    language = normalize_language(player.get("language", "en"))
     if not matches:
       return await self._send_localized(ctx, 
           "No compatible owned armaments were found for your verified character weapon families. "
-          "Unlock more items, then try `a recommend` again."
+          "Unlock more items, then try `a recommend` again.", _language=language
       )
     lines = []
     for item in matches[:20]:
@@ -5237,7 +5249,7 @@ class MuseumGame(commands.Cog):
     )
     embed.description += "\n\n" + "\n\n".join(lines)
     embed.set_footer(text="ASTRIX fit score · Signature is optional; compatible alternatives remain valid.")
-    await self._send_localized(ctx, embed=embed)
+    await self._send_localized(ctx, embed=embed, _language=language)
 
 
   @commands.hybrid_command(
@@ -5362,7 +5374,10 @@ class MuseumGame(commands.Cog):
       hint = " · ".join(dict.fromkeys(suggestions)) if suggestions else "Try a shorter character name."
       return await self._send_localized(ctx, f"🔎 **No Bonds found for “{character[:80]}”.**\n{hint}")
     embed, file = await asyncio.to_thread(view.build_payload)
-    message = await self._send_localized(ctx, embed=embed, file=file, view=view)
+    message = await self._send_localized(
+        ctx, embed=embed, file=file, view=view,
+        _language=normalize_language(viewer_player.get("language")),
+    )
     view.message = message
 
 
@@ -5371,14 +5386,15 @@ class MuseumGame(commands.Cog):
     """Choose a personal timezone interactively, or manage an IANA timezone."""
     parts = setting.strip().split()
     if parts and parts[0].casefold() in {"now", "time", "show"}:
+      data = await asyncio.to_thread(self._load_saves)
+      player = self._get_player(str(ctx.author.id), data)
+      language = normalize_language(player.get("language", "en"))
       if len(parts) > 1:
         try:
           zone_name = validate_timezone(parts[1])
         except ValueError as exc:
-          return await self._send_localized(ctx, str(exc))
+          return await self._send_localized(ctx, str(exc), _language=language)
       else:
-        data = await asyncio.to_thread(self._load_saves)
-        player = self._get_player(str(ctx.author.id), data)
         guild_zone = (
             data.get("_guild_timezones", {}).get(str(ctx.guild.id))
             if ctx.guild else None
@@ -5386,9 +5402,6 @@ class MuseumGame(commands.Cog):
         zone_name = get_iana_timezone(player.get("timezone") or guild_zone or "UTC").key
       zone = get_iana_timezone(zone_name)
       local_now = datetime.now(zone)
-      data = await asyncio.to_thread(self._load_saves)
-      player = self._get_player(str(ctx.author.id), data)
-      language = normalize_language(player.get("language", "en"))
       return await self._send_localized(
           ctx,
           ui_text(language, "🕒 **{zone_name}**\\n{local_time} (UTC{utc_offset})").format(
@@ -5396,6 +5409,7 @@ class MuseumGame(commands.Cog):
               local_time=local_now.strftime("%A, %d %B %Y · %H:%M:%S %Z"),
               utc_offset=local_now.strftime("%z"),
           ),
+          _language=language,
       )
     if not parts:
       async with self._global_lock():
