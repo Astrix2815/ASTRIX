@@ -317,5 +317,93 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
                     self.assertIn(phrase, HELP_PHRASES.get(locale, {}))
 
 
+    def test_every_runnable_help_action_resolves_to_a_registered_command(self):
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        bot_tree = ast.parse(bot_source, filename="bot.py")
+        help_class = next(
+            node for node in bot_tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "HelpMenuView"
+        )
+        assignment = next(
+            node for node in help_class.body
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Name) and target.id == "MUSEUM_COMMANDS"
+                for target in node.targets
+            )
+        )
+        registered = set()
+        sources = (
+            "bot.py",
+            "museum/cog.py",
+            "museum/extra_cog.py",
+            "museum/activities.py",
+            "museum/community.py",
+            "museum/community_reports.py",
+        )
+        for relative in sources:
+            tree = ast.parse(
+                (ROOT / relative).read_text(encoding="utf-8"),
+                filename=relative,
+            )
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                for decorator in node.decorator_list:
+                    if not isinstance(decorator, ast.Call):
+                        continue
+                    func = decorator.func
+                    if not isinstance(func, ast.Attribute) or func.attr not in {
+                        "command", "hybrid_command", "hybrid_group", "group"
+                    }:
+                        continue
+                    name = next(
+                        (
+                            keyword.value.value
+                            for keyword in decorator.keywords
+                            if keyword.arg == "name"
+                            and isinstance(keyword.value, ast.Constant)
+                            and isinstance(keyword.value.value, str)
+                        ),
+                        node.name,
+                    )
+                    registered.add(name)
+                    aliases = next(
+                        (
+                            keyword.value
+                            for keyword in decorator.keywords
+                            if keyword.arg == "aliases"
+                        ),
+                        None,
+                    )
+                    if isinstance(aliases, (ast.List, ast.Tuple)):
+                        registered.update(
+                            item.value for item in aliases.elts
+                            if isinstance(item, ast.Constant)
+                            and isinstance(item.value, str)
+                        )
+
+        missing = []
+        for category in assignment.value.values:
+            if not isinstance(category, (ast.Tuple, ast.List)):
+                continue
+            for row in category.elts:
+                if not isinstance(row, (ast.Tuple, ast.List)) or len(row.elts) < 4:
+                    continue
+                command = row.elts[2]
+                runnable = row.elts[3]
+                if not (
+                    isinstance(command, ast.Constant)
+                    and isinstance(command.value, str)
+                    and isinstance(runnable, ast.Constant)
+                    and runnable.value is True
+                ):
+                    continue
+                leaf = command.value.split()[-1]
+                if leaf not in registered:
+                    missing.append(command.value)
+        self.assertEqual(sorted(set(missing)), [])
+
+
 if __name__ == "__main__":
     unittest.main()
