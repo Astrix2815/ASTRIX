@@ -5157,13 +5157,13 @@ class MuseumGame(commands.Cog):
     # Weapon opens directly on Equipment; the remaining tabs stay available.
     # Weapon dossiers use their own Build/Weapon artwork only. Per-game
     # Build Data commands are registered separately in bot.py.
-    from museum.build_view import _resolve_build_artwork
+    from museum.build_view import _resolve_archive_artwork
     player_snapshot = await asyncio.to_thread(
         self._load_player_snapshot, str(ctx.author.id)
     )
     player_locale = player_snapshot.get("language", "en")
     art_path = await asyncio.to_thread(
-        _resolve_build_artwork,
+        _resolve_archive_artwork,
         {"name": data.get("name", character), "game": data.get("game")},
     )
     view = BuildGuideView(
@@ -5206,13 +5206,13 @@ class MuseumGame(commands.Cog):
     # Do not enforce a channel/game match here: the Museum archive spans all games.
     # Prefer a dedicated Build banner, then use the verified character portrait
     # so every Build page has the same artwork fallback as Weapon / Index.
-    from museum.build_view import _resolve_build_artwork
+    from museum.build_view import _resolve_archive_artwork
     player_snapshot = await asyncio.to_thread(
         self._load_player_snapshot, str(ctx.author.id)
     )
     player_locale = player_snapshot.get("language", "en")
     art_path = await asyncio.to_thread(
-        _resolve_build_artwork,
+        _resolve_archive_artwork,
         {"name": data.get("name", character), "game": data.get("game")},
     )
     view = BuildGuideView(
