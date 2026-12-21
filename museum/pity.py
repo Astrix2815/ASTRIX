@@ -183,6 +183,12 @@ def clean_full_character_counter(value, cap: int = FULL_CHARACTER_PITY_CAP) -> i
   return min(max(0, _to_int(value)), max(1, int(cap)))
 
 
+def should_reset_full_character_pity(currency: str) -> bool:
+  """Only Shards rewards can reset the Shards-only full-character pity."""
+  selected = str(currency or "coins").strip().lower()
+  return selected in {"shard", "shards", "astral", "astral_shards"}
+
+
 def advance_full_character_pity(counter: int, currency: str) -> tuple[int, float]:
   """Advance the full-Character guarantee only for Astral Shard pulls.
 
