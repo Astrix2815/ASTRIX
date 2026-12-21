@@ -331,5 +331,36 @@ class CommandStorageOffloadTests(unittest.TestCase):
         self.assertIn("await asyncio.to_thread(\n      _find_character_file", lookup)
 
 
+    def test_read_only_commands_reuse_loaded_locale(self):
+        source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+
+        def command(name, next_name):
+            return source.split(f"async def {name}", 1)[1].split(
+                f"async def {next_name}", 1
+            )[0]
+
+        language = command("language_cmd", "museum_cmd")
+        self.assertIn("_language=language", language)
+
+        timezone = command("timezone_command", "geode_cmd")
+        now_branch = timezone.split('if parts and parts[0].casefold() in {"now", "time", "show"}:', 1)[1].split(
+            "if not parts:", 1
+        )[0]
+        self.assertEqual(now_branch.count("self._load_saves"), 1)
+        self.assertIn("_language=language", now_branch)
+
+        geode = command("geode_cmd", "_crack_cmd_locked")
+        self.assertIn("_language=player.get(\"language\", \"en\")", geode)
+
+        event = command("event_cmd", "collection_cmd")
+        self.assertIn("_language=language", event)
+
+        recommend = command("recommend_cmd", "synergy_cmd")
+        self.assertIn("_language=language", recommend)
+
+        synergy = command("synergy_cmd", "timezone_command")
+        self.assertIn("_language=normalize_language(viewer_player.get(\"language\"))", synergy)
+
+
 if __name__ == "__main__":
     unittest.main()
