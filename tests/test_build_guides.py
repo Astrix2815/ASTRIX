@@ -471,6 +471,27 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             ("World-Remaking Deliverer", "Amphoreus, The Eternal Land"),
         )
 
+    def test_desktop_build_renderer_exposes_curated_equipment_stats_and_teams(self):
+        source = (Path(__file__).resolve().parents[1] / "museum" / "stitch_renderers.py").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("CURATED / CATALOG EQUIPMENT SETS", source)
+        self.assertIn("MAIN STAT PRIORITY", source)
+        self.assertIn("SUBSTAT / STAT PRIORITY", source)
+        self.assertIn("CURATED RECOMMENDED TEAM", source)
+        self.assertIn("ALTERNATIVE TEAMS", source)
+
+    def test_robin_summeretto_profile_remains_distinct_from_standard_robin(self):
+        from museum.astral_resonance import get_character_profile
+
+        summer = get_character_profile("HSR Robin Summeretto")
+        robin = get_character_profile("HSR Robin")
+        self.assertEqual(summer["slug"], "robinsummeretto")
+        self.assertEqual(summer["weapon_class"], "Remembrance")
+        self.assertEqual(summer["signature"], "Rise and Sing")
+        self.assertEqual(robin["weapon_class"], "Harmony")
+        self.assertEqual(robin["signature"], "Flowing Nightglow")
+
     def test_unknown_names_do_not_create_fabricated_guides(self):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))
 
