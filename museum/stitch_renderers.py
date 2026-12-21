@@ -2358,7 +2358,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
             _stat_row(draw,x,y+150+i*54,w,"gem",f"{_banner_text('PRIORITY')} {i+1}",val,ui.SECONDARY,size=17,height=44)
         _section_title(draw,x,y+490,"CATALOG BUILD REFERENCES",ui.PRIMARY)
         catalog_weapons = d.get("catalog_reference_weapons") or []
-        equipment_sets = d.get("equipment_sets") or []
+        equipment_sets = d.get("catalog_reference_equipment_sets") or []
         reference_lines = []
         if catalog_weapons:
             reference_lines.append(
