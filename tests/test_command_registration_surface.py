@@ -117,6 +117,18 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             help_view,
         )
 
+    def test_nine_category_museum_guide_is_translated_in_every_ui_language(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        self.assertIn(
+            "Nine short categories for gameplay, collection, community tools and every Museum system.",
+            source,
+        )
+        from museum.help_i18n import HELP_PHRASES
+        phrase = "Nine short categories for gameplay, collection, community tools and every Museum system."
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                self.assertTrue(HELP_PHRASES.get(locale, {}).get(phrase, "").strip())
+
     def test_per_game_build_data_help_buttons_run_the_roster_command(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = source.split("class HelpMenuView", 1)[1].split(
