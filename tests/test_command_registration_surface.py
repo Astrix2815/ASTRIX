@@ -155,8 +155,15 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         for command in ("report", "reports", "runtime_errors", "community memory", "community knowledge"):
             with self.subTest(command=command):
                 self.assertIn(f'"{command}"', help_view)
+        self.assertIn("await defer_interaction(interaction, ephemeral=True, thinking=True)", help_view)
         self.assertIn("interaction.followup.send(", help_view)
         self.assertIn("self._copy(\"This command sends private details or a report form to your DMs.", help_view)
+        self.assertIn("The command was run. See its response in the current channel.", help_view)
+        self.assertNotIn('if command_name in private_commands:', help_view.split(
+            "await command.invoke(ctx)", 1
+        )[1].split("except Exception as exc:", 1)[0].split(
+            "await interaction.followup.send(", 1
+        )[1].split(")", 1)[0])
 
     def test_private_help_acknowledgement_is_localized_in_all_ui_languages(self):
         from museum.help_i18n import HELP_PHRASES
