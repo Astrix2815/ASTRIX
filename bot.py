@@ -2362,6 +2362,19 @@ class HelpMenuView(AstrixLayoutView):
       # Calling prepare() here as well consumed cooldowns twice and could make
       # Help Center Run buttons fail before the callback was reached.
       await command.invoke(ctx)
+      # A few commands intentionally deliver private data through DMs. Finish
+      # the Help Center interaction with a private acknowledgement rather than
+      # leaving its deferred response in a permanent loading state.
+      private_commands = {
+          "report", "reports", "runtime_errors", "report_status",
+          "report_channel", "community memory", "community knowledge",
+      }
+      if command_name in private_commands:
+        await interaction.followup.send(
+            self._copy("This command sends private details or a report form to your DMs. Check your DMs; if they are closed, follow the private-delivery notice in the channel."),
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
     except Exception as exc:
       print(f"[ASTRIX] Help Center command {command_name!r} failed: {type(exc).__name__}: {exc}")
       traceback.print_exc()
