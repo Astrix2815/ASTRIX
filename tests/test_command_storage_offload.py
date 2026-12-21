@@ -264,5 +264,22 @@ class CommandStorageOffloadTests(unittest.TestCase):
         self.assertEqual(violations, [])
 
 
+    def test_team_dashboard_skips_save_when_opening_is_read_only(self):
+        source = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        helper = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "_build_team_dashboard"
+        )
+        rendered = ast.unparse(helper)
+        self.assertIn("before_player = copy.deepcopy(data.get(player_key))", rendered)
+        self.assertIn("if data.get(player_key) != before_player", rendered)
+        self.assertLess(
+            rendered.index("if data.get(player_key) != before_player"),
+            rendered.index("await cog._save_data(data)"),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
