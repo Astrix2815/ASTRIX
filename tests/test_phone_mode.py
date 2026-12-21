@@ -507,7 +507,9 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         guide = source.split("class BuildGuideView", 1)[1].split(
             "class _BuildSearchModal", 1
         )[0]
-        self.assertIn("player_snapshot: dict | None = None", guide)\n        self.assertIn("self.phone_mode = is_phone_mode(self.player_snapshot)", guide)\n        self.assertIn("self.phone_mode = is_phone_mode(latest)", guide)
+        self.assertIn("player_snapshot: dict | None = None", guide)
+        self.assertIn("self.phone_mode = is_phone_mode(self.player_snapshot)", guide)
+        self.assertIn("self.phone_mode = is_phone_mode(latest)", guide)
         self.assertIn('if self.phone_mode and self.archive_mode == "build":', guide)
         self.assertIn("discord.ui.Select(", guide)
         self.assertIn("self._refresh(interaction)", guide)
