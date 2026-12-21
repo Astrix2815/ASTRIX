@@ -420,6 +420,30 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertEqual(discovered, {})
         self.assertIsNone(resolve_build_guide("ZZZ Robin"))
 
+    def test_legacy_catalog_build_references_are_reused_across_supported_games(self):
+        from museum.resonance import get_recommendations
+
+        cases = (
+            ("HSR Hysilens", "Why Does the Ocean Sing", "Revelry by the Sea"),
+            ("GI Furina", "Splendor of Tranquil Waters", "Golden Troupe"),
+            ("WUWA Camellya", "Red Spring", "Moonlit Clouds"),
+            ("ZZZ Miyabi", "Hailstorm Shrine", "Branch & Blade Song"),
+        )
+        for query, weapon, equipment in cases:
+            with self.subTest(query=query):
+                data = get_recommendations(query)
+                self.assertIsNotNone(data)
+                self.assertIn(weapon, data["catalog_reference_weapons"])
+                self.assertIn(equipment, data["equipment_sets"])
+
+    def test_robin_summeretto_art_slug_alias_points_to_the_variant_file(self):
+        from museum.catalog import _character_art_slug_candidates
+
+        self.assertIn(
+            "robinsummer",
+            _character_art_slug_candidates("Robin Summeretto"),
+        )
+
     def test_robin_summeretto_build_art_uses_its_variant_portrait(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value=None):
             with patch("museum.build_view._readable_artwork", side_effect=lambda path: path):
