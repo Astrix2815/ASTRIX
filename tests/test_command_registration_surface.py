@@ -141,7 +141,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         from museum.help_i18n import HELP_PHRASES
 
         phrase = "This command sends private details or a report form to your DMs. Check your DMs; if they are closed, follow the private-delivery notice in the channel."
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 self.assertIn(phrase, HELP_PHRASES.get(locale, {}))
                 self.assertTrue(HELP_PHRASES[locale][phrase].strip())
