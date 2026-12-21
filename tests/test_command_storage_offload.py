@@ -167,6 +167,15 @@ class CommandStorageOffloadTests(unittest.TestCase):
         self.assertLess(switch.index("interaction.response.defer"), switch.index("_astrix_locale_for_async"))
         self.assertIn("interaction.edit_original_response", switch)
         self.assertIn('aliases=["guide", "manual"]', source)
+        guide_slash = next(
+            node for node in tree.body
+            if isinstance(node, ast.AsyncFunctionDef) and node.name == "guide_slash_cmd"
+        )
+        guide_slash_source = ast.unparse(guide_slash)
+        self.assertLess(
+            guide_slash_source.index("interaction.response.defer"),
+            guide_slash_source.index("_astrix_locale_for_async"),
+        )
 
 
 if __name__ == "__main__":
