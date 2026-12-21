@@ -294,7 +294,12 @@ class BuildGuideView(AstrixView):
             _locale=self.language,
         )
         payload = stitch_renderers.to_png_bytes(image)
-        filename = "astrix_weapon_archive.png" if self.archive_mode == "weapon" else f"astrix_build_{self.TABS[self.tab]}.png"
+        if self.archive_mode == "weapon":
+            filename = "astrix_weapon_archive.png"
+        elif self.build_data_mode:
+            filename = f"astrix_build_data_{self.TABS[self.tab]}.png"
+        else:
+            filename = f"astrix_build_{self.TABS[self.tab]}.png"
         file = discord.File(io.BytesIO(payload), filename=filename)
         mode_title = (
             'Weapon Archive' if self.archive_mode == 'weapon' else
