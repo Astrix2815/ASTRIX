@@ -2637,6 +2637,8 @@ class MuseumGame(commands.Cog):
         unlocked_chars=unlocked_chars,
         unlocked_arms=unlocked_arms,
         fragments=player.get("fragments") or {},
+        language=player.get("language", "en"),
+        phone_mode=is_phone_mode(player),
     )
     section_view = SectionedUnlockView(view)
     await section_view._render_async()
@@ -4038,7 +4040,11 @@ class MuseumGame(commands.Cog):
     await asyncio.to_thread(self._sync_character_registry)
     data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
-    view = MuseumIndexView(self, ctx.author.id)
+    view = MuseumIndexView(
+        self, ctx.author.id,
+        language=player.get("language", "en"),
+        phone_mode=is_phone_mode(player),
+    )
     if query:
       view.apply_search(query)
     section_view = SectionedIndexView(view)
@@ -4110,6 +4116,8 @@ class MuseumGame(commands.Cog):
           fragments,
           total_entries=total,
           restored_count=done,
+          language=player.get("language", "en"),
+          phone_mode=is_phone_mode(player),
       )
       embeds, files = await asyncio.to_thread(progress_view.build_payload)
       message = await self._send_localized(
