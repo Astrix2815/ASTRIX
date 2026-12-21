@@ -2291,8 +2291,10 @@ class HelpMenuView(AstrixLayoutView):
       "museum_team": (
           ("a team", "Open your four-slot team editor.", "team", True),
           ("a team set", "Assign a restored character to a slot. Usage: a team set <slot> <character>.", "team", False),
-          ("a team equip (a eqw)", "Equip a restored Armament. Usage: a team equip <character> | <armament>.", "team", False),
-          ("a team unequip (a uqw)", "Remove an Armament. Usage: a team unequip <character>.", "team", False),
+          ("a team equip", "Equip a restored Armament from your Team editor. Usage: a team equip <character> | <armament>.", "team", False),
+          ("a team unequip", "Remove an Armament from your Team. Usage: a team unequip <character>.", "team", False),
+          ("a equipweapon (a eqw)", "Equip an owned Armament with ASTRAL RESONANCE compatibility checks. A Signature or Primary Fit may activate a Character Bond. Usage: a equipweapon <character> | <armament>.", "equipweapon", False),
+          ("a unequipweapon (a uqw)", "Unequip an Armament from a Character. Usage: a unequipweapon <character>.", "unequipweapon", False),
           ("a team clear", "Clear the active lineup. Usage: a team clear.", "team", False),
           ("a build (a charbuild)", "Open the Museum Build Archive and its interactive character build pages.", "build", True),
           ("a weapon (a armament)", "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.", "weapon", False),
