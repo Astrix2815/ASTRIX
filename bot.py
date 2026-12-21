@@ -906,6 +906,7 @@ async def _send_character_lookup(
         art_path=art_path,
         build_data_mode=True,
         language=language,
+        cog=bot.get_cog("MuseumGame"),
         player_snapshot=player_snapshot,
     )
     embed, file_obj = await asyncio.to_thread(view.build_payload)
