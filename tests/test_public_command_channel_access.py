@@ -27,6 +27,26 @@ class PublicCommandChannelAccessTests(unittest.TestCase):
         # an installation-specific feature.
         self.assertTrue(is_allowed_gameplay_channel(None))
 
+    def test_prefix_and_slash_check_errors_are_never_silently_dropped(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "bot.py").read_text(encoding="utf-8")
+        app_handler = source.split("@bot.tree.error\nasync def on_app_command_error", 1)[1].split(
+            "@bot.event\nasync def on_command_error", 1
+        )[0]
+        prefix_handler = source.split("@bot.event\nasync def on_command_error", 1)[1].split(
+            "if __name__ == \"__main__\":", 1
+        )[0]
+
+        self.assertIn("app_commands.TransformerError", app_handler)
+        self.assertIn("app_commands.CheckFailure", app_handler)
+        self.assertIn("❌ Invalid input. See", app_handler)
+        self.assertIn("❌ You don't have permission.", app_handler)
+        self.assertIn("commands.CheckFailure", prefix_handler)
+        self.assertIn("❌ You don't have permission.", prefix_handler)
+        self.assertNotIn("if isinstance(error, commands.CheckFailure):\n    return", prefix_handler)
+
 
 if __name__ == "__main__":
     unittest.main()
