@@ -167,7 +167,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.",
             "Choose a system below. Each section explains its features and opens the relevant commands.",
             "Pick a system to see its commands and what each one does.",
-            "Run opens a command without extra input. View syntax shows the exact format for commands that need values.",
+            "Run executes a command that needs no extra input. View syntax shows the exact format for commands that require arguments.",
             "Command format",
             "Replace the placeholders, then send the command in chat.",
             "View syntax",
