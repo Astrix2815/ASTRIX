@@ -564,9 +564,20 @@ class ReportLaunchView(AstrixView):
     async def submit_report(self,interaction:discord.Interaction,button:discord.ui.Button):
         if interaction.user.id!=self.requester_id:
             return await interaction.response.send_message(ui_text(self.language, "Run a report command yourself to open your own form."),ephemeral=True)
-        if interaction.guild is None:
-            return await interaction.response.send_message(ui_text(self.language, "Reports must be submitted inside a server."),ephemeral=True)
-        await interaction.response.send_modal(ReportModal(\n            self.store, self.language, guild_id=self.guild_id,\n            channel_id=self.channel_id, bot=self.bot,\n        ))
+        if interaction.guild is None and (self.guild_id <= 0 or self.channel_id <= 0):
+            return await interaction.response.send_message(
+                ui_text(self.language, "Reports must be started from a server. Run the report command there first."),
+                ephemeral=True,
+            )
+        await interaction.response.send_modal(
+            ReportModal(
+                self.store,
+                self.language,
+                guild_id=self.guild_id,
+                channel_id=self.channel_id,
+                bot=self.bot,
+            )
+        )
 
 
 class PulseSelect(discord.ui.Select):
