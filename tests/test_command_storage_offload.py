@@ -334,31 +334,31 @@ class CommandStorageOffloadTests(unittest.TestCase):
     def test_read_only_commands_reuse_loaded_locale(self):
         source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
 
-        def command(name, next_name):
+        def command(name):
             return source.split(f"async def {name}", 1)[1].split(
-                f"async def {next_name}", 1
+                "\\n  @commands.", 1
             )[0]
 
-        language = command("language_cmd", "museum_cmd")
+        language = command("language_cmd")
         self.assertIn("_language=language", language)
 
-        timezone = command("timezone_command", "geode_cmd")
+        timezone = command("timezone_command")
         now_branch = timezone.split('if parts and parts[0].casefold() in {"now", "time", "show"}:', 1)[1].split(
             "if not parts:", 1
         )[0]
         self.assertEqual(now_branch.count("self._load_saves"), 1)
         self.assertIn("_language=language", now_branch)
 
-        geode = command("geode_cmd", "_crack_cmd_locked")
+        geode = command("geode_cmd")
         self.assertIn("_language=player.get(\"language\", \"en\")", geode)
 
-        event = command("event_cmd", "collection_cmd")
+        event = command("event_cmd")
         self.assertIn("_language=language", event)
 
-        recommend = command("recommend_cmd", "synergy_cmd")
+        recommend = command("recommend_cmd")
         self.assertIn("_language=language", recommend)
 
-        synergy = command("synergy_cmd", "timezone_command")
+        synergy = command("synergy_cmd")
         self.assertIn("_language=normalize_language(viewer_player.get(\"language\"))", synergy)
 
 
