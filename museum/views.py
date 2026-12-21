@@ -3033,7 +3033,10 @@ class SectionedMuseumView(AstrixLayoutView):
     if payload is None:
       payload = getattr(self, "_pending_payload", None)
     if payload is None:
-      payload = self.logic.build_payload(self.player)
+      raise RuntimeError(
+          "SectionedMuseumView requires a pre-rendered payload; "
+          "prepare MuseumView.build_payload with asyncio.to_thread first."
+      )
     self._pending_payload = None
     embed, files = payload
     self.banner_files = list(files or [])
