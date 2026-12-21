@@ -251,5 +251,29 @@ class PrivateMemoryCommandSurfaceTests(unittest.TestCase):
         self.assertIn("await ctx.author.send(", source)
 
 
+    def test_private_memory_modal_copy_is_localized_for_all_active_languages(self):
+        from museum.i18n import ui_text
+
+        phrases = (
+            "Save a private ASTRIX memory",
+            "Update a private ASTRIX memory",
+            "Forget a private ASTRIX memory",
+            "Memory kind",
+            "Memory note",
+            "Memory ID",
+            "Replacement note",
+            "Memory ID or all",
+            "Write only information you want ASTRIX to remember.",
+            "Enter one memory ID, or type all to clear your notes.",
+            "Enter the ID shown by /memory → Show",
+            "Privately manage your saved ASTRIX AI memory",
+            "preference / playstyle / goal / context",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+                    self.assertTrue(ui_text(locale, phrase).strip())
+
 if __name__ == "__main__":
     unittest.main()
