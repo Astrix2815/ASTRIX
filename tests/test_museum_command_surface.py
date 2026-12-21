@@ -450,6 +450,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )[0]
         self.assertIn("interaction.response.defer", slash)
         self.assertIn("self._build_team_dashboard(", slash)
+        self.assertIn("wait=True", slash)
+        self.assertNotIn("interaction.original_response()", slash)
         self.assertNotIn("cog._load_saves()", slash)
         self.assertNotIn("cog._sync_character_registry()", slash)
 
