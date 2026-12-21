@@ -252,6 +252,60 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                     _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
                 )
 
+    def test_archive_art_resolver_uses_only_images_character_artwork(self):
+        from museum.build_view import _find_archive_artwork, _resolve_archive_artwork
+
+        with tempfile.TemporaryDirectory() as root:
+            image_dir = os.path.join(root, "images", "HSR", "character")
+            game_dir = os.path.join(root, "hsr")
+            os.makedirs(image_dir)
+            os.makedirs(game_dir)
+            archive_art = os.path.join(image_dir, "Acheron.webp")
+            build_data_art = os.path.join(game_dir, "Acheron_build.png")
+            Image.new("RGB", (600, 900)).save(archive_art)
+            Image.new("RGB", (1200, 700)).save(build_data_art)
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                self.assertEqual(
+                    _find_archive_artwork({"game": "HSR", "name": "Acheron"}),
+                    archive_art,
+                )
+                self.assertEqual(
+                    _resolve_archive_artwork({"game": "HSR", "name": "Acheron"}),
+                    archive_art,
+                )
+
+    def test_archive_art_resolver_never_falls_back_to_external_build_data(self):
+        from museum.build_view import _find_archive_artwork, _resolve_archive_artwork
+
+        with tempfile.TemporaryDirectory() as root:
+            game_dir = os.path.join(root, "hsr")
+            os.makedirs(game_dir)
+            Image.new("RGB", (1200, 700)).save(
+                os.path.join(game_dir, "Acheron_build.png")
+            )
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                self.assertIsNone(
+                    _find_archive_artwork({"game": "HSR", "name": "Acheron"})
+                )
+                self.assertIsNone(
+                    _resolve_archive_artwork({"game": "HSR", "name": "Acheron"})
+                )
+
+    def test_build_data_file_lookup_does_not_scan_the_images_tree(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "bot.py").read_text(
+            encoding="utf-8"
+        )
+        lookup = source.split("def _get_game_files", 1)[1].split(
+            "def _find_character_file", 1
+        )[0]
+        self.assertIn('os.path.join(root_dir, game_code)', lookup)
+        self.assertNotIn('"images"', lookup)
+        self.assertNotIn('os.path.join("images"', lookup)
+
     def test_build_art_prefers_dedicated_build_asset(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value="/assets/acheron_build.webp"):
             with patch("museum.build_view._readable_artwork", return_value="/assets/acheron_build.webp"):
