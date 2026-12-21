@@ -118,12 +118,18 @@ class SlowCallbackAcknowledgementTests(unittest.IsolatedAsyncioTestCase):
         self.assertLess(defer.lineno, load.lineno)
 
 
-    def test_arcade_cog_check_defers_disallowed_slash_commands_before_storage(self):
+    def test_arcade_cog_checks_do_not_gate_public_channels_or_load_storage(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
-        check = source.split("async def cog_check", 1)[1].split("async def interaction_check", 1)[0]
-        self.assertLess(check.index("await defer_interaction"), check.index("await self._language"))
-        self.assertIn("interaction.followup.send", check)
+        cog_check = source.split("async def cog_check", 1)[1].split("async def interaction_check", 1)[0]
+        interaction_check = source.split("async def interaction_check", 1)[1].split("def _game", 1)[0]
+        for check in (cog_check, interaction_check):
+            with self.subTest(check=check[:40]):
+                self.assertIn("return True", check)
+                self.assertNotIn("is_allowed_gameplay_channel", check)
+                self.assertNotIn("designated ASTRIX game categories", check)
+                self.assertNotIn("await self._language", check)
+                self.assertNotIn("await defer_interaction", check)
 
     def test_owner_reload_button_defers_before_loading_extension(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
