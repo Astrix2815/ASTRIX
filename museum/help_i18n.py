@@ -940,3 +940,71 @@ _PRIVATE_COMMAND_ACK = {
 }
 for _locale, _translation in _PRIVATE_COMMAND_ACK.items():
     HELP_PHRASES.setdefault(_locale, {})["This command sends private details or a report form to your DMs. Check your DMs; if they are closed, follow the private-delivery notice in the channel."] = _translation
+
+
+# The bot's currently selectable help languages are English plus these five
+# offline locales. Keep the registry in lockstep with language_policy.
+for _locale in ("es", "fr", "de"):
+    HELP_PHRASES.pop(_locale, None)
+
+_PRIVATE_COMMAND_HELP_COPY = {
+    "Usage: a pulse_results <survey_id> — view aggregated results privately. Requires Manage Messages, Manage Server or Administrator.": {
+        "vi": "Cách dùng: `a pulse_results <survey_id>` — xem kết quả tổng hợp ở chế độ riêng tư. Cần quyền Manage Messages, Manage Server hoặc Administrator.",
+        "ja": "使い方：`a pulse_results <survey_id>` — 集計結果を非公開で確認します。Manage Messages、Manage Server、またはAdministrator権限が必要です。",
+        "zh-CN": "用法：`a pulse_results <survey_id>` — 私密查看汇总结果。需要 Manage Messages、Manage Server 或 Administrator 权限。",
+        "hi": "उपयोग: `a pulse_results <survey_id>` — एकत्रित परिणाम निजी रूप से देखें। Manage Messages, Manage Server या Administrator अनुमति आवश्यक है।",
+        "ko": "사용법: `a pulse_results <survey_id>` — 집계 결과를 비공개로 확인합니다. Manage Messages, Manage Server 또는 Administrator 권한이 필요합니다.",
+    },
+    "Usage: a pulse_end <survey_id> — close an active survey. Requires Manage Messages, Manage Server or Administrator.": {
+        "vi": "Cách dùng: `a pulse_end <survey_id>` — đóng khảo sát đang hoạt động. Cần quyền Manage Messages, Manage Server hoặc Administrator.",
+        "ja": "使い方：`a pulse_end <survey_id>` — 実施中のアンケートを終了します。Manage Messages、Manage Server、またはAdministrator権限が必要です。",
+        "zh-CN": "用法：`a pulse_end <survey_id>` — 结束正在进行的调查。需要 Manage Messages、Manage Server 或 Administrator 权限。",
+        "hi": "उपयोग: `a pulse_end <survey_id>` — सक्रिय सर्वेक्षण बंद करें। Manage Messages, Manage Server या Administrator अनुमति आवश्यक है。",
+        "ko": "사용법: `a pulse_end <survey_id>` — 진행 중인 설문을 종료합니다. Manage Messages, Manage Server 또는 Administrator 권한이 필요합니다.",
+    },
+    "Submit a private bug, exploit, player-safety or server report using a private form.": {
+        "vi": "Gửi báo cáo riêng tư về lỗi, khai thác, an toàn người chơi hoặc sự cố máy chủ bằng biểu mẫu riêng.",
+        "ja": "非公開フォームから、バグ、脆弱性悪用、プレイヤーの安全、サーバーの問題を報告します。",
+        "zh-CN": "使用私密表单提交错误、漏洞利用、玩家安全或服务器问题的报告。",
+        "hi": "निजी फ़ॉर्म से बग, शोषण, खिलाड़ी सुरक्षा या सर्वर समस्या की रिपोर्ट भेजें।",
+        "ko": "비공개 양식을 사용해 버그, 악용, 플레이어 안전 또는 서버 문제를 신고합니다.",
+    },
+    "Review the private moderator inbox. Requires Manage Messages, Manage Server or Administrator.": {
+        "vi": "Xem hộp thư báo cáo riêng của moderator. Cần quyền Manage Messages, Manage Server hoặc Administrator.",
+        "ja": "モデレーター用の非公開受信箱を確認します。Manage Messages、Manage Server、またはAdministrator権限が必要です。",
+        "zh-CN": "查看版主私密收件箱。需要 Manage Messages、Manage Server 或 Administrator 权限。",
+        "hi": "निजी मॉडरेटर इनबॉक्स देखें। Manage Messages, Manage Server या Administrator अनुमति आवश्यक है।",
+        "ko": "비공개 모더레이터 받은 편지함을 확인합니다. Manage Messages, Manage Server 또는 Administrator 권한이 필요합니다.",
+    },
+    "Review aggregated command errors privately (defaults to the last 7 days). Requires moderator permissions.": {
+        "vi": "Xem thống kê lỗi lệnh ở chế độ riêng tư (mặc định 7 ngày gần nhất). Cần quyền moderator.",
+        "ja": "コマンドエラーの集計を非公開で確認します（既定では直近7日間）。モデレーター権限が必要です。",
+        "zh-CN": "私密查看命令错误汇总（默认最近 7 天）。需要版主权限。",
+        "hi": "कमांड त्रुटियों का सारांश निजी रूप से देखें (डिफ़ॉल्ट रूप से पिछले 7 दिन)। मॉडरेटर अनुमति आवश्यक है।",
+        "ko": "명령어 오류 집계를 비공개로 확인합니다(기본값: 최근 7일). 모더레이터 권한이 필요합니다.",
+    },
+    "Usage: a report_status <report_id> <open|investigating|resolved|wont_fix> — update report triage privately.": {
+        "vi": "Cách dùng: `a report_status <report_id> <open|investigating|resolved|wont_fix>` — cập nhật trạng thái xử lý báo cáo ở chế độ riêng tư.",
+        "ja": "使い方：`a report_status <report_id> <open|investigating|resolved|wont_fix>` — 報告の対応状況を非公開で更新します。",
+        "zh-CN": "用法：`a report_status <report_id> <open|investigating|resolved|wont_fix>` — 私密更新报告处理状态。",
+        "hi": "उपयोग: `a report_status <report_id> <open|investigating|resolved|wont_fix>` — रिपोर्ट की स्थिति निजी रूप से अपडेट करें।",
+        "ko": "사용법: `a report_status <report_id> <open|investigating|resolved|wont_fix>` — 신고 처리 상태를 비공개로 업데이트합니다.",
+    },
+    "Usage: a report_channel #private-channel — set a private moderator inbox. @everyone must not be able to view it.": {
+        "vi": "Cách dùng: `a report_channel #private-channel` — đặt kênh inbox riêng cho moderator. @everyone không được phép xem kênh này.",
+        "ja": "使い方：`a report_channel #private-channel` — モデレーター用の非公開受信箱を設定します。@everyone に閲覧権限を与えないでください。",
+        "zh-CN": "用法：`a report_channel #private-channel` — 设置版主私密收件箱。必须禁止 @everyone 查看该频道。",
+        "hi": "उपयोग: `a report_channel #private-channel` — निजी मॉडरेटर इनबॉक्स सेट करें। @everyone को इसे देखने की अनुमति नहीं होनी चाहिए।",
+        "ko": "사용법: `a report_channel #private-channel` — 비공개 모더레이터 받은 편지함을 설정합니다. @everyone이 채널을 볼 수 없어야 합니다.",
+    },
+    "Review the knowledge-gap collection and its server-manager controls. Private review output.": {
+        "vi": "Xem danh sách nội dung còn thiếu và các công cụ quản lý máy chủ. Kết quả được gửi riêng tư.",
+        "ja": "不足しているナレッジ項目とサーバー管理者向け機能を確認します。結果は非公開で送信されます。",
+        "zh-CN": "查看知识缺口收集列表及服务器管理工具。审核结果将私密发送。",
+        "hi": "ज्ञान-अंतर संग्रह और सर्वर प्रबंधक नियंत्रण देखें। समीक्षा परिणाम निजी रूप से भेजे जाते हैं।",
+        "ko": "지식 공백 항목과 서버 관리자 기능을 확인합니다. 검토 결과는 비공개로 전달됩니다.",
+    },
+}
+for _source, _translations in _PRIVATE_COMMAND_HELP_COPY.items():
+    for _locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translations[_locale]
