@@ -2441,7 +2441,7 @@ class CommunityCog(commands.Cog):
     async def community_memory_remember(self, ctx, kind: str, *, content: str):
         # Prefix arguments are visible in the channel. Never persist personal
         # memory from a public message; use /memory to open the private modal.
-        await self._send_ui(
+        await self._send_private_ui(
             ctx,
             "For privacy, this prefix command does not save notes. Use the private `/memory` command and choose Remember a note.",
             delete_after=20,
@@ -2450,7 +2450,7 @@ class CommunityCog(commands.Cog):
     @community_memory.command(name="update")
     async def community_memory_update(self, ctx, memory_id: int, kind: str, *, content: str):
         # Do not accept user-authored memory content through a public message.
-        await self._send_ui(
+        await self._send_private_ui(
             ctx,
             "For privacy, this prefix command does not update notes. Use the private `/memory` command and choose Update a note.",
             delete_after=20,
