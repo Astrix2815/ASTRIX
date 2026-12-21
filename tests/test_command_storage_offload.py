@@ -61,6 +61,15 @@ class CommandStorageOffloadTests(unittest.TestCase):
         phone_source = (ROOT / "museum" / "phone_mode.py").read_text(encoding="utf-8")
         self.assertIn("language=locale", phone_source)
         self.assertIn("language=self.language", phone_source)
+        open_hub = phone_source.split("async def open_visual_hub", 1)[1].split(
+            '@discord.ui.button(label="Turn Phone Mode ON"', 1
+        )[0]
+        self.assertLess(
+            open_hub.index("locale = normalize_language"),
+            open_hub.index("hub = MuseumHubView"),
+        )
+        self.assertIn("self.cog._load_player_snapshot", open_hub)
+        self.assertNotIn("self.cog._load_saves", open_hub)
 
     def test_shop_open_uses_the_player_snapshot_already_loaded_by_command_or_hub(self):
         cog_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
