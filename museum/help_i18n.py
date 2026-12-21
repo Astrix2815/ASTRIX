@@ -888,3 +888,41 @@ _WEAPON_ARCHIVE_HELP = {
 }
 for _locale, _translation in _WEAPON_ARCHIVE_HELP.items():
     HELP_PHRASES.setdefault(_locale, {})["Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required."] = _translation
+
+
+# Keep private AI-memory management discoverable without advertising public prefix writes.
+_PRIVATE_MEMORY_HELP = {
+    "Open the private /memory manager to view, save, update or delete AI notes and control external AI sharing.": {
+        "vi": "Mở trình quản lý /memory riêng tư để xem, lưu, sửa hoặc xóa ghi chú AI và điều khiển chia sẻ với AI bên ngoài.",
+        "ja": "非公開の /memory 管理画面で、AIメモの表示・保存・更新・削除や外部AI共有を管理します。",
+        "zh-CN": "打开私密 /memory 管理器，查看、保存、更新或删除 AI 备忘，并控制是否与外部 AI 共享。",
+        "hi": "निजी /memory प्रबंधक से AI नोट देखें, सहेजें, अपडेट या हटाएँ और बाहरी AI साझाकरण नियंत्रित करें।",
+        "ko": "비공개 /memory 관리자를 열어 AI 메모를 보고, 저장·수정·삭제하고 외부 AI 공유를 제어합니다.",
+        "es": "Abre el gestor privado /memory para ver, guardar, actualizar o borrar notas de IA y controlar el uso compartido con IA externa.",
+        "fr": "Ouvrez le gestionnaire privé /memory pour consulter, enregistrer, modifier ou supprimer les notes IA et gérer le partage avec une IA externe.",
+        "de": "Öffne die private /memory-Verwaltung, um KI-Notizen anzusehen, zu speichern, zu bearbeiten oder zu löschen und die Weitergabe an externe KI zu steuern.",
+    },
+    "Learn how to chat with ASTRIX. Use /memory for private notes and provider-sharing controls.": {
+        "vi": "Tìm hiểu cách trò chuyện với ASTRIX. Dùng /memory để quản lý ghi chú riêng tư và quyền chia sẻ với nhà cung cấp AI.",
+        "ja": "ASTRIXとのチャット方法を確認できます。非公開メモとAIプロバイダーへの共有設定には /memory を使用してください。",
+        "zh-CN": "了解如何与 ASTRIX 对话。使用 /memory 管理私密备忘和 AI 服务提供商共享设置。",
+        "hi": "ASTRIX से चैट करना सीखें। निजी नोट और AI प्रदाता साझाकरण सेटिंग के लिए /memory उपयोग करें।",
+        "ko": "ASTRIX와 대화하는 방법을 확인하세요. 비공개 메모와 AI 제공업체 공유 설정은 /memory를 사용하세요.",
+        "es": "Aprende a conversar con ASTRIX. Usa /memory para gestionar notas privadas y el uso compartido con proveedores de IA.",
+        "fr": "Découvrez comment discuter avec ASTRIX. Utilisez /memory pour gérer les notes privées et le partage avec les fournisseurs d’IA.",
+        "de": "Erfahre, wie du mit ASTRIX chattest. Verwende /memory für private Notizen und Einstellungen zur Weitergabe an KI-Anbieter.",
+    },
+    "Mention @ASTRIX or reply to one of its messages to chat. Untagged messages are answered only in the configured assistant channel. Use /memory for private notes; external AI sharing requires separate consent.": {
+        "vi": "Nhắc @ASTRIX hoặc trả lời tin nhắn của bot để trò chuyện. Tin nhắn không nhắc tên chỉ được trả lời trong kênh trợ lý đã cấu hình. Dùng /memory cho ghi chú riêng tư; chia sẻ với AI bên ngoài cần đồng ý riêng.",
+        "ja": "@ASTRIX にメンションするか、ボットのメッセージに返信して会話できます。メンションなしのメッセージは設定済みのアシスタントチャンネルでのみ応答します。非公開メモには /memory を使用し、外部AI共有には別途同意が必要です。",
+        "zh-CN": "提及 @ASTRIX 或回复其消息即可聊天。未提及机器人的消息只会在配置的助手频道中获得回复。使用 /memory 管理私密备忘；与外部 AI 共享需单独授权。",
+        "hi": "चैट करने के लिए @ASTRIX को मेंशन करें या उसके संदेश का जवाब दें। बिना मेंशन वाले संदेशों का उत्तर केवल कॉन्फ़िगर किए गए सहायक चैनल में मिलेगा। निजी नोट के लिए /memory उपयोग करें; बाहरी AI साझाकरण के लिए अलग सहमति आवश्यक है।",
+        "ko": "@ASTRIX를 멘션하거나 봇 메시지에 답장해 대화하세요. 멘션 없는 메시지는 설정된 어시스턴트 채널에서만 답변합니다. 비공개 메모에는 /memory를 사용하고 외부 AI 공유에는 별도 동의가 필요합니다.",
+        "es": "Menciona a @ASTRIX o responde a uno de sus mensajes para chatear. Los mensajes sin mención solo reciben respuesta en el canal de asistente configurado. Usa /memory para notas privadas; compartir con IA externa requiere consentimiento independiente.",
+        "fr": "Mentionnez @ASTRIX ou répondez à l’un de ses messages pour discuter. Les messages sans mention ne reçoivent une réponse que dans le salon d’assistance configuré. Utilisez /memory pour les notes privées ; le partage avec une IA externe nécessite un consentement distinct.",
+        "de": "Erwähne @ASTRIX oder antworte auf eine Bot-Nachricht, um zu chatten. Nachrichten ohne Erwähnung werden nur im konfigurierten Assistentenkanal beantwortet. Verwende /memory für private Notizen; die Weitergabe an externe KI erfordert eine separate Zustimmung.",
+    },
+}
+for _source, _translations in _PRIVATE_MEMORY_HELP.items():
+    for _locale, _translation in _translations.items():
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
