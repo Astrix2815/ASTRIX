@@ -656,7 +656,7 @@ class BuildCharacterPickerView(AstrixLayoutView):
                         build_text(self.language, "I couldn't load this character's Build profile. Please try again later."),
                         ephemeral=True,
                     )
-                # The cross-game Build Archive uses the game's Index artwork.
+                # The selected game's Build Archive uses its Index artwork.
                 # Uploaded game-root build cards belong only to per-game Build Data.
                 art_path = await asyncio.to_thread(
                     _resolve_archive_artwork,
