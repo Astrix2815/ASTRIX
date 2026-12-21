@@ -2053,7 +2053,8 @@ class CommunityCog(commands.Cog):
             # Opening a modal is the interaction's initial ACK. Never wait for
             # player storage just to render it; use a warm saved-locale cache,
             # then refresh that cache in the background for the next interaction.
-            language = "en"
+            discord_locale = getattr(getattr(interaction, "locale", None), "value", "en")
+            language = normalize_language(discord_locale)
             cached = self._message_profile_cache.get((guild_id, user_id))
             if cached and time.monotonic() - cached[0] < self._message_profile_cache_ttl:
                 language = normalize_language(cached[1])
