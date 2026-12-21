@@ -226,6 +226,19 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                     build_art,
                 )
 
+    def test_robin_summeretto_build_art_accepts_compact_variant_slug(self):
+        with tempfile.TemporaryDirectory() as root:
+            build_dir = os.path.join(root, "hsr", "build")
+            os.makedirs(build_dir)
+            build_art = os.path.join(build_dir, "robinsummer.png")
+            Image.new("RGB", (1200, 700)).save(build_art)
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                self.assertEqual(
+                    _find_uploaded_build_art({"game": "HSR", "name": "Robin Summeretto"}),
+                    build_art,
+                )
+
     def test_build_art_falls_back_to_game_scoped_character_portrait(self):
         with patch("museum.build_view._find_uploaded_build_art", return_value=None):
             with patch("museum.build_view._readable_artwork", side_effect=lambda path: path):
