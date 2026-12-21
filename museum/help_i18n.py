@@ -755,6 +755,89 @@ HELP_PHRASES.setdefault("zh-CN", {})["View your current four-week Arcade season 
 HELP_PHRASES.setdefault("hi", {})["View your current four-week Arcade season and Season Score. Use a arcade season claim to collect reached reward milestones, or a arcade season top to view the current season ranking."] = "अपना मौजूदा चार-सप्ताह का Arcade सीज़न और Season Score देखें। हासिल किए गए पुरस्कार माइलस्टोन लेने के लिए a arcade season claim और मौजूदा सीज़न रैंकिंग देखने के लिए a arcade season top उपयोग करें।"
 HELP_PHRASES.setdefault("ko", {})["View your current four-week Arcade season and Season Score. Use a arcade season claim to collect reached reward milestones, or a arcade season top to view the current season ranking."] = "현재 4주 Arcade 시즌과 Season Score를 확인합니다. 달성한 보상 마일스톤은 a arcade season claim으로 수령하고, 현재 시즌 순위는 a arcade season top으로 확인하세요."
 
+
+# Help Center navigation and readability copy for the six active UI locales.
+HELP_PHRASES.setdefault("vi", {}).update({
+    "Quick start": "Bắt đầu nhanh",
+    "First time here? Follow this path:": "Lần đầu dùng ASTRIX? Hãy bắt đầu theo thứ tự này:",
+    "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.": "Tạo hồ sơ → nhận thưởng hằng ngày → hoàn thành nhiệm vụ → khám phá Danh mục chung → xem bộ sưu tập của bạn.",
+    "Choose a system below. Each section explains its features and opens the relevant commands.": "Chọn hệ thống bên dưới. Mỗi mục giải thích chức năng và mở các lệnh liên quan.",
+    "Pick a system to see its commands and what each one does.": "Chọn một hệ thống để xem các lệnh và chức năng của hệ thống đó.",
+    "Run opens a command without extra input. View syntax shows the exact format for commands that need values.": "Run mở lệnh không cần nhập thêm. View syntax hiển thị cú pháp chính xác cho các lệnh cần tham số.",
+    "Command format": "Cú pháp lệnh",
+    "Replace the placeholders, then send the command in chat.": "Thay các phần giữ chỗ bằng thông tin của bạn rồi gửi lệnh trong khung chat.",
+    "View syntax": "Xem cú pháp",
+    "🎮 Game Build Data · 5 games": "🎮 Dữ liệu Build theo game · 5 trò chơi",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "Dữ liệu Build nhân vật của HSR, Genshin, Wuthering Waves, ZZZ và Endfield. Để xem kho Build tuyển chọn đa game của ASTRIX, mở Museum Guide → Team & Armaments → a build.",
+    "Open your Curio-only Museum and manage displayed Curios.": "Mở Bảo tàng chỉ dành cho Curio và quản lý các Curio đang trưng bày.",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "Mở Kho Build đa game được ASTRIX tuyển chọn. Để xem dữ liệu nhân vật riêng từng game, dùng a hsr, a gi, a wuwa, a zzz hoặc a ae.",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "Trang này dành cho dữ liệu Build nhân vật theo từng game. Dùng a build trong Museum Guide để mở kho Build đa game do ASTRIX tuyển chọn.",
+})
+HELP_PHRASES.setdefault("ja", {}).update({
+    "Quick start": "クイックスタート",
+    "First time here? Follow this path:": "ASTRIXを初めて使う場合は、この順番で進めてください:",
+    "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.": "プロフィールを作成 → デイリー報酬を受け取る → クエストを完了 → 全体Indexを閲覧 → 自分のコレクションを確認。",
+    "Choose a system below. Each section explains its features and opens the relevant commands.": "下からシステムを選択してください。各項目で機能を確認し、関連コマンドを開けます。",
+    "Pick a system to see its commands and what each one does.": "システムを選ぶと、関連コマンドと各機能を確認できます。",
+    "Run opens a command without extra input. View syntax shows the exact format for commands that need values.": "Runは追加入力なしでコマンドを実行します。View syntaxは引数が必要なコマンドの正確な形式を表示します。",
+    "Command format": "コマンド形式",
+    "Replace the placeholders, then send the command in chat.": "プレースホルダーを置き換えてから、チャットでコマンドを送信してください。",
+    "View syntax": "構文を表示",
+    "🎮 Game Build Data · 5 games": "🎮 ゲーム別Build Data・5作品",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR、Genshin、Wuthering Waves、ZZZ、Endfieldのキャラクター別Build Dataです。ASTRIX厳選のクロスゲームBuild ArchiveはMuseum Guide → Team & Armaments → a buildから開けます。",
+    "Open your Curio-only Museum and manage displayed Curios.": "Curio専用のMuseumを開き、展示中のCurioを管理します。",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIX厳選のクロスゲームBuild Archiveを開きます。ゲーム別キャラクターデータにはa hsr、a gi、a wuwa、a zzz、a aeを使用してください。",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "このページはゲーム別キャラクターBuild Data用です。ASTRIX厳選のクロスゲームアーカイブはMuseum Guideのa buildを使用してください。",
+})
+HELP_PHRASES.setdefault("zh-CN", {}).update({
+    "Quick start": "快速开始",
+    "First time here? Follow this path:": "第一次使用 ASTRIX？建议按以下顺序开始：",
+    "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.": "创建个人档案 → 领取每日奖励 → 完成任务 → 浏览全局 Index → 查看自己的收藏。",
+    "Choose a system below. Each section explains its features and opens the relevant commands.": "在下方选择一个系统。每个栏目都会说明功能并打开相关命令。",
+    "Pick a system to see its commands and what each one does.": "选择一个系统，查看它包含的命令及其用途。",
+    "Run opens a command without extra input. View syntax shows the exact format for commands that need values.": "Run 会直接执行无需额外输入的命令；View syntax 会显示需要参数的命令格式。",
+    "Command format": "命令格式",
+    "Replace the placeholders, then send the command in chat.": "将占位内容替换为实际信息，然后在聊天中发送命令。",
+    "View syntax": "查看用法",
+    "🎮 Game Build Data · 5 games": "🎮 游戏角色 Build Data · 5 款游戏",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "查询 HSR、Genshin、Wuthering Waves、ZZZ 和 Endfield 的角色 Build Data。要查看 ASTRIX 精选的跨游戏 Build Archive，请打开 Museum Guide → Team & Armaments → a build。",
+    "Open your Curio-only Museum and manage displayed Curios.": "打开仅展示 Curio 的 Museum，并管理正在展示的 Curio。",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "打开 ASTRIX 精选的跨游戏 Build Archive。查询各游戏角色数据请使用 a hsr、a gi、a wuwa、a zzz 或 a ae。",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "此页面用于查询各游戏的角色 Build Data。ASTRIX 精选的跨游戏档案请在 Museum Guide 中使用 a build。",
+})
+HELP_PHRASES.setdefault("hi", {}).update({
+    "Quick start": "त्वरित शुरुआत",
+    "First time here? Follow this path:": "ASTRIX पहली बार इस्तेमाल कर रहे हैं? इस क्रम से शुरू करें:",
+    "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.": "अपनी प्रोफ़ाइल बनाएँ → दैनिक इनाम लें → क्वेस्ट पूरे करें → global Index देखें → अपना कलेक्शन खोलें।",
+    "Choose a system below. Each section explains its features and opens the relevant commands.": "नीचे एक सिस्टम चुनें। हर सेक्शन उसके फीचर समझाता है और संबंधित कमांड खोलता है।",
+    "Pick a system to see its commands and what each one does.": "किसी सिस्टम को चुनकर उसके कमांड और उनके काम देखें।",
+    "Run opens a command without extra input. View syntax shows the exact format for commands that need values.": "Run बिना अतिरिक्त इनपुट वाला कमांड खोलता है। View syntax उन कमांड का सही फ़ॉर्मैट दिखाता है जिनमें जानकारी देनी होती है।",
+    "Command format": "कमांड फ़ॉर्मैट",
+    "Replace the placeholders, then send the command in chat.": "प्लेसहोल्डर की जगह अपनी जानकारी भरें और चैट में कमांड भेजें।",
+    "View syntax": "सिंटैक्स देखें",
+    "🎮 Game Build Data · 5 games": "🎮 गेम के अनुसार Build Data · 5 गेम",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR, Genshin, Wuthering Waves, ZZZ और Endfield के कैरेक्टर Build Data देखें। ASTRIX का चुना हुआ cross-game Build Archive खोलने के लिए Museum Guide → Team & Armaments → a build पर जाएँ।",
+    "Open your Curio-only Museum and manage displayed Curios.": "केवल Curio वाला Museum खोलें और प्रदर्शित Curios प्रबंधित करें।",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIX का चुना हुआ cross-game Build Archive खोलें। किसी खास गेम का कैरेक्टर डेटा देखने के लिए a hsr, a gi, a wuwa, a zzz या a ae चलाएँ।",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "यह पेज गेम के अनुसार कैरेक्टर Build Data के लिए है। ASTRIX का चुना हुआ cross-game archive खोलने के लिए Museum Guide में a build चलाएँ।",
+})
+HELP_PHRASES.setdefault("ko", {}).update({
+    "Quick start": "빠른 시작",
+    "First time here? Follow this path:": "ASTRIX를 처음 사용하시나요? 다음 순서로 시작하세요:",
+    "Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.": "프로필 만들기 → 일일 보상 받기 → 퀘스트 완료 → 전체 Index 둘러보기 → 내 컬렉션 확인.",
+    "Choose a system below. Each section explains its features and opens the relevant commands.": "아래에서 시스템을 선택하세요. 각 항목에서 기능을 확인하고 관련 명령을 열 수 있습니다.",
+    "Pick a system to see its commands and what each one does.": "시스템을 선택해 포함된 명령과 각 명령의 기능을 확인하세요.",
+    "Run opens a command without extra input. View syntax shows the exact format for commands that need values.": "Run은 추가 입력 없이 명령을 실행합니다. View syntax는 인수가 필요한 명령의 정확한 형식을 표시합니다.",
+    "Command format": "명령어 형식",
+    "Replace the placeholders, then send the command in chat.": "자리표시자를 실제 값으로 바꾼 뒤 채팅에서 명령어를 보내세요.",
+    "View syntax": "사용법 보기",
+    "🎮 Game Build Data · 5 games": "🎮 게임별 캐릭터 Build Data · 5개 게임",
+    "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.": "HSR, Genshin, Wuthering Waves, ZZZ, Endfield의 게임별 캐릭터 Build Data입니다. ASTRIX가 선별한 크로스 게임 Build Archive는 Museum Guide → Team & Armaments → a build에서 여세요.",
+    "Open your Curio-only Museum and manage displayed Curios.": "Curio 전용 Museum을 열고 전시 중인 Curio를 관리합니다.",
+    "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.": "ASTRIX의 크로스 게임 Build Archive를 엽니다. 게임별 캐릭터 데이터는 a hsr, a gi, a wuwa, a zzz 또는 a ae를 사용하세요.",
+    "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.": "이 페이지는 게임별 캐릭터 Build Data용입니다. ASTRIX의 크로스 게임 아카이브는 Museum Guide의 a build를 사용하세요.",
+})
+
 def help_text(language: str, value: str, fallback=None) -> str:
     """Translate Help Center copy before it is combined into a text component."""
     locale = str(language or "en")
