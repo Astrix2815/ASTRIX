@@ -585,12 +585,12 @@ def _get_game_files(game_code: str) -> list[tuple[str, str]]:
     return cached[2]
 
   root_dir = os.path.dirname(os.path.abspath(__file__))
+  # Build Data artwork lives only in the uploaded game-root folders
+  # (hsr/, gi/, wuwa/, zzz/, ae/). The images/ tree belongs to the
+  # separate cross-game Build Archive / Index and is never a Build Data fallback.
   candidates = [
       os.path.join(root_dir, game_code),
-      os.path.join(root_dir, "images", game_code, "character"),
-      os.path.join(root_dir, "images", game_code),
       game_code,
-      os.path.join("images", game_code),
   ]
   entries: list[tuple[str, str]] = []
   used = ""
