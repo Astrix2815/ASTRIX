@@ -110,6 +110,10 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("Untagged messages are answered only in the configured assistant channel", help_view)
         self.assertIn("external AI sharing requires separate consent", help_view)
         self.assertEqual(help_view.count('"a vote (a vt)"'), 1)
+        self.assertIn(
+            '("a recommend", "Compare your owned Armaments with your restored Characters. No character name is needed.", "recommend", True)',
+            help_view,
+        )
 
     def test_private_ai_memory_manager_is_registered_and_discoverable(self):
         community = (ROOT / "museum" / "community.py").read_text(encoding="utf-8")
