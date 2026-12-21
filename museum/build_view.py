@@ -626,6 +626,11 @@ class BuildCharacterPickerView(AstrixLayoutView):
         game_label = build_text(self.language, self.GAME_LABELS.get(self.game_filter, self.game_filter))
         query_line = f"  ·  **{build_text(self.language, 'SEARCH')}:** `{self.search_query[:60]}`" if self.search_query else ""
         directory_title = "GAME BUILD DATA" if self.build_data_mode else "BUILD ARCHIVE"
+        open_hint = (
+            "Select a character below to open its original Build Data card."
+            if self.build_data_mode else
+            "Select a character below to open its four-part Build dossier."
+        )
         summary = (
             f"# ✦ ASTRIX // {build_text(self.language, directory_title)}\n"
             f"## {build_text(self.language, 'Character Selection')}\n"
@@ -633,7 +638,7 @@ class BuildCharacterPickerView(AstrixLayoutView):
             f"**{len(entries):,} {build_text(self.language, 'CHARACTERS FOUND')}**  ·  {build_text(self.language, 'PAGE')} **{self.page + 1}/{pages}**\n"
             f"━━━━━━━━━━━━━━━━━━━━\n"
             + "\n".join(lines)
-            + f"\n\n*{build_text(self.language, 'Select a character below to open its four-part Build dossier.')}*"
+            + f"\n\n*{build_text(self.language, open_hint)}*"
         )
         return discord.ui.Container(
             discord.ui.TextDisplay(summary),
@@ -699,7 +704,12 @@ class BuildCharacterPickerView(AstrixLayoutView):
                     )
                 )
             character_select = discord.ui.Select(
-                placeholder=build_text(self.language, "Select a character to open its Build Guide..."),
+                placeholder=build_text(
+                    self.language,
+                    "Select a character to open its original Build Data card..."
+                    if self.build_data_mode else
+                    "Select a character to open its Build Guide..."
+                ),
                 min_values=1,
                 max_values=1,
                 options=character_options
@@ -725,18 +735,23 @@ class BuildCharacterPickerView(AstrixLayoutView):
                     logging.getLogger(__name__).exception(
                         "Build profile lookup failed for %s", query
                     )
-                    return await interaction.followup.send(
-                        build_text(
-                            self.language,
-                            "I couldn't load this character's Build profile. Please try again later.",
-                        ),
-                        ephemeral=True,
-                    )
-                if not data:
+                    if not self.build_data_mode:
+                        return await interaction.followup.send(
+                            build_text(
+                                self.language,
+                                "I couldn't load this character's Build profile. Please try again later.",
+                            ),
+                            ephemeral=True,
+                        )
+                    data = None
+                if not data and not self.build_data_mode:
                     return await interaction.followup.send(
                         build_text(self.language, "I couldn't load this character's Build profile. Please try again later."),
                         ephemeral=True,
                     )
+                data = dict(data or {})
+                data.setdefault("name", profile.get("name", "Character"))
+                data.setdefault("game", profile.get("game", ""))
                 # The selected game's Build Archive uses its Index artwork.
                 # Uploaded game-root build cards belong only to per-game Build Data.
                 art_resolver = (
@@ -750,6 +765,16 @@ class BuildCharacterPickerView(AstrixLayoutView):
                         "game": profile.get("game", data.get("game")),
                     },
                 )
+                if self.build_data_mode and not art_path:
+                    return await interaction.followup.send(
+                        build_text(
+                            self.language,
+                            "No uploaded Build Data card is available for this character yet. Please choose another character with a Build Data image.",
+                        ),
+                        ephemeral=True,
+                    )
+                if self.build_data_mode:
+                    data.setdefault("role", "Build Data")
                 player_snapshot = await asyncio.to_thread(
                     self.cog._load_player_snapshot, str(interaction.user.id)
                 )
@@ -766,7 +791,10 @@ class BuildCharacterPickerView(AstrixLayoutView):
                 await interaction.followup.send(embed=embed, file=file, view=guide)
                 try:
                     await interaction.message.edit(
-                        content=build_text(self.language, f"✦ Opened the Build Guide for **{profile.get('name')}**."),
+                        content=build_text(
+                            self.language,
+                            f"✦ Opened the {'Build Data card' if self.build_data_mode else 'Build Guide'} for **{profile.get('name')}**.",
+                        ),
                         view=None,
                     )
                 except (discord.HTTPException, AttributeError):
