@@ -5715,6 +5715,8 @@ class MuseumShopView(AstrixView):
         data["_fissure_cooldown_until"] = (
             datetime.now() + timedelta(hours=6)
         ).isoformat()
+        data["_fissure_cooldown_owner"] = str(self.uid)
+        data.pop("_fissure_cooldown_notified", None)
         await self.cog._save_data(data)
     ev_msg = await self.cog.set_global_event(
         multiplier=2.0,
