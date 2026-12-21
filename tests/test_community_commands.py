@@ -67,3 +67,30 @@ class CommunityCommandKnowledgeTests(unittest.TestCase):
         self.assertIn("60%",answer)
 
 if __name__=="__main__": unittest.main()
+
+
+class CommunityPrivacySurfaceTests(unittest.TestCase):
+    def test_knowledge_review_commands_send_private_feedback(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
+            encoding="utf-8"
+        )
+        block = source.split('@community.group(name="knowledge"', 1)[1].split(
+            "@commands.Cog.listener()", 1
+        )[0]
+        self.assertIn("await self._send_private_ui(", block)
+        self.assertNotIn("await self._send_ui(", block)
+        self.assertIn("@commands.has_guild_permissions(manage_guild=True)", block)
+
+    def test_personal_memory_status_and_saved_notes_use_private_delivery(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(
+            encoding="utf-8"
+        )
+        block = source.split('@community.group(name="memory"', 1)[1].split(
+            '@community.group(name="knowledge"', 1
+        )[0]
+        self.assertIn("await self._send_private_ui(", block)
+        self.assertNotIn("await self._send_ui(", block)
