@@ -50,8 +50,11 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
     def test_team_parent_owns_the_interactive_view_and_team_subcommands(self):
         main = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         extra = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
-        self.assertIn('name="teamview"', main)
+        self.assertNotIn('name="teamview"', main)
         self.assertIn('name="team"', extra)
+        self.assertIn('aliases=["party", "squad", "teamview", "teamui"]', extra)
+        self.assertIn('name="teamview"', extra)
+        self.assertIn("async def teamview_slash_cmd", extra)
         for child in ("set", "equip", "unequip", "clear"):
             self.assertIn(f'@team_cmd.command(\n      name="{child}"', extra)
         self.assertIn("cog._auto_equip_best_armaments(player, team_only=True)", extra)
@@ -59,9 +62,13 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
     def test_core_museum_commands_remain_prefix_and_slash_hybrid_commands(self):
         main = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         extra = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
         for command in ("unlock", "index", "crack", "profile", "redeem"):
             self.assertIn(f'name="{command}"', main)
-        self.assertIn('name="guide"', extra)
+        self.assertIn('aliases=["guide", "manual"]', bot_source)
+        self.assertIn('@bot.tree.command(name="guide"', bot_source)
+        self.assertIn("async def help_cmd", bot_source)
+        self.assertNotIn('name="guide"', extra)
         self.assertIn("@commands.hybrid_command(", main)
         self.assertIn("@commands.hybrid_command(", extra)
 
