@@ -100,8 +100,10 @@ class SlowCallbackAcknowledgementTests(unittest.IsolatedAsyncioTestCase):
             and any(isinstance(target, ast.Name) and target.id == "_PRIVATE_HYBRID_COMMANDS"
                     for target in node.targets)
         )
+        self.assertIsInstance(private_names.value, ast.Call)
+        self.assertEqual(ast.unparse(private_names.value.func), "frozenset")
         configured = {
-            item.value for item in private_names.value.elts
+            item.value for item in private_names.value.args[0].elts
             if isinstance(item, ast.Constant)
         }
         self.assertEqual(
