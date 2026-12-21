@@ -336,7 +336,7 @@ class CommandStorageOffloadTests(unittest.TestCase):
 
         def command(name):
             return source.split(f"async def {name}", 1)[1].split(
-                "\\n  @commands.", 1
+                "\n  @commands.", 1
             )[0]
 
         language = command("language_cmd")
