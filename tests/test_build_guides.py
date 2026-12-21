@@ -516,6 +516,15 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertIsNone(pending["signature"])
         self.assertFalse(pending["curated"])
 
+    def test_robin_summeretto_build_alias_resolves_in_hsr_roster(self):
+        from museum.build_guides import resolve_build_guide
+
+        by_canonical = resolve_build_guide("Robin Summeretto", preferred_game="HSR")
+        by_asset_slug = resolve_build_guide("robinsummer", preferred_game="HSR")
+        self.assertEqual(by_canonical["name"], "Robin Summeretto")
+        self.assertEqual(by_asset_slug["name"], "Robin Summeretto")
+        self.assertEqual(by_asset_slug["game"], "HSR")
+
     def test_robin_summeretto_profile_remains_distinct_from_standard_robin(self):
         from museum.astral_resonance import get_character_profile
 
