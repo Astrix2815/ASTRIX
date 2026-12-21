@@ -540,7 +540,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))
 
 
-    def test_build_art_never_falls_back_to_images_character_portraits(self):
+    def test_images_character_portraits_are_not_used_as_build_art(self):
         with tempfile.TemporaryDirectory() as root:
             portrait_dir = os.path.join(root, "images", "hsr", "character")
             os.makedirs(portrait_dir)
@@ -554,7 +554,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                             _resolve_build_artwork({"game": "HSR", "name": "Acheron"})
                         )
 
-    def test_build_art_normalizes_full_game_names_and_finds_portraits_for_all_games(self):
+    def test_build_art_normalizes_full_game_names_and_finds_root_assets_for_all_games(self):
         cases = (
             ("Honkai: Star Rail", "hsr", "Acheron"),
             ("Genshin Impact", "gi", "Furina"),
