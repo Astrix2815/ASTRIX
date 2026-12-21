@@ -2516,7 +2516,7 @@ class HelpMenuView(AstrixLayoutView):
     if self.mode in self.MUSEUM_COMMANDS:
       category = next((item for item in self.MUSEUM_CATEGORIES if item[0] == self.mode), None)
       title = category[1] if category else "Museum Commands"
-      button_guide = "Run opens a command without extra input. View syntax shows the exact format for commands that need values."
+      button_guide = "Run executes a command that needs no extra input. View syntax shows the exact format for commands that require arguments."
       community_guide = self._copy("Mention @ASTRIX or reply to one of its messages to chat. Untagged messages are answered only in the configured assistant channel. Long-term memory is opt-in, and external AI sharing requires separate consent.")
       section_description = (
           f"{community_guide}\n\n{self._copy(button_guide)}"
