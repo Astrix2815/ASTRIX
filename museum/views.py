@@ -4452,7 +4452,9 @@ class SectionedTeamView(AstrixLayoutView):
     self.message = None
     self.logic = TeamView(cog, user_id, player, display_name)
     self.banner_files: list[discord.File] = []
-    self._render()
+    # Component construction is cheap; render the Pillow banner in the
+    # asynchronous preparation step before this view is sent.
+    self._render(banner_files=[])
 
   async def _render_async(self):
     """Render artwork off the event loop, then rebuild Discord components."""
@@ -4478,7 +4480,9 @@ class SectionedTeamView(AstrixLayoutView):
     )
     # Preserve the existing illustrated team banner inside the V2 layout.
     if banner_files is None:
-      _, banner_files = self.logic.build_payload(player=self.player)
+      # Pagination and detail toggles do not change the team artwork. Reuse
+      # the last rendered banner; data-changing actions call _render_async().
+      banner_files = self.banner_files
     self.banner_files = banner_files
     if banner_files:
       gallery = discord.ui.MediaGallery()
@@ -8890,6 +8894,7 @@ class MuseumHubView(AstrixView):
               self.cog, int(self.uid), player,
               display_name=interaction.user.display_name,
           )
+          await target_view._render_async()
           embed, files = None, []
 
         elif destination == "geode":
