@@ -321,6 +321,19 @@ class CommandStorageOffloadTests(unittest.TestCase):
         self.assertIn("player_snapshot", ast.unparse(init))
         self.assertIn("self._pending_player_snapshot", ast.unparse(init))
         self.assertIn("self._pending_player_snapshot", ast.unparse(payload))
+        self.assertNotIn("_load_saves()", ast.unparse(init))
+        self.assertIn("_load_player_snapshot", ast.unparse(payload))
+
+        picker_init = next(
+            node for node in ast.walk(view_tree)
+            if isinstance(node, ast.ClassDef) and node.name == "BuildCharacterPickerView"
+        )
+        picker_init_method = next(
+            node for node in picker_init.body
+            if isinstance(node, ast.FunctionDef) and node.name == "__init__"
+        )
+        self.assertNotIn("_load_saves()", ast.unparse(picker_init_method))
+        self.assertIn("player_snapshot", ast.unparse(picker_init_method))
 
         bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
         lookup = bot_source.split("async def _send_character_lookup", 1)[1].split(
@@ -329,6 +342,10 @@ class CommandStorageOffloadTests(unittest.TestCase):
         self.assertIn("await asyncio.to_thread(\n        get_recommendations", lookup)
         self.assertIn("await asyncio.to_thread(\n      _resolve_build_artwork", lookup)
         self.assertIn("await asyncio.to_thread(\n      _find_character_file", lookup)
+        self.assertIn("_astrix_player_snapshot_for_async", bot_source)
+        self.assertIn("player_snapshot=player_snapshot", lookup)
+        self.assertIn("await asyncio.to_thread(\n                    _resolve_build_artwork", view_source)
+        self.assertIn("await asyncio.to_thread(\n                    self.cog._load_player_snapshot", view_source)
 
 
     def test_read_only_commands_reuse_loaded_locale(self):
