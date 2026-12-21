@@ -5091,28 +5091,6 @@ class MuseumGame(commands.Cog):
       await self._send_localized(ctx, f"↩️ Unequipped **{removed}** from **{char_name}**.")
 
   @commands.hybrid_command(
-      name="teamview",
-      aliases=["teamui"],
-      description="Open your team and equip its highest-scoring owned Armaments",
-  )
-  async def team_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not interaction_is_done(ctx.interaction):
-      await ctx.defer()
-    async with self._user_lock(ctx.author.id):
-      data = await asyncio.to_thread(self._load_saves)
-      player = self._get_player(str(ctx.author.id), data)
-      logs = self._auto_equip_best_armaments(player, team_only=True)
-      await self._save_data(data)
-    view = SectionedTeamView(
-        self, ctx.author.id, player, display_name=ctx.author.display_name
-    )
-    view.message = await self._send_localized(
-        ctx, files=view.banner_files, view=view
-    )
-    if logs:
-      await self._send_localized(ctx, "\n".join(logs), delete_after=20)
-
-  @commands.hybrid_command(
       name="weapon",
       aliases=["armament", "lightcone", "wengine"],
       description="Open the ASTRIX Weapon Archive for Signature and compatible alternatives",
