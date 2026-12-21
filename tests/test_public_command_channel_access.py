@@ -27,6 +27,20 @@ class PublicCommandChannelAccessTests(unittest.TestCase):
         # an installation-specific feature.
         self.assertTrue(is_allowed_gameplay_channel(None))
 
+    def test_museum_and_arcade_cogs_have_no_developer_category_gate(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        for relative in ("museum/cog.py", "museum/extra_cog.py", "museum/activities.py"):
+            source = (root / relative).read_text(encoding="utf-8")
+            with self.subTest(module=relative):
+                self.assertNotIn("is_allowed_gameplay_channel", source)
+                self.assertNotIn(
+                    "Gameplay commands are only available in the designated ASTRIX game categories.",
+                    source,
+                )
+                self.assertNotIn("two gameplay categories", source)
+
     def test_prefix_and_slash_check_errors_are_never_silently_dropped(self):
         from pathlib import Path
 
