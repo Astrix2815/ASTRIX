@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 import discord
 from discord.ext import commands
 
-from museum.config import SHARD_CURRENCY, is_allowed_gameplay_channel
+from museum.config import SHARD_CURRENCY
 from museum.arcade_progression import (
     COSMETIC_CATALOG, SEASON_MILESTONES, WEEKLY_RESOURCE_AP_CAP,
     claim_season_rewards, equip_cosmetic, exchange_ap, purchase_cosmetic, record_arcade_result, unequip_cosmetic,
