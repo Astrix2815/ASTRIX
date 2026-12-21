@@ -52,7 +52,7 @@ class CommandStorageOffloadTests(unittest.TestCase):
         )[0]
         self.assertIn("_load_player_snapshot", menu)
         self.assertNotIn("self._load_saves", menu)
-        self.assertIn("_language=player.get(\\"language\\", \\"en\\")", menu)
+        self.assertIn('_language=player.get("language", "en")', menu)
 
         phone = source.split("async def phone_cmd", 1)[1].split(
             "\n  @commands.hybrid_command", 1
