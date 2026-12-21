@@ -234,7 +234,8 @@ class BuildGuideView(AstrixView):
 
     def __init__(self, data: dict, owner_id: int, art_url: str | None = None,
                  *, art_path: str | None = None, initial_tab: int = 0,
-                 archive_mode: str = "build", language: str = "en", cog=None,
+                 archive_mode: str = "build", build_data_mode: bool = False,
+                 language: str = "en", cog=None,
                  player_snapshot: dict | None = None):
         super().__init__(timeout=43200)
         self.data = data or {}
@@ -242,6 +243,9 @@ class BuildGuideView(AstrixView):
         self.art_url = art_url
         self.art_path = art_path
         self.archive_mode = "weapon" if archive_mode == "weapon" else "build"
+        # Per-game commands share the Stitch renderer, but must keep a distinct
+        # Build Data identity and use only the game-root artwork passed by bot.py.
+        self.build_data_mode = bool(build_data_mode) and self.archive_mode != "weapon"
         self.language = normalize_language(language)
         self.cog = cog
         self.player_snapshot = (
@@ -286,12 +290,17 @@ class BuildGuideView(AstrixView):
             self.data, tab=self.tab, art_path=self.art_path,
             weapon_mode=(self.archive_mode == "weapon"),
             phone_mode=self.phone_mode,
+            build_data_mode=self.build_data_mode,
             _locale=self.language,
         )
         payload = stitch_renderers.to_png_bytes(image)
         filename = "astrix_weapon_archive.png" if self.archive_mode == "weapon" else f"astrix_build_{self.TABS[self.tab]}.png"
         file = discord.File(io.BytesIO(payload), filename=filename)
-        archive_title = build_text(self.language, 'Weapon Archive' if self.archive_mode == 'weapon' else 'Build Archive')
+        mode_title = (
+            'Weapon Archive' if self.archive_mode == 'weapon' else
+            'Build Data' if self.build_data_mode else 'Build Archive'
+        )
+        archive_title = build_text(self.language, mode_title)
         title = f"ASTRIX {archive_title} · {self.data.get('name','Character')}"
         embed = discord.Embed(
             title=title,
@@ -303,7 +312,12 @@ class BuildGuideView(AstrixView):
             color=discord.Colour.from_rgb(155, 123, 255),
         )
         embed.set_image(url=f"attachment://{filename}")
-        embed.set_footer(text=build_text(self.language, "ASTRIX MULTIVERSE MUSEUM  •  Stitch artwork + interactive Discord controls"))
+        footer_copy = (
+            "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls"
+            if self.build_data_mode else
+            "ASTRIX MULTIVERSE MUSEUM  •  Stitch artwork + interactive Discord controls"
+        )
+        embed.set_footer(text=build_text(self.language, footer_copy))
         return embed, file
 
     async def _refresh(self, interaction: discord.Interaction):
