@@ -126,7 +126,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         for command in ("hsr", "gi", "wuwa", "zzz", "ae"):
             with self.subTest(command=command):
                 self.assertIn(f'f"a {command} [name]"', build)
-                self.assertIn(f'lambda i, cmd="{command}": self._run_command(i, cmd)', build)
+        self.assertIn("lambda i, cmd=alias: self._run_command(i, cmd)", build)
         self.assertNotIn('"Usage"', build)
         self.assertIn('"Run"', build)
 
