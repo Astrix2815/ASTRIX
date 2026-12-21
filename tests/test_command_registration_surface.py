@@ -117,6 +117,20 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             help_view,
         )
 
+    def test_museum_help_labels_are_unique_and_quest_has_one_home(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        block = source.split("MUSEUM_COMMANDS = {", 1)[1].split(
+            "\n  def __init__", 1
+        )[0]
+        labels = []
+        for line in block.splitlines():
+            row = line.strip()
+            if row.startswith('("') and '",' in row:
+                labels.append(row.split('",', 1)[0][2:])
+        self.assertEqual(len(labels), len(set(labels)))
+        self.assertEqual(block.count('("a quest",'), 1)
+        self.assertIn('("a quest", "View daily quests and claim completed rewards.", "quest", True)', block)
+
     def test_nine_category_museum_guide_is_translated_in_every_ui_language(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         self.assertIn(
