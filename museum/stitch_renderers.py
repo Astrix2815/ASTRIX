@@ -924,7 +924,7 @@ def render_unlock_grid(
     phone_mode=False,
 ):
     """Six-card roster; optional heading/subtitle also support restoration progress."""
-    width, height = 1200, 1020
+    width, height = 1200, 1020 if phone_mode else 850
     metrics = [str(m) for m in (metrics or [])]
     colors = [ui.SUCCESS, ui.PRIMARY, ui.SECONDARY, ui.MYTHIC]
     chips = [(m, colors[i % 4]) for i, m in enumerate(metrics[:4])]
@@ -936,7 +936,7 @@ def render_unlock_grid(
     draw = ImageDraw.Draw(image, "RGBA")
     if phone_mode:
         # Phone uses a single-column stack of two full-width collection cards.
-        height = 850
+        height = 1020
         image = _base(width, height, heading,
                       f"{str(title or 'CURATOR').upper()}'S {str(heading).upper()}",
                       subtitle, chips=chips, phone_mode=True)
