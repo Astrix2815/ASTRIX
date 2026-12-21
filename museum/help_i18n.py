@@ -1008,3 +1008,24 @@ _PRIVATE_COMMAND_HELP_COPY = {
 for _source, _translations in _PRIVATE_COMMAND_HELP_COPY.items():
     for _locale in ("vi", "ja", "zh-CN", "hi", "ko"):
         HELP_PHRASES.setdefault(_locale, {})[_source] = _translations[_locale]
+
+
+_PUBLIC_COMMAND_HELP_COPY = {
+    "Usage: a redeem <code> — redeem an active one-time ASTRIX gift code. Each account can claim a code once.": {
+        "vi": "Cách dùng: `a redeem <code>` — đổi mã quà tặng ASTRIX còn hiệu lực. Mỗi tài khoản chỉ nhận mỗi mã một lần.",
+        "ja": "使い方：`a redeem <code>` — 有効なASTRIXギフトコードを引き換えます。各アカウントはコードごとに1回のみ受け取れます。",
+        "zh-CN": "用法：`a redeem <code>` — 兑换有效的 ASTRIX 礼品码。每个账号每个代码只能领取一次。",
+        "hi": "उपयोग: `a redeem <code>` — सक्रिय ASTRIX गिफ्ट कोड भुनाएँ। प्रत्येक खाते में हर कोड केवल एक बार भुनाया जा सकता है।",
+        "ko": "사용법: `a redeem <code>` — 활성 ASTRIX 선물 코드를 사용합니다. 각 계정은 코드당 한 번만 받을 수 있습니다.",
+    },
+    "Create the self-assignable notification-role panel. Requires Manage Roles and the bot role above the notification roles.": {
+        "vi": "Tạo bảng tự chọn vai trò thông báo. Cần quyền Manage Roles và vai trò cao nhất của bot phải nằm trên các vai trò thông báo.",
+        "ja": "通知ロールのセルフ選択パネルを作成します。Manage Roles権限と、通知ロールより上にあるボットの最高ロールが必要です。",
+        "zh-CN": "创建可自行选择的通知身份组面板。需要 Manage Roles 权限，并确保机器人最高身份组高于通知身份组。",
+        "hi": "स्वयं चुनने योग्य सूचना-भूमिका पैनल बनाएँ। Manage Roles अनुमति और सूचना भूमिकाओं से ऊपर बॉट की भूमिका आवश्यक है।",
+        "ko": "셀프 선택 알림 역할 패널을 만듭니다. Manage Roles 권한과 알림 역할보다 높은 봇 역할이 필요합니다.",
+    },
+}
+for _source, _translations in _PUBLIC_COMMAND_HELP_COPY.items():
+    for _locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translations[_locale]
