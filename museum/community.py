@@ -2048,6 +2048,28 @@ class CommunityCog(commands.Cog):
         store = self.assistant.long_term_memory
         guild_id = int(interaction.guild_id or 0)
         user_id = int(interaction.user.id)
+        selected = action.value
+        if selected in {"remember", "update", "forget"}:
+            # Opening a modal is the interaction's initial ACK. Never wait for
+            # player storage just to render it; use a warm saved-locale cache,
+            # then refresh that cache in the background for the next interaction.
+            language = "en"
+            cached = self._message_profile_cache.get((guild_id, user_id))
+            if cached and time.monotonic() - cached[0] < self._message_profile_cache_ttl:
+                language = normalize_language(cached[1])
+            await interaction.response.send_modal(
+                PrivateMemoryModal(store, guild_id, user_id, selected, language)
+            )
+            asyncio.create_task(
+                self._get_message_profile_context(
+                    self.bot.get_cog("MuseumGame"), user_id, guild_id
+                )
+            )
+            return
+
+        # Every non-modal action reads or writes persistent storage. ACK first
+        # so a slow disk/SQLite operation cannot expire the Discord interaction.
+        await defer_interaction(interaction, ephemeral=True, thinking=True)
         language = "en"
         try:
             language, _ = await self._get_message_profile_context(
@@ -2056,11 +2078,6 @@ class CommunityCog(commands.Cog):
             language = normalize_language(language)
         except Exception:
             pass
-        selected = action.value
-        if selected in {"remember", "update", "forget"}:
-            return await interaction.response.send_modal(
-                PrivateMemoryModal(store, guild_id, user_id, selected, language)
-            )
         if selected == "status":
             status = await asyncio.to_thread(store.status, guild_id, user_id)
             if not status["available"]:
@@ -2098,7 +2115,7 @@ class CommunityCog(commands.Cog):
             )
         else:
             message = ui_text(language, "Choose a valid memory action.")
-        await interaction.response.send_message(
+        await interaction.followup.send(
             message, ephemeral=True, allowed_mentions=discord.AllowedMentions.none()
         )
 
