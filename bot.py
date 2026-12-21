@@ -2485,11 +2485,11 @@ class HelpMenuView(AstrixLayoutView):
     if self.mode == "home":
       self._header("✦ ASTRIX | Help Center", "Choose a system below. Each section explains its features and opens the relevant commands.")
       self.add_item(discord.ui.TextDisplay(
-          f"## {self._copy("Quick start")}\n"
-          f"**{self._copy("First time here? Follow this path:")}**\n"
-          "`a start` → `a daily` → `a quest` → `a index` → `a unlock`
-"
-          f"{self._copy("Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.")}"
+      self.add_item(discord.ui.TextDisplay(
+          f"## {self._copy('Quick start')}\n"
+          f"**{self._copy('First time here? Follow this path:')}**\n"
+          "a start → a daily → a quest → a index → a unlock\n"
+          f"{self._copy('Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.')}"
       ))
       self.add_item(discord.ui.Separator())
       self._section("🎮 Game Build Data · 5 games", "Character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. For ASTRIX's curated cross-game Build Archive, open Museum Guide → Team & Armaments → a build.", "Open", lambda i: self._switch(i, "build"), "🎮", discord.ButtonStyle.primary)
