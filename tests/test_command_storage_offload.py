@@ -44,6 +44,36 @@ class CommandStorageOffloadTests(unittest.TestCase):
             )
         self.assertEqual(violations, [])
 
+    def test_phone_mode_view_callbacks_offload_sync_save_reads(self):
+        source = (ROOT / "museum" / "phone_mode.py").read_text(encoding="utf-8")
+        tree = ast.parse(source, filename="museum/phone_mode.py")
+        parents = _parents(tree)
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if not isinstance(func, ast.Attribute) or func.attr != "_load_saves":
+                continue
+            current = parents.get(node)
+            owner = None
+            offloaded = False
+            while current is not None:
+                if isinstance(current, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) and owner is None:
+                    owner = current
+                if (
+                    isinstance(current, ast.Call)
+                    and isinstance(current.func, ast.Attribute)
+                    and current.func.attr == "to_thread"
+                    and isinstance(current.func.value, ast.Name)
+                    and current.func.value.id == "asyncio"
+                ):
+                    offloaded = True
+                current = parents.get(current)
+            if isinstance(owner, ast.AsyncFunctionDef) and not offloaded:
+                violations.append(f"{owner.name}:{node.lineno}")
+        self.assertEqual(violations, [])
+
     def test_search_modals_reuse_parent_locale_without_storage_lookups(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
