@@ -4763,7 +4763,7 @@ class _SectionedCatalogView(AstrixLayoutView):
     # Each Section contributes nested text + accessory components. With
     # filters, separators and navigation, six entries exceed Discord's
     # 40-child limit; four keeps the full tree safely below the hard cap.
-    self.phone_mode = _saved_phone_mode(getattr(logic, "cog", None), self.uid)
+    self.phone_mode = bool(getattr(logic, "phone_mode", False))
     self.logic.per_page = 2 if self.phone_mode else 4
     self.banner_files: list[discord.File] = []
     # Build the component tree immediately; Pillow artwork is prepared by
@@ -5794,12 +5794,21 @@ class MuseumIndexView(AstrixView):
       "Common",
   ]
 
-  def __init__(self, cog, user_id: int):
+  def __init__(
+      self, cog, user_id: int, *,
+      language: str | None = None, phone_mode: bool | None = None,
+  ):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
-    self.language = _saved_locale(cog, self.uid)
-    self.phone_mode = _saved_phone_mode(cog, self.uid)
+    self.language = (
+        normalize_language(language) if language is not None
+        else _saved_locale(cog, self.uid)
+    )
+    self.phone_mode = (
+        bool(phone_mode) if phone_mode is not None
+        else _saved_phone_mode(cog, self.uid)
+    )
     self.cat_key = "characters"
     self.game_filter = "All"
     self.tier_filter = "All"
@@ -7541,12 +7550,19 @@ class UnlockedCollectionView(AstrixView):
       unlocked_chars: list[str] | None = None,
       unlocked_arms: list[str] | None = None,
       fragments: dict | None = None,
+      *, language: str | None = None, phone_mode: bool | None = None,
   ):
     super().__init__(timeout=43200)
     self.cog = cog
     self.requester_id = str(requester_id)
-    self.language = _saved_locale(cog, self.requester_id)
-    self.phone_mode = _saved_phone_mode(cog, self.requester_id)
+    self.language = (
+        normalize_language(language) if language is not None
+        else _saved_locale(cog, self.requester_id)
+    )
+    self.phone_mode = (
+        bool(phone_mode) if phone_mode is not None
+        else _saved_phone_mode(cog, self.requester_id)
+    )
     self.target_user = target_user
     self.entries: list[dict] = list(entries or [])
     self.unlocked_chars: list[str] = list(unlocked_chars or [])
@@ -8060,13 +8076,14 @@ class RestorationProgressView(UnlockedCollectionView):
   def __init__(
       self, cog, requester_id, target_user, entries, fragments,
       *, total_entries: int, restored_count: int,
+      language: str | None = None, phone_mode: bool | None = None,
   ):
     self.total_entries = max(0, int(total_entries))
     self.restored_count = max(0, int(restored_count))
     super().__init__(
         cog, requester_id, target_user,
         entries=entries, unlocked_chars=[], unlocked_arms=[],
-        fragments=fragments,
+        fragments=fragments, language=language, phone_mode=phone_mode,
     )
     # Restoration has a larger two-card phone banner; keep its list page in sync.
     if self.phone_mode:
