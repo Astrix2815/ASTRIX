@@ -1,3 +1,5 @@
+import asyncio
+import copy
 import unittest
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -103,6 +105,94 @@ class CooldownNotificationTests(unittest.TestCase):
             MuseumGame._due_cooldown_notifications(None, player, now),
             [],
         )
+
+
+    def test_transient_dm_failure_can_release_only_its_own_marker(self):
+        class MarkerStore:
+            def __init__(self, data):
+                self.data = copy.deepcopy(data)
+                self.locks = {}
+
+            def _user_lock(self, user_id):
+                return self.locks.setdefault(str(user_id), asyncio.Lock())
+
+            def _global_lock(self):
+                return self.locks.setdefault("__global__", asyncio.Lock())
+
+            def _load_saves(self):
+                return copy.deepcopy(self.data)
+
+            async def _save_data(self, data):
+                self.data = copy.deepcopy(data)
+
+        marker = "2026-12-21T12:00:00+00:00"
+        key = "daily:2026-12-20"
+        store = MarkerStore({
+            "42": {"_cooldown_dm_notified": {key: marker, "vote:old": "older"}}
+        })
+        asyncio.run(
+            MuseumGame._release_cooldown_notification_markers(
+                store, 42, (key,), marker
+            )
+        )
+        self.assertNotIn(key, store.data["42"]["_cooldown_dm_notified"])
+        self.assertEqual(store.data["42"]["_cooldown_dm_notified"]["vote:old"], "older")
+
+    def test_transient_fissure_dm_failure_releases_only_matching_marker(self):
+        class MarkerStore:
+            def __init__(self, data):
+                self.data = copy.deepcopy(data)
+                self.locks = {}
+
+            def _user_lock(self, user_id):
+                return self.locks.setdefault(str(user_id), asyncio.Lock())
+
+            def _global_lock(self):
+                return self.locks.setdefault("__global__", asyncio.Lock())
+
+            def _load_saves(self):
+                return copy.deepcopy(self.data)
+
+            async def _save_data(self, data):
+                self.data = copy.deepcopy(data)
+
+        store = MarkerStore({
+            "_fissure_cooldown_notified": "2026-12-21T12:00:00+00:00",
+            "42": {},
+        })
+        asyncio.run(
+            MuseumGame._release_cooldown_notification_markers(
+                store, 42, ("__fissure__",), "2026-12-21T12:00:00+00:00"
+            )
+        )
+        self.assertNotIn("_fissure_cooldown_notified", store.data)
+
+    def test_transient_dm_failure_does_not_clear_a_newer_marker(self):
+        class MarkerStore:
+            def __init__(self, data):
+                self.data = copy.deepcopy(data)
+                self.locks = {}
+
+            def _user_lock(self, user_id):
+                return self.locks.setdefault(str(user_id), asyncio.Lock())
+
+            def _global_lock(self):
+                return self.locks.setdefault("__global__", asyncio.Lock())
+
+            def _load_saves(self):
+                return copy.deepcopy(self.data)
+
+            async def _save_data(self, data):
+                self.data = copy.deepcopy(data)
+
+        key = "daily:2026-12-20"
+        store = MarkerStore({"42": {"_cooldown_dm_notified": {key: "newer"}}})
+        asyncio.run(
+            MuseumGame._release_cooldown_notification_markers(
+                store, 42, (key,), "older"
+            )
+        )
+        self.assertEqual(store.data["42"]["_cooldown_dm_notified"][key], "newer")
 
 
 if __name__ == "__main__":
