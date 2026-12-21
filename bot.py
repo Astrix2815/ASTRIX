@@ -910,6 +910,7 @@ async def _send_character_lookup(
         build_data,
         owner_id=ctx.author.id,
         art_path=art_path,
+        build_data_mode=True,
         language=language,
         player_snapshot=player_snapshot,
     )
