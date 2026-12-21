@@ -2196,11 +2196,11 @@ class MuseumGame(commands.Cog):
         from datetime import date, time as datetime_time
         from zoneinfo import ZoneInfo
         last_daily = date.fromisoformat(str(daily_raw))
-        timezone_name = str(player.get("timezone") or "").strip()
+        timezone_name = str(player.get("timezone") or "UTC").strip() or "UTC"
         try:
-          tz = ZoneInfo(timezone_name) if timezone_name else now.astimezone().tzinfo
+          tz = ZoneInfo(timezone_name)
         except Exception:
-          tz = now.astimezone().tzinfo
+          tz = ZoneInfo("UTC")
         local_now = now.astimezone(tz)
         next_reset = datetime.combine(last_daily + timedelta(days=1), datetime_time.min).replace(tzinfo=tz)
         key = f"daily:{daily_raw}"
@@ -2575,10 +2575,19 @@ class MuseumGame(commands.Cog):
       else:
         lines.append(ui_text(language, "⛏️ **Expedition (`a dig`):** ✅ Ready"))
 
-    today_str = now.date().isoformat()
+    today_date = player_local_date(player.get("timezone"))
+    today_str = today_date.isoformat()
     if player.get("last_daily") == today_str:
-      tomorrow = datetime.combine(now.date() + timedelta(days=1), datetime.min.time())
-      rem_daily = (tomorrow - now).total_seconds()
+      from zoneinfo import ZoneInfo
+      try:
+        daily_zone = ZoneInfo(str(player.get("timezone") or "UTC"))
+      except Exception:
+        daily_zone = ZoneInfo("UTC")
+      daily_now = datetime.now(daily_zone)
+      tomorrow = datetime.combine(
+          today_date + timedelta(days=1), datetime.min.time(), tzinfo=daily_zone
+      )
+      rem_daily = (tomorrow - daily_now).total_seconds()
       lines.append(ui_text(
           language, "📅 **Daily Check-In:** ⏳ `{remaining}`"
       ).format(remaining=self._format_hms(rem_daily)))
