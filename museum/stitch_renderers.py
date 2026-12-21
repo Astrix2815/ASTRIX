@@ -2347,8 +2347,19 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         _section_title(draw,x,y+116,"ASTRIX STAT PRIORITY",ui.PRIMARY)
         for i,val in enumerate(stats[:6]):
             _stat_row(draw,x,y+150+i*54,w,"gem",f"{_banner_text('PRIORITY')} {i+1}",val,ui.SECONDARY,size=17,height=44)
-        _section_title(draw,x,y+490,"FOCUS TAGS",ui.PRIMARY)
-        body(x,y+522,w,"  •  ".join(str(v).replace("_"," ").title() for v in focus) or "Not indexed",15,ui.ON_MUTED,3)
+        _section_title(draw,x,y+490,"CATALOG BUILD REFERENCES",ui.PRIMARY)
+        catalog_weapons = d.get("catalog_reference_weapons") or []
+        equipment_sets = d.get("equipment_sets") or []
+        reference_lines = []
+        if catalog_weapons:
+            reference_lines.append(
+                "Source weapon references (not ASTRIX-scored): " + " • ".join(str(v) for v in catalog_weapons[:4])
+            )
+        if equipment_sets:
+            reference_lines.append(
+                "Equipment sets: " + " • ".join(str(v) for v in equipment_sets[:3])
+            )
+        body(x,y+522,w,"\n".join(reference_lines) or "No legacy catalogue build references are available.",14,ui.ON_MUTED,4)
     elif tab == 2:
         left=(38,top,770,814); right=(790,top,1162,814)
         x,y,w=panel(left,"TEAM SYNERGY BLUEPRINT",ui.CYAN)
