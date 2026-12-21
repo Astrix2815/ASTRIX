@@ -5373,8 +5373,8 @@ class MuseumGame(commands.Cog):
       description="Open the Museum Build Archive game; separate from per-game Build Data commands.",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
-    # Museum Build is the cross-game Museum feature. The separate per-game
-    # Build Data commands live in bot.py and use their own channel/source routing.
+    # The Museum Build Archive is browsed one game at a time through its picker.
+    # Per-game Build Data commands live in bot.py and read external game folders.
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await defer_interaction(ctx.interaction, thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
@@ -5395,9 +5395,8 @@ class MuseumGame(commands.Cog):
       matches = character_matches(character)
       hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
       return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
-    # The picker scopes the archive to the selected game; no channel restriction is needed.
-    # Prefer a dedicated Build banner, then use the verified character portrait
-    # so every Build page has the same artwork fallback as Weapon / Index.
+    # Resolve the selected game's Archive artwork from images/ only.
+    # External game-folder Build Data images are intentionally not a fallback.
     from museum.build_view import _resolve_archive_artwork
     player_snapshot = await asyncio.to_thread(
         self._load_player_snapshot, str(ctx.author.id)
