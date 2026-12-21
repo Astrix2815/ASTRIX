@@ -154,8 +154,16 @@ python -m unittest discover -s tests -v
 
 - Run `a guide` or `/guide` for the in-bot quick-start.
 - Use `a team equip <character> | <armament>` and `a team unequip <character>` for equipment.
+- Use `a redeem <code>` to claim an active one-time gift code.
+- Use `/memory` to privately manage optional AI notes and external-provider sharing consent.
+- Use `a report` to submit a private report; moderators can use `a reports` and `a runtime_errors` for private review.
+- Use `a report_channel #private-channel` to configure a moderator inbox. The channel must deny View Channel to `@everyone`.
+- Use `a rolepanel` to create the self-assignable notification-role panel (Manage Roles required).
 - The Museum exhibits Curios and Armaments; Characters are browsed in Index and managed in Team.
 
+## Public command access
+
+ASTRIX is a public bot: Museum, Arcade, Build Data and collection commands can be used in any server text channel. Servers do not need to recreate ASTRIX's private development category or channel IDs. Commands that manage server settings or moderator data still enforce their own Discord permissions; private memory and moderator/report results are delivered by ephemeral response or DM.
 
 ## Phone Mode
 
