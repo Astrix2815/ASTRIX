@@ -336,6 +336,21 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertIn("build_data_mode=True", lookup)
         self.assertNotIn("_resolve_archive_artwork", lookup)
 
+    def test_per_game_build_data_identity_is_localized_for_all_active_locales(self):
+        from museum.build_i18n import build_text
+
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(build_text(locale, "Build Data"), "Build Data")
+                self.assertNotEqual(build_text(locale, "GAME BUILD DATA"), "GAME BUILD DATA")
+                self.assertNotEqual(
+                    build_text(
+                        locale,
+                        "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls",
+                    ),
+                    "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls",
+                )
+
     def test_robin_summeretto_build_data_view_keeps_build_art_and_build_data_identity(self):
         from museum.build_view import BuildGuideView
 
