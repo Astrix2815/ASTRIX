@@ -141,5 +141,44 @@ class CommunityReportStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.submit(10,100,1000,"bug","Bad","Short")
 
+class PrivateCommunityReportCommandTests(unittest.TestCase):
+    def test_prefix_moderator_inbox_and_error_digests_use_private_delivery(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community_reports.py").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("async def _send_private_localized", source)
+        for method_name in ("reports", "pulse_results", "runtime_errors", "report_status", "report_channel"):
+            with self.subTest(method=method_name):
+                block = source.split(f"async def {method_name}(", 1)[1].split("\n    @commands.", 1)[0]
+                self.assertIn("_send_private_localized", block)
+
+    def test_prefix_report_form_keeps_guild_context_when_opened_in_dm(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community_reports.py").read_text(
+            encoding="utf-8"
+        )
+        launch = source.split("class ReportLaunchView", 1)[1].split("class PulseSelect", 1)[0]
+        modal = source.split("class ReportModal", 1)[1].split("class ReportLaunchView", 1)[0]
+        self.assertIn("guild_id=self.guild_id", launch)
+        self.assertIn("channel_id=self.channel_id", launch)
+        self.assertIn("self.guild_id or 0", modal)
+        self.assertIn("self.channel_id or getattr(interaction, \"channel_id\", 0)", modal)
+        self.assertIn("self.bot.get_guild(guild_id)", modal)
+
+    def test_private_report_content_is_not_fallback_posted_to_a_public_channel(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community_reports.py").read_text(
+            encoding="utf-8"
+        )
+        helper = source.split("async def _send_private_localized", 1)[1].split("async def cog_load", 1)[0]
+        self.assertIn("ctx.author.send", helper)
+        self.assertIn("ephemeral=True", helper)
+        self.assertIn("private moderator data was not posted here", helper)
+
+
 if __name__=="__main__":
     unittest.main()
