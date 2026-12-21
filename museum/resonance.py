@@ -117,6 +117,7 @@ def _legacy_catalog_build_data(profile: dict) -> dict | None:
         )
 
     target_name = key(profile.get("name"))
+    target_slug = key(profile.get("slug"))
     target_game = str(profile.get("game") or "").upper()
     for slug, record in KNOWN_CHAR_DATA.items():
         if not isinstance(record, (tuple, list)) or len(record) < 3:
@@ -124,7 +125,10 @@ def _legacy_catalog_build_data(profile: dict) -> dict | None:
         record_game = str(GAME_BY_SLUG.get(slug, "HSR")).upper()
         if record_game != target_game:
             continue
-        if key(record[0]) == target_name:
+        # Some legacy entries use a display alias (e.g. Hoshimi Miyabi)
+        # while the roster uses a short canonical name (Miyabi). Match both
+        # within the already-verified game namespace.
+        if key(slug) == target_slug or key(record[0]) == target_name:
             return {
                 "name": str(record[0]),
                 "weapons": tuple(str(item) for item in (record[1] or ()) if str(item).strip()),
