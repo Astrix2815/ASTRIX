@@ -340,8 +340,10 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             "@bot.hybrid_command(", 1
         )[0]
         self.assertIn("_resolve_build_artwork", lookup)
+        self.assertIn("if art_path:", lookup)
         self.assertIn("build_data_mode=True", lookup)
         self.assertNotIn("_resolve_archive_artwork", lookup)
+        self.assertNotIn("has_local_build_data", lookup)
 
     def test_per_game_build_data_identity_is_localized_for_all_active_locales(self):
         from museum.build_i18n import build_text
@@ -351,6 +353,18 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                 self.assertNotEqual(build_text(locale, "Build Data"), "Build Data")
                 self.assertNotEqual(build_text(locale, "GAME BUILD DATA"), "GAME BUILD DATA")
                 self.assertNotEqual(build_text(locale, "BUILD DATA CONTROLS"), "BUILD DATA CONTROLS")
+                self.assertNotEqual(
+                    build_text(locale, "ASTRIX GAME BUILD DATA • Original uploaded build card"),
+                    "ASTRIX GAME BUILD DATA • Original uploaded build card",
+                )
+                self.assertNotEqual(
+                    build_text(locale, "Select a character below to open its original Build Data card."),
+                    "Select a character below to open its original Build Data card.",
+                )
+                self.assertNotEqual(
+                    build_text(locale, "No uploaded Build Data card is available for this character yet. Please choose another character with a Build Data image."),
+                    "No uploaded Build Data card is available for this character yet. Please choose another character with a Build Data image.",
+                )
                 self.assertNotEqual(
                     build_text(
                         locale,
