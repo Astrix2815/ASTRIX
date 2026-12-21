@@ -2485,10 +2485,9 @@ class HelpMenuView(AstrixLayoutView):
     if self.mode == "home":
       self._header("✦ ASTRIX | Help Center", "Choose a system below. Each section explains its features and opens the relevant commands.")
       self.add_item(discord.ui.TextDisplay(
-      self.add_item(discord.ui.TextDisplay(
           f"## {self._copy('Quick start')}\n"
           f"**{self._copy('First time here? Follow this path:')}**\n"
-          "a start → a daily → a quest → a index → a unlock\n"
+          " → ".join(f"{chr(96)}{command}{chr(96)}" for command in ("a start", "a daily", "a quest", "a index", "a unlock")) + "\n"
           f"{self._copy('Create your profile → claim daily rewards → complete quests → browse the global Index → view your own collection.')}"
       ))
       self.add_item(discord.ui.Separator())
