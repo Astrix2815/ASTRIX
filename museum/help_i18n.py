@@ -1041,3 +1041,14 @@ _RECOMMEND_COMMAND_HELP = {
 }
 for _locale, _translation in _RECOMMEND_COMMAND_HELP.items():
     HELP_PHRASES.setdefault(_locale, {})["Compare your owned Armaments with your restored Characters. No character name is needed."] = _translation
+
+
+_BUILD_ROSTER_ACTION_HELP = {
+    "vi": "Duyệt danh sách {game} hoặc thêm tên nhân vật để mở mục Build Data kèm hình minh họa và liên kết nguồn.",
+    "ja": "{game}のキャラクター一覧を表示します。名前を追加すると、アートワークと参照リンク付きのBuild Dataを開けます。",
+    "zh-CN": "浏览 {game} 角色列表，或输入角色名称打开包含图片和资料来源链接的 Build Data 条目。",
+    "hi": "{game} की पात्र सूची देखें, या नाम जोड़कर आर्टवर्क और स्रोत लिंक वाला Build Data खोलें।",
+    "ko": "{game} 캐릭터 목록을 보거나 이름을 추가해 아트워크 및 출처 링크가 포함된 Build Data를 여세요.",
+}
+for _locale, _translation in _BUILD_ROSTER_ACTION_HELP.items():
+    HELP_PHRASES.setdefault(_locale, {})["Browse the {game} roster, or add a character name to open its Build Data entry with artwork and source links."] = _translation
