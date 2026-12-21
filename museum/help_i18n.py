@@ -858,12 +858,12 @@ _HELP_BUILD_SEPARATION = {
         "hi": "✦ गेम-विशिष्ट Build Data",
         "ko": "✦ 게임별 Build Data",
     },
-    "Use the matching game command in its assigned channel. These lookups are separate from the Museum's a build feature.": {
-        "vi": "Dùng lệnh tương ứng trong kênh của game đó. Các tra cứu này tách biệt với tính năng a build của Museum.",
-        "ja": "各ゲーム専用チャンネルで対応するコマンドを使用してください。Museumの a build 機能とは別の検索機能です。",
-        "zh-CN": "请在对应游戏的专属频道使用相应命令。这些查询与 Museum 的 a build 功能相互独立。",
-        "hi": "संबंधित गेम के निर्धारित चैनल में उसका कमांड उपयोग करें। ये लुकअप Museum के a build फीचर से अलग हैं।",
-        "ko": "해당 게임 전용 채널에서 맞는 명령어를 사용하세요. 이 조회 기능은 Museum의 a build 기능과 별개입니다.",
+    "Use any channel; each command selects its own game. These lookups are separate from the Museum's a build feature.": {
+        "vi": "Dùng lệnh ở bất kỳ kênh nào; mỗi lệnh tự chọn game. Các tra cứu này tách biệt với tính năng a build của Museum.",
+        "ja": "どのチャンネルでも使用できます。コマンドが対象ゲームを選択します。Museumの a build 機能とは別の検索機能です。",
+        "zh-CN": "可在任何频道使用；命令会自动选择对应游戏。这些查询与 Museum 的 a build 功能相互独立。",
+        "hi": "किसी भी चैनल में उपयोग करें; कमांड अपने आप गेम चुनता है। ये लुकअप Museum के a build फीचर से अलग हैं।",
+        "ko": "어떤 채널에서든 사용할 수 있으며 명령어가 게임을 선택합니다. Museum의 a build 기능과는 별개입니다.",
     },
     "Open the {game} character Build Data entry with artwork and source links.": {
         "vi": "Mở mục Build Data nhân vật {game}, kèm hình minh họa và liên kết nguồn.",
@@ -880,11 +880,11 @@ for _source, _translations in _HELP_BUILD_SEPARATION.items():
 
 # Clarify that the ASTRIX Armament Archive is cross-game and not channel-gated per game.
 _WEAPON_ARCHIVE_HELP = {
-    "vi": "Xem đề xuất Vũ khí xuyên suốt cả năm trò chơi được hỗ trợ. Dùng được trong mọi kênh game của ASTRIX; không cần kênh Build riêng theo từng game.",
-    "ja": "対応する5つのゲームすべての装備おすすめを横断して確認できます。ASTRIXのどのゲームチャンネルでも使用でき、ゲーム別Buildチャンネルは不要です。",
-    "zh-CN": "浏览全部五款支持游戏的跨游戏武器推荐。可在任何 ASTRIX 游戏频道使用，无需进入各游戏专属 Build 频道。",
-    "hi": "सभी पाँच समर्थित गेम के लिए क्रॉस-गेम Armament सुझाव देखें। ASTRIX के किसी भी गेम चैनल में उपयोग करें; अलग गेम-विशिष्ट Build चैनल की आवश्यकता नहीं है।",
-    "ko": "지원되는 5개 게임 전체의 크로스게임 무장 추천을 확인하세요. ASTRIX의 모든 게임 채널에서 사용할 수 있으며 게임별 Build 채널은 필요하지 않습니다.",
+    "vi": "Xem đề xuất vũ khí xuyên suốt cả năm game được hỗ trợ. Dùng được ở mọi kênh; không cần kênh Build riêng theo game.",
+    "ja": "対応する5つのゲームすべての装備おすすめを確認できます。どのチャンネルでも使用でき、ゲーム別Buildチャンネルは不要です。",
+    "zh-CN": "浏览全部五款支持游戏的跨游戏武器推荐。可在任何频道使用，无需各游戏专属 Build 频道。",
+    "hi": "सभी पाँच समर्थित गेम के लिए क्रॉस-गेम Armament सुझाव देखें। किसी भी चैनल में उपयोग करें; अलग गेम-विशिष्ट Build चैनल की आवश्यकता नहीं है।",
+    "ko": "지원되는 5개 게임 전체의 크로스게임 무장 추천을 확인하세요. 모든 채널에서 사용할 수 있으며 게임별 Build 채널은 필요하지 않습니다.",
 }
 for _locale, _translation in _WEAPON_ARCHIVE_HELP.items():
-    HELP_PHRASES.setdefault(_locale, {})["Browse cross-game Armament recommendations for all five supported games. Works in any ASTRIX game channel; no per-game Build channel is required."] = _translation
+    HELP_PHRASES.setdefault(_locale, {})["Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required."] = _translation

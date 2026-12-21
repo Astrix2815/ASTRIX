@@ -1,0 +1,52 @@
+import unittest
+from types import SimpleNamespace
+
+from museum.config import is_allowed_gameplay_channel
+
+
+class PublicCommandChannelAccessTests(unittest.TestCase):
+    def test_commands_are_not_bound_to_developer_guild_category_ids(self):
+        channels = (
+            SimpleNamespace(id=1, category_id=1582431406850834674),
+            SimpleNamespace(id=2, category_id=1576850144614289548),
+            SimpleNamespace(id=3, category_id=999999999999999999),
+            SimpleNamespace(id=4, category_id=None),
+            SimpleNamespace(
+                id=5,
+                category_id=None,
+                parent=SimpleNamespace(category_id=999999999999999999),
+            ),
+        )
+        for channel in channels:
+            with self.subTest(channel_id=channel.id):
+                self.assertTrue(is_allowed_gameplay_channel(channel))
+
+    def test_commands_remain_available_when_discord_channel_context_is_missing(self):
+        # Some interaction checks run before Discord has hydrated channel data.
+        # Missing optional channel metadata must not turn public commands into
+        # an installation-specific feature.
+        self.assertTrue(is_allowed_gameplay_channel(None))
+
+    def test_prefix_and_slash_check_errors_are_never_silently_dropped(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "bot.py").read_text(encoding="utf-8")
+        app_handler = source.split("@bot.tree.error\nasync def on_app_command_error", 1)[1].split(
+            "@bot.event\nasync def on_command_error", 1
+        )[0]
+        prefix_handler = source.split("@bot.event\nasync def on_command_error", 1)[1].split(
+            "if __name__ == \"__main__\":", 1
+        )[0]
+
+        self.assertIn("app_commands.TransformerError", app_handler)
+        self.assertIn("app_commands.CheckFailure", app_handler)
+        self.assertIn("❌ Invalid input. See", app_handler)
+        self.assertIn("❌ You don't have permission.", app_handler)
+        self.assertIn("commands.CheckFailure", prefix_handler)
+        self.assertIn("❌ You don't have permission.", prefix_handler)
+        self.assertNotIn("if isinstance(error, commands.CheckFailure):\n    return", prefix_handler)
+
+
+if __name__ == "__main__":
+    unittest.main()

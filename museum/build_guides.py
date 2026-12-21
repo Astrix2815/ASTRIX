@@ -30,11 +30,15 @@ def get_build_game_for_channel(channel_id=None, parent_channel_id=None):
 
 
 def is_build_game_channel(channel_id=None, parent_channel_id=None, game_code=None):
-    """Return whether a channel is assigned to the requested game."""
+    """Return whether a supported public Build Data command may run.
+
+    The per-game channel IDs below describe the developer's own server layout;
+    Discord channel IDs are not portable between guilds. Public bot commands
+    must therefore not require a server to recreate those private channel IDs.
+    The command name already selects the game, so any channel is valid.
+    """
     expected = str(game_code or "").strip().upper()
-    return bool(expected) and get_build_game_for_channel(
-        channel_id, parent_channel_id
-    ) == expected
+    return expected in {"HSR", "GI", "WUWA", "ZZZ", "AE"}
 
 
 GAME_GUIDE_SOURCES = {

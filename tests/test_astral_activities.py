@@ -1238,16 +1238,17 @@ class ConstellationMemoryTests(unittest.TestCase):
             set(SELECTABLE_LANGUAGE_CODES) - {"en"},
         )
 
-    def test_gameplay_channel_gate_keeps_both_configured_categories(self):
-        self.assertTrue(config.is_allowed_gameplay_channel(
-            SimpleNamespace(category_id=1582431406850834674)
-        ))
-        self.assertTrue(config.is_allowed_gameplay_channel(
-            SimpleNamespace(category_id=1576850144614289548)
-        ))
-        self.assertFalse(config.is_allowed_gameplay_channel(
-            SimpleNamespace(category_id=123456789)
-        ))
+    def test_public_gameplay_commands_are_allowed_in_any_channel(self):
+        channels = (
+            SimpleNamespace(category_id=1582431406850834674),
+            SimpleNamespace(category_id=1576850144614289548),
+            SimpleNamespace(category_id=123456789),
+            SimpleNamespace(category_id=None),
+            SimpleNamespace(category_id=None, parent=SimpleNamespace(category_id=123456789)),
+        )
+        for channel in channels:
+            with self.subTest(channel=channel):
+                self.assertTrue(config.is_allowed_gameplay_channel(channel))
 
 
     def test_expedition_generates_four_unique_choices_with_one_valid_answer(self):

@@ -21,7 +21,7 @@ from museum.help_i18n import help_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 from museum.health import bot_is_ready
 from museum.maintenance import audit_runtime
-from museum.build_guides import is_build_game_channel, resolve_build_guide, GUIDE_ROSTERS
+from museum.build_guides import resolve_build_guide, GUIDE_ROSTERS
 from discord.ext import commands, tasks
 from discord.ext.commands.view import StringView
 
@@ -799,16 +799,6 @@ async def _send_character_lookup(
   """Open per-game Build Data; character artwork is optional supporting media."""
   game_code = str(game_code or "").strip().lower()
   game_key = game_code.upper()
-  channel = getattr(ctx, "channel", None)
-  if not is_build_game_channel(
-      getattr(channel, "id", None),
-      getattr(channel, "parent_id", None),
-      game_key,
-  ):
-    return await ctx.send(
-        "❌ This Build Data command is only available in its assigned game channel. "
-        "Use the matching game's Build Data channel."
-    )
   game_title = GAME_FOLDERS[game_code]
   clean_query = (query or "").strip()
   if ctx.interaction is not None and not interaction_is_done(ctx.interaction):
@@ -2231,7 +2221,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a team unequip (a uqw)", "Remove an Armament. Usage: a team unequip <character>.", "team", False),
           ("a team clear", "Clear the active lineup. Usage: a team clear.", "team", False),
           ("a build (a charbuild)", "Open the Museum Build Archive and its interactive character build pages.", "build", True),
-          ("a weapon (a armament)", "Browse cross-game Armament recommendations for all five supported games. Works in any ASTRIX game channel; no per-game Build channel is required.", "weapon", False),
+          ("a weapon (a armament)", "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.", "weapon", False),
           ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
           ("a recommend", "View character and team recommendations. Supply a character name.", "recommend", False),
       ),
@@ -2432,7 +2422,7 @@ class HelpMenuView(AstrixLayoutView):
     if self.mode == "build":
       self._header(
           "✦ Per-game Build Data",
-          "Use the matching game command in its assigned channel. These lookups are separate from the Museum's a build feature."
+          "Use any channel; each command selects its own game. These lookups are separate from the Museum's a build feature."
       )
       for alias, game in (("hsr", "Honkai: Star Rail"), ("gi", "Genshin Impact"), ("wuwa", "Wuthering Waves"), ("zzz", "Zenless Zone Zero"), ("ae", "Arknights: Endfield")):
         self._section(
@@ -2576,32 +2566,44 @@ async def _record_runtime_error(guild_id: int | None, command_name: str, error_t
 
 @bot.tree.error
 async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
-  if isinstance(error, (app_commands.CommandOnCooldown, app_commands.MissingPermissions,
-                        app_commands.CheckFailure, app_commands.TransformerError)):
+  # Checks and argument conversion errors are expected user-facing failures,
+  # not silent exits. Avoid replying twice when a command/check already sent
+  # its own initial response; deferred interactions still need a follow-up.
+  response_type = getattr(interaction.response, "type", None)
+  deferred_types = {
+      discord.InteractionResponseType.deferred_channel_message,
+      discord.InteractionResponseType.deferred_message_update,
+  }
+  if interaction_is_done(interaction) and response_type not in deferred_types:
     return
-  original = getattr(error, "original", error)
-  command = getattr(interaction, "command", None)
-  command_name = getattr(command, "qualified_name", None) or getattr(command, "name", "unknown")
-  # Runtime telemetry can involve storage/network work. Acknowledge first so
-  # the user never sees "Interaction Failed" while error recording is pending.
   if not interaction_is_done(interaction):
     try:
       await defer_interaction(interaction, ephemeral=True, thinking=True)
     except (discord.HTTPException, AttributeError):
-      pass
-  await _record_runtime_error(interaction.guild_id, command_name, type(original).__name__)
-  print(f"[ASTRIX] Application command {command_name!r} failed: {type(original).__name__}")
-  traceback.print_exception(type(original), original, original.__traceback__)
+      return
+
   try:
     language = normalize_language(await _astrix_locale_for_async(interaction.user.id))
-    message = ui_text(
-        language,
-        "Something went wrong while running that command. The error was recorded for the server admins.",
-    )
-    if interaction_is_done(interaction):
-      await interaction.followup.send(message, ephemeral=True)
+    if isinstance(error, app_commands.CommandOnCooldown):
+      message = ui_text(language, "⏳ Slow down! Try again in **{seconds}s**.").format(
+          seconds=f"{error.retry_after:.1f}"
+      )
+    elif isinstance(error, app_commands.TransformerError):
+      message = ui_text(language, "❌ Invalid input. See `a help` for the usage.")
+    elif isinstance(error, (app_commands.MissingPermissions, app_commands.CheckFailure)):
+      message = ui_text(language, "❌ You don't have permission.")
     else:
-      await interaction.response.send_message(message, ephemeral=True)
+      original = getattr(error, "original", error)
+      command = getattr(interaction, "command", None)
+      command_name = getattr(command, "qualified_name", None) or getattr(command, "name", "unknown")
+      await _record_runtime_error(interaction.guild_id, command_name, type(original).__name__)
+      print(f"[ASTRIX] Application command {command_name!r} failed: {type(original).__name__}")
+      traceback.print_exception(type(original), original, original.__traceback__)
+      message = ui_text(
+          language,
+          "Something went wrong while running that command. The error was recorded for the server admins.",
+      )
+    await interaction.followup.send(message, ephemeral=True)
   except (discord.Forbidden, discord.HTTPException):
     pass
 
@@ -2645,10 +2647,8 @@ async def on_command_error(ctx: commands.Context, error):
     return await ctx.send(
         ui_text(language, "❌ Invalid input. See `a help` for the usage."), delete_after=12
     )
-  if isinstance(error, commands.MissingPermissions):
+  if isinstance(error, (commands.MissingPermissions, commands.CheckFailure)):
     return await ctx.send(ui_text(language, "❌ You don't have permission."), delete_after=10)
-  if isinstance(error, commands.CheckFailure):
-    return
 
   orig = getattr(error, "original", error)
   command_name = getattr(ctx.command, "qualified_name", None) or "unknown"

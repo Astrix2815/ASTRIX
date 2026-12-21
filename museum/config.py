@@ -388,14 +388,13 @@ AUTO_EVENT_NAMES = [
 ]
 
 
-# Gameplay is restricted to the two designated Discord categories.
-GAMEPLAY_CATEGORY_IDS = frozenset({1582431406850834674, 1576850144614289548})
-
-
 def is_allowed_gameplay_channel(channel) -> bool:
-    """Return whether a channel (including a thread) belongs to a gameplay category."""
-    category_id = getattr(channel, "category_id", None)
-    if category_id is None:
-        parent = getattr(channel, "parent", None)
-        category_id = getattr(parent, "category_id", None)
-    return category_id in GAMEPLAY_CATEGORY_IDS
+    """Allow public ASTRIX commands in every server channel.
+
+    Discord category IDs are local to one guild. Hard-coding the developer
+    server's category IDs makes a public bot appear broken in every other
+    server (including Top.gg review servers), even when those servers create
+    a category named "ASTRIX". Keep this compatibility helper permissive so
+    existing cog checks cannot accidentally block commands by channel.
+    """
+    return True

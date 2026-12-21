@@ -61,13 +61,47 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             with self.subTest(channel_id=channel_id):
                 self.assertEqual(get_build_game_for_channel(channel_id), game)
 
-    def test_game_commands_are_restricted_to_their_own_channels_and_threads(self):
+    def test_public_game_commands_work_in_any_guild_channel(self):
         from museum.build_guides import is_build_game_channel
-        self.assertTrue(is_build_game_channel(1576594583377150174, None, "HSR"))
-        self.assertFalse(is_build_game_channel(1576594583377150174, None, "ZZZ"))
-        self.assertTrue(is_build_game_channel(999999999, 1576594655116664942, "ZZZ"))
-        self.assertFalse(is_build_game_channel(999999999, 1576594655116664942, "GI"))
-        self.assertFalse(is_build_game_channel(999999999, None, "HSR"))
+        # These channel IDs belong only to the developer's own guild. The
+        # public command itself selects the game, so other guilds need no
+        # matching channel IDs or category names.
+        for game in ("HSR", "GI", "WUWA", "ZZZ", "AE"):
+            with self.subTest(game=game):
+                self.assertTrue(is_build_game_channel(1576594583377150174, None, game))
+                self.assertTrue(is_build_game_channel(999999999, None, game))
+                self.assertTrue(is_build_game_channel(None, None, game))
+                self.assertTrue(is_build_game_channel(999999999, 1576594655116664942, game))
+        self.assertFalse(is_build_game_channel(None, None, "UNKNOWN"))
+
+    def test_public_build_lookup_handler_does_not_enforce_developer_channel_ids(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "bot.py").read_text(encoding="utf-8")
+        lookup = source.split("async def _send_character_lookup", 1)[1].split(
+            "@bot.hybrid_command(", 1
+        )[0]
+        self.assertNotIn("is_build_game_channel", lookup)
+        self.assertNotIn("assigned game channel", lookup)
+        help_view = source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        self.assertIn("Use any channel; each command selects its own game.", help_view)
+
+    def test_public_build_channel_guidance_is_localized_for_all_active_locales(self):
+        from museum.help_i18n import HELP_PHRASES
+
+        phrases = (
+            "Use any channel; each command selects its own game. These lookups are separate from the Museum's a build feature.",
+            "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertIn(phrase, HELP_PHRASES.get(locale, {}))
+                    self.assertTrue(HELP_PHRASES[locale][phrase].strip())
+
 
     def test_build_channel_mapping_supports_threads_and_rejects_unknown_channels(self):
         self.assertEqual(
