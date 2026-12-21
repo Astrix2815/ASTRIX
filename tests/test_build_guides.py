@@ -89,6 +89,20 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         )[0]
         self.assertIn("Use any channel; each command selects its own game.", help_view)
 
+    def test_public_build_channel_guidance_is_localized_for_all_active_locales(self):
+        from museum.help_i18n import HELP_PHRASES
+
+        phrases = (
+            "Use any channel; each command selects its own game. These lookups are separate from the Museum's a build feature.",
+            "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertIn(phrase, HELP_PHRASES.get(locale, {}))
+                    self.assertTrue(HELP_PHRASES[locale][phrase].strip())
+
+
     def test_build_channel_mapping_supports_threads_and_rejects_unknown_channels(self):
         self.assertEqual(
             get_build_game_for_channel(999999999, 1576594583377150174),
