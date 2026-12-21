@@ -462,18 +462,37 @@ bot = AstrixBot()
 _feedback_lock = asyncio.Lock()
 
 
+# Hybrid commands that return report bodies, moderator inboxes, or server
+# error digests must create an ephemeral deferred response. Discord fixes the
+# visibility of the first follow-up when the interaction is deferred; setting
+# ephemeral=True only on a later send is too late.
+_PRIVATE_HYBRID_COMMANDS = frozenset({
+    "report",
+    "reports",
+    "pulse_results",
+    "pulse_end",
+    "runtime_errors",
+    "report_status",
+    "report_channel",
+})
+
+
 @bot.before_invoke
 async def _defer_slash_commands(ctx: commands.Context):
-  """Acknowledge slash commands immediately.
+  """Acknowledge slash commands promptly, preserving private-command visibility.
 
-  Discord drops a slash interaction that is not answered within 3 seconds
-  ("The application did not respond"). Rendering panels, reading the save file
-  or a cold start can exceed that, so defer first; replies become follow-ups.
+  Discord drops an interaction that is not acknowledged within 3 seconds.
+  Defer before storage/rendering, and defer sensitive hybrid commands
+  ephemerally so private report/moderator data can never become public.
   """
   interaction = ctx.interaction
   if interaction is not None and not interaction_is_done(interaction):
+    qualified_name = str(
+        getattr(getattr(ctx, "command", None), "qualified_name", "") or ""
+    ).strip().lower()
+    ephemeral = qualified_name in _PRIVATE_HYBRID_COMMANDS
     try:
-      await ctx.defer()
+      await ctx.defer(ephemeral=ephemeral)
     except discord.HTTPException as exc:
       print(f"[ASTRIX] defer skipped: {exc}")
 
