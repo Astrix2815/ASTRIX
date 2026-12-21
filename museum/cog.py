@@ -3582,9 +3582,13 @@ class MuseumGame(commands.Cog):
         await self._save_data(data)
         # Complete the mode switch in the same response so players do not
         # need to run a second command just to reach the standard visual hub.
-        hub = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
+        hub = MuseumHubView(
+            self, ctx.author.id, ctx.author.display_name,
+            language=player.get("language", "en"),
+        )
         message = await self._send_localized(
-            ctx, embed=hub.build_home_embed(player), view=hub
+            ctx, embed=hub.build_home_embed(player), view=hub,
+            _language=player.get("language", "en")
         )
         hub.message = message
         return message
