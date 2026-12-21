@@ -99,9 +99,12 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         )[0]
         for command in (
             '"guide"', '"collection"', '"timezone"', '"pulse"',
-            '"servercheck"', '"community"',
+            '"servercheck"', '"community"', '"a redeem <code>"',
+            '"a rolepanel (a notificationroles)"',
         ):
             self.assertIn(command, help_view)
+        self.assertIn('"redeem", False', help_view)
+        self.assertIn('"rolepanel", True', help_view)
         self.assertIn('"museum_community"', help_view)
         self.assertIn("Community Assistant & Privacy", help_view)
         self.assertIn("Untagged messages are answered only in the configured assistant channel", help_view)
