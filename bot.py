@@ -2254,7 +2254,7 @@ class HelpMenuView(AstrixLayoutView):
       ),
       "museum_community": (
           ("a community", "Open the server setup, role menu, AI memory and knowledge command guide.", "community", True),
-          ("a community memory", "Review optional saved AI memory, retention and provider-sharing controls.", "community memory", True),
+          ("/memory", "Open the private /memory manager to view, save, update or delete AI notes and control external AI sharing.", "memory", False),
           ("a community knowledge", "Review the knowledge-gap collection and its server-manager controls.", "community knowledge", True),
           ("a community setup", "Create the Game Museum channels and game roles. Requires server-management permissions.", "community", False),
           ("a community roles", "Post the self-assign game-role menu. Requires Manage Server.", "community", False),
@@ -2380,7 +2380,7 @@ class HelpMenuView(AstrixLayoutView):
       self._section("🗂️ Per-game Build Data", "Look up character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. Separate from the Museum Build feature.", "Open", lambda i: self._switch(i, "build"), "🗂️", discord.ButtonStyle.primary)
       self._section("🏛️ Museum Guide", "Nine short categories for gameplay, collection, community tools and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
       self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
-      self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX and control optional long-term AI memory and provider sharing.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
+      self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX. Use /memory for private notes and provider-sharing controls.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
       self._section("🌐 Language", "Change the language used by ASTRIX interfaces and messages.", "Open", self._open_language, "🌐")
       self._section("🎛️ Interactive Hub", "Open the visual Museum dashboard and its interactive modules.", "Open", self._open_hub, "🎛️")
       localize_view(self, self.language)
@@ -2399,7 +2399,7 @@ class HelpMenuView(AstrixLayoutView):
       category = next((item for item in self.MUSEUM_CATEGORIES if item[0] == self.mode), None)
       title = category[1] if category else "Museum Commands"
       section_description = (
-          "Mention @ASTRIX or reply to one of its messages to chat. Untagged messages are answered only in the configured assistant channel. Long-term memory is opt-in, and external AI sharing requires separate consent."
+          "Mention @ASTRIX or reply to one of its messages to chat. Untagged messages are answered only in the configured assistant channel. Use /memory for private notes; external AI sharing requires separate consent."
           if self.mode == "museum_community"
           else "Choose an action on the right. Commands requiring arguments show their usage instead of running with missing information."
       )
