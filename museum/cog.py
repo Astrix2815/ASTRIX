@@ -2131,9 +2131,9 @@ class MuseumGame(commands.Cog):
     """Return due player cooldown messages with stable de-duplication keys."""
     if not isinstance(player, dict) or not player.get("cooldown_dm_notifications", True):
       return []
-    sent = player.setdefault("_cooldown_dm_notified", {})
+    sent = player.get("_cooldown_dm_notified")
     if not isinstance(sent, dict):
-      sent = player["_cooldown_dm_notified"] = {}
+      sent = {}
     due_items: list[tuple[str, str]] = []
 
     def parse_local(raw):
@@ -2189,21 +2189,50 @@ class MuseumGame(commands.Cog):
   async def cooldown_dm_task(self):
     """Privately notify each player once when a persistent game cooldown ends."""
     try:
-      data = await asyncio.to_thread(self._load_saves)
-      player_ids = [
-          str(uid) for uid, value in data.items()
-          if str(uid).isdigit() and isinstance(value, dict)
-      ]
+      snapshot = await asyncio.to_thread(self._load_saves)
       now = datetime.now().astimezone()
-      for uid in player_ids:
-        # Fast path: inspect the already-loaded snapshot first. Only reload a
-        # player under lock when a reminder is actually due.
-        snapshot_player = data.get(uid)
-        if not self._due_cooldown_notifications(snapshot_player, now):
+      candidates = []
+      for uid, player in snapshot.items():
+        if not str(uid).isdigit() or not isinstance(player, dict):
           continue
-        async with self._user_lock(uid):
-          latest = await asyncio.to_thread(self._load_saves)
-          player = self._get_player(uid, latest)
+        if self._due_cooldown_notifications(player, now):
+          candidates.append(str(uid))
+
+      fissure_raw = snapshot.get("_fissure_cooldown_until")
+      fissure_owner = str(snapshot.get("_fissure_cooldown_owner") or "")
+      fissure_until = None
+      if fissure_raw and fissure_owner.isdigit():
+        try:
+          fissure_until = datetime.fromisoformat(str(fissure_raw))
+          if fissure_until.tzinfo is None:
+            fissure_until = fissure_until.astimezone()
+        except (TypeError, ValueError, OverflowError):
+          fissure_until = None
+      fissure_due = bool(
+          fissure_until and now >= fissure_until
+          and snapshot.get("_fissure_cooldown_notified") != fissure_raw
+      )
+
+      if not candidates and not fissure_due:
+        return
+
+      # Acquire locks in the documented global -> user order. The scan only
+      # locks users whose timers are due, then commits all reminder markers in
+      # one storage transaction rather than writing the full save per player.
+      from contextlib import AsyncExitStack
+      deliveries: list[tuple[int, str, str]] = []
+      async with AsyncExitStack() as stack:
+        if fissure_due:
+          await stack.enter_async_context(self._global_lock())
+        for uid in sorted(set(candidates + ([fissure_owner] if fissure_due else []))):
+          await stack.enter_async_context(self._user_lock(uid))
+
+        latest = await asyncio.to_thread(self._load_saves)
+        changed = False
+        for uid in candidates:
+          player = latest.get(uid)
+          if not isinstance(player, dict):
+            continue
           due = self._due_cooldown_notifications(player, now)
           if not due:
             continue
@@ -2214,59 +2243,54 @@ class MuseumGame(commands.Cog):
             for old_key in list(sent)[:-24]:
               sent.pop(old_key, None)
           language = normalize_language(player.get("language"))
-          await self._save_data(latest)
-          try:
-            user = self.bot.get_user(int(uid))
-            if user is None:
-              user = await self.bot.fetch_user(int(uid))
-            lines = [ui_text(language, message) for _key, message in due]
-            await user.send(
-                ui_text(language, "⏰ **ASTRIX Cooldown Update**") + "\n" + "\n".join(lines)
-            )
-          except (discord.Forbidden, discord.NotFound):
-            continue
-          except discord.HTTPException as exc:
-            print(f"[ASTRIX] Cooldown DM delivery failed ({type(exc).__name__}).")
+          body = "\\n".join(
+              ui_text(language, message) for _key, message in due
+          )
+          deliveries.append((
+              int(uid),
+              language,
+              ui_text(language, "⏰ **ASTRIX Cooldown Update**") + "\\n" + body,
+          ))
+          changed = True
 
-      fissure_raw = data.get("_fissure_cooldown_until")
-      fissure_owner = str(data.get("_fissure_cooldown_owner") or "")
-      fissure_until = None
-      if fissure_raw and fissure_owner.isdigit():
-        try:
-          fissure_until = datetime.fromisoformat(str(fissure_raw))
-          if fissure_until.tzinfo is None:
-            fissure_until = fissure_until.astimezone()
-        except (TypeError, ValueError, OverflowError):
-          fissure_until = None
-      if (
-          fissure_until and now >= fissure_until
-          and data.get("_fissure_cooldown_notified") != fissure_raw
-      ):
-        latest = await asyncio.to_thread(self._load_saves)
-        owner = str(latest.get("_fissure_cooldown_owner") or "")
-        owner_player = latest.get(owner) if owner.isdigit() else None
-        if (
-            owner == fissure_owner
-            and latest.get("_fissure_cooldown_until") == fissure_raw
-            and latest.get("_fissure_cooldown_notified") != fissure_raw
-            and isinstance(owner_player, dict)
-            and owner_player.get("cooldown_dm_notifications", True)
-        ):
-          latest["_fissure_cooldown_notified"] = fissure_raw
-          language = normalize_language(owner_player.get("language"))
-          await self._save_data(latest)
-          try:
-            user = self.bot.get_user(int(owner))
-            if user is None:
-              user = await self.bot.fetch_user(int(owner))
-            await user.send(ui_text(
+        if fissure_due:
+          owner = str(latest.get("_fissure_cooldown_owner") or "")
+          owner_player = latest.get(owner) if owner.isdigit() else None
+          current_raw = latest.get("_fissure_cooldown_until")
+          if (
+              owner == fissure_owner
+              and current_raw == fissure_raw
+              and latest.get("_fissure_cooldown_notified") != fissure_raw
+              and isinstance(owner_player, dict)
+              and owner_player.get("cooldown_dm_notifications", True)
+          ):
+            latest["_fissure_cooldown_notified"] = fissure_raw
+            language = normalize_language(owner_player.get("language"))
+            deliveries.append((
+                int(owner),
                 language,
-                "⏰ Your Fissure Beacon cooldown has ended. You can ignite another Beacon."
+                ui_text(
+                    language,
+                    "⏰ Your Fissure Beacon cooldown has ended. You can ignite another Beacon."
+                ),
             ))
-          except (discord.Forbidden, discord.NotFound):
-            pass
-          except discord.HTTPException as exc:
-            print(f"[ASTRIX] Fissure cooldown DM delivery failed ({type(exc).__name__}).")
+            changed = True
+
+        if changed:
+          await self._save_data(latest)
+
+      # Send after the one atomic save. Markers are committed first to avoid
+      # duplicate DMs if Discord accepts a message but the network times out.
+      for user_id, _language, message in deliveries:
+        try:
+          user = self.bot.get_user(user_id)
+          if user is None:
+            user = await self.bot.fetch_user(user_id)
+          await user.send(message)
+        except (discord.Forbidden, discord.NotFound):
+          continue
+        except discord.HTTPException as exc:
+          print(f"[ASTRIX] Cooldown DM delivery failed ({type(exc).__name__}).")
     except Exception as exc:
       print(f"[ASTRIX] cooldown_dm_task error: {type(exc).__name__}: {exc}")
 
