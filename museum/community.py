@@ -2459,36 +2459,6 @@ class CommunityCog(commands.Cog):
             "have been deleted. Player saves and game progress were not changed."
         )
 
-    @community_memory.command(name="remember")
-    async def community_memory_remember(self, ctx, kind: str, *, content: str):
-        # Prefix arguments are visible in the channel. Never persist personal
-        # memory from a public message; attempt to remove the command message and
-        # direct the user to the private /memory modal instead.
-        try:
-            if getattr(ctx, "message", None) is not None:
-                await ctx.message.delete()
-        except (discord.Forbidden, discord.NotFound, discord.HTTPException):
-            pass
-        await self._send_private_ui(
-            ctx,
-            "This prefix command does not save notes. If your command message is still visible, delete it. Use the private `/memory` command and choose Remember a note.",
-            delete_after=20,
-        )
-
-    @community_memory.command(name="update")
-    async def community_memory_update(self, ctx, memory_id: int, kind: str, *, content: str):
-        # Do not accept user-authored memory content through a public message.
-        try:
-            if getattr(ctx, "message", None) is not None:
-                await ctx.message.delete()
-        except (discord.Forbidden, discord.NotFound, discord.HTTPException):
-            pass
-        await self._send_private_ui(
-            ctx,
-            "This prefix command does not update notes. If your command message is still visible, delete it. Use the private `/memory` command and choose Update a note.",
-            delete_after=20,
-        )
-
     @community_memory.command(name="show")
     async def community_memory_show(self, ctx):
         entries = await asyncio.to_thread(
