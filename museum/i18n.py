@@ -11070,6 +11070,67 @@ for _locale, _message in _PARADOX_COMPARE_FEEDBACK_COPY.items():
     ] = _message
 
 
+_COOLDOWN_DM_COPY = {
+    "vi": {
+        "⏰ **ASTRIX Cooldown Update**": "⏰ **Thông báo hồi chiêu ASTRIX**",
+        "Expedition claim is ready. Run a claim to collect your rewards.": "Đã có thể nhận thưởng chuyến thám hiểm. Dùng lệnh claim để thu thập phần thưởng.",
+        "Your Dig recovery cooldown has ended. You can start another expedition with a dig.": "Thời gian hồi phục sau đào đã kết thúc. Bạn có thể bắt đầu chuyến thám hiểm mới bằng lệnh dig.",
+        "Your Vote reward cooldown has ended. You can claim another reward with a vote.": "Thời gian hồi chiêu nhận thưởng Vote đã kết thúc. Bạn có thể dùng lệnh vote để nhận thưởng lần nữa.",
+        "Your Daily Check-In cooldown has ended. Claim your next reward with a daily.": "Đã đến lượt điểm danh hằng ngày tiếp theo. Dùng lệnh daily để nhận thưởng.",
+        "Your Fissure Beacon cooldown has ended. You can ignite another Beacon.": "Thời gian hồi chiêu Fissure Beacon đã kết thúc. Bạn có thể kích hoạt Beacon tiếp theo.",
+        "Usage: a notifications on|off|status.": "Cách dùng: a notifications on|off|status.",
+        "Private cooldown reminders are currently **{status}**.": "Thông báo hồi chiêu riêng tư hiện đang **{status}**.",
+        "Private cooldown reminders are now **{status}**.": "Thông báo hồi chiêu riêng tư hiện đã chuyển sang **{status}**.",
+    },
+    "ja": {
+        "⏰ **ASTRIX Cooldown Update**": "⏰ **ASTRIX クールダウン通知**",
+        "Expedition claim is ready. Run a claim to collect your rewards.": "遠征報酬を受け取れるようになりました。claim コマンドで報酬を回収できます。",
+        "Your Dig recovery cooldown has ended. You can start another expedition with a dig.": "採掘の回復クールダウンが終了しました。dig コマンドで次の遠征を開始できます。",
+        "Your Vote reward cooldown has ended. You can claim another reward with a vote.": "投票報酬のクールダウンが終了しました。vote コマンドで再度報酬を受け取れます。",
+        "Your Daily Check-In cooldown has ended. Claim your next reward with a daily.": "デイリーチェックインのクールダウンが終了しました。daily コマンドで報酬を受け取れます。",
+        "Your Fissure Beacon cooldown has ended. You can ignite another Beacon.": "Fissure Beacon のクールダウンが終了しました。次の Beacon を起動できます。",
+        "Usage: a notifications on|off|status.": "使い方: a notifications on|off|status。",
+        "Private cooldown reminders are currently **{status}**.": "個別クールダウン通知は現在 **{status}** です。",
+        "Private cooldown reminders are now **{status}**.": "個別クールダウン通知を **{status}** に設定しました。",
+    },
+    "zh-CN": {
+        "⏰ **ASTRIX Cooldown Update**": "⏰ **ASTRIX 冷却时间提醒**",
+        "Expedition claim is ready. Run a claim to collect your rewards.": "远征奖励已可领取。使用 claim 命令收取奖励。",
+        "Your Dig recovery cooldown has ended. You can start another expedition with a dig.": "挖掘恢复冷却已结束。使用 dig 命令开始下一次远征。",
+        "Your Vote reward cooldown has ended. You can claim another reward with a vote.": "投票奖励冷却已结束。使用 vote 命令再次领取奖励。",
+        "Your Daily Check-In cooldown has ended. Claim your next reward with a daily.": "每日签到冷却已结束。使用 daily 命令领取下一份奖励。",
+        "Your Fissure Beacon cooldown has ended. You can ignite another Beacon.": "裂隙信标冷却已结束。你可以再次启动信标。",
+        "Usage: a notifications on|off|status.": "用法：a notifications on|off|status。",
+        "Private cooldown reminders are currently **{status}**.": "私信冷却提醒当前为 **{status}**。",
+        "Private cooldown reminders are now **{status}**.": "私信冷却提醒现已设为 **{status}**。",
+    },
+    "hi": {
+        "⏰ **ASTRIX Cooldown Update**": "⏰ **ASTRIX कूलडाउन अपडेट**",
+        "Expedition claim is ready. Run a claim to collect your rewards.": "अभियान के पुरस्कार अब उपलब्ध हैं। पुरस्कार लेने के लिए claim कमांड चलाएँ।",
+        "Your Dig recovery cooldown has ended. You can start another expedition with a dig.": "Dig रिकवरी कूलडाउन समाप्त हो गया है। dig कमांड से नया अभियान शुरू करें।",
+        "Your Vote reward cooldown has ended. You can claim another reward with a vote.": "Vote पुरस्कार कूलडाउन समाप्त हो गया है। vote कमांड से फिर पुरस्कार लें।",
+        "Your Daily Check-In cooldown has ended. Claim your next reward with a daily.": "Daily Check-In कूलडाउन समाप्त हो गया है। अगला पुरस्कार पाने के लिए daily कमांड चलाएँ।",
+        "Your Fissure Beacon cooldown has ended. You can ignite another Beacon.": "Fissure Beacon कूलडाउन समाप्त हो गया है। अब आप दूसरा Beacon सक्रिय कर सकते हैं।",
+        "Usage: a notifications on|off|status.": "उपयोग: a notifications on|off|status।",
+        "Private cooldown reminders are currently **{status}**.": "निजी कूलडाउन रिमाइंडर अभी **{status}** हैं।",
+        "Private cooldown reminders are now **{status}**.": "निजी कूलडाउन रिमाइंडर अब **{status}** हैं।",
+    },
+    "ko": {
+        "⏰ **ASTRIX Cooldown Update**": "⏰ **ASTRIX 쿨다운 알림**",
+        "Expedition claim is ready. Run a claim to collect your rewards.": "원정 보상을 받을 수 있습니다. claim 명령어로 보상을 수령하세요.",
+        "Your Dig recovery cooldown has ended. You can start another expedition with a dig.": "채굴 회복 쿨다운이 끝났습니다. dig 명령어로 다음 원정을 시작할 수 있습니다.",
+        "Your Vote reward cooldown has ended. You can claim another reward with a vote.": "투표 보상 쿨다운이 끝났습니다. vote 명령어로 다시 보상을 받을 수 있습니다.",
+        "Your Daily Check-In cooldown has ended. Claim your next reward with a daily.": "일일 출석 쿨다운이 끝났습니다. daily 명령어로 다음 보상을 받으세요.",
+        "Your Fissure Beacon cooldown has ended. You can ignite another Beacon.": "Fissure Beacon 쿨다운이 끝났습니다. 다른 Beacon을 활성화할 수 있습니다.",
+        "Usage: a notifications on|off|status.": "사용법: a notifications on|off|status.",
+        "Private cooldown reminders are currently **{status}**.": "개인 쿨다운 알림이 현재 **{status}** 상태입니다.",
+        "Private cooldown reminders are now **{status}**.": "개인 쿨다운 알림을 **{status}** 상태로 변경했습니다.",
+    },
+}
+for _locale, _phrases in _COOLDOWN_DM_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
