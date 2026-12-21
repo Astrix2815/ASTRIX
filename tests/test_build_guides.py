@@ -343,6 +343,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             with self.subTest(locale=locale):
                 self.assertNotEqual(build_text(locale, "Build Data"), "Build Data")
                 self.assertNotEqual(build_text(locale, "GAME BUILD DATA"), "GAME BUILD DATA")
+                self.assertNotEqual(build_text(locale, "BUILD DATA CONTROLS"), "BUILD DATA CONTROLS")
                 self.assertNotEqual(
                     build_text(
                         locale,
