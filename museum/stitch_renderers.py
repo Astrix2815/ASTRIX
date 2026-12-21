@@ -1866,6 +1866,10 @@ def _render_build_phone_page(d: dict, tab: int, art_path: str | None,
             _section_title(draw, x, y+760, "SOURCE WEAPON REFERENCES", ui.SECONDARY)
             body(x, y+792, w, " • ".join(str(v) for v in catalog_weapons[:4]),
                  14, ui.ON_MUTED, 2)
+        if focus:
+            body(x, y+844, w, "Focus tags: " + " • ".join(
+                str(v).replace("_", " ").title() for v in focus[:5]
+            ), 14, ui.ON_MUTED, 2)
 
     elif tab == 2:
         x, y, w = panel(CONTENT_TOP, 520, "BEST TEAM / SYNERGY LOGIC", ui.CYAN)
@@ -2363,6 +2367,10 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         if equipment_sets:
             reference_lines.append(
                 "Equipment sets: " + " • ".join(str(v) for v in equipment_sets[:3])
+            )
+        if focus:
+            reference_lines.append(
+                "Focus tags: " + " • ".join(str(v).replace("_", " ").title() for v in focus[:5])
             )
         body(x,y+522,w,"\n".join(reference_lines) or "No legacy catalogue build references are available.",14,ui.ON_MUTED,4)
     elif tab == 2:
