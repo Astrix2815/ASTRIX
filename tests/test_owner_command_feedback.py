@@ -23,7 +23,13 @@ class OwnerCommandFeedbackTests(unittest.TestCase):
         self.assertNotIn("is_allowed_gameplay_channel", rendered)
         admin_methods = [
             node for node in museum_game.body
-            if isinstance(node, ast.AsyncFunctionDef) and node.name.startswith("admin_")
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name.startswith("admin_")
+            and any(
+                "command" in ast.unparse(decorator.func)
+                for decorator in node.decorator_list
+                if isinstance(decorator, ast.Call)
+            )
         ]
         self.assertTrue(admin_methods, "Expected registered owner-only Museum admin commands")
         for method in admin_methods:
