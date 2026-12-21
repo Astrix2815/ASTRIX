@@ -6,7 +6,7 @@ import discord
 from discord.ext import commands
 from museum.abilities import format_character_display_name
 from museum.views import SectionedTeamView
-from museum.ui_policy import interaction_is_done
+from museum.ui_policy import defer_interaction, interaction_is_done
 from museum.i18n import localize_embed, localize_view, normalize_language, ui_text
 
 CHARACTER_ALIASES: dict[str, str] = {
@@ -415,8 +415,8 @@ class ExtraMuseumCommands(commands.Cog):
       return await interaction.response.send_message(
           "❌ Museum module is not loaded yet.", ephemeral=True
       )
-    if not interaction.response.is_done():
-      await interaction.response.defer(thinking=True)
+    if not interaction_is_done(interaction):
+      await defer_interaction(interaction, thinking=True)
     view, logs, _player = await self._build_team_dashboard(
         cog, interaction.user.id, interaction.user.display_name
     )
