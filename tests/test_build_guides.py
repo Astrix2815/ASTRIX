@@ -97,6 +97,8 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             "Browse the {game} roster, or add a character name to open its Build Data entry with artwork and source links.",
             "Use any channel; each command selects its own game. These lookups are separate from the Museum's a build feature.",
             "Browse cross-game Armament recommendations for all five supported games. Works in any channel; no per-game Build channel is required.",
+            "Open the Build Archive and choose its game (HSR, GI, WUWA, ZZZ or AE). It uses artwork from images/; external game-folder images belong to per-game Build Data commands.",
+            "Enable or disable private DMs when game cooldowns end.",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             for phrase in phrases:
