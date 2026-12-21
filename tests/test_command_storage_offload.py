@@ -297,7 +297,7 @@ class CommandStorageOffloadTests(unittest.TestCase):
         for command in ("weapon_cmd", "build_cmd"):
             with self.subTest(command=command):
                 method = cog_source.split(f"async def {command}", 1)[1].split(
-                    "\\n  @commands.", 1
+                    "\n  @commands.", 1
                 )[0]
                 self.assertIn("player_snapshot =", method)
                 self.assertIn("await asyncio.to_thread(", method)
@@ -326,9 +326,9 @@ class CommandStorageOffloadTests(unittest.TestCase):
         lookup = bot_source.split("async def _send_character_lookup", 1)[1].split(
             '@bot.hybrid_command(', 1
         )[0]
-        self.assertIn("await asyncio.to_thread(\\n        get_recommendations", lookup)
-        self.assertIn("await asyncio.to_thread(\\n      _resolve_build_artwork", lookup)
-        self.assertIn("await asyncio.to_thread(\\n      _find_character_file", lookup)
+        self.assertIn("await asyncio.to_thread(\n        get_recommendations", lookup)
+        self.assertIn("await asyncio.to_thread(\n      _resolve_build_artwork", lookup)
+        self.assertIn("await asyncio.to_thread(\n      _find_character_file", lookup)
 
 
 if __name__ == "__main__":
