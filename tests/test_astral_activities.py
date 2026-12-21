@@ -1649,7 +1649,23 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("required_first_line", preview_source)
         self.assertIn("QUESTION_TYPE_CATALOG", preview_source)
         self.assertIn("answer_contract_version", preview_source)
-        self.assertIn('qualified.startswith("activities admin")', source)
+        # Cog-level category checks are intentionally open for a public bot;
+        # privileged Arcade administration is enforced by each command itself.
+        admin_group = source.split('async def activities_admin(self, ctx):', 1)[1].split(
+            '@activities_admin.command', 1
+        )[0]
+        self.assertIn("if not await _is_progression_owner(ctx):", admin_group)
+        for method_name in (
+            "activities_admin_telemetry",
+            "activities_admin_player",
+            "activities_admin_reset",
+            "activities_admin_preview",
+        ):
+            block = source.split(f"async def {method_name}(", 1)[1].split(
+                "@activities_admin.command", 1
+            )[0]
+            with self.subTest(command=method_name):
+                self.assertIn("if not await _is_progression_owner(ctx):", block)
         self.assertIn('daily["played"] = []', source)
         self.assertIn("Lifetime AP, spendable AP and weekly leaderboard scores were not changed.", source)
 
