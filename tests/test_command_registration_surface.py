@@ -108,6 +108,21 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("external AI sharing requires separate consent", help_view)
         self.assertEqual(help_view.count('"a vote (a vt)"'), 1)
 
+    def test_private_ai_memory_manager_is_registered_and_discoverable(self):
+        community = (ROOT / "museum" / "community.py").read_text(encoding="utf-8")
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_i18n = (ROOT / "museum" / "help_i18n.py").read_text(encoding="utf-8")
+
+        self.assertIn('@app_commands.command(name="memory"', community)
+        self.assertIn("class PrivateMemoryModal(AstrixModal)", community)
+        self.assertIn("await self._send_private_ui(", community)
+        self.assertIn('("/memory", "Open the private /memory manager', bot_source)
+        self.assertIn("Use this slash command from Discord's command picker.", bot_source)
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                self.assertIn(f'"{locale}":', help_i18n)
+        self.assertIn("Open the private /memory manager to view, save, update or delete AI notes and control external AI sharing.", help_i18n)
+
     def test_geode_view_exposes_all_stone_types_and_buy_crack_actions(self):
         config = (ROOT / "museum" / "config.py").read_text(encoding="utf-8")
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
