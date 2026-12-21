@@ -2401,16 +2401,16 @@ class CommunityCog(commands.Cog):
             int(ctx.author.id),
         )
         if not status["available"]:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 "Long-term AI memory is unavailable because this deployment has no "
                 "configured persistent data directory. Short-term chat context still works."
             )
-        await self._send_ui(ctx, 
+        await self._send_private_ui(ctx, 
             "**ASTRIX AI Memory**\n"
             f"Storage: {'enabled' if status['enabled'] else 'off'}\n"
             f"External AI sharing: {'enabled' if status['provider_share'] else 'off'}\n"
-            "Commands: `a community memory on`, `remember <kind> <text>`, "
-            "`show`, `forget [id]`, `share on|off`, `off`.\n"
+            "Use the private `/memory` command to view status, enable/disable memory, show notes, "
+            "save/update/forget notes with a private form, or manage external AI sharing.\n"
             "Memory is never auto-written. External sharing is a separate opt-in."
         )
 
@@ -2422,8 +2422,8 @@ class CommunityCog(commands.Cog):
             int(ctx.author.id),
         )
         if not ok:
-            return await self._send_ui(ctx, "Long-term memory is unavailable: persistent storage is not configured.")
-        await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, "Long-term memory is unavailable: persistent storage is not configured.")
+        await self._send_private_ui(ctx, 
             "Long-term memory enabled for this server. Nothing is saved automatically; "
             "use `a community memory remember preference <text>`. External AI sharing remains off."
         )
@@ -2436,53 +2436,29 @@ class CommunityCog(commands.Cog):
             int(ctx.author.id),
         )
         if not ok:
-            return await self._send_ui(ctx, "Long-term memory is unavailable: persistent storage is not configured.")
-        await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, "Long-term memory is unavailable: persistent storage is not configured.")
+        await self._send_private_ui(ctx, 
             "Long-term memory disabled. Your saved AI memory entries and provider-sharing consent "
             "have been deleted. Player saves and game progress were not changed."
         )
 
     @community_memory.command(name="remember")
     async def community_memory_remember(self, ctx, kind: str, *, content: str):
-        try:
-            memory_id = await asyncio.to_thread(
-                self.assistant.long_term_memory.remember,
-                int(ctx.guild.id) if ctx.guild else 0,
-                int(ctx.author.id),
-                kind,
-                content,
-            )
-        except PermissionError:
-            return await self._send_ui(ctx, "Enable memory first with `a community memory on`.")
-        except ValueError as exc:
-            return await self._send_ui(ctx, str(exc))
-        if memory_id is None:
-            return await self._send_ui(ctx, "Long-term memory is unavailable: persistent storage is not configured.")
-        await self._send_ui(ctx, 
-            f"Saved memory #{memory_id} as **{kind.casefold()}**. "
-            "It stays private to your account in this server."
+        # Prefix arguments are visible in the channel. Never persist personal
+        # memory from a public message; use /memory to open the private modal.
+        await self._send_ui(
+            ctx,
+            "For privacy, this prefix command does not save notes. Use the private `/memory` command and choose Remember a note.",
+            delete_after=20,
         )
 
     @community_memory.command(name="update")
     async def community_memory_update(self, ctx, memory_id: int, kind: str, *, content: str):
-        try:
-            updated = await asyncio.to_thread(
-                self.assistant.long_term_memory.update,
-                int(ctx.guild.id) if ctx.guild else 0,
-                int(ctx.author.id),
-                memory_id,
-                kind,
-                content,
-            )
-        except PermissionError:
-            return await self._send_ui(ctx, "Enable memory first with a community memory on.")
-        except ValueError as exc:
-            return await self._send_ui(ctx, str(exc))
-        if not updated:
-            return await self._send_ui(ctx, f"Memory #{memory_id} was not found in your account.")
-        await self._send_ui(ctx, 
-            f"Updated memory #{memory_id} as **{kind.casefold()}**. "
-            "Only this saved note was changed."
+        # Do not accept user-authored memory content through a public message.
+        await self._send_ui(
+            ctx,
+            "For privacy, this prefix command does not update notes. Use the private `/memory` command and choose Update a note.",
+            delete_after=20,
         )
 
     @community_memory.command(name="show")
@@ -2494,13 +2470,13 @@ class CommunityCog(commands.Cog):
             limit=10,
         )
         if not entries:
-            return await self._send_ui(ctx, "No saved AI memories found. Enable memory and save a note first.")
+            return await self._send_private_ui(ctx, "No saved AI memories found. Enable memory and save a note first.")
         lines = ["**Your saved ASTRIX AI memories**"]
         for entry in entries:
             content = discord.utils.escape_mentions(str(entry["content"]))
             content = discord.utils.escape_markdown(content)
             lines.append(f"`#{entry['id']}` · **{entry['kind']}** — {content}")
-        await self._send_ui(ctx, "\n".join(lines)[:1900])
+        await self._send_private_ui(ctx, "\n".join(lines)[:1900])
 
     @community_memory.command(name="forget")
     async def community_memory_forget(self, ctx, memory_id: int | None = None):
@@ -2511,9 +2487,9 @@ class CommunityCog(commands.Cog):
             memory_id,
         )
         if memory_id is None:
-            await self._send_ui(ctx, f"Forgot {deleted} saved memory entr{'y' if deleted == 1 else 'ies'}.")
+            await self._send_private_ui(ctx, f"Forgot {deleted} saved memory entr{'y' if deleted == 1 else 'ies'}.")
         else:
-            await self._send_ui(ctx, 
+            await self._send_private_ui(ctx, 
                 f"Forgot memory #{memory_id}." if deleted
                 else f"Memory #{memory_id} was not found in your account."
             )
@@ -2522,7 +2498,7 @@ class CommunityCog(commands.Cog):
     async def community_memory_share(self, ctx, mode: str):
         normalized = mode.strip().casefold()
         if normalized not in {"on", "off", "enable", "disable"}:
-            return await self._send_ui(ctx, "Use `a community memory share on` or `off`.")
+            return await self._send_private_ui(ctx, "Use `a community memory share on` or `off`.")
         enabled = normalized in {"on", "enable"}
         ok = await asyncio.to_thread(
             self.assistant.long_term_memory.set_provider_sharing,
@@ -2531,10 +2507,10 @@ class CommunityCog(commands.Cog):
             enabled,
         )
         if not ok:
-            return await self._send_ui(ctx, 
+            return await self._send_private_ui(ctx, 
                 "Enable long-term memory first. Provider sharing is always off by default."
             )
-        await self._send_ui(ctx, 
+        await self._send_private_ui(ctx, 
             "Relevant saved notes may now be sent to the configured external AI provider "
             "for personalization." if enabled
             else "External AI sharing is off. Saved notes will not be sent to an AI provider."
