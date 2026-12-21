@@ -2183,6 +2183,11 @@ class MuseumGame(commands.Cog):
       ]
       now = datetime.now().astimezone()
       for uid in player_ids:
+        # Fast path: inspect the already-loaded snapshot first. Only reload a
+        # player under lock when a reminder is actually due.
+        snapshot_player = data.get(uid)
+        if not self._due_cooldown_notifications(snapshot_player, now):
+          continue
         async with self._user_lock(uid):
           latest = await asyncio.to_thread(self._load_saves)
           player = self._get_player(uid, latest)
