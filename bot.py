@@ -903,7 +903,7 @@ async def _send_character_lookup(
     build_data = dict(build_data or {})
     build_data.setdefault("name", canonical_name)
     build_data.setdefault("game", game_key)
-    build_data.setdefault("role", "Build data archive")
+    build_data.setdefault("role", "Build Data")
     build_data["game_name"] = game_title
     build_data["reference_url"] = guide.get("index_url")
     view = BuildGuideView(
