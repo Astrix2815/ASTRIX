@@ -127,12 +127,9 @@ class CommandStorageOffloadTests(unittest.TestCase):
         parents = _parents(tree)
         violations = []
         for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
+            if not isinstance(node, ast.Attribute):
                 continue
-            func = node.func
-            if not isinstance(func, ast.Attribute):
-                continue
-            if func.attr not in {"_load_saves", "_sync_character_registry"}:
+            if node.attr not in {"_load_saves", "_sync_character_registry"}:
                 continue
             current = parents.get(node)
             offloaded = False
@@ -148,7 +145,7 @@ class CommandStorageOffloadTests(unittest.TestCase):
                     break
                 current = parents.get(current)
             if not offloaded:
-                violations.append(f"{func.attr}:{node.lineno}")
+                violations.append(f"{node.attr}:{node.lineno}")
         self.assertEqual(violations, [])
 
     def test_help_render_and_navigation_never_block_on_sync_save_reads(self):
