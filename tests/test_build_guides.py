@@ -494,6 +494,29 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertIn("CURATED RECOMMENDED TEAM", source)
         self.assertIn("ALTERNATIVE TEAMS", source)
 
+    def test_local_build_profiles_cover_each_supported_game_without_guessing_pending_classes(self):
+        from museum.resonance import get_recommendations
+
+        cases = (
+            ("HSR Robin Summeretto", "HSR"),
+            ("GI Anastasya", "GI"),
+            ("WUWA Camellya", "WUWA"),
+            ("ZZZ Miyabi", "ZZZ"),
+            ("AE Perlica", "AE"),
+        )
+        for query, game in cases:
+            with self.subTest(query=query):
+                data = get_recommendations(query)
+                self.assertIsNotNone(data)
+                self.assertEqual(data["game"], game)
+                self.assertTrue(data["curated"])
+
+        pending = get_recommendations("ZZZ Cecilia")
+        self.assertIsNotNone(pending)
+        self.assertIsNone(pending["weapon_class"])
+        self.assertIsNone(pending["signature"])
+        self.assertFalse(pending["curated"])
+
     def test_robin_summeretto_profile_remains_distinct_from_standard_robin(self):
         from museum.astral_resonance import get_character_profile
 
