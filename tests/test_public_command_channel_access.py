@@ -55,6 +55,34 @@ class PublicCommandChannelAccessTests(unittest.TestCase):
         self.assertIn("discord.AllowedMentions.none()", block)
         self.assertIn("a help", block)
         self.assertNotIn("return\n", block[:120])
+        import ast
+        tree = ast.parse(source)
+        error_handler = next(
+            node for node in tree.body
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "on_command_error"
+        )
+        suggestion_append = next(
+            node for node in ast.walk(error_handler)
+            if isinstance(node, ast.AugAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "message"
+        )
+        self.assertIsInstance(suggestion_append.value, ast.BinOp)
+        self.assertEqual(suggestion_append.value.left.value, "\n")
+        lookup_function = next(
+            node for node in tree.body
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "_send_character_lookup"
+        )
+        hint_assignment = next(
+            node for node in ast.walk(lookup_function)
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "hint"
+                    for target in node.targets)
+        )
+        self.assertEqual(hint_assignment.value.body.left.value, "\n")
+        self.assertEqual(hint_assignment.value.orelse.left.value, "\n")
 
         unknown = "❓ I don't recognize `a {command}`. Run `a help` to browse available commands."
         closest = "Closest matches: {suggestions}"
