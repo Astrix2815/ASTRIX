@@ -1,6 +1,5 @@
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from _loader import load
 
@@ -52,25 +51,33 @@ class ProgressionOwnerGateTests(unittest.IsolatedAsyncioTestCase):
         ctx = _FakeContext(user_id=123, guild_owner_id=777)
         self.assertFalse(await activities._is_progression_owner(ctx))
 
-    async def test_owner_progression_sync_bypasses_gameplay_category_gate(self):
+    async def test_public_gameplay_commands_work_in_any_channel(self):
         cog = activities.AstralActivities(_FakeBot())
-        ctx = _FakeContext("progression_sync")
-        with patch.object(activities, "is_allowed_gameplay_channel", return_value=False):
-            allowed = await cog.cog_check(ctx)
-        self.assertTrue(allowed)
-        self.assertEqual(ctx.sent, [])
+        for command_name in ("activities", "progression_sync", "progression_role"):
+            with self.subTest(command=command_name):
+                ctx = _FakeContext(command_name)
+                self.assertTrue(await cog.cog_check(ctx))
+                self.assertEqual(ctx.sent, [])
 
-    async def test_regular_game_command_remains_restricted_to_gameplay_categories(self):
-        cog = activities.AstralActivities(_FakeBot())
-        ctx = _FakeContext("activities")
-        async def fake_language(_user_id):
-            return "en"
-        cog._language = fake_language
-        with patch.object(activities, "is_allowed_gameplay_channel", return_value=False):
-            allowed = await cog.cog_check(ctx)
-        self.assertFalse(allowed)
-        self.assertEqual(len(ctx.sent), 1)
-        self.assertIn("designated ASTRIX game categories", ctx.sent[0])
+    def test_progression_mutations_keep_explicit_owner_authorization(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(
+            encoding="utf-8"
+        )
+        sync = source.split("async def progression_sync_cmd", 1)[1].split(
+            "@progression_sync_cmd.error", 1
+        )[0]
+        role = source.split("async def progression_role_cmd", 1)[1].split(
+            "@progression_role_cmd.error", 1
+        )[0]
+        admin_group = source.split("async def activities_admin(self, ctx):", 1)[1].split(
+            "@activities_admin.command", 1
+        )[0]
+        self.assertIn("if not await _is_progression_owner(ctx):", sync)
+        self.assertIn("@commands.check(_is_progression_owner)", source)
+        self.assertIn("if not await _is_progression_owner(ctx):", admin_group)
+        self.assertIn("role management command is restricted", role or source)
 
 
 
