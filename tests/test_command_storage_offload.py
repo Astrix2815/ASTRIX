@@ -398,7 +398,7 @@ class CommandStorageOffloadTests(unittest.TestCase):
                 )[0]
                 self.assertIn("player_snapshot =", method)
                 self.assertIn("await asyncio.to_thread(", method)
-                self.assertIn("_resolve_build_artwork", method)
+                self.assertIn("_resolve_archive_artwork", method)
                 self.assertIn("player_snapshot=player_snapshot", method)
 
         view_source = (ROOT / "museum" / "build_view.py").read_text(encoding="utf-8")
@@ -441,7 +441,7 @@ class CommandStorageOffloadTests(unittest.TestCase):
         self.assertIn("await asyncio.to_thread(\n      _find_character_file", lookup)
         self.assertIn("_astrix_player_snapshot_for_async", bot_source)
         self.assertIn("player_snapshot=player_snapshot", lookup)
-        self.assertIn("await asyncio.to_thread(\n                    _resolve_build_artwork", view_source)
+        self.assertIn("art_path=self.art_path", ast.unparse(payload))
         self.assertIn("await asyncio.to_thread(\n                    self.cog._load_player_snapshot", view_source)
 
 
