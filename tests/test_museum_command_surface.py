@@ -435,6 +435,36 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn("a alias", help_source)
 
 
+    def test_sectioned_team_artwork_renders_off_loop_and_navigation_reuses_it(self):
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        team = views.split("class SectionedTeamView", 1)[1].split(
+            "class _SectionedCatalogSearchModal", 1
+        )[0]
+        init = team.split("def __init__", 1)[1].split(
+            "async def _render_async", 1
+        )[0]
+        self.assertIn("self._render(banner_files=[])", init)
+        self.assertNotIn("self.logic.build_payload", init)
+        render_async = team.split("async def _render_async", 1)[1].split(
+            "def _team_slots", 1
+        )[0]
+        self.assertIn("asyncio.to_thread(self.logic.build_payload, self.player)", render_async)
+        render = team.split("def _render(self, banner_files=None)", 1)[1].split(
+            "async def _previous_slots", 1
+        )[0]
+        self.assertIn("banner_files = self.banner_files", render)
+        self.assertNotIn("self.logic.build_payload", render)
+
+        extra = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        dashboard = extra.split("async def _build_team_dashboard", 1)[1].split(
+            "@commands.hybrid_group", 1
+        )[0]
+        self.assertIn("await view._render_async()", dashboard)
+        hub_team = views.split('elif destination == "team":', 1)[1].split(
+            'elif destination == "geode":', 1
+        )[0]
+        self.assertIn("await target_view._render_async()", hub_team)
+
     def test_legacy_teamview_slash_route_shares_the_async_team_dashboard(self):
         source = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
         self.assertIn('@discord.app_commands.command(', source)
