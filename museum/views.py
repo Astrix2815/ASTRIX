@@ -8818,6 +8818,7 @@ class MuseumHubView(AstrixView):
         )
       await defer_interaction(interaction)
       try:
+        await asyncio.to_thread(self.cog._sync_character_registry)
         data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         destination = interaction.data.get("values", [""])[0]
