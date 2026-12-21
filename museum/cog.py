@@ -2008,10 +2008,18 @@ class MuseumGame(commands.Cog):
             "Luck multiplies Rare+ weights; it does not add percentage points."
         )
         ),
-        ui_text(player.get("language"), "Full Character Pity: Astral Shards only · soft pity starts at 900 (1% trigger chance, +1% per pull) · guaranteed complete Character at 1,000. Natural full drops do not reset this counter."),
         ui_text(player.get("language"), "Natural full drop chance after a Character is rolled (Coins / Shards): Common 1.80% / 2.25% · Rare 1.00% / 1.25% · Epic 0.40% / 0.50% · Legendary 0.18% / 0.225% · Mythic 0.08% / 0.10%."),
-        pity_lib.full_character_progress_line(full_character_pity, language=player.get("language")),
     ]
+    if cur_type == "shards":
+      summary_lines.extend([
+          ui_text(player.get("language"), "Full Character Pity: Astral Shards only · soft pity starts at 900 (1% trigger chance, +1% per pull) · guaranteed complete Character at 1,000. Natural full drops do not reset this counter."),
+          pity_lib.full_character_progress_line(full_character_pity, language=player.get("language")),
+      ])
+    else:
+      summary_lines.append(ui_text(
+          player.get("language"),
+          "Coin rolls have no full-character pity guarantee; only natural full drops apply. Shards pity is unchanged.",
+      ))
     summary_lines.extend(results)
     if auto_equip_logs:
       summary_lines.extend(auto_equip_logs)
