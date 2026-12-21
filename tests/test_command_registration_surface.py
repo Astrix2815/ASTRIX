@@ -178,7 +178,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             "Command format",
             "Replace the placeholders, then send the command in chat.",
             "View syntax",
-            "🎮 Game Build Data · 5 games",
+            "🎮 Build Archive · 5 games",
             "Open your Curio-only Museum and manage displayed Curios.",
             "Open ASTRIX's curated cross-game Build Archive. For game-specific character data, use a hsr, a gi, a wuwa, a zzz or a ae.",
             "This page is for game-specific character Build Data. Use a build in the Museum Guide for ASTRIX's curated cross-game archive.",
