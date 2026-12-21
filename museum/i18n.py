@@ -33627,6 +33627,7 @@ _PHRASES_EXTRA = {
     "Quick Stats": "Thống kê nhanh", "Tip: use `a p` for full profile": "Mẹo: dùng `a p` để xem hồ sơ đầy đủ",
     "Title": "Danh hiệu", "Museum": "Bảo tàng", "Dig": "Đào", "Completed": "Đã hoàn thành",
     "Team": "Đội hình", "Shop Buffs/Passes Owned": "Hiệu ứng/Vé cửa hàng đang sở hữu",
+    "Open your Team dashboard and auto-equip your best owned Armaments": "Mở bảng điều khiển Đội hình và tự động trang bị các Vũ khí tốt nhất bạn đang sở hữu",
   },
   "ja": {
     "View active global events, cooldowns & consumables": "開催中のグローバルイベント、クールダウン、消耗品を確認",
@@ -33654,6 +33655,7 @@ _PHRASES_EXTRA = {
     "Global Event": "グローバルイベント", "None active": "開催中のイベントなし", "Fissure Beacon": "フィッシャービーコン",
     "Ready": "準備完了", "Excavation / Dig": "発掘", "In Progress": "進行中", "Daily Reward": "デイリー報酬", "Vote Reward": "投票報酬", "Consumables": "消耗品",
     "Quick Stats": "クイック統計", "Title": "称号", "Museum": "ミュージアム", "Dig": "発掘", "Completed": "完了", "Team": "チーム", "Shop Buffs/Passes Owned": "所持ショップバフ／パス",
+    "Open your Team dashboard and auto-equip your best owned Armaments": "チームダッシュボードを開き、所持している最適な武装を自動装備します",
   },
   "zh-CN": {
     "View active global events, cooldowns & consumables": "查看当前全球活动、冷却时间和消耗品", "View quick summary of your Museum, geodes & shop buffs": "查看博物馆、晶石和商店增益摘要",
@@ -33667,6 +33669,7 @@ _PHRASES_EXTRA = {
     "ℹ️ No armament equipped on **{character}**.": "ℹ️ **{character}** 尚未装备武装。", "🗑️ Cleared your active team and equipped armaments!": "🗑️ 已清空当前队伍并卸下所有武装！",
     "Cooldowns & Events": "冷却与活动", "*No cooldown data found.*": "*没有冷却数据。*", "Global Event": "全球活动", "None active": "当前无活动", "Fissure Beacon": "裂隙信标", "Ready": "就绪", "Excavation / Dig": "挖掘", "In Progress": "进行中", "Daily Reward": "每日奖励", "Vote Reward": "投票奖励", "Consumables": "消耗品",
     "Quick Stats": "快速统计", "Title": "称号", "Museum": "博物馆", "Dig": "挖掘", "Completed": "已完成", "Team": "队伍", "Shop Buffs/Passes Owned": "拥有的商店增益/通行证",
+    "Open your Team dashboard and auto-equip your best owned Armaments": "打开队伍面板，并自动装备你拥有的最佳武装",
   },
   "hi": {
     "View active global events, cooldowns & consumables": "सक्रिय वैश्विक इवेंट, कूलडाउन और उपभोग्य वस्तुएँ देखें", "View quick summary of your Museum, geodes & shop buffs": "अपने संग्रहालय, जियोड और दुकान बफ का सारांश देखें",
@@ -33680,6 +33683,7 @@ _PHRASES_EXTRA = {
     "ℹ️ No armament equipped on **{character}**.": "ℹ️ **{character}** पर कोई हथियार सुसज्जित नहीं है।", "🗑️ Cleared your active team and equipped armaments!": "🗑️ आपकी सक्रिय टीम और सुसज्जित हथियार साफ़ कर दिए गए!",
     "Cooldowns & Events": "कूलडाउन और इवेंट", "*No cooldown data found.*": "*कोई कूलडाउन डेटा नहीं मिला।*", "Global Event": "वैश्विक इवेंट", "None active": "कोई सक्रिय नहीं", "Fissure Beacon": "फिशर बीकन", "Ready": "तैयार", "Excavation / Dig": "खुदाई", "In Progress": "प्रगति पर", "Daily Reward": "दैनिक पुरस्कार", "Vote Reward": "वोट पुरस्कार", "Consumables": "उपभोग्य वस्तुएँ",
     "Quick Stats": "त्वरित आँकड़े", "Title": "उपाधि", "Museum": "संग्रहालय", "Dig": "खुदाई", "Completed": "पूर्ण", "Team": "टीम", "Shop Buffs/Passes Owned": "स्वामित्व वाले दुकान बफ/पास",
+    "Open your Team dashboard and auto-equip your best owned Armaments": "अपना टीम डैशबोर्ड खोलें और अपने सर्वोत्तम हथियार अपने-आप सुसज्जित करें",
   },
   "ko": {
     "View active global events, cooldowns & consumables": "진행 중인 글로벌 이벤트, 재사용 대기시간 및 소모품 보기", "View quick summary of your Museum, geodes & shop buffs": "박물관, 지오드 및 상점 버프 요약 보기",
@@ -33693,6 +33697,7 @@ _PHRASES_EXTRA = {
     "ℹ️ No armament equipped on **{character}**.": "ℹ️ **{character}**에게 장착된 무장이 없습니다.", "🗑️ Cleared your active team and equipped armaments!": "🗑️ 현재 팀과 장착된 무장을 모두 비웠습니다!",
     "Cooldowns & Events": "대기시간 및 이벤트", "*No cooldown data found.*": "*대기시간 데이터가 없습니다.*", "Global Event": "글로벌 이벤트", "None active": "진행 중인 이벤트 없음", "Fissure Beacon": "균열 신호기", "Ready": "준비 완료", "Excavation / Dig": "발굴", "In Progress": "진행 중", "Daily Reward": "일일 보상", "Vote Reward": "투표 보상", "Consumables": "소모품",
     "Quick Stats": "간단 통계", "Title": "칭호", "Museum": "박물관", "Dig": "발굴", "Completed": "완료", "Team": "팀", "Shop Buffs/Passes Owned": "보유 상점 버프/패스",
+    "Open your Team dashboard and auto-equip your best owned Armaments": "팀 대시보드를 열고 보유한 최고의 무장을 자동으로 장착합니다",
   },
 }
 for _locale, _phrases in _PHRASES_EXTRA.items():
