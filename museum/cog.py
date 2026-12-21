@@ -3630,14 +3630,20 @@ class MuseumGame(commands.Cog):
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
-      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
+      message = await self._send_localized(
+          ctx, embed=overview.build_embed(), view=overview,
+          _language=player.get("language", "en"),
+      )
       overview.message = message
       return message
     view = MuseumHubView(
         self, ctx.author.id, ctx.author.display_name,
         language=player.get("language", "en"),
     )
-    message = await self._send_localized(ctx, embed=view.build_home_embed(player), view=view)
+    message = await self._send_localized(
+        ctx, embed=view.build_home_embed(player), view=view,
+        _language=player.get("language", "en"),
+    )
     view.message = message
 
   @commands.hybrid_command(
