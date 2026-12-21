@@ -2371,16 +2371,6 @@ class MuseumGame(commands.Cog):
                   f"({type(release_exc).__name__})."
               )
           print(f"[ASTRIX] Cooldown DM delivery failed ({type(exc).__name__}, status={status}).")
-        except asyncio.TimeoutError:
-          try:
-            await self._release_cooldown_notification_markers(
-                user_id, marker_keys, marker_value
-            )
-          except Exception as release_exc:
-            print(
-                "[ASTRIX] Could not release timed-out cooldown DM marker "
-                f"({type(release_exc).__name__})."
-            )
 
     except Exception as exc:
       print(f"[ASTRIX] cooldown_dm_task error: {type(exc).__name__}: {exc}")
