@@ -30,7 +30,6 @@ from museum.config import (
     TITLE_TO_ACH,
     VOTE_URL,
     DIG_REST_HOURS,
-    is_allowed_gameplay_channel,
 )
 from museum.storage import SaveStorage
 from museum.community_timezone import validate_timezone, get_timezone as get_iana_timezone
