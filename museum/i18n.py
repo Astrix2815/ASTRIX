@@ -11277,10 +11277,10 @@ def ui_text(language: str | None, value: str) -> str:
             "ko": "피드백을 저장 중입니다. 잠시 기다려 주세요。",
         },
         "{action} {role}": {
-            "vi": "{action} {role}",
+            "vi": "{action} vai trò {role}",
             "ja": "{role} を{action}",
             "zh-CN": "{action}{role}",
-            "hi": "{action} {role}",
+            "hi": "{role} के लिए {action}",
             "ko": "{role} {action}",
         },
         "Added: {role}": {
