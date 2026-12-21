@@ -90,10 +90,11 @@ class PlayerLocalDateTests(unittest.TestCase):
     self.assertEqual(economy.player_local_date("Asia/Tokyo", now=now), date(2026, 12, 18))
     self.assertEqual(economy.player_local_date("America/Los_Angeles", now=now), date(2026, 12, 17))
 
-  def test_invalid_or_missing_timezone_falls_back_safely(self):
-    now = datetime(2026, 12, 17, 15, 30, tzinfo=timezone.utc)
-    self.assertEqual(economy.player_local_date("not/a-zone", now=now), now.astimezone().date())
-    self.assertEqual(economy.player_local_date(None, now=now), now.astimezone().date())
+  def test_invalid_or_missing_timezone_falls_back_to_utc_deterministically(self):
+    now = datetime(2026, 12, 17, 23, 30, tzinfo=timezone.utc)
+    self.assertEqual(economy.player_local_date("not/a-zone", now=now), date(2026, 12, 17))
+    self.assertEqual(economy.player_local_date(None, now=now), date(2026, 12, 17))
+    self.assertEqual(economy.player_local_date("Asia/Ho_Chi_Minh", now=now), date(2026, 12, 18))
 
 
 class DailyStreakTests(unittest.TestCase):
