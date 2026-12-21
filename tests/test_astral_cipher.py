@@ -23,24 +23,16 @@ class AstralCipherTests(unittest.TestCase):
         self.assertEqual(activities._activity_coin_reward("memory", True), 0)
         self.assertEqual(activities._activity_coin_reward("memory", False), 0)
 
-    def test_gameplay_gate_allows_only_the_two_configured_categories(self):
-        allowed_ids = (1582431406850834674, 1576850144614289548)
-        for category_id in allowed_ids:
-            with self.subTest(category_id=category_id):
-                self.assertTrue(config.is_allowed_gameplay_channel(
-                    SimpleNamespace(category_id=category_id)
-                ))
-                self.assertTrue(config.is_allowed_gameplay_channel(
-                    SimpleNamespace(category_id=None, parent=SimpleNamespace(category_id=category_id))
-                ))
-
+    def test_public_gameplay_gate_allows_any_channel(self):
         for channel in (
+            SimpleNamespace(category_id=1582431406850834674),
+            SimpleNamespace(category_id=1576850144614289548),
             SimpleNamespace(category_id=123456789),
             SimpleNamespace(category_id=None, parent=None),
             SimpleNamespace(category_id=None, parent=SimpleNamespace(category_id=123456789)),
         ):
             with self.subTest(channel=channel):
-                self.assertFalse(config.is_allowed_gameplay_channel(channel))
+                self.assertTrue(config.is_allowed_gameplay_channel(channel))
 
     def test_generated_challenges_have_five_unique_choices_and_a_valid_answer(self):
         for _ in range(500):
