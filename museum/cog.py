@@ -1271,6 +1271,7 @@ class MuseumGame(commands.Cog):
           "stones_cracked": 0,
           "pity": 0,
           "full_character_pity": 0,
+          "full_character_pity_coins": 0,
           "pity_tiers": {"Epic": 0, "Legendary": 0, "Mythic": 0},
           "streak": 0,
           "daily_streak": 0,
@@ -1317,6 +1318,9 @@ class MuseumGame(commands.Cog):
     p.setdefault("cooldown_dm_notifications", True)
     p.setdefault("pity", 0)
     p["full_character_pity"] = pity_lib.clean_full_character_counter(p.get("full_character_pity", 0))
+    p["full_character_pity_coins"] = pity_lib.clean_coin_full_character_counter(
+        p.get("full_character_pity_coins", 0)
+    )
     if not isinstance(p.get("pity_tiers"), dict):
       p["pity_tiers"] = {
           "Epic": max(0, int(p.get("pity") or 0)),
@@ -1839,19 +1843,35 @@ class MuseumGame(commands.Cog):
     )
     coins = int(player["coins"])
     pool = self.artifact_pool
-    full_character_pity = pity_lib.clean_full_character_counter(player.get("full_character_pity", 0))
+    # The legacy full_character_pity field is the Shards-only track.
+    # Coins have an independent 5x longer guarantee; currencies never share
+    # progress and a pity reward resets only the track that triggered it.
+    full_character_pity = pity_lib.clean_full_character_counter(
+        player.get("full_character_pity", 0)
+    )
+    full_character_pity_coins = pity_lib.clean_coin_full_character_counter(
+        player.get("full_character_pity_coins", 0)
+    )
 
     for _ in range(pull_count):
-      full_character_pity, full_pity_chance = pity_lib.advance_full_character_pity(
-          full_character_pity, cur_type
-      )
-      full_pity_trigger = (
-          cur_type == "shards"
-          and (
-              full_character_pity >= pity_lib.FULL_CHARACTER_PITY_CAP
-              or random.random() < full_pity_chance
-          )
-      )
+      if cur_type == "shards":
+        full_character_pity, full_pity_chance = pity_lib.advance_full_character_pity(
+            full_character_pity, cur_type
+        )
+        full_pity_trigger = (
+            full_character_pity >= pity_lib.FULL_CHARACTER_PITY_CAP
+            or random.random() < full_pity_chance
+        )
+      else:
+        full_character_pity_coins, full_pity_chance = (
+            pity_lib.advance_coin_full_character_pity(
+                full_character_pity_coins, cur_type
+            )
+        )
+        full_pity_trigger = (
+            full_character_pity_coins >= pity_lib.FULL_CHARACTER_COIN_PITY_CAP
+            or random.random() < full_pity_chance
+        )
       min_t = pity_lib.step(pity_counters, pity_caps)
       if soft_cfg and random.random() < pity_lib.soft_force_chance(
           pity_counters, soft_cfg, soft_base
@@ -1967,9 +1987,12 @@ class MuseumGame(commands.Cog):
           })
           if pity_lib.should_reset_full_character_pity(cur_type):
             full_character_pity = 0
+          elif cur_type == "coins":
+            full_character_pity_coins = 0
 
     pity_lib.write_counters(player, pity_counters)
     player["full_character_pity"] = full_character_pity
+    player["full_character_pity_coins"] = full_character_pity_coins
     pity_line = pity_lib.format_line(pity_counters, pity_caps, language=player.get("language"))
     player["coins"] = coins
     self._add_quest_progress(player, "astral_pulls", pull_count)
@@ -2013,14 +2036,16 @@ class MuseumGame(commands.Cog):
     ]
     if cur_type == "shards":
       summary_lines.extend([
-          ui_text(player.get("language"), "Full Character Pity: Astral Shards only · soft pity starts at 900 (1% trigger chance, +1% per pull) · guaranteed complete Character at 1,000. Natural full drops do not reset this counter."),
+          ui_text(player.get("language"), "Shards Full Character Pity is separate from Coins · soft pity starts at 900 (1% trigger chance, +1% per pull) · guaranteed complete Character at 1,000. Natural full drops do not reset this counter."),
           pity_lib.full_character_progress_line(full_character_pity, language=player.get("language")),
       ])
     else:
-      summary_lines.append(ui_text(
-          player.get("language"),
-          "Coin rolls have no full-character pity guarantee; only natural full drops apply. Shards pity is unchanged.",
-      ))
+      summary_lines.extend([
+          ui_text(player.get("language"), "Coin Full Character Pity is separate from Shards and has a 5x higher guarantee · soft pity starts at 4,501 (0.2% trigger chance, +0.2% per pull) · guaranteed complete Character at 5,000. Natural full drops do not reset this counter."),
+          pity_lib.coin_full_character_progress_line(
+              full_character_pity_coins, language=player.get("language")
+          ),
+      ])
     summary_lines.extend(results)
     if auto_equip_logs:
       summary_lines.extend(auto_equip_logs)
@@ -2055,6 +2080,7 @@ class MuseumGame(commands.Cog):
         "pity": player["pity"],
         "pity_tiers": dict(pity_counters),
         "full_character_pity": full_character_pity,
+        "full_character_pity_coins": full_character_pity_coins,
         "results": results,
         "entries": pulled_entries,
         "notes": notes,
