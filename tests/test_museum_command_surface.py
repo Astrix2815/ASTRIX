@@ -408,7 +408,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             '@bot.hybrid_command(', 1
         )[0]
         self.assertIn("from museum.views import MuseumHubView", help_view)
-        self.assertIn("MuseumHubView(cog, self.uid, interaction.user.display_name)", help_view)
+        self.assertIn("cog, self.uid, interaction.user.display_name,", help_view)
+        self.assertIn('language=player.get("language", "en")', help_view)
         for command in ("index", "unlock", "team", "crack", "menu"):
             self.assertIn(f'"{command}"', help_view)
         self.assertIn("async def _run_command", help_view)
