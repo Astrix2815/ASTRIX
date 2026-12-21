@@ -27,6 +27,14 @@ class PublicCommandChannelAccessTests(unittest.TestCase):
         # an installation-specific feature.
         self.assertTrue(is_allowed_gameplay_channel(None))
 
+    def test_missing_bot_permissions_and_server_only_errors_have_actionable_feedback(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "bot.py").read_text(encoding="utf-8")
+        self.assertIn("ASTRIX is missing required permissions: {permissions}", source)
+        self.assertIn("This command must be used inside a server, not in a DM.", source)
+        self.assertIn("missing_permissions", source)
+
     def test_museum_and_arcade_cogs_have_no_developer_category_gate(self):
         from pathlib import Path
 
@@ -55,10 +63,14 @@ class PublicCommandChannelAccessTests(unittest.TestCase):
 
         self.assertIn("app_commands.TransformerError", app_handler)
         self.assertIn("app_commands.CheckFailure", app_handler)
+        self.assertIn('error.__class__.__name__ == "BotMissingPermissions"', app_handler)
+        self.assertIn('error.__class__.__name__ == "NoPrivateMessage"', app_handler)
         self.assertIn("❌ Invalid input. See", app_handler)
-        self.assertIn("❌ You don't have permission.", app_handler)
+        self.assertIn("❌ You don't have permission to use this command.", app_handler)
         self.assertIn("commands.CheckFailure", prefix_handler)
-        self.assertIn("❌ You don't have permission.", prefix_handler)
+        self.assertIn('error.__class__.__name__ == "BotMissingPermissions"', prefix_handler)
+        self.assertIn('error.__class__.__name__ == "NoPrivateMessage"', prefix_handler)
+        self.assertIn("❌ You don't have permission to use this command.", prefix_handler)
         self.assertNotIn("if isinstance(error, commands.CheckFailure):\n    return", prefix_handler)
 
 
