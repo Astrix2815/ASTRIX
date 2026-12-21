@@ -368,7 +368,7 @@ class PhoneInteractionAcknowledgementTests(unittest.TestCase):
                 self.assertIn("await interaction.edit_original_response", body)
         for method, expensive_call in (
             ("toggle_details", "self.build_embed()"),
-            ("open_visual_hub", "self.cog._load_saves()"),
+            ("open_visual_hub", "self.cog._load_player_snapshot"),
             ("toggle_mode", "await self.cog._save_data(data)"),
         ):
             body = overview.split(f"async def {method}", 1)[1]
@@ -388,8 +388,11 @@ class PhoneModeNavigationTests(unittest.TestCase):
             "@commands.hybrid_command", 1
         )[0]
         self.assertIn("await ctx.defer()", command)
-        self.assertIn("set_phone_mode(player, False)", command)
-        self.assertIn("MuseumHubView(self, ctx.author.id, ctx.author.display_name)", command)
+        self.assertIn('disable_modes = {"off", "disable", "visual"}', command)
+        self.assertIn("set_phone_mode(player, selected in enable_modes)", command)
+        self.assertIn("if selected in disable_modes:", command)
+        self.assertIn("self, ctx.author.id, ctx.author.display_name,", command)
+        self.assertIn("language=language", command)
         self.assertIn("embed=hub.build_home_embed(player), view=hub", command)
 
 
