@@ -262,16 +262,21 @@ def coin_full_character_progress_line(counter: int, language: str | None = None)
   filled = min(10, current // 500)
   bar = "▰" * filled + "▱" * (10 - filled)
   if current >= FULL_CHARACTER_COIN_PITY_CAP:
-    status = "GUARANTEED"
+    status = ui_text(language, "GUARANTEED")
   elif current >= FULL_CHARACTER_COIN_PITY_START:
-    status = f"Soft pity active · {coin_full_character_soft_pity_chance(current) * 100:.1f}% trigger chance"
+    status = ui_text(
+        language, "Soft pity active · {chance}% trigger chance"
+    ).format(chance=f"{coin_full_character_soft_pity_chance(current) * 100:.1f}")
   else:
-    status = f"Soft pity at {FULL_CHARACTER_COIN_PITY_START:,}"
-  status = ui_text(language, status)
+    status = ui_text(language, "Soft pity at {start}").format(
+        start=f"{FULL_CHARACTER_COIN_PITY_START:,}"
+    )
   heading = ui_text(
-      language, f"Coin Full Character: **{current:,}/{FULL_CHARACTER_COIN_PITY_CAP:,}**"
+      language, "Coin Full Character: **{current}/{cap}**"
+  ).format(
+      current=f"{current:,}", cap=f"{FULL_CHARACTER_COIN_PITY_CAP:,}"
   )
-  return f"{heading}\\n{bar}  **{current / FULL_CHARACTER_COIN_PITY_CAP * 100:.1f}%** · {status}"
+  return f"{heading}\n{bar}  **{current / FULL_CHARACTER_COIN_PITY_CAP * 100:.1f}%** · {status}"
 
 
 def full_character_progress_line(counter: int, language: str | None = None) -> str:
@@ -282,13 +287,18 @@ def full_character_progress_line(counter: int, language: str | None = None) -> s
   filled = min(10, current // 100)
   bar = "▰" * filled + "▱" * (10 - filled)
   if current >= FULL_CHARACTER_PITY_CAP:
-    status = "GUARANTEED"
+    status = ui_text(language, "GUARANTEED")
   elif current >= FULL_CHARACTER_PITY_START:
-    status = f"Soft pity active · {full_character_soft_pity_chance(current) * 100:.0f}% trigger chance"
+    status = ui_text(
+        language, "Soft pity active · {chance}% trigger chance"
+    ).format(chance=f"{full_character_soft_pity_chance(current) * 100:.0f}")
   else:
-    status = f"Soft pity at {FULL_CHARACTER_PITY_START:,}"
-  status = ui_text(language, status)
+    status = ui_text(language, "Soft pity at {start}").format(
+        start=f"{FULL_CHARACTER_PITY_START:,}"
+    )
   heading = ui_text(
-      language, f"Full Character: **{current:,}/{FULL_CHARACTER_PITY_CAP:,}**"
+      language, "Full Character: **{current}/{cap}**"
+  ).format(
+      current=f"{current:,}", cap=f"{FULL_CHARACTER_PITY_CAP:,}"
   )
   return f"{heading}\n{bar}  **{current / FULL_CHARACTER_PITY_CAP * 100:.1f}%** · {status}"
