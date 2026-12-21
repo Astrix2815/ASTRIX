@@ -1198,6 +1198,34 @@ for _locale, _translation in _MUSEUM_GUIDE_COUNT_HELP.items():
     HELP_PHRASES.setdefault(_locale, {})[
         "Nine short categories for gameplay, collection, community tools and every Museum system."
     ] = _translation
+# Phone Mode is an explicit saved preference; do not describe it as generic
+# device detection or legacy accessibility mode.
+_PHONE_MODE_HELP = {
+    "07 / Interactive & Phone Mode": {
+        "vi": "07 / Tương tác và Chế độ Điện thoại",
+        "ja": "07 / 操作とスマホモード",
+        "zh-CN": "07 / 交互与手机模式",
+        "hi": "07 / इंटरैक्शन और फ़ोन मोड",
+        "ko": "07 / 상호작용 및 휴대폰 모드",
+    },
+    "Open the Hub, choose language, set your timezone and toggle Phone Mode.": {
+        "vi": "Mở Hub, chọn ngôn ngữ, đặt múi giờ và bật/tắt Chế độ Điện thoại.",
+        "ja": "ハブを開き、言語やタイムゾーンを設定してスマホモードを切り替えます。",
+        "zh-CN": "打开交互中心、选择语言、设置时区并切换手机模式。",
+        "hi": "हब खोलें, भाषा चुनें, समय क्षेत्र सेट करें और फ़ोन मोड चालू या बंद करें।",
+        "ko": "허브를 열고 언어와 시간대를 설정한 뒤 휴대폰 모드를 켜거나 끄세요.",
+    },
+    "Open Phone Mode settings, or use `a phone on/off` to switch layouts immediately.": {
+        "vi": "Mở cài đặt Chế độ Điện thoại hoặc dùng `a phone on/off` để đổi bố cục ngay.",
+        "ja": "スマホモードの設定を開くか、`a phone on/off`ですぐにレイアウトを切り替えます。",
+        "zh-CN": "打开手机模式设置，或使用 `a phone on/off` 立即切换布局。",
+        "hi": "फ़ोन मोड सेटिंग खोलें या लेआउट तुरंत बदलने के लिए `a phone on/off` चलाएँ。",
+        "ko": "휴대폰 모드 설정을 열거나 `a phone on/off`로 레이아웃을 바로 전환하세요.",
+    },
+}
+for _source, _translations in _PHONE_MODE_HELP.items():
+    for _locale, _translation in _translations.items():
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
 # The Help Center serves only the six selectable UI languages. Older
 # Spanish, French and German drafts remain future packs, not active Help locales.
 for _inactive_locale in ("es", "fr", "de"):
