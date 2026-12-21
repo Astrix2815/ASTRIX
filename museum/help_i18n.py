@@ -1100,3 +1100,19 @@ for _source, _translations in _TEAM_EQUIPMENT_HELP.items():
     for _locale, _translation in _translations.items():
         HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
 
+# The Museum Guide has nine categories, including the Astral Activities module.
+_MUSEUM_GUIDE_COUNT_HELP = {
+    "vi": "Chín danh mục ngắn về lối chơi, bộ sưu tập, công cụ cộng đồng và mọi hệ thống của Bảo tàng.",
+    "ja": "ゲームプレイ、コレクション、コミュニティ機能、ミュージアムの全システムを9つのカテゴリで案内します。",
+    "zh-CN": "通过九个简明类别介绍玩法、收藏、社区工具和博物馆的所有系统。",
+    "hi": "गेमप्ले, संग्रह, समुदाय टूल और Museum की सभी प्रणालियों के लिए नौ संक्षिप्त श्रेणियाँ।",
+    "ko": "게임플레이, 컬렉션, 커뮤니티 도구 및 모든 박물관 시스템을 안내하는 9개의 간단한 카테고리입니다.",
+    "es": "Nueve categorías breves para el juego, la colección, las herramientas de comunidad y todos los sistemas del Museo.",
+    "fr": "Neuf catégories concises pour le gameplay, la collection, les outils communautaires et tous les systèmes du Musée.",
+    "de": "Neun kurze Kategorien für Gameplay, Sammlung, Community-Tools und alle Museumssysteme.",
+}
+for _locale, _translation in _MUSEUM_GUIDE_COUNT_HELP.items():
+    HELP_PHRASES.setdefault(_locale, {})[
+        "Nine short categories for gameplay, collection, community tools and every Museum system."
+    ] = _translation
+
