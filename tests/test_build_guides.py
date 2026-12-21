@@ -308,6 +308,81 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertNotIn('"images"', lookup)
         self.assertNotIn('os.path.join("images"', lookup)
 
+    def test_all_five_game_build_data_assets_resolve_from_their_own_game_folders(self):
+        # CI intentionally sparse-checks out source and test code, not the large
+        # production artwork folders. Verify every game's resolver against an
+        # isolated game-root fixture rather than depending on checkout layout.
+        cases = (
+            ({"game": "HSR", "name": "Robin Summeretto"}, "hsr", "robinsummer.png"),
+            ({"game": "GI", "name": "Danica"}, "gi", "danica.png"),
+            ({"game": "WUWA", "name": "Camellya"}, "wuwa", "camellya.png"),
+            ({"game": "ZZZ", "name": "Zhu Yuan"}, "zzz", "zhu-yuan.png"),
+            ({"game": "AE", "name": "Perlica"}, "ae", "perlica.png"),
+        )
+        with tempfile.TemporaryDirectory() as root:
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            for profile, game_folder, filename in cases:
+                with self.subTest(game=profile["game"], name=profile["name"]):
+                    game_dir = os.path.join(root, game_folder)
+                    os.makedirs(game_dir, exist_ok=True)
+                    expected = os.path.join(game_dir, filename)
+                    Image.new("RGB", (1200, 700)).save(expected)
+                    with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                        resolved = _resolve_build_artwork(profile)
+                    self.assertEqual(os.path.realpath(resolved), os.path.realpath(expected))
+                    self.assertNotIn("images", Path(resolved).parts)
+
+    def test_per_game_commands_select_build_data_mode_and_never_archive_art(self):
+        source = (Path(__file__).resolve().parents[1] / "bot.py").read_text(
+            encoding="utf-8"
+        )
+        lookup = source.split("async def _send_character_lookup", 1)[1].split(
+            "@bot.hybrid_command(", 1
+        )[0]
+        self.assertIn("_resolve_build_artwork", lookup)
+        self.assertIn("build_data_mode=True", lookup)
+        self.assertNotIn("_resolve_archive_artwork", lookup)
+
+    def test_per_game_build_data_identity_is_localized_for_all_active_locales(self):
+        from museum.build_i18n import build_text
+
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(build_text(locale, "Build Data"), "Build Data")
+                self.assertNotEqual(build_text(locale, "GAME BUILD DATA"), "GAME BUILD DATA")
+                self.assertNotEqual(build_text(locale, "BUILD DATA CONTROLS"), "BUILD DATA CONTROLS")
+                self.assertNotEqual(
+                    build_text(
+                        locale,
+                        "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls",
+                    ),
+                    "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls",
+                )
+
+    def test_robin_summeretto_build_data_view_keeps_build_art_and_build_data_identity(self):
+        from museum.build_view import BuildGuideView
+
+        profile = {"name": "Robin Summeretto", "game": "HSR"}
+        build_art = "/tmp/astrix-test/hsr/robinsummer.png"
+        view = BuildGuideView(
+            profile, owner_id=123, art_path=build_art, build_data_mode=True,
+        )
+        with patch(
+            "museum.stitch_renderers.render_build_page",
+            return_value=Image.new("RGB", (8, 8)),
+        ) as renderer:
+            with patch("museum.stitch_renderers.to_png_bytes", return_value=b"png"):
+                embed, file_obj = view.build_payload()
+        try:
+            self.assertEqual(renderer.call_args.kwargs["art_path"], build_art)
+            self.assertTrue(renderer.call_args.kwargs["build_data_mode"])
+            self.assertIn("Build Data", embed.title)
+            self.assertNotIn("Build Archive", embed.title)
+            self.assertIn("ASTRIX GAME BUILD DATA", embed.footer.text)
+            self.assertEqual(file_obj.filename, "astrix_build_data_overview.png")
+        finally:
+            file_obj.close()
+
     def test_robin_summeretto_build_data_uses_external_game_folder_file(self):
         from museum.build_view import _find_uploaded_build_art, _resolve_build_artwork
 

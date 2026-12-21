@@ -234,7 +234,8 @@ class BuildGuideView(AstrixView):
 
     def __init__(self, data: dict, owner_id: int, art_url: str | None = None,
                  *, art_path: str | None = None, initial_tab: int = 0,
-                 archive_mode: str = "build", language: str = "en", cog=None,
+                 archive_mode: str = "build", build_data_mode: bool = False,
+                 language: str = "en", cog=None,
                  player_snapshot: dict | None = None):
         super().__init__(timeout=43200)
         self.data = data or {}
@@ -242,6 +243,9 @@ class BuildGuideView(AstrixView):
         self.art_url = art_url
         self.art_path = art_path
         self.archive_mode = "weapon" if archive_mode == "weapon" else "build"
+        # Per-game commands share the Stitch renderer, but must keep a distinct
+        # Build Data identity and use only the game-root artwork passed by bot.py.
+        self.build_data_mode = bool(build_data_mode) and self.archive_mode != "weapon"
         self.language = normalize_language(language)
         self.cog = cog
         self.player_snapshot = (
@@ -286,12 +290,22 @@ class BuildGuideView(AstrixView):
             self.data, tab=self.tab, art_path=self.art_path,
             weapon_mode=(self.archive_mode == "weapon"),
             phone_mode=self.phone_mode,
+            build_data_mode=self.build_data_mode,
             _locale=self.language,
         )
         payload = stitch_renderers.to_png_bytes(image)
-        filename = "astrix_weapon_archive.png" if self.archive_mode == "weapon" else f"astrix_build_{self.TABS[self.tab]}.png"
+        if self.archive_mode == "weapon":
+            filename = "astrix_weapon_archive.png"
+        elif self.build_data_mode:
+            filename = f"astrix_build_data_{self.TABS[self.tab]}.png"
+        else:
+            filename = f"astrix_build_{self.TABS[self.tab]}.png"
         file = discord.File(io.BytesIO(payload), filename=filename)
-        archive_title = build_text(self.language, 'Weapon Archive' if self.archive_mode == 'weapon' else 'Build Archive')
+        mode_title = (
+            'Weapon Archive' if self.archive_mode == 'weapon' else
+            'Build Data' if self.build_data_mode else 'Build Archive'
+        )
+        archive_title = build_text(self.language, mode_title)
         title = f"ASTRIX {archive_title} · {self.data.get('name','Character')}"
         embed = discord.Embed(
             title=title,
@@ -303,7 +317,12 @@ class BuildGuideView(AstrixView):
             color=discord.Colour.from_rgb(155, 123, 255),
         )
         embed.set_image(url=f"attachment://{filename}")
-        embed.set_footer(text=build_text(self.language, "ASTRIX MULTIVERSE MUSEUM  •  Stitch artwork + interactive Discord controls"))
+        footer_copy = (
+            "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls"
+            if self.build_data_mode else
+            "ASTRIX MULTIVERSE MUSEUM  •  Stitch artwork + interactive Discord controls"
+        )
+        embed.set_footer(text=build_text(self.language, footer_copy))
         return embed, file
 
     async def _refresh(self, interaction: discord.Interaction):
@@ -392,6 +411,8 @@ class BuildGuideView(AstrixView):
             async def open_character_search(interaction: discord.Interaction):
                 picker = BuildCharacterPickerView(
                     self.cog, interaction.user.id,
+                    locked_game=(str(self.data.get("game") or "").upper() if self.build_data_mode else None),
+                    build_data_mode=self.build_data_mode,
                     player_snapshot=self.player_snapshot,
                 )
                 await interaction.response.send_message(
@@ -475,10 +496,12 @@ class BuildCharacterPickerView(AstrixLayoutView):
     def __init__(
         self, cog, owner_id: int, initial_query: str = "",
         locked_game: str | None = None, player_snapshot: dict | None = None,
+        build_data_mode: bool = False,
     ):
         super().__init__(timeout=43200)
         self.cog = cog
         self.owner_id = str(owner_id)
+        self.build_data_mode = bool(build_data_mode)
         self.player_snapshot = (
             dict(player_snapshot) if isinstance(player_snapshot, dict) else {}
         )
@@ -545,8 +568,9 @@ class BuildCharacterPickerView(AstrixLayoutView):
             lines = [f"*{build_text(self.language, 'No records match this search. Change the game filter or clear the query.')}*"]
         game_label = build_text(self.language, self.GAME_LABELS.get(self.game_filter, self.game_filter))
         query_line = f"  ·  **{build_text(self.language, 'SEARCH')}:** `{self.search_query[:60]}`" if self.search_query else ""
+        directory_title = "GAME BUILD DATA" if self.build_data_mode else "BUILD ARCHIVE"
         summary = (
-            f"# ✦ ASTRIX // BUILD ARCHIVE\n"
+            f"# ✦ ASTRIX // {build_text(self.language, directory_title)}\n"
             f"## {build_text(self.language, 'Character Selection')}\n"
             f"`{game_label.upper()}`{query_line}\n"
             f"**{len(entries):,} {build_text(self.language, 'CHARACTERS FOUND')}**  ·  {build_text(self.language, 'PAGE')} **{self.page + 1}/{pages}**\n"
@@ -558,7 +582,7 @@ class BuildCharacterPickerView(AstrixLayoutView):
             discord.ui.TextDisplay(summary),
             discord.ui.Separator(),
             discord.ui.TextDisplay(
-                f"**{build_text(self.language, 'ARCHIVE CONTROLS')}**  ·  {build_text(self.language, 'Filter by game, search by character name, then select an entry. Your filters stay active while paging.')}"
+                f"**{build_text(self.language, 'BUILD DATA CONTROLS' if self.build_data_mode else 'ARCHIVE CONTROLS')}**  ·  {build_text(self.language, 'Filter by game, search by character name, then select an entry. Your filters stay active while paging.')}"
             ),
             accent_colour=discord.Colour.from_rgb(230, 184, 92),
         )
@@ -658,8 +682,12 @@ class BuildCharacterPickerView(AstrixLayoutView):
                     )
                 # The selected game's Build Archive uses its Index artwork.
                 # Uploaded game-root build cards belong only to per-game Build Data.
+                art_resolver = (
+                    _resolve_build_artwork if self.build_data_mode
+                    else _resolve_archive_artwork
+                )
                 art_path = await asyncio.to_thread(
-                    _resolve_archive_artwork,
+                    art_resolver,
                     {
                         "name": profile.get("name", data.get("name", "")),
                         "game": profile.get("game", data.get("game")),
@@ -674,6 +702,7 @@ class BuildCharacterPickerView(AstrixLayoutView):
                 guide = BuildGuideView(
                     data, owner_id=interaction.user.id,
                     art_path=art_path, language=player_locale, cog=self.cog,
+                    build_data_mode=self.build_data_mode,
                     player_snapshot=player_snapshot,
                 )
                 embed, file = await asyncio.to_thread(guide.build_payload)
