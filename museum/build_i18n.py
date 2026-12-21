@@ -1886,6 +1886,45 @@ for _locale, _entries in {
     PHRASES.setdefault(_locale, {}).update(_entries)
 
 
+
+
+# Distinct identity for per-game uploaded Build Data. The Museum Build Archive
+# keeps its original wording; these translations are used only by the five
+# dedicated `a hsr / gi / wuwa / zzz / ae` lookup commands.
+for _locale, _entries in {
+    "vi": {
+        "Build Data": "Dữ liệu Build",
+        "GAME BUILD DATA": "DỮ LIỆU BUILD THEO GAME",
+        "Uploaded per-game artwork • source-specific build references": "Ảnh Build được tải riêng theo từng game • hướng dẫn Build theo nguồn tương ứng",
+        "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls": "ASTRIX BUILD DATA • Ảnh trong thư mục từng game + điều khiển tương tác",
+    },
+    "ja": {
+        "Build Data": "ゲーム別Buildデータ",
+        "GAME BUILD DATA": "ゲーム別BUILDデータ",
+        "Uploaded per-game artwork • source-specific build references": "ゲーム別にアップロードされた画像 • 各ゲームのビルド参考情報",
+        "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls": "ASTRIX ゲーム別BUILDデータ • ゲーム別画像 + インタラクティブ操作",
+    },
+    "zh-CN": {
+        "Build Data": "分游戏 Build 数据",
+        "GAME BUILD DATA": "分游戏 BUILD 数据",
+        "Uploaded per-game artwork • source-specific build references": "各游戏单独上传的图片 • 对应游戏的配装参考",
+        "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls": "ASTRIX 分游戏 BUILD 数据 • 游戏文件夹图片 + 交互控件",
+    },
+    "hi": {
+        "Build Data": "गेम Build डेटा",
+        "GAME BUILD DATA": "गेम-विशिष्ट BUILD डेटा",
+        "Uploaded per-game artwork • source-specific build references": "हर गेम के लिए अपलोड की गई कला • उसी गेम के Build संदर्भ",
+        "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls": "ASTRIX गेम BUILD डेटा • गेम फ़ोल्डर की कला + इंटरैक्टिव नियंत्रण",
+    },
+    "ko": {
+        "Build Data": "게임별 빌드 데이터",
+        "GAME BUILD DATA": "게임별 BUILD 데이터",
+        "Uploaded per-game artwork • source-specific build references": "게임별 업로드 이미지 • 해당 게임 전용 빌드 참고 정보",
+        "ASTRIX GAME BUILD DATA • Game-folder artwork + interactive controls": "ASTRIX 게임별 BUILD 데이터 • 게임 폴더 이미지 + 인터랙티브 컨트롤",
+    },
+}.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
 # Canonical title used as an in-world achievement name; keep its official spelling.
 for _locale in ("vi", "ja", "zh-CN", "hi", "ko"):
     PHRASES.setdefault(_locale, {})["Mythic Chosen"] = "Mythic Chosen"
