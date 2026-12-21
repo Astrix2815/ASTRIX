@@ -3,6 +3,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from museum.cog import MuseumGame
+from museum.i18n import ui_text
 
 
 class CooldownNotificationTests(unittest.TestCase):
@@ -53,6 +54,15 @@ class CooldownNotificationTests(unittest.TestCase):
             MuseumGame._due_cooldown_notifications(None, player, now),
             [],
         )
+
+    def test_preference_status_copy_is_translated_before_formatting(self):
+        template = ui_text(
+            "vi",
+            "Private cooldown reminders are now **{status}**.",
+        )
+        message = template.format(status="ON")
+        self.assertIn("Thông báo hồi chiêu", message)
+        self.assertIn("**ON**", message)
 
     def test_players_can_disable_private_cooldown_notifications(self):
         now = datetime(2026, 12, 21, 12, 0, tzinfo=ZoneInfo("Asia/Ho_Chi_Minh"))
