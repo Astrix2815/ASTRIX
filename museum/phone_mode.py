@@ -563,6 +563,7 @@ class PhoneOverviewView(discord.ui.View):
             set_phone_mode(player, not is_phone_mode(player))
             await self.cog._save_data(data)
             self.player = player
+            self.language = normalize_language(player.get("language", self.language))
         self._sync_buttons()
         if not is_phone_mode(self.player):
             # Turning Phone Mode off should immediately return the curator to
