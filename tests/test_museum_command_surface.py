@@ -435,6 +435,53 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn("a alias", help_source)
 
 
+    def test_sectioned_catalog_artwork_renders_off_loop_for_index_and_unlock(self):
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        catalog = views.split("class _SectionedCatalogView", 1)[1].split(
+            "class SectionedUnlockView", 1
+        )[0]
+        init = catalog.split("def __init__", 1)[1].split(
+            "def _local_art", 1
+        )[0]
+        self.assertIn("self._render()", init)
+        self.assertNotIn("self._make_banner", init)
+        render_async = catalog.split("async def _render_async", 1)[1].split(
+            "def _local_art", 1
+        )[0]
+        self.assertIn("asyncio.to_thread", render_async)
+        self.assertIn("self._make_banner", render_async)
+        render = catalog.split("def _render(self, banner_component=None)", 1)[1].split(
+            "async def _update", 1
+        )[0]
+        self.assertNotIn("self._make_banner(", render)
+        update = catalog.split("async def _update", 1)[1].split(
+            "async def _show_detail", 1
+        )[0]
+        self.assertIn("await self._render_async()", update)
+
+        modal = views.split("class _SectionedCatalogSearchModal", 1)[1].split(
+            "class _SectionedCatalogView", 1
+        )[0]
+        self.assertIn("await parent._render_async()", modal)
+
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        index = cog.split("async def index_cmd", 1)[1].split(
+            "@commands.hybrid_command", 1
+        )[0]
+        unlock = cog.split("async def unlock_cmd", 1)[1].split(
+            "async def _claim_quest_rewards", 1
+        )[0]
+        self.assertIn("await section_view._render_async()", index)
+        self.assertIn("await section_view._render_async()", unlock)
+        self.assertIn("language=player.get(", index)
+        self.assertIn("phone_mode=is_phone_mode(player)", unlock)
+
+        hub = views.split("async def _open_destination", 1)[1].split(
+            "class _SectionedCatalogSearchModal", 1
+        )[0]
+        self.assertIn("await target_view._render_async()", hub)
+        self.assertNotIn("_saved_phone_mode(getattr(logic", catalog)
+
     def test_sectioned_team_artwork_renders_off_loop_and_navigation_reuses_it(self):
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         team = views.split("class SectionedTeamView", 1)[1].split(
