@@ -237,9 +237,10 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             build_dir = os.path.join(root, "hsr")
             os.makedirs(build_dir)
             build_art = os.path.join(build_dir, "robinsummer.png")
-            # The five game-root folders contain Build data, regardless of
-            # whether an image is landscape or portrait.
+            base_art = os.path.join(build_dir, "robin.png")
+            # A variant must win over the base character even when both exist.
             Image.new("RGB", (700, 1200)).save(build_art)
+            Image.new("RGB", (700, 1200)).save(base_art)
             fake_file = os.path.join(root, "museum", "build_view.py")
             with patch("museum.build_view.os.path.abspath", return_value=fake_file):
                 self.assertEqual(
