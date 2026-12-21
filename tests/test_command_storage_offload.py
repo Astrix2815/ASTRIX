@@ -121,5 +121,56 @@ class CommandStorageOffloadTests(unittest.TestCase):
         self.assertIn("interaction.followup.send", rendered)
 
 
+    def test_extra_team_commands_offload_registry_and_save_io(self):
+        source = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        parents = _parents(tree)
+        violations = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            func = node.func
+            if not isinstance(func, ast.Attribute):
+                continue
+            if func.attr not in {"_load_saves", "_sync_character_registry"}:
+                continue
+            current = parents.get(node)
+            offloaded = False
+            while current is not None:
+                if (
+                    isinstance(current, ast.Call)
+                    and isinstance(current.func, ast.Attribute)
+                    and current.func.attr == "to_thread"
+                    and isinstance(current.func.value, ast.Name)
+                    and current.func.value.id == "asyncio"
+                ):
+                    offloaded = True
+                    break
+                current = parents.get(current)
+            if not offloaded:
+                violations.append(f"{func.attr}:{node.lineno}")
+        self.assertEqual(violations, [])
+
+    def test_help_render_and_navigation_never_block_on_sync_save_reads(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        help_view = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.ClassDef) and node.name == "HelpMenuView"
+        )
+        methods = {
+            node.name: node for node in help_view.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        for method_name in ("__init__", "_render"):
+            rendered = ast.unparse(methods[method_name])
+            self.assertNotIn("_load_saves", rendered)
+            self.assertNotIn("_locale(", rendered)
+        switch = ast.unparse(methods["_switch"])
+        self.assertLess(switch.index("interaction.response.defer"), switch.index("_astrix_locale_for_async"))
+        self.assertIn("interaction.edit_original_response", switch)
+        self.assertIn('aliases=["guide", "manual"]', source)
+
+
 if __name__ == "__main__":
     unittest.main()
