@@ -2277,7 +2277,6 @@ class HelpMenuView(AstrixLayoutView):
       "museum_expedition": (
           ("a dig", "Dispatch your expedition team.", "dig", True),
           ("a claim", "Collect expedition rewards when ready.", "claim", True),
-          ("a quest", "Track expedition-related objectives.", "quest", True),
       ),
       "museum_economy": (
           ("a museum", "Open your Museum and manage displayed relics.", "museum", True),
