@@ -444,7 +444,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn('name="teamview"', cog_source)
         self.assertNotIn('name="guide"', extra_source)
         self.assertNotIn("async def guide_cmd", extra_source)
-        self.assertIn('"a help (a guide / a manual)"', bot_source)
+        self.assertIn('@bot.tree.command(name="guide"', bot_source)
+        self.assertNotIn('"a help (a guide / a manual)"', bot_source)
 
     def test_hsr_roster_pagination_buttons_omit_problematic_arrow_emojis(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
