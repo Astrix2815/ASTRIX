@@ -2213,6 +2213,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a pull", "Open Supply Crates. Add a count and currency to pull.", "pull", True),
           ("a geode", "View all three Geode Stone types and purchase them.", "geode", True),
           ("a crack", "Open the interactive Geode selector and crack stones.", "crack", True),
+          ("a redeem <code>", "Usage: a redeem <code> — redeem an active one-time ASTRIX gift code. Each account can claim a code once.", "redeem", False),
       ),
       "museum_team": (
           ("a team", "Open your four-slot team editor.", "team", True),
@@ -2265,6 +2266,7 @@ class HelpMenuView(AstrixLayoutView):
           ("a community knowledge", "Review the knowledge-gap collection and its server-manager controls. Private review output.", "community knowledge", True),
           ("a community setup", "Create the Game Museum channels and game roles. Requires server-management permissions.", "community setup", True),
           ("a community roles", "Post the self-assign game-role menu. Requires Manage Server.", "community roles", True),
+          ("a rolepanel (a notificationroles)", "Create the self-assignable notification-role panel. Requires Manage Roles and the bot role above the notification roles.", "rolepanel", True),
       ),
   }
 
