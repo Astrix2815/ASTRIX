@@ -6,6 +6,7 @@ are never communicated by color alone.
 """
 from __future__ import annotations
 
+import asyncio
 import discord
 import textwrap
 from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
@@ -538,7 +539,7 @@ class PhoneOverviewView(discord.ui.View):
     async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
         await defer_interaction(interaction)
         from museum.views import MuseumHubView
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.requester_id, data)
         hub = MuseumHubView(self.cog, self.requester_id, self.display_name)
         locale = normalize_language(player.get("language", "en"))
