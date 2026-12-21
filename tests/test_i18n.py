@@ -2199,28 +2199,23 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
                     translated = ui_text(locale, phrase)
                     self.assertNotEqual(translated, phrase)
 
-    def test_auxiliary_field_guide_routes_full_and_phone_embeds_through_localized_sender(self):
-        source = Path("museum/extra_cog.py").read_text(encoding="utf-8")
-        tree = ast.parse(source)
-        cog = next(
-            node for node in tree.body
-            if isinstance(node, ast.ClassDef) and node.name == "ExtraMuseumCommands"
-        )
-        guide = next(
-            node for node in cog.body
-            if isinstance(node, ast.AsyncFunctionDef) and node.name == "guide_cmd"
-        )
-        source_segment = ast.get_source_segment(source, guide) or ""
-        self.assertIn("phone_view.build_embed()", source_segment)
-        self.assertIn("view=phone_view", source_segment)
-        self.assertIn("localize_embed(embed, language)", source_segment)
-        send_helper = next(
-            node for node in cog.body
-            if isinstance(node, ast.AsyncFunctionDef) and node.name == "_send"
-        )
-        helper_segment = ast.get_source_segment(source, send_helper) or ""
-        self.assertIn("cog._send_localized(ctx, content, **kwargs)", helper_segment)
+    def test_guide_routes_use_the_unified_localized_help_center(self):
+        from pathlib import Path
 
+        source = (Path(__file__).resolve().parents[1] / "bot.py").read_text(
+            encoding="utf-8"
+        )
+        guide = source.split("async def guide_slash_cmd", 1)[1].split(
+            '@bot.command(name="feedback_digest"', 1
+        )[0]
+        self.assertIn("defer_interaction(interaction, thinking=True)", guide)
+        self.assertIn("HelpMenuView", guide)
+        self.assertIn("_astrix_locale_for_async", guide)
+        self.assertIn("view=view", guide)
+        self.assertIn("wait=True", guide)
+        self.assertIn('aliases=["guide", "manual"]', source)
+        self.assertIn("view.message = await ctx.send(view=view)", source)
+        self.assertNotIn("phone_view.build_embed()", source)
     def test_balance_redeem_leaderboard_and_cooldown_embeds_are_localized(self):
         from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 
@@ -2770,20 +2765,17 @@ class GlobalLocalizationRegressionTests(unittest.TestCase):
         self.assertIn('ui_text(language, "Removed: {role}")', callback_source)
 
 class FieldGuideMuseumScopeTests(unittest.TestCase):
-    def test_field_guide_describes_a_curio_only_museum_in_all_active_locales(self):
-        source = Path("museum/extra_cog.py").read_text(encoding="utf-8")
-        self.assertIn("curate your restored ASTRIX Curios only", source)
-        self.assertIn(
-            "The Museum displays Curios only. Characters and Armaments are managed in Index, Unlock and Inventory.",
-            source,
-        )
-        self.assertNotIn("view your Curios and Armaments exhibition", source)
-        self.assertNotIn("Museum is for Curios and Armaments", source)
+    def test_help_center_describes_a_curio_only_museum_in_all_active_locales(self):
+        source = Path("bot.py").read_text(encoding="utf-8")
+        help_view = source.split("class HelpMenuView", 1)[1].split(
+            "@bot.hybrid_command(", 1
+        )[0]
+        phrase = "Open your Curio-only Museum and manage displayed Curios."
+        self.assertIn(phrase, help_view)
+        self.assertNotIn("Open your Museum and manage displayed relics.", help_view)
+        self.assertNotIn("Curios and Armaments exhibition", help_view)
 
-        phrase = (
-            "The Museum displays Curios only. Characters and Armaments are managed "
-            "in Index, Unlock and Inventory."
-        )
+        from museum.help_i18n import help_text
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
-                self.assertNotEqual(ui_text(locale, phrase), phrase)
+                self.assertNotEqual(help_text(locale, phrase), phrase)
