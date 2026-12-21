@@ -48,7 +48,20 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
     if not os.path.isdir(game_root):
         return None
 
-    target = _norm_asset_name(name)
+    target_names = {_norm_asset_name(name)}
+    # Build-card filenames often use the compact artwork slug (e.g.
+    # robinsummer_build.png) while the canonical roster label is Robin
+    # Summeretto. Reuse the catalog's explicit artwork aliases, never fuzzy
+    # matching, so a variant cannot borrow another character's build card.
+    try:
+        from museum.catalog import _character_art_slug_candidates
+        target_names.update(
+            _norm_asset_name(candidate)
+            for candidate in _character_art_slug_candidates(name)
+            if candidate
+        )
+    except Exception:
+        pass
     extensions = {".png", ".jpg", ".jpeg", ".webp"}
     matches = []
     for current, dirs, files in os.walk(game_root):
@@ -80,7 +93,7 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
                 except Exception:
                     continue
             candidate = re.sub(r"(?:build|guide)$", "", normalized)
-            if normalized == target or candidate == target:
+            if normalized in target_names or candidate in target_names:
                 priority = 0 if not rel_parts else 1
                 matches.append((priority, filename.casefold(), os.path.join(current, filename)))
     if not matches:
