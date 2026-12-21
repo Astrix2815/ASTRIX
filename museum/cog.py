@@ -3560,7 +3560,7 @@ class MuseumGame(commands.Cog):
       )
 
     view = MuseumShopView(self, ctx.author.id, player)
-    await self._send_localized(ctx, embed=view.build_embed(), view=view)
+    await self._send_localized(ctx, embed=view.build_embed(refresh=False), view=view)
 
   @commands.hybrid_command(
       name="phone",
