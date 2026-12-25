@@ -457,6 +457,7 @@ def make_build_guide_lookup(name: str, game: str) -> dict | None:
 
 def get_all_build_records() -> list[dict]:
     """Return all indexed ASTRIX name/form entries with multi-site links."""
+    refresh_uploaded_roster_index()
     records = []
     for game, names in GUIDE_ROSTERS.items():
         for name in names:
