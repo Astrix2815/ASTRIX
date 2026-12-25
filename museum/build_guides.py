@@ -227,9 +227,12 @@ def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[s
     # These files are not playable characters in the folder they appear in.
     # Keep the image assets in the repository, but never create cross-game or
     # unverified roster entries from them.
+    # Game folder establishes the namespace; ignore generic exported assets.
     ignored_stems = {
-        "ZZZ": {"robin", "thanhtoan"},
+        game: {"image", "cover", "build", "builddata", "thumbnail", "preview"}
+        for game in GUIDE_ROSTERS
     }
+    ignored_stems["ZZZ"].update({"robin", "thanhtoan"})
     discovered: dict[str, tuple[str, ...]] = {}
     for game, names in GUIDE_ROSTERS.items():
         folder = os.path.join(root, game.lower())
@@ -248,13 +251,8 @@ def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[s
                 continue
             name = aliases.get(key)
             if not name:
-                # Do not turn opaque one-word asset slugs (for example,
-                # "thanhtoan.png") into guessed character names. New entries
-                # must have an explicit word boundary or CamelCase spelling.
-                has_word_boundary = bool(re.search(r"[\s_-]", stem))
-                has_camel_case = bool(re.search(r"(?<=[a-z])(?=[A-Z])", stem))
-                if not (has_word_boundary or has_camel_case):
-                    continue
+                # The per-game folder identifies the game. A curated image
+                # filename is authoritative even when it is a one-word slug.
                 readable = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", stem)
                 readable = re.sub(r"[_-]+", " ", readable).strip()
                 name = " ".join(part.capitalize() for part in readable.split())
@@ -265,18 +263,30 @@ def discover_uploaded_roster_names(root: str | None = None) -> dict[str, tuple[s
     return discovered
 
 
-# The game folders are the roster manifest. New portrait files are indexed
-# at startup; unknown weapon families remain safely unverified.
-for _game, _new_names in discover_uploaded_roster_names().items():
-    GUIDE_ROSTERS[_game] = tuple(
-        sorted({*GUIDE_ROSTERS[_game], *_new_names}, key=str.casefold)
-    )
+def refresh_uploaded_roster_index(root: str | None = None) -> bool:
+    """Merge newly uploaded game-folder images into the live roster index.
 
+    Cheap and idempotent: command lookups can call this without a bot restart.
+    It indexes names only and never invents equipment, stats, or builds.
+    """
+    changed = False
+    for game, new_names in discover_uploaded_roster_names(root).items():
+        existing = GUIDE_ROSTERS.get(game, ())
+        merged = tuple(sorted({*existing, *new_names}, key=str.casefold))
+        if merged != existing:
+            GUIDE_ROSTERS[game] = merged
+            changed = True
+    return changed
+
+
+# Prime once at import; subsequent lookups refresh the same index live.
+refresh_uploaded_roster_index()
 
 def get_game_source(game: str) -> dict | None:
     return GAME_GUIDE_SOURCES.get(str(game or "").upper())
 
 def list_game_guides() -> list[dict]:
+    refresh_uploaded_roster_index()
     return [
         {
             "game": game,
@@ -292,6 +302,7 @@ def resolve_build_guide(query: str, preferred_game: str | None = None) -> dict |
 
     Prefix a query with a game code/name when needed, e.g. 'ZZZ Lucy'.
     """
+    refresh_uploaded_roster_index()
     raw = str(query or "").strip()
     if not raw:
         return None
@@ -446,6 +457,7 @@ def make_build_guide_lookup(name: str, game: str) -> dict | None:
 
 def get_all_build_records() -> list[dict]:
     """Return all indexed ASTRIX name/form entries with multi-site links."""
+    refresh_uploaded_roster_index()
     records = []
     for game, names in GUIDE_ROSTERS.items():
         for name in names:
