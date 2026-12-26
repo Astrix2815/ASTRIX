@@ -40592,7 +40592,7 @@ for _locale, _phrases in _COOLDOWN_PITY_COPY.items():
 _TITLE_ARCHIVE_COPY = {
     "vi": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  KHO LƯU TRỮ DANH HIỆU",
-        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "Đã mở khóa {owned}/{total} Danh hiệu\nĐang trang bị: **{equipped}**\nDanh sách bao gồm mọi Danh hiệu thành tựu, kể cả phần thưởng đang khóa. Điều kiện mở khóa và hiệu ứng được hiển thị bên dưới.",
+        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nAll achievement, AP shop, and seasonal Titles are listed, including locked rewards. Unlock conditions and effects are shown below.": "Đã mở khóa {owned}/{total} Danh hiệu\nĐang trang bị: **{equipped}**\nBao gồm mọi Danh hiệu thành tựu, từ Cửa hàng AP và phần thưởng mùa, kể cả phần thưởng đang khóa. Điều kiện mở khóa và hiệu ứng được hiển thị bên dưới.",
         "Unlock condition:": "Điều kiện mở khóa:",
         "Effect:": "Hiệu ứng:",
         "EQUIPPED": "ĐANG TRANG BỊ",
@@ -40607,7 +40607,7 @@ _TITLE_ARCHIVE_COPY = {
     },
     "ja": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  称号アーカイブ",
-        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "称号解放数：{owned}/{total}\n装備中：**{equipped}**\n未解放の報酬を含むすべての実績称号を表示します。解放条件と効果は下に表示されます。",
+        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nAll achievement, AP shop, and seasonal Titles are listed, including locked rewards. Unlock conditions and effects are shown below.": "称号解放数：{owned}/{total}\n装備中：**{equipped}**\n未解放の報酬を含む、実績・APショップ・シーズン報酬のすべての称号を表示します。解放条件と効果は下に表示されます。",
         "Unlock condition:": "解放条件：",
         "Effect:": "効果：",
         "EQUIPPED": "装備中",
@@ -40622,7 +40622,7 @@ _TITLE_ARCHIVE_COPY = {
     },
     "zh-CN": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  称号档案",
-        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "已解锁称号：{owned}/{total}\n当前装备：**{equipped}**\n此处列出全部成就称号，包括尚未解锁的奖励。下方显示解锁条件与效果。",
+        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nAll achievement, AP shop, and seasonal Titles are listed, including locked rewards. Unlock conditions and effects are shown below.": "已解锁称号：{owned}/{total}\n当前装备：**{equipped}**\n此处列出全部成就、AP 商店及赛季称号，包括尚未解锁的奖励。下方显示解锁条件与效果。",
         "Unlock condition:": "解锁条件：",
         "Effect:": "效果：",
         "EQUIPPED": "已装备",
@@ -40637,7 +40637,7 @@ _TITLE_ARCHIVE_COPY = {
     },
     "hi": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  टाइटल आर्काइव",
-        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "अनलॉक किए गए टाइटल: {owned}/{total}\nसुसज्जित: **{equipped}**\nलॉक किए गए पुरस्कारों सहित सभी उपलब्धि टाइटल यहाँ सूचीबद्ध हैं। अनलॉक शर्तें और प्रभाव नीचे दिखाए गए हैं।",
+        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nAll achievement, AP shop, and seasonal Titles are listed, including locked rewards. Unlock conditions and effects are shown below.": "अनलॉक किए गए टाइटल: {owned}/{total}\nसुसज्जित: **{equipped}**\nलॉक किए गए पुरस्कारों सहित उपलब्धि, AP शॉप और सीज़न के सभी टाइटल यहाँ सूचीबद्ध हैं। अनलॉक शर्तें और प्रभाव नीचे दिखाए गए हैं।",
         "Unlock condition:": "अनलॉक शर्त:",
         "Effect:": "प्रभाव:",
         "EQUIPPED": "सुसज्जित",
@@ -40652,7 +40652,7 @@ _TITLE_ARCHIVE_COPY = {
     },
     "ko": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  칭호 보관소",
-        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "해금한 칭호: {owned}/{total}\n장착 중: **{equipped}**\n잠긴 보상을 포함한 모든 업적 칭호가 표시됩니다. 해금 조건과 효과는 아래에서 확인할 수 있습니다.",
+        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nAll achievement, AP shop, and seasonal Titles are listed, including locked rewards. Unlock conditions and effects are shown below.": "해금한 칭호: {owned}/{total}\n장착 중: **{equipped}**\n잠긴 보상을 포함한 업적, AP 상점 및 시즌 칭호가 모두 표시됩니다. 해금 조건과 효과는 아래에서 확인할 수 있습니다.",
         "Unlock condition:": "해금 조건:",
         "Effect:": "효과:",
         "EQUIPPED": "장착됨",
