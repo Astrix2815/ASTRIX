@@ -40590,12 +40590,7 @@ for _locale, _phrases in _COOLDOWN_PITY_COPY.items():
 # Title Archive UI copy is registered separately so every active production
 # locale renders the new catalog and its controls consistently.
 _TITLE_ARCHIVE_COPY = {
-            "🔒 No Titles unlocked yet! Check `a ach`.": "🔒 Bạn chưa mở khóa Danh hiệu nào! Hãy xem `a ach`.",
-        "❌ Title `{title}` not unlocked.": "❌ Danh hiệu `{title}` chưa được mở khóa.",
-        "❌ Title `{title}` is no longer unlocked.": "❌ Danh hiệu `{title}` hiện không còn được mở khóa.",
-        "🎖️ Equipped Title **`{title}`** — **{effect}**": "🎖️ Đã trang bị Danh hiệu **`{title}`** — **{effect}**",
-        "🎖️ Unequipped Title **`{title}`** — **{effect}**": "🎖️ Đã tháo Danh hiệu **`{title}`** — **{effect}**",
-"vi": {
+    "vi": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  KHO LƯU TRỮ DANH HIỆU",
         "**{owned} / {total} Titles unlocked**\nEquipped: **{equipped}**\nAll achievement, AP shop, and seasonal Titles are listed, including locked rewards. Unlock conditions and effects are shown below.": "**Đã mở khóa {owned}/{total} Danh hiệu**\nĐang trang bị: **{equipped}**\nBao gồm mọi Danh hiệu thành tựu, từ Cửa hàng AP và phần thưởng mùa, kể cả phần thưởng đang khóa. Điều kiện mở khóa và hiệu ứng được hiển thị bên dưới.",
         "Unlock condition:": "Điều kiện mở khóa:",
@@ -40611,12 +40606,7 @@ _TITLE_ARCHIVE_COPY = {
         "Equip an unlocked achievement, AP shop, or seasonal Title": "Trang bị Danh hiệu đã mở khóa từ thành tựu, Cửa hàng AP hoặc mùa",
         "Cosmetic title · no gameplay buff": "Danh hiệu trang trí · không có buff gameplay",
     },
-            "🔒 No Titles unlocked yet! Check `a ach`.": "🔒 まだ称号を解放していません。`a ach` を確認してください。",
-        "❌ Title `{title}` not unlocked.": "❌ 称号「`{title}`」は未解放です。",
-        "❌ Title `{title}` is no longer unlocked.": "❌ 称号「`{title}`」は現在利用できません。",
-        "🎖️ Equipped Title **`{title}`** — **{effect}**": "🎖️ 称号 **`{title}`** を装備しました — **{effect}**",
-        "🎖️ Unequipped Title **`{title}`** — **{effect}**": "🎖️ 称号 **`{title}`** の装備を解除しました — **{effect}**",
-"ja": {
+    "ja": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  称号アーカイブ",
         "**{owned} / {total} Titles unlocked**\nEquipped: **{equipped}**\nAll achievement, AP shop, and seasonal Titles are listed, including locked rewards. Unlock conditions and effects are shown below.": "**称号解放数：{owned}/{total}**\n装備中：**{equipped}**\n未解放の報酬を含む、実績・APショップ・シーズン報酬のすべての称号を表示します。解放条件と効果は下に表示されます。",
         "Unlock condition:": "解放条件：",
@@ -40632,12 +40622,7 @@ _TITLE_ARCHIVE_COPY = {
         "Equip an unlocked achievement, AP shop, or seasonal Title": "実績・APショップ・シーズン報酬で解放した称号を装備します",
         "Cosmetic title · no gameplay buff": "装飾称号 · ゲームプレイ効果なし",
     },
-            "🔒 No Titles unlocked yet! Check `a ach`.": "🔒 尚未解锁任何称号！请查看 `a ach`。",
-        "❌ Title `{title}` not unlocked.": "❌ 称号 `{title}` 尚未解锁。",
-        "❌ Title `{title}` is no longer unlocked.": "❌ 称号 `{title}` 当前已无法使用。",
-        "🎖️ Equipped Title **`{title}`** — **{effect}**": "🎖️ 已装备称号 **`{title}`** — **{effect}**",
-        "🎖️ Unequipped Title **`{title}`** — **{effect}**": "🎖️ 已卸下称号 **`{title}`** — **{effect}**",
-"zh-CN": {
+    "zh-CN": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  称号档案",
         "**{owned} / {total} Titles unlocked**\nEquipped: **{equipped}**\nAll achievement, AP shop, and seasonal Titles are listed, including locked rewards. Unlock conditions and effects are shown below.": "**已解锁称号：{owned}/{total}**\n当前装备：**{equipped}**\n此处列出全部成就、AP 商店及赛季称号，包括尚未解锁的奖励。下方显示解锁条件与效果。",
         "Unlock condition:": "解锁条件：",
@@ -40653,12 +40638,7 @@ _TITLE_ARCHIVE_COPY = {
         "Equip an unlocked achievement, AP shop, or seasonal Title": "装备通过成就、AP 商店或赛季奖励解锁的称号",
         "Cosmetic title · no gameplay buff": "外观称号 · 无游戏属性加成",
     },
-            "🔒 No Titles unlocked yet! Check `a ach`.": "🔒 आपने अभी तक कोई टाइटल अनलॉक नहीं किया है! `a ach` देखें।",
-        "❌ Title `{title}` not unlocked.": "❌ टाइटल `{title}` अनलॉक नहीं है।",
-        "❌ Title `{title}` is no longer unlocked.": "❌ टाइटल `{title}` अब उपलब्ध नहीं है।",
-        "🎖️ Equipped Title **`{title}`** — **{effect}**": "🎖️ टाइटल **`{title}`** सुसज्जित किया गया — **{effect}**",
-        "🎖️ Unequipped Title **`{title}`** — **{effect}**": "🎖️ टाइटल **`{title}`** हटाया गया — **{effect}**",
-"hi": {
+    "hi": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  टाइटल आर्काइव",
         "**{owned} / {total} Titles unlocked**\nEquipped: **{equipped}**\nAll achievement, AP shop, and seasonal Titles are listed, including locked rewards. Unlock conditions and effects are shown below.": "**अनलॉक किए गए टाइटल: {owned}/{total}**\nसुसज्जित: **{equipped}**\nलॉक किए गए पुरस्कारों सहित उपलब्धि, AP शॉप और सीज़न के सभी टाइटल यहाँ सूचीबद्ध हैं। अनलॉक शर्तें और प्रभाव नीचे दिखाए गए हैं।",
         "Unlock condition:": "अनलॉक शर्त:",
@@ -40689,11 +40669,6 @@ _TITLE_ARCHIVE_COPY = {
         "ASTRIX TITLE ARCHIVE · PAGE {page}/{total_pages} · Equip or unequip with the buttons": "ASTRIX 칭호 보관소 · {page}/{total_pages}페이지 · 버튼으로 장착 또는 해제",
         "Equip an unlocked achievement, AP shop, or seasonal Title": "업적, AP 상점 또는 시즌 보상으로 해금한 칭호를 장착합니다",
         "Cosmetic title · no gameplay buff": "꾸미기 칭호 · 게임 플레이 보너스 없음",
-        "🔒 No Titles unlocked yet! Check `a ach`.": "🔒 아직 해금한 칭호가 없습니다! `a ach`를 확인하세요.",
-        "❌ Title `{title}` not unlocked.": "❌ 칭호 `{title}`가 해금되지 않았습니다.",
-        "❌ Title `{title}` is no longer unlocked.": "❌ 칭호 `{title}`를 현재 사용할 수 없습니다.",
-        "🎖️ Equipped Title **`{title}`** — **{effect}**": "🎖️ 칭호 **`{title}`** 장착 완료 — **{effect}**",
-        "🎖️ Unequipped Title **`{title}`** — **{effect}**": "🎖️ 칭호 **`{title}`** 장착 해제 — **{effect}**",
     }
 }
 for _locale, _phrases in _TITLE_ARCHIVE_COPY.items():
