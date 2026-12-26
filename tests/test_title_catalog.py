@@ -56,6 +56,12 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
         self.assertIn('season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))', cog)
         self.assertIn('Equip an unlocked achievement, AP shop, or seasonal Title', cog)
 
+    def test_title_command_localizes_dynamic_feedback(self):
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        self.assertIn('ui_text(language, "❌ Title `{title}` not unlocked.")', cog)
+        self.assertIn('ui_text(language, "🎖️ {state} Title **`{title}`** — **{effect}**")', cog)
+        self.assertIn('effect=ui_text(language, buff_text)', cog)
+
     def test_unequipping_seasonal_title_restores_previous_title(self):
         from museum.arcade_progression import unequip_cosmetic
         player = {
@@ -80,6 +86,11 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
                 self.assertIn("Effect:", phrases)
                 self.assertIn("Unequip", phrases)
                 self.assertIn("That Title is no longer unlocked.", phrases)
+                self.assertIn("❌ Title `{title}` not unlocked.", phrases)
+                self.assertIn("❌ Title `{title}` is no longer unlocked.", phrases)
+                self.assertIn("🎖️ {state} Title **`{title}`** — **{effect}**", phrases)
+                self.assertIn("Equipped", phrases)
+                self.assertIn("Unequipped", phrases)
 
 
 if __name__ == "__main__":
