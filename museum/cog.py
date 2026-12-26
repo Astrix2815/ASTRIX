@@ -43,7 +43,7 @@ from museum.ui_policy import disable_view, defer_interaction, interaction_is_don
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments, player_local_date, geode_drop_weights, geode_full_unlock_chance
 from museum.quest_periods import weekly_period_key
-from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, CODE_DURATION_DAYS)
+from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, REDEEM_CAMPAIGN_ID, REDEEM_EXPIRES_AT)
 from museum.resonance import (
     build_recommendation_embed,
     get_recommendations,
@@ -4498,7 +4498,7 @@ class MuseumGame(commands.Cog):
 
   @commands.Cog.listener()
   async def on_ready(self):
-    """Publish the promotional redeem drop once and persist its 30-day expiry."""
+    """Publish the Christmas redeem campaign once without touching older messages."""
     if self._redeem_announcement_checked:
       return
     self._redeem_announcement_checked = True
@@ -4514,10 +4514,13 @@ class MuseumGame(commands.Cog):
       async with self._global_lock():
         data = await asyncio.to_thread(self._load_saves)
         state = data.get("_redeem_announcement")
-        if isinstance(state, dict) and state.get("message_id"):
+        if isinstance(state, dict) and state.get("campaign_id") == REDEEM_CAMPAIGN_ID and state.get("message_id"):
           return
         now = datetime.now().astimezone()
-        expires_at = now + timedelta(days=CODE_DURATION_DAYS)
+        expires_at = datetime.fromisoformat(REDEEM_EXPIRES_AT)
+        if now >= expires_at:
+          print(f"[ASTRIX Redeem] Campaign {REDEEM_CAMPAIGN_ID} already expired; announcement skipped.", flush=True)
+          return
         expiry_unix = int(expires_at.timestamp())
         embed = discord.Embed(
             title=ui_text("en", "✦ ASTRIX · CELESTIAL GIFT DROP ✦"),
@@ -4531,24 +4534,13 @@ class MuseumGame(commands.Cog):
             color=discord.Color.from_rgb(111, 92, 220),
         )
         embed.add_field(
-            name="💠 CODE 01 · ASTRAL WELCOME",
+            name="🎆 CHRISTMAS · CELESTIAL GIFT",
             value=ui_text(
                 "en",
-                "**`ASTRIX100`**\n"
-                "✧ 100 Astral Shards\n"
-                "✧ 20,000 Coins\n"
-                "✧ 1 Random Character",
-            ),
-            inline=False,
-        )
-        embed.add_field(
-            name="🏛️ CODE 02 · MUSEUM TREASURE",
-            value=ui_text(
-                "en",
-                "**`MUSEUM50K`**\n"
-                "✧ 50,000 Coins\n"
-                "✧ 1 Random Character\n"
-                "✧ 1 Random Geode",
+                "**`MERRYCHRISTMAS`**\n"
+                "✧ 200,000 Coins\n"
+                "✧ 100–1,000 Astral Shards (random)\n"
+                "✧ 2 Random Characters",
             ),
             inline=False,
         )
@@ -4566,7 +4558,11 @@ class MuseumGame(commands.Cog):
             view=RedeemCodeCopyView(),
             allowed_mentions=discord.AllowedMentions(roles=True, users=False, everyone=False),
         )
+        history = data.setdefault("_redeem_announcement_history", [])
+        if isinstance(state, dict) and state.get("message_id"):
+          history.append(dict(state))
         data["_redeem_announcement"] = {
+            "campaign_id": REDEEM_CAMPAIGN_ID,
             "message_id": int(message.id),
             "channel_id": channel_id,
             "published_at": now.isoformat(),
@@ -4615,17 +4611,24 @@ class MuseumGame(commands.Cog):
         player["coins"] = int(player.get("coins", 0)) + int(reward["coins"])
         reward_lines = [f"🪙 **+{int(reward['coins']):,} Coins**"]
 
-        if int(reward.get("shards", 0)):
+        shard_min = int(reward.get("shards_min", reward.get("shards", 0)))
+        shard_max = int(reward.get("shards_max", shard_min))
+        if shard_max < shard_min:
+          shard_min, shard_max = shard_max, shard_min
+        if shard_max > 0:
           shard_key = self._shard_key()
-          amount = int(reward["shards"])
+          amount = random.randint(max(0, shard_min), max(0, shard_max))
           player[shard_key] = int(player.get(shard_key, 0)) + amount
           reward_lines.append(f"{SHARD_CURRENCY.get('emoji', '💠')} **+{amount:,} {SHARD_CURRENCY.get('name', 'Astral Shards')}**")
 
-        if reward.get("random_character"):
+        character_count = int(reward.get("random_character_count", 1 if reward.get("random_character") else 0))
+        selected_characters = set()
+        for _ in range(max(0, min(10, character_count))):
           candidates = [
               (name, info) for name, info in self.artifact_pool.items()
               if isinstance(info, dict)
               and str(info.get("section") or "").strip().casefold() in {"character", "characters"}
+              and name not in selected_characters
               and not self._is_completed_item(player, name)
           ]
           if not candidates:
@@ -4633,10 +4636,12 @@ class MuseumGame(commands.Cog):
                 (name, info) for name, info in self.artifact_pool.items()
                 if isinstance(info, dict)
                 and str(info.get("section") or "").strip().casefold() in {"character", "characters"}
+                and name not in selected_characters
             ]
           if not candidates:
             return await self._send_localized(ctx, "❌ Character catalog is unavailable. Please try again later.")
           character, info = random.choice(candidates)
+          selected_characters.add(character)
           if self._is_completed_item(player, character):
             reward_lines.append(f"🎭 **{character}** (duplicate character)")
           else:

@@ -3,11 +3,13 @@ from __future__ import annotations
 
 ANNOUNCEMENT_CHANNEL_ID = 1582444453182840975
 ANNOUNCEMENT_ROLE_ID = 1582443927439544390
-CODE_DURATION_DAYS = 30
+REDEEM_CAMPAIGN_ID = "ASTRIX_MERRY_CHRISTMAS_2026"
+REDEEM_EXPIRES_AT = "2027-01-01T23:59:00+07:00"
 
 REDEEM_CODES: dict[str, dict[str, int | bool]] = {
     "ASTRIX100": {"shards": 100, "coins": 20_000, "random_character": True, "random_geode": False},
     "MUSEUM50K": {"shards": 0, "coins": 50_000, "random_character": True, "random_geode": True},
+    "MERRYCHRISTMAS": {"coins": 200_000, "shards_min": 100, "shards_max": 1_000, "random_character_count": 2},
 }
 
 
