@@ -28,7 +28,8 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
         for phrase in ("LOCKED", "UNLOCKED", "EQUIPPED", "Unlock condition:",
                        "Effect:", "Equip · {title}", "Unequip", "_is_owned"):
             self.assertIn(phrase, views)
-        self.assertIn('player["equipped_title"] = None if active else match', views)
+        self.assertIn('currently_equipped = str(player.get("equipped_title") or "")', views)
+        self.assertIn('None if currently_equipped.casefold() == match.casefold() else match', views)
         self.assertIn("await self.cog._save_data(data)", views)
 
     def test_catalog_keeps_arcade_titles_and_phone_pagination(self):
