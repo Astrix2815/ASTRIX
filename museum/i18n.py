@@ -33588,7 +33588,7 @@ _SHOP_ACTION_COPY = {
         "❌ Out of **Fissure Beacon**.": "❌ Bạn đã hết **Fissure Beacon**.",
         "⏳ Global Event (**{name}**) is already active (`{time_left}` left).": "⏳ Sự kiện toàn máy chủ (**{name}**) đang diễn ra (`{time_left}` còn lại).",
         "⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).": "⏳ **Fissure Beacon** đang hồi chiêu (còn **{cd_left}**).",
-        "🏮 Ignited **Fissure Beacon**! ({count} left)\\n{event_message}": "🏮 Đã kích hoạt **Fissure Beacon**! (còn {count})\\n{event_message}"
+        "🏮 Ignited **Fissure Beacon**! ({count} left)\n{event_message}": "🏮 Đã kích hoạt **Fissure Beacon**! (còn {count})\n{event_message}"
     },
     "ja": {
         "❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}.": "❌ 不明なショップアイテム `{item_id}` です。有効なID: {valid_ids}。",
@@ -33603,7 +33603,7 @@ _SHOP_ACTION_COPY = {
         "❌ Out of **Fissure Beacon**.": "❌ **Fissure Beacon**の所持数がありません。",
         "⏳ Global Event (**{name}**) is already active (`{time_left}` left).": "⏳ グローバルイベント（**{name}**）はすでに開催中です（残り `{time_left}`）。",
         "⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).": "⏳ **Fissure Beacon**はクールダウン中です（残り **{cd_left}**）。",
-        "🏮 Ignited **Fissure Beacon**! ({count} left)\\n{event_message}": "🏮 **Fissure Beacon**を起動しました！（残り{count}個）\\n{event_message}"
+        "🏮 Ignited **Fissure Beacon**! ({count} left)\n{event_message}": "🏮 **Fissure Beacon**を起動しました！（残り{count}個）\n{event_message}"
     },
     "zh-CN": {
         "❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}.": "❌ 未知商店物品 `{item_id}`。有效 ID：{valid_ids}。",
@@ -33618,7 +33618,7 @@ _SHOP_ACTION_COPY = {
         "❌ Out of **Fissure Beacon**.": "❌ **Fissure Beacon** 已用完。",
         "⏳ Global Event (**{name}**) is already active (`{time_left}` left).": "⏳ 全局活动（**{name}**）已经开始（剩余 `{time_left}`）。",
         "⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).": "⏳ **Fissure Beacon** 正在冷却（剩余 **{cd_left}**）。",
-        "🏮 Ignited **Fissure Beacon**! ({count} left)\\n{event_message}": "🏮 已点燃 **Fissure Beacon**！（剩余 {count} 个）\\n{event_message}"
+        "🏮 Ignited **Fissure Beacon**! ({count} left)\n{event_message}": "🏮 已点燃 **Fissure Beacon**！（剩余 {count} 个）\n{event_message}"
     },
     "hi": {
         "❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}.": "❌ अज्ञात शॉप आइटम `{item_id}`। मान्य ID: {valid_ids}।",
@@ -33633,7 +33633,7 @@ _SHOP_ACTION_COPY = {
         "❌ Out of **Fissure Beacon**.": "❌ **Fissure Beacon** का स्टॉक समाप्त है।",
         "⏳ Global Event (**{name}**) is already active (`{time_left}` left).": "⏳ ग्लोबल इवेंट (**{name}**) पहले से सक्रिय है (`{time_left}` शेष)।",
         "⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).": "⏳ **Fissure Beacon** कूलडाउन पर है (**{cd_left}** शेष)।",
-        "🏮 Ignited **Fissure Beacon**! ({count} left)\\n{event_message}": "🏮 **Fissure Beacon** सक्रिय किया गया! ({count} शेष)\\n{event_message}"
+        "🏮 Ignited **Fissure Beacon**! ({count} left)\n{event_message}": "🏮 **Fissure Beacon** सक्रिय किया गया! ({count} शेष)\n{event_message}"
     },
     "ko": {
         "❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}.": "❌ 알 수 없는 상점 아이템 `{item_id}`입니다. 유효한 ID: {valid_ids}.",
@@ -33648,7 +33648,7 @@ _SHOP_ACTION_COPY = {
         "❌ Out of **Fissure Beacon**.": "❌ **Fissure Beacon** 재고가 없습니다.",
         "⏳ Global Event (**{name}**) is already active (`{time_left}` left).": "⏳ 글로벌 이벤트 (**{name}**)가 이미 진행 중입니다 (`{time_left}` 남음).",
         "⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).": "⏳ **Fissure Beacon** 재사용 대기 중입니다 (**{cd_left}** 남음).",
-        "🏮 Ignited **Fissure Beacon**! ({count} left)\\n{event_message}": "🏮 **Fissure Beacon** 발동 완료! ({count}개 남음)\\n{event_message}"
+        "🏮 Ignited **Fissure Beacon**! ({count} left)\n{event_message}": "🏮 **Fissure Beacon** 발동 완료! ({count}개 남음)\n{event_message}"
     }
 }
 for _locale, _entries in _SHOP_ACTION_COPY.items():
@@ -40592,7 +40592,7 @@ for _locale, _phrases in _COOLDOWN_PITY_COPY.items():
 _TITLE_ARCHIVE_COPY = {
     "vi": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  KHO LƯU TRỮ DANH HIỆU",
-        "{owned} / {total} Titles unlocked\\nEquipped: **{equipped}**\\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "Đã mở khóa {owned}/{total} Danh hiệu\\nĐang trang bị: **{equipped}**\\nDanh sách bao gồm mọi Danh hiệu thành tựu, kể cả phần thưởng đang khóa. Điều kiện mở khóa và hiệu ứng được hiển thị bên dưới.",
+        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "Đã mở khóa {owned}/{total} Danh hiệu\nĐang trang bị: **{equipped}**\nDanh sách bao gồm mọi Danh hiệu thành tựu, kể cả phần thưởng đang khóa. Điều kiện mở khóa và hiệu ứng được hiển thị bên dưới.",
         "Unlock condition:": "Điều kiện mở khóa:",
         "Effect:": "Hiệu ứng:",
         "EQUIPPED": "ĐANG TRANG BỊ",
@@ -40607,7 +40607,7 @@ _TITLE_ARCHIVE_COPY = {
     },
     "ja": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  称号アーカイブ",
-        "{owned} / {total} Titles unlocked\\nEquipped: **{equipped}**\\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "称号解放数：{owned}/{total}\\n装備中：**{equipped}**\\n未解放の報酬を含むすべての実績称号を表示します。解放条件と効果は下に表示されます。",
+        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "称号解放数：{owned}/{total}\n装備中：**{equipped}**\n未解放の報酬を含むすべての実績称号を表示します。解放条件と効果は下に表示されます。",
         "Unlock condition:": "解放条件：",
         "Effect:": "効果：",
         "EQUIPPED": "装備中",
@@ -40622,7 +40622,7 @@ _TITLE_ARCHIVE_COPY = {
     },
     "zh-CN": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  称号档案",
-        "{owned} / {total} Titles unlocked\\nEquipped: **{equipped}**\\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "已解锁称号：{owned}/{total}\\n当前装备：**{equipped}**\\n此处列出全部成就称号，包括尚未解锁的奖励。下方显示解锁条件与效果。",
+        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "已解锁称号：{owned}/{total}\n当前装备：**{equipped}**\n此处列出全部成就称号，包括尚未解锁的奖励。下方显示解锁条件与效果。",
         "Unlock condition:": "解锁条件：",
         "Effect:": "效果：",
         "EQUIPPED": "已装备",
@@ -40637,7 +40637,7 @@ _TITLE_ARCHIVE_COPY = {
     },
     "hi": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  टाइटल आर्काइव",
-        "{owned} / {total} Titles unlocked\\nEquipped: **{equipped}**\\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "अनलॉक किए गए टाइटल: {owned}/{total}\\nसुसज्जित: **{equipped}**\\nलॉक किए गए पुरस्कारों सहित सभी उपलब्धि टाइटल यहाँ सूचीबद्ध हैं। अनलॉक शर्तें और प्रभाव नीचे दिखाए गए हैं।",
+        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "अनलॉक किए गए टाइटल: {owned}/{total}\nसुसज्जित: **{equipped}**\nलॉक किए गए पुरस्कारों सहित सभी उपलब्धि टाइटल यहाँ सूचीबद्ध हैं। अनलॉक शर्तें और प्रभाव नीचे दिखाए गए हैं।",
         "Unlock condition:": "अनलॉक शर्त:",
         "Effect:": "प्रभाव:",
         "EQUIPPED": "सुसज्जित",
@@ -40652,7 +40652,7 @@ _TITLE_ARCHIVE_COPY = {
     },
     "ko": {
         "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  칭호 보관소",
-        "{owned} / {total} Titles unlocked\\nEquipped: **{equipped}**\\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "해금한 칭호: {owned}/{total}\\n장착 중: **{equipped}**\\n잠긴 보상을 포함한 모든 업적 칭호가 표시됩니다. 해금 조건과 효과는 아래에서 확인할 수 있습니다.",
+        "{owned} / {total} Titles unlocked\nEquipped: **{equipped}**\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "해금한 칭호: {owned}/{total}\n장착 중: **{equipped}**\n잠긴 보상을 포함한 모든 업적 칭호가 표시됩니다. 해금 조건과 효과는 아래에서 확인할 수 있습니다.",
         "Unlock condition:": "해금 조건:",
         "Effect:": "효과:",
         "EQUIPPED": "장착됨",
