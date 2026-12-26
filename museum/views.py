@@ -9144,13 +9144,16 @@ class TitleCatalogView(AstrixView):
       known.add(title.casefold())
     # Retain legacy or migrated player titles that no longer have a catalog
     # definition so an already-owned/equipped title never disappears.
-    for title in self.player.get("astral_arcade_titles") or []:
+    legacy_titles = list(self.player.get("astral_arcade_titles") or [])
+    if self.player.get("equipped_title"):
+      legacy_titles.append(self.player.get("equipped_title"))
+    for title in legacy_titles:
       if isinstance(title, str) and title.strip() and title.casefold() not in known:
         self.catalog.append({
-            "id": "arcade:" + title.strip().casefold(),
+            "id": "legacy:" + title.strip().casefold(),
             "name": title.strip(),
             "title": title.strip(),
-            "desc": "Earned through Astral Arcade progression.",
+            "desc": "Previously earned or equipped Title retained from player data.",
             "buff_text": "Cosmetic title · no gameplay buff",
         })
         known.add(title.casefold())
