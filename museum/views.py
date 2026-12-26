@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 import hashlib
 import io
@@ -22,6 +22,13 @@ from museum.config import (
     SHOP_ITEMS,
     TIER_CONFIG,
     TIER_ORDER,
+)
+from museum.arcade_progression import (
+    COSMETIC_CATALOG,
+    SEASON_MILESTONES,
+    equip_cosmetic,
+    season_for_week,
+    unequip_cosmetic,
 )
 from museum.catalog import (
     GEODE_ARTWORK_FILES,
@@ -9100,8 +9107,43 @@ class TitleCatalogView(AstrixView):
     self.phone_mode = bool(phone_mode)
     self.per_page = 3 if self.phone_mode else self.PER_PAGE
     self.page = 0
-    self.catalog = list(ACHIEVEMENTS)
+    self.catalog = [dict(item) for item in ACHIEVEMENTS]
     known = {str(item.get("title") or "").casefold() for item in self.catalog}
+    # AP shop titles (including the season-limited cosmetic) must be visible
+    # even before a player buys or unlocks them.
+    for cosmetic_id, cosmetic in COSMETIC_CATALOG.items():
+      if cosmetic.get("kind") != "title":
+        continue
+      title = str(cosmetic.get("value") or cosmetic.get("name") or "").strip()
+      if not title or title.casefold() in known:
+        continue
+      self.catalog.append({
+          "id": "cosmetic:" + cosmetic_id,
+          "name": title,
+          "title": title,
+          "desc": cosmetic.get("description") or "Unlock through the Astral Arcade AP shop.",
+          "buff_text": "Cosmetic title · no gameplay buff",
+          "cosmetic_id": cosmetic_id,
+          "seasonal": bool(cosmetic.get("seasonal")),
+      })
+      known.add(title.casefold())
+    # Seasonal point milestones grant titles independently of the AP shop.
+    for milestone in SEASON_MILESTONES:
+      if milestone.get("kind") != "title":
+        continue
+      title = str(milestone.get("value") or "").strip()
+      if not title or title.casefold() in known:
+        continue
+      self.catalog.append({
+          "id": "season:" + str(milestone.get("id") or title.casefold()),
+          "name": title,
+          "title": title,
+          "desc": f"Reach {int(milestone.get('points') or 0):,} points in an Astral Arcade season and claim the milestone.",
+          "buff_text": "Cosmetic title · no gameplay buff",
+      })
+      known.add(title.casefold())
+    # Retain legacy or migrated player titles that no longer have a catalog
+    # definition so an already-owned/equipped title never disappears.
     for title in self.player.get("astral_arcade_titles") or []:
       if isinstance(title, str) and title.strip() and title.casefold() not in known:
         self.catalog.append({
@@ -9120,8 +9162,22 @@ class TitleCatalogView(AstrixView):
     self.equipped = str(self.player.get("equipped_title") or "")
     self._rebuild()
 
+  @staticmethod
+  def _current_season_id():
+    return season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
+
   def _is_owned(self, item):
-    return item.get("id") in self.unlocked_ids or str(item.get("title") or "").casefold() in self.extra_titles
+    if item.get("id") in self.unlocked_ids:
+      return True
+    title = str(item.get("title") or "").casefold()
+    if title in self.extra_titles:
+      return True
+    cosmetic_id = item.get("cosmetic_id")
+    if cosmetic_id and item.get("seasonal"):
+      seasonal = self.player.get("astral_arcade_seasonal_cosmetics")
+      season_items = seasonal.get(self._current_season_id(), []) if isinstance(seasonal, dict) else []
+      return cosmetic_id in season_items
+    return False
 
   def _rebuild(self):
     self.clear_items()
@@ -9177,15 +9233,39 @@ class TitleCatalogView(AstrixView):
               value for value in (player.get("astral_arcade_titles") or [])
               if isinstance(value, str)
           )
+          active_season = self._current_season_id()
+          seasonal = player.get("astral_arcade_seasonal_cosmetics")
+          seasonal_owned = seasonal.get(active_season, []) if isinstance(seasonal, dict) else []
+          seasonal_title_items = {
+              cosmetic_id: cosmetic for cosmetic_id, cosmetic in COSMETIC_CATALOG.items()
+              if cosmetic.get("kind") == "title" and cosmetic.get("seasonal")
+              and cosmetic_id in seasonal_owned
+          }
+          owned_titles.update(str(item.get("value")) for item in seasonal_title_items.values())
           match = next((value for value in owned_titles
                         if isinstance(value, str) and value.casefold() == selected.casefold()), None)
           if match is None:
             return await _localized_followup_send(interaction, self.language,
                 "That Title is no longer unlocked.", ephemeral=True)
           currently_equipped = str(player.get("equipped_title") or "")
-          player["equipped_title"] = (
-              None if currently_equipped.casefold() == match.casefold() else match
-          )
+          selected_item = next((entry for entry in self.catalog
+                                if str(entry.get("title") or "").casefold() == match.casefold()), {})
+          cosmetic_id = selected_item.get("cosmetic_id")
+          if currently_equipped.casefold() == match.casefold():
+            if cosmetic_id and selected_item.get("seasonal"):
+              unequip_cosmetic(player, "title")
+            else:
+              player["equipped_title"] = None
+          elif cosmetic_id:
+            result = equip_cosmetic(player, cosmetic_id)
+            if not result.get("ok"):
+              return await _localized_followup_send(interaction, self.language,
+                  "That Title is no longer unlocked.", ephemeral=True)
+          else:
+            # Clear stale seasonal bookkeeping before equipping a permanent title.
+            if player.get("astral_arcade_seasonal_equipped_title"):
+              unequip_cosmetic(player, "title")
+            player["equipped_title"] = match
           await self.cog._save_data(data)
           self.player = dict(player)
           self.equipped = str(player.get("equipped_title") or "")
