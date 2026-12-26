@@ -24,7 +24,12 @@ class RedeemCodeTests(unittest.TestCase):
   def test_announcement_targets_and_expiry_window(self):
     self.assertEqual(redeem.ANNOUNCEMENT_CHANNEL_ID, 1582444453182840975)
     self.assertEqual(redeem.ANNOUNCEMENT_ROLE_ID, 1582443927439544390)
-    self.assertEqual(redeem.CODE_DURATION_DAYS, 30)
+    self.assertEqual(redeem.REDEEM_CAMPAIGN_ID, "ASTRIX_NEW_YEAR_2027")
+    self.assertEqual(redeem.REDEEM_EXPIRES_AT, "2027-01-01T23:59:00+07:00")
+    reward = redeem.REDEEM_CODES["ASTRIXNEWYEAR"]
+    self.assertEqual(reward["coins"], 200_000)
+    self.assertEqual((reward["shards_min"], reward["shards_max"]), (100, 1_000))
+    self.assertEqual(reward["random_character_count"], 2)
 
   def test_code_normalization(self):
     self.assertEqual(redeem.normalize_redeem_code(" astrix100 "), "ASTRIX100")
