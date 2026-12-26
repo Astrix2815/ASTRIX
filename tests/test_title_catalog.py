@@ -12,7 +12,7 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
         self.assertIn("TitleCatalogView,", cog)
         self.assertIn("view = TitleCatalogView(", cog)
         self.assertIn("class TitleCatalogView(AstrixView):", views)
-        self.assertIn("self.catalog = list(ACHIEVEMENTS)", views)
+        self.assertIn("self.catalog = [dict(item) for item in ACHIEVEMENTS]", views)
         self.assertIn('name="ach"', cog)
         self.assertIn('aliases=["achievements", "titles"]', cog)
         self.assertIn('name="title"', cog)
