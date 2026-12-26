@@ -9173,7 +9173,7 @@ class TitleCatalogView(AstrixView):
     if item.get("id") in self.unlocked_ids:
       return True
     title = str(item.get("title") or "").casefold()
-    if title in self.extra_titles:
+    if title in self.extra_titles or title == self.equipped.casefold():
       return True
     cosmetic_id = item.get("cosmetic_id")
     if cosmetic_id and item.get("seasonal"):
@@ -9236,6 +9236,8 @@ class TitleCatalogView(AstrixView):
               value for value in (player.get("astral_arcade_titles") or [])
               if isinstance(value, str)
           )
+          if player.get("equipped_title"):
+            owned_titles.add(str(player.get("equipped_title")))
           active_season = self._current_season_id()
           seasonal = player.get("astral_arcade_seasonal_cosmetics")
           seasonal_owned = seasonal.get(active_season, []) if isinstance(seasonal, dict) else []
