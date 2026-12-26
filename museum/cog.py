@@ -4622,11 +4622,13 @@ class MuseumGame(commands.Cog):
           reward_lines.append(f"{SHARD_CURRENCY.get('emoji', '💠')} **+{amount:,} {SHARD_CURRENCY.get('name', 'Astral Shards')}**")
 
         character_count = int(reward.get("random_character_count", 1 if reward.get("random_character") else 0))
+        selected_characters = set()
         for _ in range(max(0, min(10, character_count))):
           candidates = [
               (name, info) for name, info in self.artifact_pool.items()
               if isinstance(info, dict)
               and str(info.get("section") or "").strip().casefold() in {"character", "characters"}
+              and name not in selected_characters
               and not self._is_completed_item(player, name)
           ]
           if not candidates:
@@ -4634,10 +4636,12 @@ class MuseumGame(commands.Cog):
                 (name, info) for name, info in self.artifact_pool.items()
                 if isinstance(info, dict)
                 and str(info.get("section") or "").strip().casefold() in {"character", "characters"}
+                and name not in selected_characters
             ]
           if not candidates:
             return await self._send_localized(ctx, "❌ Character catalog is unavailable. Please try again later.")
           character, info = random.choice(candidates)
+          selected_characters.add(character)
           if self._is_completed_item(player, character):
             reward_lines.append(f"🎭 **{character}** (duplicate character)")
           else:
