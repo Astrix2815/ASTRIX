@@ -5138,6 +5138,7 @@ class MuseumGame(commands.Cog):
     async with self._user_lock(ctx.author.id):
       data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
+      language = normalize_language(player.get("language"))
       unlocked = list(dict.fromkeys([
           *[
               ACHIEVEMENT_MAP[a]["title"]
@@ -5164,7 +5165,7 @@ class MuseumGame(commands.Cog):
       )
       unlocked = list(dict.fromkeys(value for value in unlocked if value))
       if not unlocked:
-        return await self._send_localized(ctx, "🔒 No Titles unlocked yet! Check `a ach`.")
+        return await self._send_localized(ctx, ui_text(language, "🔒 No Titles unlocked yet! Check `a ach`."))
       if not title_name:
         idx = (
             (unlocked.index(player["equipped_title"]) + 1) % len(unlocked)
@@ -5176,7 +5177,7 @@ class MuseumGame(commands.Cog):
         q_low = title_name.casefold()
         chosen = next((t for t in unlocked if q_low in t.casefold()), None)
         if not chosen:
-          return await self._send_localized(ctx, f"❌ Title `{title_name}` not unlocked.")
+          return await self._send_localized(ctx, ui_text(language, "❌ Title `{title}` not unlocked.").format(title=title_name))
 
       current_equipped = str(player.get("equipped_title") or "")
       cosmetic_id = next((
@@ -5190,7 +5191,7 @@ class MuseumGame(commands.Cog):
       elif cosmetic_id:
         result = equip_cosmetic(player, cosmetic_id)
         if not result.get("ok"):
-          return await self._send_localized(ctx, f"❌ Title `{title_name or chosen}` is no longer unlocked.")
+          return await self._send_localized(ctx, ui_text(language, "❌ Title `{title}` is no longer unlocked.").format(title=title_name or chosen))
       else:
         if player.get("astral_arcade_seasonal_equipped_title"):
           unequip_cosmetic(player, "title")
@@ -5199,9 +5200,12 @@ class MuseumGame(commands.Cog):
       achievement = TITLE_TO_ACH.get(chosen)
       buff_text = achievement["buff_text"] if achievement else "Cosmetic title · no gameplay buff"
       state = "Unequipped" if str(player.get("equipped_title") or "").casefold() != chosen.casefold() else "Equipped"
-      await self._send_localized(ctx,
-          f"🎖️ {state} Title **`{chosen}`** — **{buff_text}**"
+      feedback = ui_text(language, "🎖️ {state} Title **`{title}`** — **{effect}**").format(
+          state=ui_text(language, state),
+          title=chosen,
+          effect=ui_text(language, buff_text),
       )
+      await self._send_localized(ctx, feedback)
 
   @commands.hybrid_command(
       name="top",
