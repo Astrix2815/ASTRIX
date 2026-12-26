@@ -9318,7 +9318,7 @@ class TitleCatalogView(AstrixView):
       bonus = ui_text(self.language, item.get("buff_text") or "Cosmetic title · no gameplay buff")
       condition_label = ui_text(self.language, "Unlock condition:")
       effect_label = ui_text(self.language, "Effect:")
-      condition = item.get("desc") or "See achievement details."
+      condition = ui_text(self.language, item.get("desc") or "See achievement details.")
       embed.add_field(
           name=f"{'✦' if is_owned else '◇'} {title} · {status_label}",
           value=f"**{condition_label}** {condition}\n**{effect_label}** {bonus}",
