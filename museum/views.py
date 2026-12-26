@@ -9215,7 +9215,7 @@ class TitleCatalogView(AstrixView):
         continue
       is_equipped = title.casefold() == self.equipped.casefold()
       button = discord.ui.Button(
-          label=("Unequip" if is_equipped else f"Equip · {title}")[:80],
+          label=ui_text(self.language, "Unequip" if is_equipped else f"Equip · {title}")[:80],
           style=discord.ButtonStyle.success if is_equipped else discord.ButtonStyle.primary,
           row=min(4, offset),
           disabled=is_equipped and not self.equipped,
@@ -9292,14 +9292,15 @@ class TitleCatalogView(AstrixView):
     total = len(self.catalog)
     owned = sum(1 for item in self.catalog if self._is_owned(item))
     total_pages = max(1, (total + self.per_page - 1) // self.per_page)
+    description = (
+        f"**{owned} / {total} Titles unlocked**\n"
+        f"Equipped: **{self.equipped or 'None'}**\n"
+        "All achievement, AP shop, and seasonal Titles are listed, including locked rewards. "
+        "Unlock conditions and effects are shown below."
+    )
     embed = discord.Embed(
-        title="✦ ASTRIX  /  TITLE ARCHIVE",
-        description=(
-            f"**{owned} / {total} Titles unlocked**\n"
-            f"Equipped: **{self.equipped or 'None'}**\n"
-            "All achievement, AP shop, and seasonal Titles are listed, including locked rewards. "
-            "Unlock conditions and effects are shown below."
-        ),
+        title=ui_text(self.language, "✦ ASTRIX  /  TITLE ARCHIVE"),
+        description=ui_text(self.language, description),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
     start = self.page * self.per_page
@@ -9307,13 +9308,20 @@ class TitleCatalogView(AstrixView):
       title = str(item.get("title") or item.get("name") or "Unknown")
       is_owned = self._is_owned(item)
       status = "EQUIPPED" if title.casefold() == self.equipped.casefold() else ("UNLOCKED" if is_owned else "LOCKED")
-      bonus = item.get("buff_text") or "Cosmetic title · no gameplay buff"
+      status_label = ui_text(self.language, status)
+      bonus = ui_text(self.language, item.get("buff_text") or "Cosmetic title · no gameplay buff")
+      condition_label = ui_text(self.language, "Unlock condition:")
+      effect_label = ui_text(self.language, "Effect:")
+      condition = item.get("desc") or "See achievement details."
       embed.add_field(
-          name=f"{'✦' if is_owned else '◇'} {title} · {status}",
-          value=f"**Unlock condition:** {item.get('desc') or 'See achievement details.'}\n**Effect:** {bonus}",
+          name=f"{'✦' if is_owned else '◇'} {title} · {status_label}",
+          value=f"**{condition_label}** {condition}\n**{effect_label}** {bonus}",
           inline=False,
       )
-    embed.set_footer(text=f"ASTRIX TITLE ARCHIVE · PAGE {self.page + 1}/{total_pages} · Equip or unequip with the buttons")
+    embed.set_footer(text=ui_text(
+        self.language,
+        f"ASTRIX TITLE ARCHIVE · PAGE {self.page + 1}/{total_pages} · Equip or unequip with the buttons",
+    ))
     return localize_embed(embed, self.language)
 
   async def on_timeout(self):
