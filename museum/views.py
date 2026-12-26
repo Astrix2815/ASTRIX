@@ -8948,9 +8948,8 @@ class MuseumHubView(AstrixView):
           embed, files = None, []
 
         elif destination == "achievements":
-          target_view = AchievementsView(
-              int(self.uid), player.get("achievements", []),
-              player.get("equipped_title"),
+          target_view = TitleCatalogView(
+              self.cog, int(self.uid), player,
               phone_mode=is_phone_mode(player),
           )
           embed = target_view.build_embed()
