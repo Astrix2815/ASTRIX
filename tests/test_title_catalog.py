@@ -91,6 +91,11 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
                 self.assertIn("🎖️ {state} Title **`{title}`** — **{effect}**", phrases)
                 self.assertIn("Equipped", phrases)
                 self.assertIn("Unequipped", phrases)
+                for effect in ("Cosmetic title", "+5% Coin Income", "+8% Coin Income",
+                               "+10% Coin Income", "+12% Coin Income", "+15% Coin Income",
+                               "+10% Rare+ Luck", "+15% Rare+ Luck", "+20% Rare+ Luck",
+                               "+25% Rare+ Luck", "+1 Extra Expedition Drop"):
+                    self.assertIn(effect, phrases)
 
 
 if __name__ == "__main__":
