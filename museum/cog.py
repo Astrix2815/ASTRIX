@@ -62,6 +62,7 @@ from museum.gameplay_balance_audit import build_gameplay_balance_report
 
 from museum.views import (
     AchievementsView,
+    TitleCatalogView,
     MuseumIndexView,
     MuseumShopView,
     MuseumView,
@@ -5116,9 +5117,8 @@ class MuseumGame(commands.Cog):
       notes = self._evaluate_achievements(player)
       if notes or set(player.get("achievements", [])) != before_ach:
         await self._save_data(data)
-    view = AchievementsView(
-        ctx.author.id, player["achievements"], player.get("equipped_title"),
-        phone_mode=is_phone_mode(player),
+    view = TitleCatalogView(
+        self, ctx.author.id, player, phone_mode=is_phone_mode(player),
     )
     await self._send_localized(ctx, embed=view.build_embed(), view=view)
 
