@@ -9170,7 +9170,7 @@ class TitleCatalogView(AstrixView):
           data = await asyncio.to_thread(self.cog._load_saves)
           player = self.cog._get_player(str(interaction.user.id), data)
           owned_titles = {
-              ACHIEVEMENTS[0].get("title") if False else item.get("title")
+              item.get("title")
               for item in ACHIEVEMENTS
               if item.get("id") in (player.get("achievements") or [])
           }
