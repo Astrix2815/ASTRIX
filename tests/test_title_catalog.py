@@ -41,7 +41,7 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
         self.assertIn('self.player.get("astral_arcade_titles")', views)
         self.assertIn('self.per_page = 3 if self.phone_mode else self.PER_PAGE', views)
         self.assertIn('for cosmetic_id, cosmetic in COSMETIC_CATALOG.items():', views)
-        self.assertIn('purchase from the Astral Arcade AP shop for', views)
+        self.assertIn('Purchase from the Astral Arcade AP shop for', views)
         self.assertIn('season_score_required', views)
         self.assertIn('for milestone in SEASON_MILESTONES:', views)
         self.assertIn('astral_arcade_seasonal_cosmetics', views)
