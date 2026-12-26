@@ -31,6 +31,9 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
         self.assertIn('currently_equipped = str(player.get("equipped_title") or "")', views)
         self.assertIn('None if currently_equipped.casefold() == match.casefold() else match', views)
         self.assertIn("await self.cog._save_data(data)", views)
+        self.assertIn('ui_text(self.language, "Unequip" if is_equipped else f"Equip · {title}")', views)
+        self.assertIn('status_label = ui_text(self.language, status)', views)
+        self.assertIn('description=ui_text(self.language, description)', views)
 
     def test_catalog_keeps_arcade_titles_and_phone_pagination(self):
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
@@ -47,6 +50,8 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
         self.assertIn('seasonal_title_ids = {', cog)
         self.assertIn('equip_cosmetic(player, cosmetic_id)', cog)
         self.assertIn('unequip_cosmetic(player, "title")', cog)
+        self.assertIn('season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))', cog)
+        self.assertIn('Equip an unlocked achievement, AP shop, or seasonal Title', cog)
 
     def test_title_archive_copy_is_translated_in_all_active_languages(self):
         from museum.i18n import PHRASES
