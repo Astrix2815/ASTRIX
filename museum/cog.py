@@ -62,6 +62,7 @@ from museum.gameplay_balance_audit import build_gameplay_balance_report
 
 from museum.views import (
     AchievementsView,
+    TitleCatalogView,
     MuseumIndexView,
     MuseumShopView,
     MuseumView,
@@ -5116,23 +5117,28 @@ class MuseumGame(commands.Cog):
       notes = self._evaluate_achievements(player)
       if notes or set(player.get("achievements", [])) != before_ach:
         await self._save_data(data)
-    view = AchievementsView(
-        ctx.author.id, player["achievements"], player.get("equipped_title"),
-        phone_mode=is_phone_mode(player),
+    view = TitleCatalogView(
+        self, ctx.author.id, player, phone_mode=is_phone_mode(player),
     )
     await self._send_localized(ctx, embed=view.build_embed(), view=view)
 
   @commands.hybrid_command(
       name="title",
       aliases=["ttl"],
-      description="Equip an unlocked Achievement Title for stat buffs",
+      description="Equip an unlocked achievement, AP shop, or seasonal Title",
   )
   async def title_cmd(self, ctx: commands.Context, *, title_name: str = ""):
+    """Equip any owned achievement, AP-shop, or seasonal Arcade Title."""
+    from museum.arcade_progression import (
+        COSMETIC_CATALOG, equip_cosmetic, unequip_cosmetic, season_for_week,
+    )
+
     if ctx.interaction and not interaction_is_done(ctx.interaction):
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
       data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
+      language = normalize_language(player.get("language"))
       unlocked = list(dict.fromkeys([
           *[
               ACHIEVEMENT_MAP[a]["title"]
@@ -5144,27 +5150,62 @@ class MuseumGame(commands.Cog):
               if isinstance(title, str) and title.strip()
           ],
       ]))
+      current_season = season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
+      seasonal = player.get("astral_arcade_seasonal_cosmetics")
+      seasonal_owned = seasonal.get(current_season, []) if isinstance(seasonal, dict) else []
+      seasonal_title_ids = {
+          cosmetic_id for cosmetic_id in seasonal_owned
+          if cosmetic_id in COSMETIC_CATALOG
+          and COSMETIC_CATALOG[cosmetic_id].get("kind") == "title"
+          and COSMETIC_CATALOG[cosmetic_id].get("seasonal")
+      }
+      unlocked.extend(
+          str(COSMETIC_CATALOG[item_id].get("value") or COSMETIC_CATALOG[item_id].get("name"))
+          for item_id in seasonal_title_ids
+      )
+      unlocked = list(dict.fromkeys(value for value in unlocked if value))
       if not unlocked:
-        return await self._send_localized(ctx, "🔒 No Titles unlocked yet! Check `a ach`.")
+        return await self._send_localized(ctx, ui_text(language, "🔒 No Titles unlocked yet! Check `a ach`."))
       if not title_name:
         idx = (
             (unlocked.index(player["equipped_title"]) + 1) % len(unlocked)
-            if player["equipped_title"] in unlocked
+            if player.get("equipped_title") in unlocked
             else 0
         )
         chosen = unlocked[idx]
       else:
-        q_low = title_name.lower()
-        chosen = next((t for t in unlocked if q_low in t.lower()), None)
+        q_low = title_name.casefold()
+        chosen = next((t for t in unlocked if q_low in t.casefold()), None)
         if not chosen:
-          return await self._send_localized(ctx, f"❌ Title `{title_name}` not unlocked.")
-      player["equipped_title"] = chosen
+          return await self._send_localized(ctx, ui_text(language, "❌ Title `{title}` not unlocked.").format(title=title_name))
+
+      current_equipped = str(player.get("equipped_title") or "")
+      cosmetic_id = next((
+          item_id for item_id, item in COSMETIC_CATALOG.items()
+          if item.get("kind") == "title"
+          and str(item.get("value") or item.get("name") or "").casefold() == chosen.casefold()
+          and (not item.get("seasonal") or item_id in seasonal_title_ids)
+      ), None)
+      if cosmetic_id and current_equipped.casefold() == chosen.casefold():
+        unequip_cosmetic(player, "title")
+      elif cosmetic_id:
+        result = equip_cosmetic(player, cosmetic_id)
+        if not result.get("ok"):
+          return await self._send_localized(ctx, ui_text(language, "❌ Title `{title}` is no longer unlocked.").format(title=title_name or chosen))
+      else:
+        if player.get("astral_arcade_seasonal_equipped_title"):
+          unequip_cosmetic(player, "title")
+        player["equipped_title"] = chosen
       await self._save_data(data)
       achievement = TITLE_TO_ACH.get(chosen)
       buff_text = achievement["buff_text"] if achievement else "Cosmetic title · no gameplay buff"
-      await self._send_localized(ctx,
-          f"🎖️ Equipped Title **`{chosen}`** — **{buff_text}**"
+      state = "Unequipped" if str(player.get("equipped_title") or "").casefold() != chosen.casefold() else "Equipped"
+      feedback = ui_text(language, "🎖️ {state} Title **`{title}`** — **{effect}**").format(
+          state=ui_text(language, state),
+          title=chosen,
+          effect=ui_text(language, buff_text),
       )
+      await self._send_localized(ctx, feedback)
 
   @commands.hybrid_command(
       name="top",

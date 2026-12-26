@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 import hashlib
 import io
@@ -22,6 +22,13 @@ from museum.config import (
     SHOP_ITEMS,
     TIER_CONFIG,
     TIER_ORDER,
+)
+from museum.arcade_progression import (
+    COSMETIC_CATALOG,
+    SEASON_MILESTONES,
+    equip_cosmetic,
+    season_for_week,
+    unequip_cosmetic,
 )
 from museum.catalog import (
     GEODE_ARTWORK_FILES,
@@ -8948,9 +8955,8 @@ class MuseumHubView(AstrixView):
           embed, files = None, []
 
         elif destination == "achievements":
-          target_view = AchievementsView(
-              int(self.uid), player.get("achievements", []),
-              player.get("equipped_title"),
+          target_view = TitleCatalogView(
+              self.cog, int(self.uid), player,
               phone_mode=is_phone_mode(player),
           )
           embed = target_view.build_embed()
@@ -9085,3 +9091,244 @@ class MuseumHubView(AstrixView):
     )
     embed.set_footer(text=ui_text(self.language, "ASTRIX • One menu for your entire Multiverse journey"))
     return localize_embed(embed, self.language)
+
+
+class TitleCatalogView(AstrixView):
+  """Complete achievement, AP shop and seasonal title catalog with equip controls."""
+
+  PER_PAGE = 4
+
+  def __init__(self, cog, user_id: int, player: dict, phone_mode: bool = False):
+    super().__init__(timeout=43200)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = dict(player or {})
+    self.language = normalize_language(self.player.get("language"))
+    self.phone_mode = bool(phone_mode)
+    self.per_page = 3 if self.phone_mode else self.PER_PAGE
+    self.page = 0
+    self.catalog = [dict(item) for item in ACHIEVEMENTS]
+    known = {str(item.get("title") or "").casefold() for item in self.catalog}
+    # AP shop titles (including the season-limited cosmetic) must be visible
+    # even before a player buys or unlocks them.
+    for cosmetic_id, cosmetic in COSMETIC_CATALOG.items():
+      if cosmetic.get("kind") != "title":
+        continue
+      title = str(cosmetic.get("value") or cosmetic.get("name") or "").strip()
+      if not title or title.casefold() in known:
+        continue
+      self.catalog.append({
+          "id": "cosmetic:" + cosmetic_id,
+          "name": title,
+          "title": title,
+          "desc": (
+              f"Reach {int(cosmetic.get('season_score_required') or 0):,} season points and "
+              f"purchase for {int(cosmetic.get('cost') or 0):,} AP during the active season."
+              if cosmetic.get("seasonal") else
+              f"Purchase from the Astral Arcade AP shop for {int(cosmetic.get('cost') or 0):,} AP."
+          ),
+          "description": cosmetic.get("description") or "",
+          "buff_text": "Cosmetic title · no gameplay buff",
+          "cosmetic_id": cosmetic_id,
+          "seasonal": bool(cosmetic.get("seasonal")),
+      })
+      known.add(title.casefold())
+    # Seasonal point milestones grant titles independently of the AP shop.
+    for milestone in SEASON_MILESTONES:
+      if milestone.get("kind") != "title":
+        continue
+      title = str(milestone.get("value") or "").strip()
+      if not title or title.casefold() in known:
+        continue
+      self.catalog.append({
+          "id": "season:" + str(milestone.get("id") or title.casefold()),
+          "name": title,
+          "title": title,
+          "desc": f"Reach {int(milestone.get('points') or 0):,} points in an Astral Arcade season and claim the milestone.",
+          "buff_text": "Cosmetic title · no gameplay buff",
+      })
+      known.add(title.casefold())
+    # Retain legacy or migrated player titles that no longer have a catalog
+    # definition so an already-owned/equipped title never disappears.
+    legacy_titles = list(self.player.get("astral_arcade_titles") or [])
+    if self.player.get("equipped_title"):
+      legacy_titles.append(self.player.get("equipped_title"))
+    for title in legacy_titles:
+      if isinstance(title, str) and title.strip() and title.casefold() not in known:
+        self.catalog.append({
+            "id": "legacy:" + title.strip().casefold(),
+            "name": title.strip(),
+            "title": title.strip(),
+            "desc": "Previously earned or equipped Title retained from player data.",
+            "buff_text": "Cosmetic title · no gameplay buff",
+        })
+        known.add(title.casefold())
+    self.unlocked_ids = set(self.player.get("achievements") or [])
+    self.extra_titles = {
+        str(value).casefold() for value in (self.player.get("astral_arcade_titles") or [])
+        if isinstance(value, str)
+    }
+    self.equipped = str(self.player.get("equipped_title") or "")
+    self._rebuild()
+
+  @staticmethod
+  def _current_season_id():
+    return season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
+
+  def _is_owned(self, item):
+    if item.get("id") in self.unlocked_ids:
+      return True
+    title = str(item.get("title") or "").casefold()
+    if title in self.extra_titles or title == self.equipped.casefold():
+      return True
+    cosmetic_id = item.get("cosmetic_id")
+    if cosmetic_id and item.get("seasonal"):
+      seasonal = self.player.get("astral_arcade_seasonal_cosmetics")
+      season_items = seasonal.get(self._current_season_id(), []) if isinstance(seasonal, dict) else []
+      return cosmetic_id in season_items
+    return False
+
+  def _rebuild(self):
+    self.clear_items()
+    total_pages = max(1, (len(self.catalog) + self.per_page - 1) // self.per_page)
+    self.page = max(0, min(self.page, total_pages - 1))
+    start = self.page * self.per_page
+    chunk = self.catalog[start:start + self.per_page]
+    nav = discord.ui.Button(label="◀", style=discord.ButtonStyle.secondary,
+                            row=0, disabled=self.page == 0)
+    nav._astrix_icon_only = True
+    async def previous(interaction):
+      if not await self._check_owner(interaction): return
+      self.page -= 1
+      self._rebuild()
+      await _localized_response_edit(interaction, self.language, embed=self.build_embed(), view=self)
+    nav.callback = single_flight_callback(self, previous)
+    self.add_item(nav)
+    nxt = discord.ui.Button(label="▶", style=discord.ButtonStyle.primary,
+                            row=0, disabled=self.page >= total_pages - 1)
+    nxt._astrix_icon_only = True
+    async def next_page(interaction):
+      if not await self._check_owner(interaction): return
+      self.page += 1
+      self._rebuild()
+      await _localized_response_edit(interaction, self.language, embed=self.build_embed(), view=self)
+    nxt.callback = single_flight_callback(self, next_page)
+    self.add_item(nxt)
+    for offset, item in enumerate(chunk, start=1):
+      owned = self._is_owned(item)
+      title = str(item.get("title") or item.get("name") or "Unknown")
+      if not owned:
+        continue
+      is_equipped = title.casefold() == self.equipped.casefold()
+      button = discord.ui.Button(
+          label=ui_text(self.language, "Unequip" if is_equipped else f"Equip · {title}")[:80],
+          style=discord.ButtonStyle.success if is_equipped else discord.ButtonStyle.primary,
+          row=min(4, offset),
+          disabled=is_equipped and not self.equipped,
+      )
+      async def toggle(interaction, selected=title, active=is_equipped):
+        if not await self._check_owner(interaction): return
+        if not interaction_is_done(interaction):
+          await defer_interaction(interaction)
+        async with self.cog._user_lock(interaction.user.id):
+          data = await asyncio.to_thread(self.cog._load_saves)
+          player = self.cog._get_player(str(interaction.user.id), data)
+          owned_titles = {
+              item.get("title")
+              for item in ACHIEVEMENTS
+              if item.get("id") in (player.get("achievements") or [])
+          }
+          owned_titles.update(
+              value for value in (player.get("astral_arcade_titles") or [])
+              if isinstance(value, str)
+          )
+          if player.get("equipped_title"):
+            owned_titles.add(str(player.get("equipped_title")))
+          active_season = self._current_season_id()
+          seasonal = player.get("astral_arcade_seasonal_cosmetics")
+          seasonal_owned = seasonal.get(active_season, []) if isinstance(seasonal, dict) else []
+          seasonal_title_items = {
+              cosmetic_id: cosmetic for cosmetic_id, cosmetic in COSMETIC_CATALOG.items()
+              if cosmetic.get("kind") == "title" and cosmetic.get("seasonal")
+              and cosmetic_id in seasonal_owned
+          }
+          owned_titles.update(str(item.get("value")) for item in seasonal_title_items.values())
+          match = next((value for value in owned_titles
+                        if isinstance(value, str) and value.casefold() == selected.casefold()), None)
+          if match is None:
+            return await _localized_followup_send(interaction, self.language,
+                "That Title is no longer unlocked.", ephemeral=True)
+          currently_equipped = str(player.get("equipped_title") or "")
+          selected_item = next((entry for entry in self.catalog
+                                if str(entry.get("title") or "").casefold() == match.casefold()), {})
+          cosmetic_id = selected_item.get("cosmetic_id")
+          if currently_equipped.casefold() == match.casefold():
+            if cosmetic_id and selected_item.get("seasonal"):
+              unequip_cosmetic(player, "title")
+            else:
+              player["equipped_title"] = None
+          elif cosmetic_id:
+            result = equip_cosmetic(player, cosmetic_id)
+            if not result.get("ok"):
+              return await _localized_followup_send(interaction, self.language,
+                  "That Title is no longer unlocked.", ephemeral=True)
+          else:
+            # Clear stale seasonal bookkeeping before equipping a permanent title.
+            if player.get("astral_arcade_seasonal_equipped_title"):
+              unequip_cosmetic(player, "title")
+            player["equipped_title"] = match
+          await self.cog._save_data(data)
+          self.player = dict(player)
+          self.equipped = str(player.get("equipped_title") or "")
+          self.unlocked_ids = set(player.get("achievements") or [])
+          self.extra_titles = {str(value).casefold() for value in (player.get("astral_arcade_titles") or [])}
+          self._rebuild()
+          await _localized_original_edit(interaction, self.language, embed=self.build_embed(), view=self)
+      button.callback = single_flight_callback(self, toggle)
+      self.add_item(button)
+
+  async def _check_owner(self, interaction):
+    if str(interaction.user.id) != self.uid:
+      await _localized_interaction_send(interaction, self.language,
+          "Only the curator who opened this Title catalog can use it.", ephemeral=True)
+      return False
+    return True
+
+  def build_embed(self):
+    total = len(self.catalog)
+    owned = sum(1 for item in self.catalog if self._is_owned(item))
+    total_pages = max(1, (total + self.per_page - 1) // self.per_page)
+    description = (
+        f"**{owned} / {total} Titles unlocked**\n"
+        f"Equipped: **{self.equipped or 'None'}**\n"
+        "All achievement, AP shop, and seasonal Titles are listed, including locked rewards. "
+        "Unlock conditions and effects are shown below."
+    )
+    embed = discord.Embed(
+        title=ui_text(self.language, "✦ ASTRIX  /  TITLE ARCHIVE"),
+        description=ui_text(self.language, description),
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
+    )
+    start = self.page * self.per_page
+    for item in self.catalog[start:start + self.per_page]:
+      title = str(item.get("title") or item.get("name") or "Unknown")
+      is_owned = self._is_owned(item)
+      status = "EQUIPPED" if title.casefold() == self.equipped.casefold() else ("UNLOCKED" if is_owned else "LOCKED")
+      status_label = ui_text(self.language, status)
+      bonus = ui_text(self.language, item.get("buff_text") or "Cosmetic title · no gameplay buff")
+      condition_label = ui_text(self.language, "Unlock condition:")
+      effect_label = ui_text(self.language, "Effect:")
+      condition = ui_text(self.language, item.get("desc") or "See achievement details.")
+      embed.add_field(
+          name=f"{'✦' if is_owned else '◇'} {title} · {status_label}",
+          value=f"**{condition_label}** {condition}\n**{effect_label}** {bonus}",
+          inline=False,
+      )
+    embed.set_footer(text=ui_text(
+        self.language,
+        f"ASTRIX TITLE ARCHIVE · PAGE {self.page + 1}/{total_pages} · Equip or unequip with the buttons",
+    ))
+    return localize_embed(embed, self.language)
+
+  async def on_timeout(self):
+    await _disable_view_on_timeout(self)
