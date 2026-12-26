@@ -4498,7 +4498,7 @@ class MuseumGame(commands.Cog):
 
   @commands.Cog.listener()
   async def on_ready(self):
-    """Publish the promotional redeem drop once and persist its 30-day expiry."""
+    """Publish the New Year redeem campaign once without touching older messages."""
     if self._redeem_announcement_checked:
       return
     self._redeem_announcement_checked = True
@@ -4537,9 +4537,9 @@ class MuseumGame(commands.Cog):
             name="🎆 NEW YEAR · CELESTIAL GIFT",
             value=ui_text(
                 "en",
-                "**`ASTRIXNEWYEAR`**\\n"
-                "✧ 200,000 Coins\\n"
-                "✧ 100–1,000 Astral Shards (random)\\n"
+                "**`ASTRIXNEWYEAR`**\n"
+                "✧ 200,000 Coins\n"
+                "✧ 100–1,000 Astral Shards (random)\n"
                 "✧ 2 Random Characters",
             ),
             inline=False,
