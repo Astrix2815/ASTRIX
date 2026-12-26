@@ -40603,6 +40603,7 @@ _TITLE_ARCHIVE_COPY = {
         "That Title is no longer unlocked.": "Danh hiệu này hiện không còn được mở khóa.",
         "Only the curator who opened this Title catalog can use it.": "Chỉ người mở Kho Danh Hiệu này mới có thể thao tác.",
         "ASTRIX TITLE ARCHIVE · PAGE {page}/{total_pages} · Equip or unequip with the buttons": "KHO DANH HIỆU ASTRIX · TRANG {page}/{total_pages} · Dùng nút để trang bị hoặc tháo",
+        "Equip an unlocked achievement, AP shop, or seasonal Title": "Trang bị Danh hiệu đã mở khóa từ thành tựu, Cửa hàng AP hoặc mùa",
         "Cosmetic title · no gameplay buff": "Danh hiệu trang trí · không có buff gameplay"
     },
     "ja": {
@@ -40618,6 +40619,7 @@ _TITLE_ARCHIVE_COPY = {
         "That Title is no longer unlocked.": "この称号は現在解放されていません。",
         "Only the curator who opened this Title catalog can use it.": "この称号アーカイブを開いた本人のみ操作できます。",
         "ASTRIX TITLE ARCHIVE · PAGE {page}/{total_pages} · Equip or unequip with the buttons": "ASTRIX称号アーカイブ · {page}/{total_pages}ページ · ボタンで装備・解除",
+        "Equip an unlocked achievement, AP shop, or seasonal Title": "実績・APショップ・シーズン報酬で解放した称号を装備します",
         "Cosmetic title · no gameplay buff": "装飾称号 · ゲームプレイ効果なし"
     },
     "zh-CN": {
@@ -40633,6 +40635,7 @@ _TITLE_ARCHIVE_COPY = {
         "That Title is no longer unlocked.": "该称号目前尚未解锁。",
         "Only the curator who opened this Title catalog can use it.": "只有打开此称号档案的玩家可以操作。",
         "ASTRIX TITLE ARCHIVE · PAGE {page}/{total_pages} · Equip or unequip with the buttons": "ASTRIX 称号档案 · 第 {page}/{total_pages} 页 · 使用按钮装备或卸下",
+        "Equip an unlocked achievement, AP shop, or seasonal Title": "装备通过成就、AP 商店或赛季奖励解锁的称号",
         "Cosmetic title · no gameplay buff": "外观称号 · 无游戏属性加成"
     },
     "hi": {
@@ -40648,6 +40651,7 @@ _TITLE_ARCHIVE_COPY = {
         "That Title is no longer unlocked.": "यह टाइटल अब अनलॉक नहीं है।",
         "Only the curator who opened this Title catalog can use it.": "केवल इस टाइटल आर्काइव को खोलने वाला क्यूरेटर इसका उपयोग कर सकता है।",
         "ASTRIX TITLE ARCHIVE · PAGE {page}/{total_pages} · Equip or unequip with the buttons": "ASTRIX टाइटल आर्काइव · पृष्ठ {page}/{total_pages} · बटन से सुसज्जित या हटाएँ",
+        "Equip an unlocked achievement, AP shop, or seasonal Title": "उपलब्धि, AP शॉप या सीज़न से अनलॉक किया गया टाइटल पहनें",
         "Cosmetic title · no gameplay buff": "सजावटी टाइटल · कोई गेमप्ले बोनस नहीं"
     },
     "ko": {
@@ -40663,6 +40667,7 @@ _TITLE_ARCHIVE_COPY = {
         "That Title is no longer unlocked.": "이 칭호는 현재 해금되어 있지 않습니다。",
         "Only the curator who opened this Title catalog can use it.": "이 칭호 보관소를 연 사용자만 조작할 수 있습니다.",
         "ASTRIX TITLE ARCHIVE · PAGE {page}/{total_pages} · Equip or unequip with the buttons": "ASTRIX 칭호 보관소 · {page}/{total_pages}페이지 · 버튼으로 장착 또는 해제",
+        "Equip an unlocked achievement, AP shop, or seasonal Title": "업적, AP 상점 또는 시즌 보상으로 해금한 칭호를 장착합니다",
         "Cosmetic title · no gameplay buff": "꾸미기 칭호 · 게임 플레이 보너스 없음"
     }
 }
