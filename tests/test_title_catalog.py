@@ -17,6 +17,11 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
         self.assertIn('aliases=["achievements", "titles"]', cog)
         self.assertIn('name="title"', cog)
         self.assertIn("TITLE_TO_ACH", config)
+        profile_route = views.split('elif destination == "achievements":', 1)[1].split(
+            "if target_view is None:", 1
+        )[0]
+        self.assertIn("TitleCatalogView(", profile_route)
+        self.assertNotIn("AchievementsView(", profile_route)
 
     def test_catalog_exposes_locked_owned_and_equip_states(self):
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
