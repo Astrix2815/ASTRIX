@@ -39,6 +39,8 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
         self.assertIn('for cosmetic_id, cosmetic in COSMETIC_CATALOG.items():', views)
         self.assertIn('for milestone in SEASON_MILESTONES:', views)
         self.assertIn('astral_arcade_seasonal_cosmetics', views)
+        self.assertIn('legacy_titles.append(self.player.get("equipped_title"))', views)
+        self.assertIn('title == self.equipped.casefold()', views)
         self.assertIn('equip_cosmetic(player, cosmetic_id)', views)
         self.assertIn('phone_mode=is_phone_mode(player)', (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"))
 
