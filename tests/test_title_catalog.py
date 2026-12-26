@@ -1,0 +1,47 @@
+import pathlib
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+class TitleCatalogSurfaceTests(unittest.TestCase):
+    def test_ach_command_uses_complete_title_catalog_view(self):
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        config = (ROOT / "museum" / "config.py").read_text(encoding="utf-8")
+        self.assertIn("TitleCatalogView,", cog)
+        self.assertIn("view = TitleCatalogView(", cog)
+        self.assertIn("class TitleCatalogView(AstrixView):", views)
+        self.assertIn("self.catalog = list(ACHIEVEMENTS)", views)
+        self.assertIn('name="ach"', cog)
+        self.assertIn('aliases=["achievements", "titles"]', cog)
+        self.assertIn('name="title"', cog)
+        self.assertIn("TITLE_TO_ACH", config)
+
+    def test_catalog_exposes_locked_owned_and_equip_states(self):
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        for phrase in ("LOCKED", "UNLOCKED", "EQUIPPED", "Unlock condition:",
+                       "Effect:", "Equip · {title}", "Unequip", "_is_owned"):
+            self.assertIn(phrase, views)
+        self.assertIn('player["equipped_title"] = None if active else match', views)
+        self.assertIn("await self.cog._save_data(data)", views)
+
+    def test_catalog_keeps_arcade_titles_and_phone_pagination(self):
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        self.assertIn('self.player.get("astral_arcade_titles")', views)
+        self.assertIn('self.per_page = 3 if self.phone_mode else self.PER_PAGE', views)
+        self.assertIn('phone_mode=is_phone_mode(player)', (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"))
+
+    def test_title_archive_copy_is_translated_in_all_active_languages(self):
+        from museum.i18n import PHRASES
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                phrases = PHRASES[locale]
+                self.assertIn("Unlock condition:", phrases)
+                self.assertIn("Effect:", phrases)
+                self.assertIn("Unequip", phrases)
+                self.assertIn("That Title is no longer unlocked.", phrases)
+
+
+if __name__ == "__main__":
+    unittest.main()
