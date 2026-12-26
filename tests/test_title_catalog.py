@@ -36,6 +36,10 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         self.assertIn('self.player.get("astral_arcade_titles")', views)
         self.assertIn('self.per_page = 3 if self.phone_mode else self.PER_PAGE', views)
+        self.assertIn('for cosmetic_id, cosmetic in COSMETIC_CATALOG.items():', views)
+        self.assertIn('for milestone in SEASON_MILESTONES:', views)
+        self.assertIn('astral_arcade_seasonal_cosmetics', views)
+        self.assertIn('equip_cosmetic(player, cosmetic_id)', views)
         self.assertIn('phone_mode=is_phone_mode(player)', (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"))
 
     def test_title_archive_copy_is_translated_in_all_active_languages(self):
