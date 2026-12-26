@@ -467,12 +467,17 @@ def unequip_cosmetic(player: dict, kind: str) -> dict:
         return {"ok": False, "reason": "invalid_player"}
     kind = str(kind or "").strip().lower()
     seasonal_field = f"astral_arcade_seasonal_equipped_{kind}"
-    player.pop(seasonal_field, None)
+    seasonal_item_id = player.pop(seasonal_field, None)
     player.pop(f"astral_arcade_seasonal_equipped_season_{kind}", None)
-    player.pop(f"astral_arcade_seasonal_previous_{kind}", None)
+    previous = player.pop(f"astral_arcade_seasonal_previous_{kind}", None)
     fields = {"frame": "astral_arcade_equipped_frame", "badge": "astral_arcade_primary_badge"}
     if kind == "title":
-        player["equipped_title"] = None
+        if seasonal_item_id:
+            seasonal_value = COSMETIC_CATALOG.get(seasonal_item_id, {}).get("value")
+            if player.get("equipped_title") == seasonal_value:
+                player["equipped_title"] = previous
+        else:
+            player["equipped_title"] = None
         return {"ok": True, "kind": "title"}
     field = fields.get(kind)
     if not field:
