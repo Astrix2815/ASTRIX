@@ -34,6 +34,7 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
         self.assertIn("await self.cog._save_data(data)", views)
         self.assertIn('ui_text(self.language, "Unequip" if is_equipped else f"Equip · {title}")', views)
         self.assertIn('status_label = ui_text(self.language, status)', views)
+        self.assertIn('condition = ui_text(self.language, item.get("desc") or "See achievement details.")', views)
         self.assertIn('description=ui_text(self.language, description)', views)
 
     def test_catalog_keeps_arcade_titles_and_phone_pagination(self):
@@ -84,6 +85,9 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
                 phrases = PHRASES[locale]
                 self.assertIn("Unlock condition:", phrases)
                 self.assertIn("Effect:", phrases)
+                self.assertIn("Win your first Constellation Memory challenge.", phrases)
+                self.assertIn("Reach {points} season points and purchase for {cost} AP during the active season.", phrases)
+                self.assertIn("Previously earned or equipped Title retained from player data.", phrases)
                 self.assertIn("Unequip", phrases)
                 self.assertIn("That Title is no longer unlocked.", phrases)
                 self.assertIn("❌ Title `{title}` not unlocked.", phrases)
