@@ -40585,3 +40585,86 @@ _COOLDOWN_PITY_COPY = {
 for _locale, _phrases in _COOLDOWN_PITY_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+
+
+# Title Archive UI copy is registered separately so every active production
+# locale renders the new catalog and its controls consistently.
+_TITLE_ARCHIVE_COPY = {
+    "vi": {
+        "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  KHO LƯU TRỮ DANH HIỆU",
+        "{owned} / {total} Titles unlocked\\nEquipped: **{equipped}**\\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "Đã mở khóa {owned}/{total} Danh hiệu\\nĐang trang bị: **{equipped}**\\nDanh sách bao gồm mọi Danh hiệu thành tựu, kể cả phần thưởng đang khóa. Điều kiện mở khóa và hiệu ứng được hiển thị bên dưới.",
+        "Unlock condition:": "Điều kiện mở khóa:",
+        "Effect:": "Hiệu ứng:",
+        "EQUIPPED": "ĐANG TRANG BỊ",
+        "UNLOCKED": "ĐÃ MỞ KHÓA",
+        "LOCKED": "ĐANG KHÓA",
+        "Equip · {title}": "Trang bị · {title}",
+        "Unequip": "Tháo trang bị",
+        "That Title is no longer unlocked.": "Danh hiệu này hiện không còn được mở khóa.",
+        "Only the curator who opened this Title catalog can use it.": "Chỉ người mở Kho Danh Hiệu này mới có thể thao tác.",
+        "ASTRIX TITLE ARCHIVE · PAGE {page}/{total_pages} · Equip or unequip with the buttons": "KHO DANH HIỆU ASTRIX · TRANG {page}/{total_pages} · Dùng nút để trang bị hoặc tháo",
+        "Cosmetic title · no gameplay buff": "Danh hiệu trang trí · không có buff gameplay"
+    },
+    "ja": {
+        "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  称号アーカイブ",
+        "{owned} / {total} Titles unlocked\\nEquipped: **{equipped}**\\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "称号解放数：{owned}/{total}\\n装備中：**{equipped}**\\n未解放の報酬を含むすべての実績称号を表示します。解放条件と効果は下に表示されます。",
+        "Unlock condition:": "解放条件：",
+        "Effect:": "効果：",
+        "EQUIPPED": "装備中",
+        "UNLOCKED": "解放済み",
+        "LOCKED": "未解放",
+        "Equip · {title}": "装備 · {title}",
+        "Unequip": "装備解除",
+        "That Title is no longer unlocked.": "この称号は現在解放されていません。",
+        "Only the curator who opened this Title catalog can use it.": "この称号アーカイブを開いた本人のみ操作できます。",
+        "ASTRIX TITLE ARCHIVE · PAGE {page}/{total_pages} · Equip or unequip with the buttons": "ASTRIX称号アーカイブ · {page}/{total_pages}ページ · ボタンで装備・解除",
+        "Cosmetic title · no gameplay buff": "装飾称号 · ゲームプレイ効果なし"
+    },
+    "zh-CN": {
+        "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  称号档案",
+        "{owned} / {total} Titles unlocked\\nEquipped: **{equipped}**\\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "已解锁称号：{owned}/{total}\\n当前装备：**{equipped}**\\n此处列出全部成就称号，包括尚未解锁的奖励。下方显示解锁条件与效果。",
+        "Unlock condition:": "解锁条件：",
+        "Effect:": "效果：",
+        "EQUIPPED": "已装备",
+        "UNLOCKED": "已解锁",
+        "LOCKED": "未解锁",
+        "Equip · {title}": "装备 · {title}",
+        "Unequip": "卸下",
+        "That Title is no longer unlocked.": "该称号目前尚未解锁。",
+        "Only the curator who opened this Title catalog can use it.": "只有打开此称号档案的玩家可以操作。",
+        "ASTRIX TITLE ARCHIVE · PAGE {page}/{total_pages} · Equip or unequip with the buttons": "ASTRIX 称号档案 · 第 {page}/{total_pages} 页 · 使用按钮装备或卸下",
+        "Cosmetic title · no gameplay buff": "外观称号 · 无游戏属性加成"
+    },
+    "hi": {
+        "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  टाइटल आर्काइव",
+        "{owned} / {total} Titles unlocked\\nEquipped: **{equipped}**\\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "अनलॉक किए गए टाइटल: {owned}/{total}\\nसुसज्जित: **{equipped}**\\nलॉक किए गए पुरस्कारों सहित सभी उपलब्धि टाइटल यहाँ सूचीबद्ध हैं। अनलॉक शर्तें और प्रभाव नीचे दिखाए गए हैं।",
+        "Unlock condition:": "अनलॉक शर्त:",
+        "Effect:": "प्रभाव:",
+        "EQUIPPED": "सुसज्जित",
+        "UNLOCKED": "अनलॉक",
+        "LOCKED": "लॉक",
+        "Equip · {title}": "सुसज्जित करें · {title}",
+        "Unequip": "हटाएँ",
+        "That Title is no longer unlocked.": "यह टाइटल अब अनलॉक नहीं है।",
+        "Only the curator who opened this Title catalog can use it.": "केवल इस टाइटल आर्काइव को खोलने वाला क्यूरेटर इसका उपयोग कर सकता है।",
+        "ASTRIX TITLE ARCHIVE · PAGE {page}/{total_pages} · Equip or unequip with the buttons": "ASTRIX टाइटल आर्काइव · पृष्ठ {page}/{total_pages} · बटन से सुसज्जित या हटाएँ",
+        "Cosmetic title · no gameplay buff": "सजावटी टाइटल · कोई गेमप्ले बोनस नहीं"
+    },
+    "ko": {
+        "✦ ASTRIX  /  TITLE ARCHIVE": "✦ ASTRIX  /  칭호 보관소",
+        "{owned} / {total} Titles unlocked\\nEquipped: **{equipped}**\\nEvery achievement Title is listed, including locked rewards. Unlock conditions and active bonuses are shown below.": "해금한 칭호: {owned}/{total}\\n장착 중: **{equipped}**\\n잠긴 보상을 포함한 모든 업적 칭호가 표시됩니다. 해금 조건과 효과는 아래에서 확인할 수 있습니다.",
+        "Unlock condition:": "해금 조건:",
+        "Effect:": "효과:",
+        "EQUIPPED": "장착됨",
+        "UNLOCKED": "해금됨",
+        "LOCKED": "잠김",
+        "Equip · {title}": "장착 · {title}",
+        "Unequip": "장착 해제",
+        "That Title is no longer unlocked.": "이 칭호는 현재 해금되어 있지 않습니다。",
+        "Only the curator who opened this Title catalog can use it.": "이 칭호 보관소를 연 사용자만 조작할 수 있습니다.",
+        "ASTRIX TITLE ARCHIVE · PAGE {page}/{total_pages} · Equip or unequip with the buttons": "ASTRIX 칭호 보관소 · {page}/{total_pages}페이지 · 버튼으로 장착 또는 해제",
+        "Cosmetic title · no gameplay buff": "꾸미기 칭호 · 게임 플레이 보너스 없음"
+    }
+}
+for _locale, _phrases in _TITLE_ARCHIVE_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
