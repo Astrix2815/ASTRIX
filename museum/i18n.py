@@ -40720,3 +40720,75 @@ _TITLE_COMMAND_COPY = {
 }
 for _locale, _phrases in _TITLE_COMMAND_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Gameplay-effect labels shown beside achievement Titles.
+_TITLE_EFFECT_COPY = {
+    "vi": {
+        "Cosmetic title": "Danh hiệu trang trí",
+        "+5% Coin Income": "+5% Thu nhập Coin",
+        "+8% Coin Income": "+8% Thu nhập Coin",
+        "+10% Coin Income": "+10% Thu nhập Coin",
+        "+12% Coin Income": "+12% Thu nhập Coin",
+        "+15% Coin Income": "+15% Thu nhập Coin",
+        "+10% Rare+ Luck": "+10% May mắn Rare trở lên",
+        "+15% Rare+ Luck": "+15% May mắn Rare trở lên",
+        "+20% Rare+ Luck": "+20% May mắn Rare trở lên",
+        "+25% Rare+ Luck": "+25% May mắn Rare trở lên",
+        "+1 Extra Expedition Drop": "+1 vật phẩm rơi thêm từ Expedition",
+    },
+    "ja": {
+        "Cosmetic title": "装飾称号",
+        "+5% Coin Income": "コイン獲得量 +5%",
+        "+8% Coin Income": "コイン獲得量 +8%",
+        "+10% Coin Income": "コイン獲得量 +10%",
+        "+12% Coin Income": "コイン獲得量 +12%",
+        "+15% Coin Income": "コイン獲得量 +15%",
+        "+10% Rare+ Luck": "レア以上の幸運 +10%",
+        "+15% Rare+ Luck": "レア以上の幸運 +15%",
+        "+20% Rare+ Luck": "レア以上の幸運 +20%",
+        "+25% Rare+ Luck": "レア以上の幸運 +25%",
+        "+1 Extra Expedition Drop": "遠征ドロップ +1",
+    },
+    "zh-CN": {
+        "Cosmetic title": "外观称号",
+        "+5% Coin Income": "金币收入 +5%",
+        "+8% Coin Income": "金币收入 +8%",
+        "+10% Coin Income": "金币收入 +10%",
+        "+12% Coin Income": "金币收入 +12%",
+        "+15% Coin Income": "金币收入 +15%",
+        "+10% Rare+ Luck": "稀有及以上掉落运气 +10%",
+        "+15% Rare+ Luck": "稀有及以上掉落运气 +15%",
+        "+20% Rare+ Luck": "稀有及以上掉落运气 +20%",
+        "+25% Rare+ Luck": "稀有及以上掉落运气 +25%",
+        "+1 Extra Expedition Drop": "远征额外掉落 +1",
+    },
+    "hi": {
+        "Cosmetic title": "सजावटी टाइटल",
+        "+5% Coin Income": "Coin आय +5%",
+        "+8% Coin Income": "Coin आय +8%",
+        "+10% Coin Income": "Coin आय +10%",
+        "+12% Coin Income": "Coin आय +12%",
+        "+15% Coin Income": "Coin आय +15%",
+        "+10% Rare+ Luck": "Rare+ मिलने की संभावना +10%",
+        "+15% Rare+ Luck": "Rare+ मिलने की संभावना +15%",
+        "+20% Rare+ Luck": "Rare+ मिलने की संभावना +20%",
+        "+25% Rare+ Luck": "Rare+ मिलने की संभावना +25%",
+        "+1 Extra Expedition Drop": "Expedition से +1 अतिरिक्त ड्रॉप",
+    },
+    "ko": {
+        "Cosmetic title": "꾸미기 칭호",
+        "+5% Coin Income": "코인 획득량 +5%",
+        "+8% Coin Income": "코인 획득량 +8%",
+        "+10% Coin Income": "코인 획득량 +10%",
+        "+12% Coin Income": "코인 획득량 +12%",
+        "+15% Coin Income": "코인 획득량 +15%",
+        "+10% Rare+ Luck": "Rare 이상 획득 확률 +10%",
+        "+15% Rare+ Luck": "Rare 이상 획득 확률 +15%",
+        "+20% Rare+ Luck": "Rare 이상 획득 확률 +20%",
+        "+25% Rare+ Luck": "Rare 이상 획득 확률 +25%",
+        "+1 Extra Expedition Drop": "원정 추가 드롭 +1",
+    },
+}
+for _locale, _phrases in _TITLE_EFFECT_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
