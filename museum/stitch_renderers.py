@@ -703,7 +703,7 @@ def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX",
 @_localized_banner
 def render_index_grid(items, title, metrics, page, total_pages, image_resolver, phone_mode=False):
     """Render eight archive entries in the original wide 1200x770 Index banner."""
-    width, height = 1200, 820 if phone_mode else 770
+    width, height = 1200, 940 if phone_mode else 770
     metrics = [str(m) for m in (metrics or [])]
     discovered = metrics[0].split("  ", 1)[-1] if metrics else str(len(items or []))
     chips = [(f"TAB  {str(title).upper()}", ui.PRIMARY),
@@ -722,8 +722,8 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver, 
                       "Two entries • artwork beside readable details • select an entry below",
                       chips=chips, phone_mode=True)
         draw = ImageDraw.Draw(image, "RGBA")
-        left, card_w, card_h, gap_y = 38, 1124, 268, 12
-        top, art_w = CONTENT_TOP + 2, 238
+        left, card_w, card_h, gap_y = 38, 1124, 320, 14
+        top, art_w = CONTENT_TOP + 2, 292
         for i in range(2):
             x, y = left, top + i * (card_h + gap_y)
             item = (items or [])[i] if i < len(items or []) else None
@@ -738,20 +738,20 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver, 
                 _placeholder(draw, art_box, "NO ART", (*accent, 110))
             tx, tw = x + art_w + 24, card_w - art_w - 48
             _text(draw, (tx, y + 14), f"#{page * 2 + i + 1:03d}",
-                  17, ui.ON_SUBTLE, True, True)
-            _text(draw, (tx + 88, y + 14), rarity.upper(),
-                  18, accent, True, True)
+                  20, ui.ON_SUBTLE, True, True)
+            _text(draw, (tx + 104, y + 14), rarity.upper(),
+                  21, accent, True, True)
             name_y = _draw_lines(
                 draw, tx, y + 44,
-                _wrap(draw, item.get("name", "Unknown"), _font(27, True), tw, 2),
-                27, ui.ON_SURFACE, True, leading=32,
+                _wrap(draw, item.get("name", "Unknown"), _font(34, True), tw, 2),
+                34, ui.ON_SURFACE, True, leading=40,
             )
             game = str(item.get("game") or "HSR").upper()
             section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
             meta_y = _draw_lines(
                 draw, tx, name_y + 4,
-                _wrap(draw, f"{game} • {section}", _font(17, True, True), tw, 2),
-                17, ui.SECONDARY, True, True, leading=21,
+                _wrap(draw, f"{game} • {section}", _font(20, True, True), tw, 2),
+                20, ui.SECONDARY, True, True, leading=25,
             )
             draw.line((tx, meta_y + 8, x + card_w - 16, meta_y + 8),
                       fill=ui.OUTLINE_SUBTLE, width=1)
@@ -763,8 +763,8 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver, 
             description = translate_catalog_description(_BANNER_LOCALE.get(), description)
             _draw_lines(
                 draw, tx, meta_y + 18,
-                _wrap(draw, description, _font(18), tw, 3),
-                18, ui.ON_MUTED, leading=23,
+                _wrap(draw, description, _font(22), tw, 3),
+                22, ui.ON_MUTED, leading=28,
             )
     else:
         # Desktop keeps the original 4-column × 2-row archive grid.
@@ -924,7 +924,7 @@ def render_unlock_grid(
     phone_mode=False,
 ):
     """Six-card roster; optional heading/subtitle also support restoration progress."""
-    width, height = 1200, 850
+    width, height = 1200, 1020 if phone_mode else 850
     metrics = [str(m) for m in (metrics or [])]
     colors = [ui.SUCCESS, ui.PRIMARY, ui.SECONDARY, ui.MYTHIC]
     chips = [(m, colors[i % 4]) for i, m in enumerate(metrics[:4])]
@@ -936,12 +936,12 @@ def render_unlock_grid(
     draw = ImageDraw.Draw(image, "RGBA")
     if phone_mode:
         # Phone uses a single-column stack of two full-width collection cards.
-        height = 850
+        height = 1020
         image = _base(width, height, heading,
                       f"{str(title or 'CURATOR').upper()}'S {str(heading).upper()}",
                       subtitle, chips=chips, phone_mode=True)
         draw = ImageDraw.Draw(image, "RGBA")
-        left, card_w, card_h, gap_y, top = 38, 1124, 312, 14, CONTENT_TOP
+        left, card_w, card_h, gap_y, top = 38, 1124, 390, 16, CONTENT_TOP
         for i in range(2):
             x, y = left, top + i*(card_h+gap_y)
             item = (items or [])[i] if i < len(items or []) else None
@@ -951,26 +951,26 @@ def render_unlock_grid(
             accent = RARITY.get(rarity, ui.ON_MUTED)
             owned = bool(item.get("is_unlocked"))
             ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=14)
-            art_box = (x+10, y+10, x+238, y+card_h-10)
+            art_box = (x+10, y+10, x+290, y+card_h-10)
             if not _paste_art(image, image_resolver(item), art_box):
                 _placeholder(draw, art_box, "UNIT ART", (*accent, 120))
-            tx, tw = x+258, card_w-282
+            tx, tw = x+310, card_w-334
             level = item.get("level", 80)
             try:
                 level = int(level or 80)
             except (TypeError, ValueError):
                 level = 80
             _text(draw, (tx, y+18), f"LV.{level}  •  {str(item.get('game') or 'HSR').upper()}",
-                  15, ui.SECONDARY, True, True)
-            _text(draw, (tx, y+44), rarity.upper(), 17, accent, True, True)
+                  18, ui.SECONDARY, True, True)
+            _text(draw, (tx, y+48), rarity.upper(), 20, accent, True, True)
             ny = _draw_lines(draw, tx, y+72,
-                             _wrap(draw, item.get("name", "Unknown"), _font(27, True), tw, 2),
-                             27, ui.ON_SURFACE, True, leading=32)
+                             _wrap(draw, item.get("name", "Unknown"), _font(34, True), tw, 2),
+                             34, ui.ON_SURFACE, True, leading=40)
             effects = _catalog_banner_text(item.get("effects") or item.get("bonus") or "")
             if effects:
-                _draw_lines(draw, tx, ny+8, _wrap(draw, effects, _font(16), tw, 2),
-                            16, ui.ON_MUTED, leading=21)
-            status_y = y+card_h-62
+                _draw_lines(draw, tx, ny+8, _wrap(draw, effects, _font(20), tw, 2),
+                            20, ui.ON_MUTED, leading=26)
+            status_y = y+card_h-72
             draw.line((tx, status_y-8, x+card_w-16, status_y-8), fill=ui.OUTLINE_SUBTLE, width=1)
             status_color = ui.SUCCESS if owned else ui.ON_MUTED
             _text(draw, (tx, status_y+2), "✓ RESTORED" if owned else "◈ NOT RESTORED",
@@ -1123,7 +1123,7 @@ def render_museum_gallery(
 
     if phone_layout:
         content_top = 78
-        card_h = 360 if len(shown) <= 1 else 350
+        card_h = 440 if len(shown) <= 1 else 430
         image_height = 620 if empty_state else content_top + len(shown) * card_h + max(0, len(shown)-1) * 14 + 66
     else:
         content_top = 172
@@ -1143,10 +1143,10 @@ def render_museum_gallery(
     ui.gradient_bar(draw, width, 20, (ui.SECONDARY, ui.PRIMARY, ui.SECONDARY),
                     height=5, inset=24)
     if phone_layout:
-        _text_center(draw, width // 2, 30, _banner_text("CURIO EXHIBITION"), 30,
+        _text_center(draw, width // 2, 30, _banner_text("CURIO EXHIBITION"), 34,
                      ui.SECONDARY, True, True)
         _text_right(draw, width - 48, 32,
-                    f"{_banner_text('PAGE')}  {page + 1}/{total_pages}", 24, ui.ON_MUTED, True, True)
+                    f"{_banner_text('PAGE')}  {page + 1}/{total_pages}", 27, ui.ON_MUTED, True, True)
     else:
         _text(draw, (48, 30), _banner_text("THE ASTRIX CURIO ARCHIVE"), 14,
               ui.SECONDARY, True, True)
@@ -1236,19 +1236,19 @@ def render_museum_gallery(
                                ui.SECONDARY, 23)
                 _text_right(draw, x + card_w - 18, y + 12,
                             _banner_text(rarity.upper()), 24, accent, True, True)
-                art_box = (x + 12, y + 42, x + card_w - 12, y + 246)
+                art_box = (x + 12, y + 48, x + card_w - 12, y + 292)
                 if not _paste_art(image, image_resolver(name, info), art_box):
                     _placeholder(draw, art_box, _banner_text("CURIO ARTWORK"), accent)
-                _draw_lines(draw, x + 22, y + 258,
-                            _wrap(draw, name, _font(33, True), card_w - 44, 1),
-                            33, ui.ON_SURFACE, True, leading=38)
+                _draw_lines(draw, x + 22, y + 306,
+                            _wrap(draw, name, _font(39, True), card_w - 44, 1),
+                            39, ui.ON_SURFACE, True, leading=46)
                 meta = f"{_banner_text(rarity.upper())}  •  {category.upper()[:30]}"
-                _text(draw, (x + 22, y + 303),
-                      _fit_text(draw, meta, _font(17, True), card_w - 44),
-                      17, accent, True, True)
+                _text(draw, (x + 22, y + 360),
+                      _fit_text(draw, meta, _font(21, True), card_w - 44),
+                      21, accent, True, True)
                 active = name in displayed
                 status = _banner_text("ON DISPLAY") if active else _banner_text("RESTORED")
-                _text(draw, (x + 22, y + card_h - 28), status, 18,
+                _text(draw, (x + 22, y + card_h - 32), status, 22,
                       ui.SUCCESS if active else ui.ON_MUTED, True, True)
             else:
                 if len(shown) <= 2:
