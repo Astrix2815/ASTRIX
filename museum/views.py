@@ -9183,7 +9183,10 @@ class TitleCatalogView(AstrixView):
           if match is None:
             return await _localized_followup_send(interaction, self.language,
                 "That Title is no longer unlocked.", ephemeral=True)
-          player["equipped_title"] = None if active else match
+          currently_equipped = str(player.get("equipped_title") or "")
+          player["equipped_title"] = (
+              None if currently_equipped.casefold() == match.casefold() else match
+          )
           await self.cog._save_data(data)
           self.player = dict(player)
           self.equipped = str(player.get("equipped_title") or "")
