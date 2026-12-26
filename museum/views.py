@@ -9094,7 +9094,7 @@ class MuseumHubView(AstrixView):
 
 
 class TitleCatalogView(AstrixView):
-  """Complete achievement-title catalog with per-title equip controls."""
+  """Complete achievement, AP shop and seasonal title catalog with equip controls."""
 
   PER_PAGE = 4
 
@@ -9292,8 +9292,8 @@ class TitleCatalogView(AstrixView):
         description=(
             f"**{owned} / {total} Titles unlocked**\n"
             f"Equipped: **{self.equipped or 'None'}**\n"
-            "Every achievement Title is listed, including locked rewards. "
-            "Unlock conditions and active bonuses are shown below."
+            "All achievement, AP shop, and seasonal Titles are listed, including locked rewards. "
+            "Unlock conditions and effects are shown below."
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
