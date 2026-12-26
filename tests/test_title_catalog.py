@@ -54,6 +54,21 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
         self.assertIn('season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))', cog)
         self.assertIn('Equip an unlocked achievement, AP shop, or seasonal Title', cog)
 
+    def test_unequipping_seasonal_title_restores_previous_title(self):
+        from museum.arcade_progression import unequip_cosmetic
+        player = {
+            "equipped_title": "Seasonal Vanguard",
+            "astral_arcade_seasonal_equipped_title": "seasonal_vanguard_title",
+            "astral_arcade_seasonal_equipped_season_title": "2026-S01",
+            "astral_arcade_seasonal_previous_title": "Astral Wayfarer",
+        }
+        result = unequip_cosmetic(player, "title")
+        self.assertTrue(result["ok"])
+        self.assertEqual(player["equipped_title"], "Astral Wayfarer")
+        self.assertNotIn("astral_arcade_seasonal_equipped_title", player)
+        self.assertNotIn("astral_arcade_seasonal_equipped_season_title", player)
+        self.assertNotIn("astral_arcade_seasonal_previous_title", player)
+
     def test_title_archive_copy_is_translated_in_all_active_languages(self):
         from museum.i18n import PHRASES
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
