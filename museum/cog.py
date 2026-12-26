@@ -5125,7 +5125,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="title",
       aliases=["ttl"],
-      description="Equip an unlocked Achievement Title for stat buffs",
+      description="Equip an unlocked achievement, AP shop, or seasonal Title",
   )
   async def title_cmd(self, ctx: commands.Context, *, title_name: str = ""):
     """Equip any owned achievement, AP-shop, or seasonal Arcade Title."""
