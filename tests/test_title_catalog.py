@@ -29,7 +29,8 @@ class TitleCatalogSurfaceTests(unittest.TestCase):
                        "Effect:", "Equip · {title}", "Unequip", "_is_owned"):
             self.assertIn(phrase, views)
         self.assertIn('currently_equipped = str(player.get("equipped_title") or "")', views)
-        self.assertIn('None if currently_equipped.casefold() == match.casefold() else match', views)
+        self.assertIn('if currently_equipped.casefold() == match.casefold():', views)
+        self.assertIn('player["equipped_title"] = match', views)
         self.assertIn("await self.cog._save_data(data)", views)
         self.assertIn('ui_text(self.language, "Unequip" if is_equipped else f"Equip · {title}")', views)
         self.assertIn('status_label = ui_text(self.language, status)', views)
