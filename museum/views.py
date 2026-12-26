@@ -9121,7 +9121,13 @@ class TitleCatalogView(AstrixView):
           "id": "cosmetic:" + cosmetic_id,
           "name": title,
           "title": title,
-          "desc": cosmetic.get("description") or "Unlock through the Astral Arcade AP shop.",
+          "desc": (
+              f"Reach {int(cosmetic.get('season_score_required') or 0):,} season points and "
+              f"purchase for {int(cosmetic.get('cost') or 0):,} AP during the active season."
+              if cosmetic.get("seasonal") else
+              f"Purchase from the Astral Arcade AP shop for {int(cosmetic.get('cost') or 0):,} AP."
+          ),
+          "description": cosmetic.get("description") or "",
           "buff_text": "Cosmetic title · no gameplay buff",
           "cosmetic_id": cosmetic_id,
           "seasonal": bool(cosmetic.get("seasonal")),
