@@ -40673,3 +40673,50 @@ _TITLE_ARCHIVE_COPY = {
 }
 for _locale, _phrases in _TITLE_ARCHIVE_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Dynamic command feedback for the complete Title catalog.
+_TITLE_COMMAND_COPY = {
+    "vi": {
+        "🔒 No Titles unlocked yet! Check `a ach`.": "🔒 Bạn chưa mở khóa Danh hiệu nào! Hãy xem `a ach`.",
+        "❌ Title `{title}` not unlocked.": "❌ Danh hiệu `{title}` chưa được mở khóa.",
+        "❌ Title `{title}` is no longer unlocked.": "❌ Danh hiệu `{title}` hiện không còn được mở khóa.",
+        "🎖️ {state} Title **`{title}`** — **{effect}**": "🎖️ {state} Danh hiệu **`{title}`** — **{effect}**",
+        "Equipped": "Đã trang bị",
+        "Unequipped": "Đã tháo",
+    },
+    "ja": {
+        "🔒 No Titles unlocked yet! Check `a ach`.": "🔒 まだ称号が解放されていません。`a ach` を確認してください。",
+        "❌ Title `{title}` not unlocked.": "❌ 称号 `{title}` はまだ解放されていません。",
+        "❌ Title `{title}` is no longer unlocked.": "❌ 称号 `{title}` は現在解放されていません。",
+        "🎖️ {state} Title **`{title}`** — **{effect}**": "🎖️ 称号を{state}：**`{title}`** — **{effect}**",
+        "Equipped": "装備しました",
+        "Unequipped": "装備を解除しました",
+    },
+    "zh-CN": {
+        "🔒 No Titles unlocked yet! Check `a ach`.": "🔒 尚未解锁任何称号！请查看 `a ach`。",
+        "❌ Title `{title}` not unlocked.": "❌ 称号 `{title}` 尚未解锁。",
+        "❌ Title `{title}` is no longer unlocked.": "❌ 称号 `{title}` 目前已无法使用。",
+        "🎖️ {state} Title **`{title}`** — **{effect}**": "🎖️ 已{state}称号 **`{title}`** — **{effect}**",
+        "Equipped": "装备",
+        "Unequipped": "卸下",
+    },
+    "hi": {
+        "🔒 No Titles unlocked yet! Check `a ach`.": "🔒 आपने अभी तक कोई टाइटल अनलॉक नहीं किया है! `a ach` देखें।",
+        "❌ Title `{title}` not unlocked.": "❌ टाइटल `{title}` अनलॉक नहीं है।",
+        "❌ Title `{title}` is no longer unlocked.": "❌ टाइटल `{title}` अब अनलॉक नहीं है।",
+        "🎖️ {state} Title **`{title}`** — **{effect}**": "🎖️ टाइटल {state}: **`{title}`** — **{effect}**",
+        "Equipped": "सुसज्जित",
+        "Unequipped": "हटाया गया",
+    },
+    "ko": {
+        "🔒 No Titles unlocked yet! Check `a ach`.": "🔒 아직 해금한 칭호가 없습니다! `a ach`를 확인하세요.",
+        "❌ Title `{title}` not unlocked.": "❌ `{title}` 칭호가 해금되지 않았습니다.",
+        "❌ Title `{title}` is no longer unlocked.": "❌ `{title}` 칭호는 더 이상 해금되어 있지 않습니다.",
+        "🎖️ {state} Title **`{title}`** — **{effect}**": "🎖️ 칭호 {state}: **`{title}`** — **{effect}**",
+        "Equipped": "장착됨",
+        "Unequipped": "장착 해제됨",
+    },
+}
+for _locale, _phrases in _TITLE_COMMAND_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
