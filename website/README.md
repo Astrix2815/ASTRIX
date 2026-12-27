@@ -15,8 +15,9 @@ The website sets a Content Security Policy and security response headers, includ
 
 ## Hosting
 
-- **Railway:** create a separate service from this repository, set root directory to `/website`, start command to `npm start`, and health check path to `/health`.
-- **Render:** create a Web Service from this repository, set root directory to `website`, runtime to Node, build command to `npm install` (no third-party dependencies are required), start command to `npm start`, and health check path to `/health`.
+- **Public website:** GitHub Pages publishes the static landing page, guide, contact page, terms and privacy pages from `website/public`. The project URL is `https://astrix2815.github.io/ASTRIX/`.
+- **Discord OAuth / Linked Roles backend:** the small Node service remains on Railway at `https://astrix-website-production.up.railway.app` because GitHub Pages cannot run server-side OAuth, hold client secrets, or process Discord callbacks. The static site's Connect Discord buttons redirect to that backend; the backend only accepts the exact approved GitHub Pages return URL.
+- The GitHub Pages workflow builds the site without adding a third-party hosting dependency. Do not remove the Railway auth service until OAuth and Linked Roles have been migrated and verified on a replacement backend (for example a Cloudflare Worker).
 - No database is required for the public pages or initial OAuth/Linked Roles flow. The encrypted, secure, HTTP-only cookie holds the short-lived Discord session. Add durable storage only when account history or player dashboard features are introduced.
 
 ## Environment variables

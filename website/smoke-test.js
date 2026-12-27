@@ -107,7 +107,8 @@ async function startServer(extraEnv = {}) {
     SESSION_SECRET: "local-test-session-secret-with-more-than-32-bytes"
   });
   try {
-    const oauth = await fetch(configured.base + "/auth/discord", { redirect: "manual" });
+    const approvedReturnTo = "https://astrix2815.github.io/ASTRIX/";
+    const oauth = await fetch(configured.base + "/auth/discord?return_to=" + encodeURIComponent(approvedReturnTo), { redirect: "manual" });
     assert.equal(oauth.status, 302);
     const location = new URL(oauth.headers.get("location"));
     assert.equal(location.origin, "https://discord.com");
@@ -119,6 +120,14 @@ async function startServer(extraEnv = {}) {
     assert.match(stateCookie, /Secure/);
     assert.match(stateCookie, /HttpOnly/);
     assert.match(stateCookie, /SameSite=Lax/);
+    const cookieValue = stateCookie.match(/__Host-astrix_oauth_state=([^;]+)/)?.[1] || "";
+    const cookieParts = cookieValue.split(".");
+    assert.equal(cookieParts.length, 3, "OAuth state cookie should bind the approved static return URL");
+    assert.equal(Buffer.from(cookieParts[1], "base64url").toString("utf8"), "https://astrix2815.github.io/ASTRIX/");
+    const rejectedReturn = await fetch(configured.base + "/auth/discord?return_to=https%3A%2F%2Fevil.example%2F", { redirect: "manual" });
+    const rejectedCookie = rejectedReturn.headers.get("set-cookie") || "";
+    const rejectedValue = rejectedCookie.match(/__Host-astrix_oauth_state=([^;]+)/)?.[1] || "";
+    assert.equal(Buffer.from(rejectedValue.split(".")[1], "base64url").toString("utf8"), "/", "OAuth must reject unapproved external return URLs");
   } finally { configured.child.kill("SIGTERM"); }
 
   console.log("ASTRIX website smoke tests passed");
