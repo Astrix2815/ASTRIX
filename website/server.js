@@ -14,6 +14,7 @@ const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const APP_ID = process.env.DISCORD_APPLICATION_ID || CLIENT_ID;
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || "";
 const SETUP_TOKEN = process.env.DISCORD_SETUP_TOKEN || "";
+const PAGES_SITE_URL = "https://astrix2815.github.io/ASTRIX/";
 
 const mime = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".ico":"image/x-icon", ".xml":"application/xml; charset=utf-8", ".txt":"text/plain; charset=utf-8", ".webmanifest":"application/manifest+json; charset=utf-8" };
 const b64 = value => Buffer.from(value).toString("base64url");
@@ -108,10 +109,46 @@ async function registerRoleMetadata() {
     console.error("[linked-roles] metadata registration failed:", error.message);
   }
 }
-function startOAuth(res) {
+function safeOAuthReturnTo(value) {
+  if (!value) return "/";
+  try {
+    const candidate = new URL(value);
+    const allowed = new URL(PAGES_SITE_URL);
+    if (candidate.origin === allowed.origin && candidate.pathname === allowed.pathname && !candidate.search && !candidate.hash) {
+      return allowed.toString();
+    }
+  } catch {}
+  return "/";
+}
+function oauthResultUrl(returnTo, status) {
+  if (returnTo === "/") return "/?login=" + encodeURIComponent(status);
+  const target = new URL(returnTo);
+  target.searchParams.set("login", status);
+  return target.toString();
+}
+function verifyOAuthState(req, state) {
+  const saved = cookie(req, "__Host-astrix_oauth_state").split(".");
+  if (saved.length === 2) {
+    const signature = saved[1] || "";
+    const expected = sign(state);
+    if (!state || saved[0] !== state || signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+    return "/";
+  }
+  const [savedState, encodedReturnTo, signature] = saved;
+  if (!state || savedState !== state || !encodedReturnTo || !signature) return null;
+  let returnTo;
+  try { returnTo = fromB64(encodedReturnTo).toString("utf8"); } catch { return null; }
+  if (safeOAuthReturnTo(returnTo) !== returnTo) return null;
+  const expected = sign(state + "." + encodedReturnTo);
+  if (signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+  return returnTo;
+}
+function startOAuth(res, url) {
   if (!CLIENT_ID || !CLIENT_SECRET || !REDIRECT_URI || !SESSION_SECRET) return json(res, 503, { error:"Discord login is not configured. Check DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_REDIRECT_URI and SESSION_SECRET on the ASTRIX Website service." });
   const state = crypto.randomBytes(24).toString("hex");
-  setCookie(res, "__Host-astrix_oauth_state", state + "." + sign(state), 600);
+  const returnTo = safeOAuthReturnTo(url.searchParams.get("return_to"));
+  const encodedReturnTo = b64(returnTo);
+  setCookie(res, "__Host-astrix_oauth_state", state + "." + encodedReturnTo + "." + sign(state + "." + encodedReturnTo), 600);
   const params = new URLSearchParams({ client_id:CLIENT_ID, redirect_uri:REDIRECT_URI, response_type:"code", scope:"identify role_connections.write", state });
   redirect(res, "https://discord.com/oauth2/authorize?" + params.toString());
 }
@@ -134,16 +171,13 @@ async function handle(req, res) {
   try { pathname = decodeURIComponent(url.pathname); }
   catch { return json(res, 400, { error:"Invalid request path." }); }
   if (req.method === "GET" && pathname === "/health") return json(res, 200, { ok:true, service:"astrix-website" });
-  if (req.method === "GET" && pathname === "/auth/discord") return startOAuth(res);
-  if (req.method === "GET" && pathname === "/discord/linked-roles") return startOAuth(res, "linked-roles");
+  if (req.method === "GET" && pathname === "/auth/discord") return startOAuth(res, url);
+  if (req.method === "GET" && pathname === "/discord/linked-roles") return startOAuth(res, url);
   if (req.method === "GET" && pathname === "/auth/discord/callback") {
     const state = url.searchParams.get("state") || "";
-    const saved = cookie(req, "__Host-astrix_oauth_state").split(".");
-    const expectedSignature = sign(state);
-    const signature = saved[1] || "";
-    const signatureMatches = signature.length === expectedSignature.length && crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature));
-    if (!state || saved[0] !== state || !signatureMatches) return json(res, 400, { error:"OAuth state check failed. Please try signing in again." });
-    if (url.searchParams.has("error")) { clearCookie(res, "__Host-astrix_oauth_state"); return redirect(res, "/?login=cancelled"); }
+    const returnTo = verifyOAuthState(req, state);
+    if (!returnTo) return json(res, 400, { error:"OAuth state check failed. Please try signing in again." });
+    if (url.searchParams.has("error")) { clearCookie(res, "__Host-astrix_oauth_state"); return redirect(res, oauthResultUrl(returnTo, "cancelled")); }
     const code = url.searchParams.get("code");
     if (!code) { clearCookie(res, "__Host-astrix_oauth_state"); return json(res, 400, { error:"Missing OAuth authorization code." }); }
     try {
@@ -160,11 +194,11 @@ async function handle(req, res) {
       const sessionMaxAge = Math.max(60, Math.min(60 * 60 * 24 * 7, Math.floor((session.expires_at - Date.now()) / 1000)));
       setCookie(res, "__Host-astrix_session", encrypt(session), sessionMaxAge);
       clearCookie(res, "__Host-astrix_oauth_state");
-      return redirect(res, session.role_connection_updated ? "/?login=success" : "/?login=role-error");
+      return redirect(res, oauthResultUrl(returnTo, session.role_connection_updated ? "success" : "role-error"));
     } catch (error) {
       clearCookie(res, "__Host-astrix_oauth_state");
       console.error("[oauth]", error.message);
-      return redirect(res, "/?login=error");
+      return redirect(res, oauthResultUrl(returnTo, "error"));
     }
   }
   if (req.method === "GET" && pathname === "/api/me") {
