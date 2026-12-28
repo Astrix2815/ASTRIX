@@ -194,6 +194,7 @@ async def _start_web_server():
     )
     app.router.add_get("/live", live)
     app.router.add_get("/health", health)
+    app.router.add_get("/v1/pocket-worlds/museum/snapshot", pocket_worlds_museum_snapshot)
     runner = web.AppRunner(app)
     await runner.setup()
     port = int(os.getenv("PORT", "10000"))
