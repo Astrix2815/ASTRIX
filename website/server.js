@@ -15,7 +15,7 @@ const APP_ID = process.env.DISCORD_APPLICATION_ID || CLIENT_ID;
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || "";
 const SETUP_TOKEN = process.env.DISCORD_SETUP_TOKEN || "";
 const POCKET_WORLDS_BRIDGE_TOKEN = process.env.POCKET_WORLDS_BRIDGE_TOKEN || "";
-const ASTRIX_BOT_INTERNAL_URL = (process.env.ASTRIX_BOT_INTERNAL_URL || "").replace(/\\/+$/, "");
+const ASTRIX_BOT_INTERNAL_URL = (process.env.ASTRIX_BOT_INTERNAL_URL || "").replace(/\/+$/, "");
 
 const mime = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".ico":"image/x-icon", ".xml":"application/xml; charset=utf-8", ".txt":"text/plain; charset=utf-8", ".webmanifest":"application/manifest+json; charset=utf-8" };
 const b64 = value => Buffer.from(value).toString("base64url");
