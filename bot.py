@@ -23,6 +23,7 @@ from museum.help_i18n import help_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 from museum.health import bot_is_ready
 from museum.catalog import ASTRIX_CURIO_ARCHIVE, get_curio_description
+from museum.pocket_worlds_bridge import build_pocket_worlds_museum_snapshot
 from museum.maintenance import audit_runtime
 from museum.build_guides import resolve_build_guide, GUIDE_ROSTERS
 from discord.ext import commands, tasks
@@ -141,7 +142,7 @@ async def _start_web_server():
       configured = (os.getenv("POCKET_WORLDS_BRIDGE_TOKEN") or "").strip()
       supplied = (request.headers.get("Authorization") or "")
       expected = "Bearer " + configured if configured else ""
-      if not configured or not hmac.compare_digest(supplied, expected):
+      if len(configured) < 32 or not hmac.compare_digest(supplied, expected):
         return web.json_response({"error": "unauthorized"}, status=401)
 
       discord_user_id = (request.headers.get("X-ASTRIX-Discord-User") or "").strip()
@@ -153,37 +154,16 @@ async def _start_web_server():
 
       try:
         player = await asyncio.to_thread(cog._load_player_snapshot, discord_user_id)
-        completed = player.get("completed", [])
-        completed_names = {str(name).strip().casefold() for name in completed if isinstance(name, str)}
-        owned = []
-        for item in ASTRIX_CURIO_ARCHIVE:
-          name = str(item.get("name") or "").strip()
-          curio_id = str(item.get("id") or "").strip()
-          if not name or not curio_id or name.casefold() not in completed_names:
-            continue
-          owned.append({
-            "id": curio_id,
-            "canonicalId": "ASTRIX:" + curio_id,
-            "name": name,
-            "kind": "curio",
-            "game": "ASTRIX",
-            "category": str(item.get("category") or "Curios"),
-            "description": get_curio_description(name, item),
-            "quantity": 1,
-          })
-        generated_at = datetime.now(timezone.utc).isoformat()
-        payload = {
-          "schemaVersion": 1,
-          "source": "astrix-bot-museum",
-          "accountLinkId": hmac.new(configured.encode("utf-8"), ("astrix-account:" + discord_user_id).encode(), hashlib.sha256).hexdigest()[:24],
-          "snapshotId": secrets.token_urlsafe(18),
-          "generatedAt": generated_at,
-          "catalogRevision": "astrix-main-curio-30",
-          "ownedItems": owned,
-        }
-        signing_key = configured.encode("utf-8")
-        canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        payload["signature"] = hmac.new(signing_key, canonical, hashlib.sha256).hexdigest()
+        completed = player.get("completed", []) if isinstance(player, dict) else []
+        if not isinstance(completed, (list, tuple, set)):
+          completed = []
+        payload = build_pocket_worlds_museum_snapshot(
+          discord_user_id,
+          completed,
+          configured,
+          ASTRIX_CURIO_ARCHIVE,
+          get_curio_description,
+        )
         return web.json_response(payload, headers={"Cache-Control": "no-store"})
       except Exception as exc:
         print(f"[Pocket Worlds Bridge] Museum snapshot failed: {type(exc).__name__}")
