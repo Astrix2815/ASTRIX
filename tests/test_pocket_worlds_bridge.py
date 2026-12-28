@@ -8,12 +8,13 @@ from museum.pocket_worlds_bridge import (
 
 
 TOKEN = "unit-test-pocket-worlds-bridge-token-with-strong-entropy"
-USER = "916666884201189376"
+USER = "123456789012345678"
 ARCHIVE = [
     {"id": "CUR-001", "name": "The Atlas of Dying Stars", "category": "The Starbound Atlas"},
     {"id": "CUR-002", "name": "The Celestial Meridian", "category": "The Starbound Atlas"},
     {"id": "CUR-003", "name": "The Quiet Hourglass", "category": "Chronicles Beyond Time"},
     {"id": "BAD-004", "name": "Not a Curio", "category": "Characters"},
+    {"id": "CUR-006", "name": "Unknown Curio Group", "category": "Characters"},
     {"id": "CUR-005", "name": "Unowned Curio", "category": "Relics of the Abyss"},
 ]
 
@@ -35,7 +36,7 @@ class PocketWorldsMuseumBridgeTests(unittest.TestCase):
         )
 
     def test_snapshot_contains_only_completed_canonical_curios(self):
-        payload = self.build(["the atlas of dying stars", "THE QUIET HOURGLASS", "ignored"])
+        payload = self.build(["the atlas of dying stars", "THE QUIET HOURGLASS", "ignored", "Unknown Curio Group"])
         self.assertEqual(
             [item["id"] for item in payload["ownedItems"]],
             ["CUR-001", "CUR-003"],
