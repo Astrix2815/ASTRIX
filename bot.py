@@ -174,7 +174,7 @@ async def _start_web_server():
         payload = {
           "schemaVersion": 1,
           "source": "astrix-bot-museum",
-          "accountLinkId": hashlib.sha256(("astrix-account:" + discord_user_id).encode()).hexdigest()[:24],
+          "accountLinkId": hmac.new(configured.encode("utf-8"), ("astrix-account:" + discord_user_id).encode(), hashlib.sha256).hexdigest()[:24],
           "snapshotId": secrets.token_urlsafe(18),
           "generatedAt": generated_at,
           "catalogRevision": "astrix-main-curio-30",
