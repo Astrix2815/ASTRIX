@@ -11,6 +11,10 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 
 DISCORD_USER_ID_RE = re.compile(r"^\d{1,24}$")
 CURIO_ID_RE = re.compile(r"^CUR-\d{3}$")
+CANONICAL_CURIO_CATEGORIES = frozenset({
+    "The Starbound Atlas", "Chronicles Beyond Time", "Relics of the Abyss",
+    "Echoes of Eternity", "Genesis Remnants", "Heirlooms of the Firmament",
+})
 
 
 def build_pocket_worlds_museum_snapshot(
