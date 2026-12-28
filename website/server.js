@@ -37,6 +37,13 @@ function decrypt(value) {
     return JSON.parse(Buffer.concat([decipher.update(data), decipher.final()]).toString());
   } catch { return null; }
 }
+function canonicalJson(value) {
+  if (Array.isArray(value)) return value.map(canonicalJson);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalJson(value[key])]));
+  }
+  return value;
+}
 function sign(value) {
   return crypto.createHmac("sha256", SESSION_SECRET || "missing-session-secret").update(value).digest("base64url");
 }
@@ -202,7 +209,7 @@ async function handle(req, res) {
       const signature = String(snapshot.signature || "");
       const unsigned = { ...snapshot };
       delete unsigned.signature;
-      const canonical = JSON.stringify(Object.fromEntries(Object.keys(unsigned).sort().map(key => [key, unsigned[key]])));
+      const canonical = JSON.stringify(canonicalJson(unsigned));
       const expected = crypto.createHmac("sha256", POCKET_WORLDS_BRIDGE_TOKEN).update(canonical).digest("hex");
       const validSignature = signature.length === expected.length &&
         crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
