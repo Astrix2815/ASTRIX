@@ -14,8 +14,6 @@ const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const APP_ID = process.env.DISCORD_APPLICATION_ID || CLIENT_ID;
 const BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || "";
 const SETUP_TOKEN = process.env.DISCORD_SETUP_TOKEN || "";
-const POCKET_WORLDS_BRIDGE_TOKEN = process.env.POCKET_WORLDS_BRIDGE_TOKEN || "";
-const ASTRIX_BOT_INTERNAL_URL = (process.env.ASTRIX_BOT_INTERNAL_URL || "").replace(/\/+$/, "");
 
 const mime = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml", ".png":"image/png", ".webp":"image/webp", ".ico":"image/x-icon", ".xml":"application/xml; charset=utf-8", ".txt":"text/plain; charset=utf-8", ".webmanifest":"application/manifest+json; charset=utf-8" };
 const b64 = value => Buffer.from(value).toString("base64url");
@@ -36,13 +34,6 @@ function decrypt(value) {
     decipher.setAuthTag(tag);
     return JSON.parse(Buffer.concat([decipher.update(data), decipher.final()]).toString());
   } catch { return null; }
-}
-function canonicalJson(value) {
-  if (Array.isArray(value)) return value.map(canonicalJson);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(Object.keys(value).sort().map(key => [key, canonicalJson(value[key])]));
-  }
-  return value;
 }
 function sign(value) {
   return crypto.createHmac("sha256", SESSION_SECRET || "missing-session-secret").update(value).digest("base64url");
@@ -185,43 +176,6 @@ async function handle(req, res) {
       return json(res, 200, { authenticated:false, user:null, linkedRoleReady:false, roleConnectionError:null });
     }
     return json(res, 200, { authenticated:true, user:session.user, linkedRoleReady:!!session.role_connection_updated, roleConnectionError:session.role_connection_error || null });
-  }
-
-  if (req.method === "GET" && pathname === "/api/pocket-worlds/museum/snapshot") {
-    const session = decrypt(cookie(req, "__Host-astrix_session"));
-    const validSession = !!session?.user?.id && /^\\d{5,24}$/.test(String(session.user.id)) &&
-      Number.isFinite(Number(session.expires_at)) && Number(session.expires_at) > Date.now();
-    if (!validSession) return json(res, 401, { error:"Sign in with Discord before connecting your ASTRIX Museum." });
-    if (!POCKET_WORLDS_BRIDGE_TOKEN || !ASTRIX_BOT_INTERNAL_URL) {
-      return json(res, 503, { error:"ASTRIX Museum bridge is not configured on the website service." });
-    }
-    try {
-      const upstream = await fetch(ASTRIX_BOT_INTERNAL_URL + "/v1/pocket-worlds/museum/snapshot", {
-        headers:{
-          Authorization:"Bearer " + POCKET_WORLDS_BRIDGE_TOKEN,
-          "X-ASTRIX-Discord-User":String(session.user.id),
-          Accept:"application/json"
-        },
-        signal:AbortSignal.timeout(8000)
-      });
-      const snapshot = await upstream.json();
-      if (!upstream.ok) return json(res, upstream.status, { error:snapshot.error || "Museum snapshot unavailable." });
-      const signature = String(snapshot.signature || "");
-      const unsigned = { ...snapshot };
-      delete unsigned.signature;
-      const canonical = JSON.stringify(canonicalJson(unsigned));
-      const expected = crypto.createHmac("sha256", POCKET_WORLDS_BRIDGE_TOKEN).update(canonical).digest("hex");
-      const validSignature = signature.length === expected.length &&
-        crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
-      if (!validSignature || snapshot.source !== "astrix-bot-museum" || snapshot.schemaVersion !== 1 ||
-          !Array.isArray(snapshot.ownedItems) || snapshot.ownedItems.length > 5000) {
-        return json(res, 502, { error:"ASTRIX Museum snapshot signature or schema is invalid." });
-      }
-      return json(res, 200, snapshot);
-    } catch (error) {
-      console.error("[Pocket Worlds Bridge] Museum proxy failed:", error.message);
-      return json(res, 502, { error:"Could not reach the ASTRIX Museum service." });
-    }
   }
   if (req.method === "POST" && pathname === "/auth/logout") {
     clearCookie(res, "__Host-astrix_session"); return json(res, 200, { ok:true });
