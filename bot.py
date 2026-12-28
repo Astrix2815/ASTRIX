@@ -138,7 +138,7 @@ async def _start_web_server():
       )
 
     async def pocket_worlds_museum_snapshot(request):
-      """Read-only Curio ownership snapshot for the authenticated website proxy."""
+      """Read-only Curio ownership snapshot for a trusted Pocket Worlds backend."""
       configured = (os.getenv("POCKET_WORLDS_BRIDGE_TOKEN") or "").strip()
       supplied = (request.headers.get("Authorization") or "")
       expected = "Bearer " + configured if configured else ""
