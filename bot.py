@@ -22,6 +22,7 @@ from museum.i18n import localize_view, localize_modal, normalize_language, ui_te
 from museum.help_i18n import help_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 from museum.health import bot_is_ready
+from museum.catalog import ASTRIX_CURIO_ARCHIVE, get_curio_description
 from museum.maintenance import audit_runtime
 from museum.build_guides import resolve_build_guide, GUIDE_ROSTERS
 from discord.ext import commands, tasks
