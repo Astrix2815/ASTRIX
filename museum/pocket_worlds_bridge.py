@@ -49,7 +49,8 @@ def build_pocket_worlds_museum_snapshot(
         if (
             not name
             or not CURIO_ID_RE.fullmatch(curio_id)
-            or not category
+            or category not in CANONICAL_CURIO_CATEGORIES
+            or len(name) > 180
             or name.casefold() not in completed
             or curio_id in seen_ids
         ):
