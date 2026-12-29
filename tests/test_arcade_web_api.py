@@ -1,3 +1,4 @@
+import json
 import os
 import unittest
 from types import SimpleNamespace
@@ -108,9 +109,9 @@ class PocketWorldsArcadeInputValidationTests(unittest.IsolatedAsyncioTestCase):
                 None,
             )
         self.assertEqual(invalid_game.status, 400)
-        self.assertEqual((await invalid_game.json())["code"], "INVALID_GAME")
+        self.assertEqual(json.loads(invalid_game.text)["code"], "INVALID_GAME")
         self.assertEqual(invalid_difficulty.status, 400)
-        self.assertEqual((await invalid_difficulty.json())["code"], "INVALID_DIFFICULTY")
+        self.assertEqual(json.loads(invalid_difficulty.text)["code"], "INVALID_DIFFICULTY")
 
     async def test_action_rejects_forged_run_id_before_lookup(self):
         with patch.dict(os.environ, {"POCKET_WORLDS_BRIDGE_TOKEN": TOKEN}):
@@ -119,7 +120,7 @@ class PocketWorldsArcadeInputValidationTests(unittest.IsolatedAsyncioTestCase):
                 None,
             )
         self.assertEqual(response.status, 400)
-        self.assertEqual((await response.json())["code"], "INVALID_RUN")
+        self.assertEqual(json.loads(response.text)["code"], "INVALID_RUN")
 
 
 if __name__ == "__main__":
