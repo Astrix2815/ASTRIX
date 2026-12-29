@@ -200,6 +200,28 @@ async def _start_web_server():
     app.router.add_post("/v1/pocket-worlds/arcade/session", pocket_worlds_arcade_create)
     app.router.add_get("/v1/pocket-worlds/arcade/session", pocket_worlds_arcade_get)
     app.router.add_post("/v1/pocket-worlds/arcade/action", pocket_worlds_arcade_action)
+
+    async def pocket_worlds_arcade_create(request):
+      from museum.arcade_web_api import create_arcade_session
+      if not bot_is_ready(bot):
+        return web.json_response({"error": "arcade_unavailable", "code": "ARCADE_UNAVAILABLE"}, status=503)
+      return await create_arcade_session(request, bot)
+
+    async def pocket_worlds_arcade_get(request):
+      from museum.arcade_web_api import get_arcade_session
+      if not bot_is_ready(bot):
+        return web.json_response({"error": "arcade_unavailable", "code": "ARCADE_UNAVAILABLE"}, status=503)
+      return await get_arcade_session(request, bot)
+
+    async def pocket_worlds_arcade_action(request):
+      from museum.arcade_web_api import act_on_arcade_session
+      if not bot_is_ready(bot):
+        return web.json_response({"error": "arcade_unavailable", "code": "ARCADE_UNAVAILABLE"}, status=503)
+      return await act_on_arcade_session(request, bot)
+
+    app.router.add_post("/v1/pocket-worlds/arcade/session", pocket_worlds_arcade_create)
+    app.router.add_get("/v1/pocket-worlds/arcade/session", pocket_worlds_arcade_get)
+    app.router.add_post("/v1/pocket-worlds/arcade/action", pocket_worlds_arcade_action)
     runner = web.AppRunner(app)
     await runner.setup()
     port = int(os.getenv("PORT", "10000"))
