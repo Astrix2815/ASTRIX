@@ -206,6 +206,12 @@ def _view_payload(view, interaction=None):
             "summary": summary,
             "rewardEligible": bool(view.reward_eligible),
         }
+        if interaction is not None:
+            finished_embed = getattr(interaction.last_edit.get("embed"), "to_dict", None)
+            if callable(finished_embed):
+                payload = finished_embed()
+                result["resultTitle"] = str(payload.get("title") or "Challenge complete")[:180]
+                result["resultText"] = str(payload.get("description") or "")[:12000]
     else:
         embed = view._embed()
         done, total = view.session.progress
