@@ -18,6 +18,7 @@ from aiohttp import web
 import discord
 
 from museum.arcade_discord import ArcadeAnswerModal, ArcadeSessionView, CipherKeyModal
+from museum.health import bot_is_ready
 
 
 _USER_ID_RE = re.compile(r"^\d{1,24}$")
@@ -410,15 +411,23 @@ async def act_on_arcade_session(request, bot):
 
 
 def register_arcade_web_routes(app, bot):
-    app.router.add_post(
-        "/v1/pocket-worlds/arcade/session",
-        lambda request: create_arcade_session(request, bot),
-    )
-    app.router.add_get(
-        "/v1/pocket-worlds/arcade/session",
-        lambda request: get_arcade_session(request, bot),
-    )
-    app.router.add_post(
-        "/v1/pocket-worlds/arcade/action",
-        lambda request: act_on_arcade_session(request, bot),
-    )
+    """Register each private Arcade route once and enforce Bot readiness."""
+
+    async def create(request):
+        if not bot_is_ready(bot):
+            return _json({"error": "arcade_unavailable", "code": "ARCADE_UNAVAILABLE"}, 503)
+        return await create_arcade_session(request, bot)
+
+    async def resume(request):
+        if not bot_is_ready(bot):
+            return _json({"error": "arcade_unavailable", "code": "ARCADE_UNAVAILABLE"}, 503)
+        return await get_arcade_session(request, bot)
+
+    async def action(request):
+        if not bot_is_ready(bot):
+            return _json({"error": "arcade_unavailable", "code": "ARCADE_UNAVAILABLE"}, 503)
+        return await act_on_arcade_session(request, bot)
+
+    app.router.add_post("/v1/pocket-worlds/arcade/session", create)
+    app.router.add_get("/v1/pocket-worlds/arcade/session", resume)
+    app.router.add_post("/v1/pocket-worlds/arcade/action", action)
