@@ -203,6 +203,7 @@ def _view_payload(view, interaction=None):
             "game": view.record_key,
             "difficulty": view.session.difficulty,
             "finished": True,
+            "state": "completed" if summary.get("finished") else "abandoned",
             "summary": summary,
             "rewardEligible": bool(view.reward_eligible),
         }
