@@ -3,6 +3,8 @@ import contextvars
 import copy
 import difflib
 import importlib
+import hashlib
+import hmac
 import json
 import os
 import platform
@@ -20,6 +22,8 @@ from museum.i18n import localize_view, localize_modal, normalize_language, ui_te
 from museum.help_i18n import help_text
 from museum.ui_policy import disable_view, defer_interaction, interaction_is_done
 from museum.health import bot_is_ready
+from museum.catalog import ASTRIX_CURIO_ARCHIVE, get_curio_description
+from museum.pocket_worlds_bridge import build_pocket_worlds_museum_snapshot
 from museum.maintenance import audit_runtime
 from museum.build_guides import resolve_build_guide, GUIDE_ROSTERS
 from discord.ext import commands, tasks
@@ -81,6 +85,9 @@ def _reload_museum_modules():
       # Renderers must reload before views rebind their module reference.
       "museum.stitch_renderers",
       "museum.views",
+      "museum.arcade_session",
+      "museum.arcade_discord",
+      "museum.arcade_web_api",
       "museum.activities",
   ]
   for mod_name in submodules:
@@ -133,11 +140,48 @@ async def _start_web_server():
           status=200 if ready else 503,
       )
 
+    async def pocket_worlds_museum_snapshot(request):
+      """Read-only Curio ownership snapshot for a trusted Pocket Worlds backend."""
+      configured = (os.getenv("POCKET_WORLDS_BRIDGE_TOKEN") or "").strip()
+      supplied = (request.headers.get("Authorization") or "")
+      expected = "Bearer " + configured if configured else ""
+      if len(configured) < 32 or not hmac.compare_digest(supplied, expected):
+        return web.json_response({"error": "unauthorized"}, status=401)
+
+      discord_user_id = (request.headers.get("X-ASTRIX-Discord-User") or "").strip()
+      if not discord_user_id.isdigit() or len(discord_user_id) > 24:
+        return web.json_response({"error": "invalid_account"}, status=400)
+      cog = bot.get_cog("MuseumGame")
+      if cog is None or not bot_is_ready(bot):
+        return web.json_response({"error": "museum_unavailable"}, status=503)
+
+      try:
+        player = await asyncio.to_thread(cog._load_player_snapshot, discord_user_id)
+        completed = player.get("completed", []) if isinstance(player, dict) else []
+        if not isinstance(completed, (list, tuple, set)):
+          completed = []
+        payload = build_pocket_worlds_museum_snapshot(
+          discord_user_id,
+          completed,
+          configured,
+          ASTRIX_CURIO_ARCHIVE,
+          get_curio_description,
+        )
+        return web.json_response(payload, headers={"Cache-Control": "no-store"})
+      except Exception as exc:
+        print(f"[Pocket Worlds Bridge] Museum snapshot failed: {type(exc).__name__}")
+        return web.json_response({"error": "snapshot_unavailable"}, status=503)
+
     app.router.add_get(
         "/", lambda request: web.Response(text="ASTRIX Bot is online!")
     )
     app.router.add_get("/live", live)
     app.router.add_get("/health", health)
+    app.router.add_get("/v1/pocket-worlds/museum/snapshot", pocket_worlds_museum_snapshot)
+
+    from museum.arcade_web_api import register_arcade_web_routes
+    register_arcade_web_routes(app, bot)
+
     runner = web.AppRunner(app)
     await runner.setup()
     port = int(os.getenv("PORT", "10000"))

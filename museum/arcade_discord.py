@@ -69,14 +69,17 @@ class ArcadeAnswerModal(discord.ui.Modal):
             component=self.answer,
         ))
 
-    async def on_submit(self, interaction: discord.Interaction):
+    async def submit_value(self, interaction: discord.Interaction, value: str):
         await self.session_view.submit_answer(
             interaction,
-            str(self.answer.value),
+            str(value),
             modal_submit=True,
             run_id=self.run_id,
             expected_index=self.encounter_index,
         )
+
+    async def on_submit(self, interaction: discord.Interaction):
+        await self.submit_value(interaction, str(self.answer.value))
 
 
 class CipherKeyModal(discord.ui.Modal):
@@ -120,7 +123,7 @@ class CipherKeyModal(discord.ui.Modal):
                 component=self.route_count,
             ))
 
-    async def on_submit(self, interaction: discord.Interaction):
+    async def submit_values(self, interaction: discord.Interaction, key_value: str, route_count_value: str | None = None):
         view = self.session_view
         if not await view._authorized(interaction):
             return
@@ -129,14 +132,14 @@ class CipherKeyModal(discord.ui.Modal):
                 ui_text(view.language, "This Key Lab has expired. Reopen it from the current encounter."),
                 ephemeral=True,
             )
-        candidate = "".join(char for char in str(self.key.value).upper() if char.isalpha())
+        candidate = "".join(char for char in str(key_value).upper() if char.isalpha())
         view.cipher_candidate_key = candidate
         metadata = view.session.current.metadata
         expected = metadata["key"]
         route_recovery = metadata.get("reasoning_archetype") == "rail_fence_route_recovery"
         candidate_rails = None
-        if route_recovery and self.route_count is not None:
-            raw_rails = str(self.route_count.value).strip()
+        if route_recovery:
+            raw_rails = str(route_count_value or "").strip()
             candidate_rails = int(raw_rails) if raw_rails in {"2", "3", "4"} else None
         view.cipher_candidate_rails = candidate_rails
         key_correct = candidate == expected
@@ -168,6 +171,13 @@ class CipherKeyModal(discord.ui.Modal):
                 view._cipher_output_message(),
                 ephemeral=True,
             )
+
+    async def on_submit(self, interaction: discord.Interaction):
+        await self.submit_values(
+            interaction,
+            str(self.key.value),
+            str(self.route_count.value) if self.route_count is not None else None,
+        )
 
 
 class ArcadeSessionView(discord.ui.View):
