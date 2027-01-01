@@ -43,7 +43,7 @@ from museum.ui_policy import disable_view, defer_interaction, interaction_is_don
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments, player_local_date, geode_drop_weights, geode_full_unlock_chance
 from museum.quest_periods import weekly_period_key
-from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, REDEEM_CAMPAIGN_ID, REDEEM_EXPIRES_AT)
+from museum.redeem import (REDEEM_CODES, ACTIVE_REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, REDEEM_CAMPAIGN_ID, REDEEM_CAMPAIGN_CODE, REDEEM_EXPIRES_AT)
 from museum.resonance import (
     build_recommendation_embed,
     get_recommendations,
@@ -491,12 +491,12 @@ class RedeemCodeCopyView(AstrixView):
   """Buttons reveal a private, copy-ready code to the clicking user."""
   def __init__(self):
     super().__init__(timeout=None)
-    for code in REDEEM_CODES:
+    for code in ACTIVE_REDEEM_CODES:
       button = discord.ui.Button(
           label=f"Copy {code}",
           style=discord.ButtonStyle.primary,
           custom_id=f"astrix:redeem:copy:{code.lower()}",
-          row=0 if code == "ASTRIX100" else 1,
+          row=0,
       )
       async def copy_code(interaction: discord.Interaction, value=code):
         language = "en"
@@ -4498,7 +4498,7 @@ class MuseumGame(commands.Cog):
 
   @commands.Cog.listener()
   async def on_ready(self):
-    """Publish the Christmas redeem campaign once without touching older messages."""
+    """Publish the 2027 New Year announcement and redeem gift once."""
     if self._redeem_announcement_checked:
       return
     self._redeem_announcement_checked = True
@@ -4523,37 +4523,56 @@ class MuseumGame(commands.Cog):
           return
         expiry_unix = int(expires_at.timestamp())
         embed = discord.Embed(
-            title=ui_text("en", "✦ ASTRIX · CELESTIAL GIFT DROP ✦"),
-            # One server-wide broadcast has no invoking-player locale;
-            # keep its canonical content in English.
+            title=ui_text("en", "🎉 HAPPY NEW YEAR 2027 · ASTRIX 🎉"),
             description=ui_text(
                 "en",
-                "A new transmission has arrived from the Astral Archive.\n"
-                "Claim these limited-time gifts before the portal closes.",
+                "Happy New Year, everyone! Thank you for being part of the ASTRIX community. "
+                "May 2027 bring you good health, good luck, peace, happiness, and wonderful "
+                "moments with your family and friends. May you achieve many of the things "
+                "you hope for this year!",
             ),
             color=discord.Color.from_rgb(111, 92, 220),
         )
         embed.add_field(
-            name="🎆 CHRISTMAS · CELESTIAL GIFT",
-            value=ui_text(
-                "en",
-                "**`MERRYCHRISTMAS`**\n"
+            name="🎁 NEW YEAR IN-GAME GIFT",
+            value=(
+                f"**`{REDEEM_CAMPAIGN_CODE}`**\n"
                 "✧ 200,000 Coins\n"
-                "✧ 100–1,000 Astral Shards (random)\n"
-                "✧ 2 Random Characters",
+                "✧ 3 Random Characters · Any Tier\n"
+                "✧ 250 Astral Shards"
             ),
             inline=False,
         )
-        embed.add_field(name="♾️ Maximum Uses", value="Unlimited · once per account for each code", inline=True)
-        embed.add_field(name="⌛ Expires", value=f"<t:{expiry_unix}:F>\n<t:{expiry_unix}:R>", inline=True)
         embed.add_field(
-            name="✦ HOW TO REDEEM",
-            value="Press a **Copy Code** button below, then use `/redeem CODE` or `a redeem CODE`.",
+            name="💬 A NOTE FROM THE OWNER",
+            value=(
+                "I'll be mostly inactive for a little while due to upcoming commitments. "
+                "When I return, I'll introduce a new game to the server. Thank you for your "
+                "patience, and I hope you'll look forward to it!"
+            ),
             inline=False,
         )
-        embed.set_footer(text="ASTRIX ARCHIVE  •  One redemption per account, per code")
+        embed.add_field(
+            name="🌟 HELP ASTRIX GROW",
+            value=(
+                "During my absence, please help ASTRIX grow by inviting your friends to join. "
+                "Let's welcome new members, enjoy the games, make new friends, and build an "
+                "even more active and friendly community together!"
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="✦ HOW TO REDEEM",
+            value=(
+                f"Press **Copy {REDEEM_CAMPAIGN_CODE}** below, then use "
+                f"`/redeem {REDEEM_CAMPAIGN_CODE}` or `a redeem {REDEEM_CAMPAIGN_CODE}`."
+            ),
+            inline=False,
+        )
+        embed.add_field(name="⌛ Expires", value=f"<t:{expiry_unix}:F>\n<t:{expiry_unix}:R>", inline=True)
+        embed.set_footer(text="ASTRIX ARCHIVE  •  One redemption per account")
         message = await channel.send(
-            content=f"<@&{role_id}>  **A gift has arrived. Your next adventure starts here.**",
+            content=f"<@&{role_id}>  **Happy New Year, ASTRIX! Your 2027 in-game gift is ready.**",
             embed=embed,
             view=RedeemCodeCopyView(),
             allowed_mentions=discord.AllowedMentions(roles=True, users=False, everyone=False),
@@ -4569,7 +4588,7 @@ class MuseumGame(commands.Cog):
             "expires_at": expires_at.isoformat(),
         }
         self.storage.save_sync(data)
-        print(f"[ASTRIX Redeem] Published gift announcement message_id={message.id}; expires_at={expires_at.isoformat()}", flush=True)
+        print(f"[ASTRIX Redeem] Published New Year announcement message_id={message.id}; expires_at={expires_at.isoformat()}", flush=True)
     except Exception as exc:
       self._redeem_announcement_checked = False
       print(f"[ASTRIX Redeem] Announcement failed: {type(exc).__name__}: {exc}", flush=True)
@@ -4586,6 +4605,8 @@ class MuseumGame(commands.Cog):
     await asyncio.to_thread(self._sync_character_registry)
     uid = str(ctx.author.id)
     normalized = normalize_redeem_code(code)
+    if normalized not in ACTIVE_REDEEM_CODES:
+      return await self._send_localized(ctx, "❌ Invalid or expired redeem code.")
     reward = REDEEM_CODES.get(normalized)
     if reward is None:
       return await self._send_localized(ctx, "❌ Invalid or expired redeem code.")
